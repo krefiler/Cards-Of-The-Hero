@@ -68,12 +68,39 @@ function toGame(e: MouseEvent) {
   return toGameCoords(e.clientX, e.clientY, r.left, r.top, r.width / W);
 }
 
+/**
+ * Um erro inesperado não pode deixar o jogo parado sem explicação: ele vai para o console e para uma faixa vermelha
+ * sobre o canvas (clique nela para fechar), e o jogo segue funcionando.
+ */
+function report(error: unknown): void {
+  console.error(error);
+  let box = document.getElementById("error-box");
+  if (!box) {
+    box = document.createElement("pre");
+    box.id = "error-box";
+    box.style.cssText = "position:fixed;left:0;right:0;bottom:0;margin:0;padding:8px;background:#7a1f1f;color:#fff;font:12px monospace;white-space:pre-wrap;cursor:pointer;z-index:10";
+    box.onclick = () => box!.remove();
+    document.body.appendChild(box);
+  }
+  box.textContent = `Erro: ${error instanceof Error ? `${error.message}\n${error.stack ?? ""}` : String(error)}`;
+}
+
+/** Roda `fn` e manda qualquer exceção para `report`. */
+const guarded = <A extends unknown[]>(fn: (...args: A) => void) => (...args: A): void => {
+  try {
+    fn(...args);
+  } catch (e) {
+    report(e);
+  }
+};
+
 window.addEventListener("resize", resize);
-canvas.addEventListener("mousemove", (e) => { const p = toGame(e); app.pointerMove(p.x, p.y); });
-canvas.addEventListener("mousedown", (e) => { const p = toGame(e); app.pointerMove(p.x, p.y); app.pointerDown(p.x, p.y, e.button); });
-canvas.addEventListener("wheel", (e) => { app.wheel(e.deltaY); e.preventDefault(); }, { passive: false });
+canvas.addEventListener("mousemove", guarded((e: MouseEvent) => { const p = toGame(e); app.pointerMove(p.x, p.y); }));
+canvas.addEventListener("mousedown", guarded((e: MouseEvent) => { const p = toGame(e); app.pointerMove(p.x, p.y); app.pointerDown(p.x, p.y, e.button); }));
+canvas.addEventListener("wheel", (e) => { e.preventDefault(); guarded(() => app.wheel(e.deltaY))(); }, { passive: false });
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
-window.addEventListener("keydown", (e) => app.keyDown(e.key));
+window.addEventListener("keydown", guarded((e: KeyboardEvent) => app.keyDown(e.key)));
+window.addEventListener("error", (e) => report(e.error ?? e.message));
 resize();
 
 // Com 8 UI de texto no mínimo, a fonte precisa estar pronta antes do primeiro quadro (senão aparece a reserva por um instante).
@@ -83,10 +110,12 @@ void Promise.all([
 ]).catch(() => undefined).then(() => {
   let last = performance.now();
   function loop(now: number): void {
-    app.update(Math.min(50, now - last));
+    requestAnimationFrame(loop); // agendado antes: um erro num quadro não pára o jogo
+    guarded(() => {
+      app.update(Math.min(50, now - last));
+      renderer.frame();
+    })();
     last = now;
-    renderer.frame();
-    requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
 });

@@ -643,6 +643,51 @@ As cartas e relíquias bloqueadas não aparecem nas recompensas nem na loja até
 
 **Para o motor.** Funções de serializar e restaurar o estado da run com versão. Um módulo de perfil, separado da run. As regras de Ascensão são modificadores em dados, aplicados pelo mesmo ponto de entrada que a fórmula de escala por ato. Os desbloqueios são dados (condição + recompensa) avaliados por ganchos de fim de combate e de fim de run, sem condições espalhadas pelo código.
 
+## Terceiro personagem: Elfa arqueira (30 cartas)
+
+A Elfa tem 70 de vida e a mecânica própria **Marca**: marcar o alvo faz os ataques seguintes causarem mais dano. Os três estilos são **Caçada** (marcar e detonar), **Chuva** (flechas em vários inimigos) e **Paciência** (cartas com Reter e muito bloqueio). Divisão: 4 iniciais, 6 neutras, 6 de cada estilo e 2 raras.
+
+**Status novo.** **Marca N**: quando o alvo recebe dano de um ataque, consome 1 Marca e sofre 4 de dano a mais. Marca não some com o tempo, só quando é consumida.
+
+**Relíquia inicial: Aljava Antiga.** A primeira vez em cada combate que um alvo marcado receber dano de um ataque, compre 1 carta. **Baralho inicial (10 cartas):** 4 Flecha, 4 Esquiva, 1 Marcar Alvo e 1 Tiro Rápido. **Desbloqueio:** vencer o chefe do ato 2 com qualquer personagem.
+
+| # | Carta | Custo | Tipo | Raridade | Efeito | Melhorada |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Flecha | 1 | Ataque | Inicial | Causa 6 de dano | 9 de dano |
+| 2 | Esquiva | 1 | Habilidade | Inicial | Ganha 5 de bloqueio | 8 de bloqueio |
+| 3 | Marcar Alvo | 1 | Habilidade | Inicial | Aplica 2 Marca | Aplica 3 |
+| 4 | Tiro Rápido | 0 | Ataque | Inicial | Causa 4 de dano e aplica 1 Marca | 6 de dano |
+| 5 | Tiro Certeiro | 1 | Ataque | Comum | Causa 9 de dano | 12 de dano |
+| 6 | Retirada | 1 | Habilidade | Comum | Ganha 8 de bloqueio. Reter | 11 de bloqueio |
+| 7 | Respirar Fundo | 0 | Habilidade | Comum | Compre 2 cartas e descarte 1 | Compre 3 |
+| 8 | Foco | 0 | Habilidade | Incomum | Ganha 1 energia. Exaurir | Compre 1 carta também |
+| 9 | Flecha Envenenada | 1 | Ataque | Incomum | Causa 5 de dano e aplica 3 Veneno | 7 de dano e 4 Veneno |
+| 10 | Disparo Pesado | 2 | Ataque | Comum | Causa 15 de dano | 20 de dano |
+| 11 | Marca Mortal | 1 | Habilidade | Comum | Aplica 3 Marca | Aplica 4 |
+| 12 | Flecha Perfurante | 1 | Ataque | Comum | Causa 6 de dano e aplica 1 Marca | 8 de dano e 2 Marca |
+| 13 | Caçada | 1 | Ataque | Comum | Causa 5 de dano. Se o alvo tem Marca, compre 1 carta | 8 de dano |
+| 14 | Detonar Marca | 1 | Ataque | Incomum | Causa 3 de dano por Marca do alvo e remove todas | 4 por Marca |
+| 15 | Instinto Caçador | 1 | Poder | Incomum | No início do seu turno, aplica 1 Marca a um inimigo aleatório | Custa 0 |
+| 16 | Execução | 2 | Ataque | Rara | Causa 12 de dano. Se o alvo tem 3 ou mais Marca, causa o triplo | 16 de dano |
+| 17 | Chuva de Flechas | 2 | Ataque | Comum | Causa 5 de dano a todos os inimigos | 8 de dano |
+| 18 | Flechas Gêmeas | 1 | Ataque | Comum | Causa 4 de dano a inimigos aleatórios, 2 vezes | 6 de dano |
+| 19 | Rajada | 1 | Ataque | Comum | Causa 3 de dano a inimigos aleatórios, 3 vezes | 4 de dano |
+| 20 | Tiro Ricocheteante | 1 | Ataque | Incomum | Causa 8 de dano ao alvo e metade a todos os outros | 11 de dano |
+| 21 | Aljava Cheia | 1 | Poder | Incomum | Ao jogar o 3º ataque no turno, compre 1 carta | Custa 0 |
+| 22 | Tempestade de Flechas | 3 | Ataque | Rara | Causa 5 de dano a todos 4 vezes. Exaurir | 7 de dano |
+| 23 | Esquiva Rápida | 0 | Habilidade | Comum | Ganha 4 de bloqueio. Reter | 7 de bloqueio |
+| 24 | Passo Lateral | 1 | Habilidade | Comum | Ganha 7 de bloqueio e compre 1 carta | 10 de bloqueio |
+| 25 | Paciência | 1 | Habilidade | Incomum | Ganha 3 de bloqueio por carta com Reter na sua mão | 4 por carta |
+| 26 | Mira Calma | 1 | Poder | Incomum | No fim do turno, cada carta retida na mão dá 2 de bloqueio | Custa 0 |
+| 27 | Camuflagem | 2 | Habilidade | Incomum | Ganha 14 de bloqueio e aplica 1 Fraco a todos | 18 de bloqueio |
+| 28 | Sombra da Floresta | 2 | Poder | Rara | Você não descarta a mão no fim do turno | Custa 1 |
+| 29 | Flecha do Destino | 2 | Ataque | Rara | Causa 20 de dano e aplica 3 Marca a todos os outros | 25 de dano |
+| 30 | Olhos da Águia | 1 | Habilidade | Rara | Aplica 2 Marca a todos os inimigos. Exaurir | Custa 0 |
+
+**Como a Elfa joga.** Ela prepara o alvo (Marca) e depois bate nele com vários ataques baratos, com cada golpe consumindo uma Marca. A Chuva funciona melhor em lutas com vários inimigos, e o estilo Paciência segura cartas boas para o turno certo.
+
+**Para o motor.** O status Marca (consumido a cada ataque que atinge o alvo), "dano por Marca", "aplicar Marca a um inimigo aleatório", contador de ataques jogados no turno, cartas com Reter contadas na mão, e a opção "não descartar a mão no fim do turno". Seleção de personagem passa a ter três opções, e o desbloqueio da Elfa entra na lista de marcos.
+
 ## Fontes e pontos a confirmar
 
 Este resumo vem de guias e notícias sobre o acesso antecipado (lançado em 5 de março de 2026), que ainda recebe patches. Números podem mudar.
