@@ -5,7 +5,7 @@
 // Texto: fonte pixelada, só nos tamanhos de `typography.ts` (mínimo 16 px internos), sempre com sombra escura de
 // 1 pixel interno e em posições de pixel interno inteiro.
 import {
-  STATUSES, availableRooms, campfireHealAmount, cardCostFor, currentRoom, eventOptionBlocked, removalPrice, upgradedId,
+  STATUSES, availableRooms, isCharacterUnlocked, unlockProgress, campfireHealAmount, cardCostFor, currentRoom, eventOptionBlocked, removalPrice, upgradedId,
   type CardDef, type CardInstance, type MapNode, type PotionDef, type RelicDef, type RoomType,
 } from "../engine";
 import { ROOM_NAMES, type App } from "./app";
@@ -14,11 +14,11 @@ import {
   CARD_H, CARD_W, CAMP_REST, CAMP_UPGRADE, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EVENT_CONTINUE, EXHAUST_PILE, GRID,
   H, HERO, MAP_POTION, PLAY_ZONE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
-  characterPanelRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
+  ASC_MINUS, ASC_PLUS, BACK_BUTTON, SEED_FIELD, characterPanelRect, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
   shopPotionRect, shopRelicRect, type Rect,
 } from "./layout";
 import { SpriteStore } from "./sprites";
-import { cardSummary, intentInfo, statusAbbr } from "./text";
+import { cardSummary, intentInfo, statusAbbr, unlockRewardText } from "./text";
 import { FONT_FAMILY, ellipsize, fitLine, snapPos, snapSize, wrapLines, type Measure } from "./typography";
 import type { FxColor, ViewEntity } from "./view";
 
@@ -80,6 +80,8 @@ export class Renderer {
     ctx.imageSmoothingEnabled = false;
     if ("fontKerning" in ctx) (ctx as unknown as { fontKerning: string }).fontKerning = "none";
     const app = this.app;
+    if (app.screen === "title") return this.titleScreen();
+    if (app.screen === "unlocks") return this.unlocksScreen();
     if (app.screen === "select") return this.selectScreen();
     if (app.screen === "reward") return this.rewardScreen();
     if (app.screen === "campfire") return this.campfireScreen();
@@ -524,19 +526,75 @@ export class Renderer {
     });
   }
 
+  /** Tela inicial: Continuar, Nova run, Abandonar run, Desbloqueios, Exportar e Importar. */
+  private titleScreen(): void {
+    const { ctx, app } = this;
+    rect(ctx, 0, 0, W, H, C.sky1);
+    text(ctx, "CARDS OF THE HERO", W / 2, 24, { size: 24, bold: true, align: "center", color: C.gold });
+    text(ctx, "Um roguelike de cartas", W / 2, 54, { align: "center", color: C.mist });
+    app.titleButtons.forEach((b, i) => {
+      const hover = app.hoverTitle === i;
+      this.button(titleButtonRect(i), `${i + 1}. ${b.label}`, !b.enabled ? "off" : hover ? "hover" : "normal");
+    });
+    this.infoAt(236, W / 2);
+  }
+
+  /** Marcos de desbloqueio: nome, estado, o que falta e a recompensa. */
+  private unlocksScreen(): void {
+    const { ctx, app } = this;
+    const { content, profile } = app;
+    rect(ctx, 0, 0, W, H, C.sky1);
+    text(ctx, "DESBLOQUEIOS", 16, 6, { size: 12, bold: true, color: C.gold });
+    this.button(BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
+    content.unlocks.forEach((u, i) => {
+      const r = unlockRowRect(i);
+      const done = profile.unlocked.includes(u.id);
+      outlined(ctx, r.x, r.y, r.w, r.h, done ? C.night : C.ink);
+      if (app.hoverUnlock === i) strokeRect(ctx, r.x, r.y, r.w, r.h, C.gold);
+      text(ctx, u.name, r.x + 6, r.y + 3, { color: done ? C.gold : C.snow, maxW: 290 });
+      const progress = unlockProgress(profile, u);
+      text(ctx, done ? "LIBERADO" : progress ? `${progress}` : "BLOQUEADO", r.x + r.w - 6, r.y + 3, {
+        align: "right", color: done ? C.lime : C.mist,
+      });
+      text(ctx, `Recompensa: ${unlockRewardText(content, u.reward)}`, r.x + 6, r.y + 14, { color: C.mist, maxW: r.w - 12 });
+    });
+    this.infoAt(244, W / 2);
+  }
+
   /** Escolha do personagem: um painel por herói, com vida, relíquia inicial e o baralho com que ele começa. */
   private selectScreen(): void {
     const { ctx, app } = this;
     const { content } = app;
     rect(ctx, 0, 0, W, H, C.sky1);
-    text(ctx, "ESCOLHA SEU HERÓI", W / 2, 14, { size: 16, bold: true, align: "center", color: C.gold });
+    text(ctx, "ESCOLHA SEU HERÓI", 16, 6, { size: 12, bold: true, color: C.gold });
+    if (app.hasTitle) this.button(BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
+    // Ascensão e semente (opcionais).
+    text(ctx, "Ascensão", 16, 25, { color: C.snow });
+    this.button(ASC_MINUS, "-", "normal");
+    text(ctx, `${app.ascensionChoice}`, (ASC_MINUS.x + ASC_PLUS.x + ASC_PLUS.w) / 2, 25, { align: "center", color: C.gold, bold: true });
+    this.button(ASC_PLUS, "+", "normal");
+    text(ctx, "Semente", 236, 25, { color: C.snow });
+    outlined(ctx, SEED_FIELD.x, SEED_FIELD.y, SEED_FIELD.w, SEED_FIELD.h, app.seedFocus ? C.dusk : C.ink);
+    if (app.seedFocus) strokeRect(ctx, SEED_FIELD.x, SEED_FIELD.y, SEED_FIELD.w, SEED_FIELD.h, C.gold);
+    const blink = app.seedFocus && Math.floor(app.time / 400) % 2 === 0 ? "_" : "";
+    text(ctx, app.seedText ? `${app.seedText}${blink}` : app.seedFocus ? blink : "aleatória", SEED_FIELD.x + 4, SEED_FIELD.y + 3, {
+      color: app.seedText ? C.snow : C.slate, maxW: SEED_FIELD.w - 8, shadow: false,
+    });
     const chars = app.characters;
     chars.forEach((ch, i) => {
       const r = characterPanelRect(i, chars.length);
       const hover = app.hoverCharacter === i;
-      outlined(ctx, r.x, r.y, r.w, r.h, hover ? C.dusk : C.night);
-      if (hover) strokeRect(ctx, r.x, r.y, r.w, r.h, C.gold);
-      text(ctx, `${i + 1}. ${ch.name}`, r.x + 10, r.y + 8, { size: 12, bold: true, color: C.gold });
+      const locked = !isCharacterUnlocked(content, app.profile, ch.id);
+      outlined(ctx, r.x, r.y, r.w, r.h, locked ? C.ink : hover ? C.dusk : C.night);
+      if (hover) strokeRect(ctx, r.x, r.y, r.w, r.h, locked ? C.slate : C.gold);
+      text(ctx, `${i + 1}. ${ch.name}`, r.x + 10, r.y + 8, { size: 12, bold: true, color: locked ? C.slate : C.gold });
+      if (locked) {
+        text(ctx, "BLOQUEADO", r.x + r.w / 2, r.y + 70, { size: 12, bold: true, align: "center", color: C.mist });
+        const why = app.content.unlocks.find((u) => u.reward.type !== "ascension" && u.reward.ids.includes(ch.id));
+        wrapLines(measurer(ctx, 8, false), why?.description ?? "", r.w - 20, 3).forEach((l, k) =>
+          text(ctx, l, r.x + r.w / 2, r.y + 92 + k * 10, { align: "center", color: C.mist }));
+        return;
+      }
       text(ctx, `PV ${ch.maxHp}   Energia ${ch.maxEnergy}`, r.x + 10, r.y + 26, { color: C.lime });
       const relic = ch.startingRelic ? content.relics[ch.startingRelic] : undefined;
       if (relic) {
@@ -551,7 +609,7 @@ export class Renderer {
       [...counts].forEach(([id, n], k) =>
         text(ctx, `${n}x ${content.cards[id]!.name}`, r.x + 10, r.y + 120 + k * 10, { color: C.snow, maxW: r.w - 20 }));
     });
-    this.infoAt(248, W / 2);
+    this.infoAt(240, W / 2);
   }
 
   private rewardScreen(): void {

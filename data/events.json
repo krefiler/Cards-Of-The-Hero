@@ -306,5 +306,84 @@
         "effects": []
       }
     ]
+  },
+  {
+    "id": "santuario-esquecido",
+    "name": "Santuário Esquecido",
+    "text": "Um altar coberto de musgo guarda velas ainda acesas. Alguém esteve aqui há pouco.",
+    "options": [
+      {
+        "text": "Rezar",
+        "description": "Cura 15% da vida máxima",
+        "effects": [
+          {
+            "type": "heal",
+            "percent": 15
+          }
+        ]
+      },
+      {
+        "text": "Deixar uma oferenda",
+        "description": "Perde 40 de ouro e melhora 1 carta",
+        "effects": [
+          {
+            "type": "gold",
+            "amount": -40
+          },
+          {
+            "type": "upgradeCard"
+          }
+        ]
+      },
+      {
+        "text": "Seguir caminho",
+        "description": "Nada acontece",
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "vendedor-de-pocoes",
+    "name": "Vendedor de Poções",
+    "text": "Um vendedor ambulante balança frascos coloridos numa carroça torta.",
+    "options": [
+      {
+        "text": "Comprar",
+        "description": "Perde 35 de ouro e ganha 1 poção aleatória",
+        "effects": [
+          {
+            "type": "gold",
+            "amount": -35
+          },
+          {
+            "type": "potion"
+          }
+        ]
+      },
+      {
+        "text": "Barganhar",
+        "description": "Ganha 1 poção, com 50% de chance de perder 6 de vida",
+        "effects": [
+          {
+            "type": "potion"
+          },
+          {
+            "type": "chance",
+            "p": 0.5,
+            "then": [
+              {
+                "type": "loseHp",
+                "amount": 6
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "text": "Recusar",
+        "description": "Nada acontece",
+        "effects": []
+      }
+    ]
   }
 ]

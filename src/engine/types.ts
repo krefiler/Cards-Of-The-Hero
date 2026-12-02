@@ -341,6 +341,63 @@ export interface Content {
   /** Atos em ordem: `acts[0]` é o ato 1. */
   acts: ActConfig[];
   run: RunConfig;
+  /** Níveis de Ascensão em ordem: `ascension[0]` é o nível 1. Cada nível só lista a regra nova; os anteriores valem junto. */
+  ascension: AscensionLevel[];
+  /** Marcos de desbloqueio (condição + recompensa). */
+  unlocks: UnlockDef[];
+}
+
+// ---- Ascensão e desbloqueios (dados) ----
+
+/** Uma regra de Ascensão. As regras de vários níveis se combinam em `AscensionMods` (ver `ascension.ts`). */
+export type AscensionModifier =
+  | { type: "extraElites"; amount: number }
+  | { type: "enemyHp"; kind: EncounterKind; mult: number }
+  | { type: "enemyDamage"; mult: number }
+  | { type: "startCard"; card: string }
+  | { type: "goldMult"; mult: number }
+  | { type: "campfireHeal"; delta: number }
+  | { type: "playerMaxHp"; mult: number };
+
+export interface AscensionLevel {
+  level: number;
+  name: string;
+  description: string;
+  modifiers: AscensionModifier[];
+}
+
+/** Gancho em que o marco é avaliado: fim de cada combate ou fim da run. */
+export type UnlockHook = "combatEnd" | "runEnd";
+
+export type UnlockCondition =
+  /** (combatEnd) Derrotar o chefe do ato `act`. */
+  | { type: "bossDefeated"; act: number }
+  /** (combatEnd) Ter derrotado `min` elites nesta run. */
+  | { type: "elitesDefeated"; min: number }
+  /** (combatEnd) Ter jogado `min` cartas em um único turno neste combate. */
+  | { type: "cardsInTurn"; min: number }
+  /** (combatEnd) Ter provocado `min` reações neste combate. */
+  | { type: "reactionsInCombat"; min: number }
+  /** (runEnd) Vencer a run; com `maxHpFraction`, terminando com menos que essa fração da vida; com `minGold`, com esse ouro ou mais. */
+  | { type: "runWon"; maxHpFraction?: number; minGold?: number }
+  /** (runEnd) Ter terminado `min` runs (vitória, derrota ou abandono). */
+  | { type: "runsCompleted"; min: number };
+
+export type UnlockReward =
+  | { type: "character" | "card" | "relic" | "event"; ids: string[] }
+  /** Libera o nível de Ascensão (para o personagem da run que cumpriu o marco). */
+  | { type: "ascension"; level: number };
+
+export interface UnlockDef {
+  id: string;
+  name: string;
+  /** O que o jogador precisa fazer (mostrado na tela de desbloqueios). */
+  description: string;
+  hook: UnlockHook;
+  /** Só vale para runs deste personagem. */
+  character?: string;
+  condition: UnlockCondition;
+  reward: UnlockReward;
 }
 
 // ---- Estado (objeto simples, serializável em JSON) ----
@@ -412,6 +469,20 @@ export interface CombatState {
   goldGained: number;
   /** Decisão do jogador que interrompeu a resolução (null quando nada espera). */
   pending: PendingChoice | null;
+  /** Tipo da luta (normal, elite ou chefe): decide quais regras de Ascensão valem para os inimigos. */
+  kind: EncounterKind;
+  /** Nível de Ascensão da run (0 = nenhum). */
+  ascension: number;
+  /** Contadores da luta, lidos pelos marcos de desbloqueio. */
+  stats: CombatStats;
+}
+
+export interface CombatStats {
+  /** Cartas jogadas no turno atual e o maior valor já visto em um turno. */
+  cardsThisTurn: number;
+  maxCardsInTurn: number;
+  /** Reações provocadas na luta. */
+  reactions: number;
 }
 
 /**

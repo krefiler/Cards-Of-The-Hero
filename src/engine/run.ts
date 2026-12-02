@@ -1,7 +1,9 @@
 // A run: três atos em sequência, cada um com seu mapa, e o que persiste entre salas e atos (vida, ouro, baralho, relíquias, poções).
 // Todas as regras de recompensa, fogueira e fim da run vivem aqui, como funções puras sobre JSON.
 import type { CombatOptions } from "./combat";
+import { ascensionMods } from "./ascension";
 import { EngineError } from "./context";
+import { scaleDown } from "./scaling";
 import { assertPhase, cardPool, clone, deriveSeed, pickWeighted, relicPool } from "./runutil";
 import { startEvent, startTreasure, type EventFight, type EventState, type TreasureState } from "./events";
 import { generateMap, nextRooms, nodeAt, type ActMap, type MapNode, type Position, type RoomType } from "./map";
@@ -96,6 +98,17 @@ export interface RunState {
   reward: RewardState | null;
   /** Loja da sala atual (null fora da loja). */
   shop: ShopState | null;
+  /** Nível de Ascensão da run (0 = nenhum). */
+  ascension: number;
+  /** Ids (cartas, relíquias e eventos) que ainda estão bloqueados nesta run, fixados quando ela começa. */
+  locked: string[];
+  /** Contadores da run lidos pelos marcos de desbloqueio. */
+  stats: RunStats;
+}
+
+export interface RunStats {
+  /** Elites derrotados. */
+  elites: number;
 }
 
 // ---------- Início ----------
@@ -105,16 +118,33 @@ const REWARD_SALT = 0x5eed;
 /** Cada loja tem a própria semente, derivada da run e do andar: o estoque não depende do caminho até ela. */
 const SHOP_SALT = 0x5b0b00;
 
-export function createRun(content: Content, opts: { seed: number; character: string }): RunState {
+export interface RunOptions {
+  seed: number;
+  character: string;
+  /** Nível de Ascensão (padrão 0). */
+  ascension?: number;
+  /** Ids bloqueados (vêm do perfil). Padrão: nada bloqueado. Um personagem bloqueado não pode começar a run. */
+  locked?: string[];
+}
+
+export function createRun(content: Content, opts: RunOptions): RunState {
   const ch = content.characters[opts.character];
   if (!ch) throw new EngineError(`Personagem desconhecido: ${opts.character}`);
-  const deck = ch.starterDeck.map((id, i) => ({ uid: i + 1, id }));
+  const locked = [...(opts.locked ?? [])];
+  if (locked.includes(ch.id)) throw new EngineError(`${ch.name} está bloqueado`);
+  const ascension = opts.ascension ?? 0;
+  if (!Number.isInteger(ascension) || ascension < 0 || ascension > content.ascension.length) {
+    throw new EngineError(`Nível de Ascensão inválido: ${ascension}`);
+  }
+  const mods = ascensionMods(content, ascension);
+  const deck = [...ch.starterDeck, ...mods.startCards].map((id, i) => ({ uid: i + 1, id }));
+  const maxHp = scaleDown(ch.maxHp, mods.playerMaxHp);
   return {
     seed: opts.seed >>> 0,
     rng: createRng(deriveSeed(opts.seed, REWARD_SALT)),
     character: ch.id,
-    hp: ch.maxHp,
-    maxHp: ch.maxHp,
+    hp: maxHp,
+    maxHp,
     gold: content.run.startingGold,
     potions: [],
     relics: ch.startingRelic ? [ch.startingRelic] : [],
@@ -124,8 +154,8 @@ export function createRun(content: Content, opts: { seed: number; character: str
     phase: "map",
     act: 1,
     // Um mapa por ato, todos da semente da run (o do ato 1 usa o rótulo de sempre).
-    map: generateMap(content, 1, deriveSeed(opts.seed, MAP_SALT)),
-    nextMaps: content.acts.slice(1).map((_, i) => generateMap(content, i + 2, deriveSeed(opts.seed, MAP_SALT + i + 1))),
+    map: generateMap(content, 1, deriveSeed(opts.seed, MAP_SALT), mods.extraElites),
+    nextMaps: content.acts.slice(1).map((_, i) => generateMap(content, i + 2, deriveSeed(opts.seed, MAP_SALT + i + 1), mods.extraElites)),
     seenEvents: [],
     event: null,
     eventFight: null,
@@ -135,6 +165,9 @@ export function createRun(content: Content, opts: { seed: number; character: str
     fights: 0,
     reward: null,
     shop: null,
+    ascension,
+    locked,
+    stats: { elites: 0 },
   };
 }
 
@@ -196,6 +229,8 @@ export function combatOptions(content: Content, run: RunState): CombatOptions {
     maxHp: run.maxHp,
     relics: run.relics,
     potions: run.potions,
+    kind: run.eventFight ? "normal" : KIND_OF_ROOM[currentRoom(run)!.type],
+    ascension: run.ascension,
   };
 }
 
@@ -222,6 +257,7 @@ export function finishCombat(content: Content, run: RunState, combat: CombatStat
   const act = content.acts[r.act - 1]!;
   r.event = null;
   r.fights += 1;
+  if (kind === "elite") r.stats.elites += 1;
   if (kind === "boss") {
     if (r.act >= content.acts.length) {
       // Chefe final: sem ouro e sem recompensa, só a vitória.
@@ -233,7 +269,9 @@ export function finishCombat(content: Content, run: RunState, combat: CombatStat
     r.hp = Math.min(r.maxHp, r.hp + Math.floor(r.maxHp * content.run.actHeal));
   }
   const [lo, hi] = act.gold[kind];
-  const gold = fight ? fight.gold : lo + nextInt(r.rng, hi - lo + 1);
+  // A Ascensão reduz o ouro depois do sorteio, então a ordem dos sorteios não muda.
+  const goldMult = ascensionMods(content, r.ascension).goldMult;
+  const gold = scaleDown(fight ? fight.gold : lo + nextInt(r.rng, hi - lo + 1), goldMult);
   r.gold += gold;
   // Ordem fixa de sorteios (ouro, cartas, poção): a mesma semente dá sempre a mesma recompensa.
   const cards = rollCards(content, r, kind, content.run.choices + (fight?.extraCards ?? 0));
@@ -363,10 +401,15 @@ function restEffects(content: Content, run: RunState) {
   );
 }
 
+/** Fração da vida máxima que a fogueira cura: a do ato mais o ajuste da Ascensão. */
+export function campfireHealRate(content: Content, run: RunState): number {
+  return content.acts[run.act - 1]!.campfireHeal + ascensionMods(content, run.ascension).campfireHeal;
+}
+
 /** Vida que o descanso recupera: ~30% da vida máxima (arredondado para baixo) mais o que as relíquias somam. */
 export function campfireHealAmount(content: Content, run: RunState): number {
   const bonus = restEffects(content, run).reduce((sum, e) => sum + (e.type === "heal" ? healAmount(e, run.maxHp) : 0), 0);
-  return Math.min(run.maxHp - run.hp, Math.floor(run.maxHp * content.acts[run.act - 1]!.campfireHeal) + bonus);
+  return Math.min(run.maxHp - run.hp, Math.floor(run.maxHp * campfireHealRate(content, run) + 1e-9) + bonus);
 }
 
 /** Descansar: recupera a vida (e dispara as relíquias "ao descansar") e volta ao mapa. */

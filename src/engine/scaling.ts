@@ -15,10 +15,14 @@ export function scaleDown(value: number, factor: number): number {
   return Math.floor(value * factor + 1e-9);
 }
 
-/** Inimigo novo para a luta no ato `act`. O que veio de um ato anterior ganha a escala; o do próprio ato não. */
-export function spawnEnemy(def: EnemyDef, act: number, uid: number, turn: number): CombatEnemy {
+/** Inimigo novo para a luta no ato `act`. O que veio de um ato anterior ganha a escala; o do próprio ato não. A Ascensão vale para todos. */
+export function spawnEnemy(
+  def: EnemyDef, act: number, uid: number, turn: number, ascension: { hp: number; dmg: number } = { hp: 1, dmg: 1 },
+): CombatEnemy {
   const reused = (def.act ?? 1) < act;
-  const scale = reused ? actScale(act) : { hp: 1, dmg: 1 };
+  const base = reused ? actScale(act) : { hp: 1, dmg: 1 };
+  // Escala por ato e Ascensão entram pelo mesmo ponto: os multiplicadores se acumulam.
+  const scale = { hp: base.hp * ascension.hp, dmg: base.dmg * ascension.dmg };
   const hp = scaleDown(def.maxHp, scale.hp);
   return {
     uid, defId: def.id, name: def.name, hp, maxHp: hp, block: 0, statuses: {}, phase: 0, phaseStart: 0,

@@ -1,8 +1,8 @@
 import { MAX_LINKS } from "./map";
 import { STATUSES } from "./statuses";
 import type {
-  ActConfig, CardDef, EnemyBehavior, CharacterDef, Condition, Content, PotionDef, EncounterDef, Effect, EnemyDef, EventDef,
-  EventEffect, ReactionDef, RelicDef, RoomRule, RunConfig,
+  ActConfig, AscensionLevel, CardDef, EnemyBehavior, CharacterDef, Condition, Content, PotionDef, EncounterDef, Effect, EnemyDef, EventDef,
+  EventEffect, ReactionDef, RelicDef, RoomRule, RunConfig, UnlockCondition, UnlockDef,
 } from "./types";
 
 function fail(msg: string): never {
@@ -129,6 +129,10 @@ export interface RawContent {
   /** Atos em ordem (o primeiro é o ato 1). */
   acts: ActConfig[];
   run: RunConfig;
+  /** Regras de Ascensão, uma entrada por nível (opcional: sem ela não há níveis). */
+  ascension?: AscensionLevel[];
+  /** Marcos de desbloqueio (opcional: sem ele nada é bloqueado). */
+  unlocks?: UnlockDef[];
 }
 
 /** Valida os dados e monta o índice por id. Falha cedo com mensagem clara. */
@@ -144,6 +148,8 @@ export function buildContent(raw: RawContent): Content {
     reactions: indexById(raw.reactions, "reação"),
     acts: raw.acts,
     run: raw.run,
+    ascension: raw.ascension ?? [],
+    unlocks: raw.unlocks ?? [],
   };
 
   // Cada `upgrade` vira uma carta `<id>+`, validada como qualquer outra.
@@ -290,6 +296,8 @@ export function buildContent(raw: RawContent): Content {
   for (const ev of Object.values(content.events)) validateEvent(content, ev);
   check(content.acts.length > 0, "sem atos");
   content.acts.forEach((a, i) => validateAct(content, a, i + 1));
+  validateAscension(content);
+  validateUnlocks(content);
   return content;
 }
 
@@ -427,5 +435,76 @@ function validateRun(content: Content): void {
   check(isInt(sh.removeBase) && sh.removeBase >= 0 && isInt(sh.removeStep) && sh.removeStep >= 0, "run: preço de remoção inválido");
   for (const c of Object.values(content.cards)) {
     check(!c.character || c.character in content.characters, `carta ${c.id}: personagem "${c.character}" não existe`);
+  }
+}
+
+function validateAscension(content: Content): void {
+  content.ascension.forEach((lv, i) => {
+    const where = `ascensão ${i + 1}`;
+    check(lv.level === i + 1, `${where}: níveis devem ser 1, 2, 3... em ordem (veio ${lv.level})`);
+    check(lv.name && lv.description, `${where}: precisa de name e description`);
+    check(lv.modifiers.length > 0, `${where}: sem modificadores`);
+    for (const m of lv.modifiers) {
+      switch (m.type) {
+        case "extraElites": check(isInt(m.amount) && m.amount > 0, `${where}: extraElites inválido`); break;
+        case "enemyHp":
+          check(["normal", "elite", "boss"].includes(m.kind), `${where}: enemyHp.kind inválido`);
+          check(m.mult > 0, `${where}: enemyHp.mult inválido`);
+          break;
+        case "enemyDamage": case "goldMult": case "playerMaxHp": check(m.mult > 0, `${where}: ${m.type}.mult inválido`); break;
+        case "startCard":
+          check(m.card in content.cards, `${where}: carta "${m.card}" não existe`);
+          check(content.cards[m.card]!.type === "curse", `${where}: startCard só aceita maldições`);
+          break;
+        case "campfireHeal": check(m.delta > -1 && m.delta < 1, `${where}: campfireHeal.delta inválido`); break;
+        default: fail(`${where}: modificador "${(m as { type: string }).type}" desconhecido`);
+      }
+    }
+  });
+}
+
+const UNLOCK_HOOK_OF: Record<UnlockCondition["type"], UnlockDef["hook"]> = {
+  bossDefeated: "combatEnd", elitesDefeated: "combatEnd", cardsInTurn: "combatEnd", reactionsInCombat: "combatEnd",
+  runWon: "runEnd", runsCompleted: "runEnd",
+};
+
+function validateUnlocks(content: Content): void {
+  const seen = new Set<string>();
+  const claimed = new Set<string>();
+  for (const u of content.unlocks) {
+    const where = `desbloqueio ${u.id}`;
+    check(!seen.has(u.id), `desbloqueio duplicado: ${u.id}`);
+    seen.add(u.id);
+    check(u.name && u.description, `${where}: precisa de name e description`);
+    check(UNLOCK_HOOK_OF[u.condition.type] === u.hook, `${where}: a condição "${u.condition.type}" não é avaliada no gancho "${u.hook}"`);
+    check(!u.character || u.character in content.characters, `${where}: personagem "${u.character}" não existe`);
+    const c = u.condition;
+    if ("min" in c) check(isInt(c.min) && c.min > 0, `${where}: min inválido`);
+    if (c.type === "bossDefeated") check(isInt(c.act) && c.act >= 1 && c.act <= content.acts.length, `${where}: ato inválido`);
+    if (c.type === "runWon") {
+      check(c.maxHpFraction === undefined || (c.maxHpFraction > 0 && c.maxHpFraction <= 1), `${where}: maxHpFraction inválido`);
+      check(c.minGold === undefined || (isInt(c.minGold) && c.minGold >= 0), `${where}: minGold inválido`);
+    }
+    const r = u.reward;
+    if (r.type === "ascension") {
+      check(isInt(r.level) && r.level >= 1 && r.level <= content.ascension.length, `${where}: nível de Ascensão inválido`);
+      continue;
+    }
+    check(r.ids.length > 0, `${where}: recompensa sem ids`);
+    const table = { character: content.characters, card: content.cards, relic: content.relics, event: content.events }[r.type];
+    check(table !== undefined, `${where}: tipo de recompensa "${(r as { type: string }).type}" desconhecido`);
+    for (const id of r.ids) {
+      check(id in table, `${where}: ${r.type} "${id}" não existe`);
+      const key = `${r.type}:${id}`;
+      check(!claimed.has(key), `${where}: ${r.type} "${id}" já é recompensa de outro marco`);
+      claimed.add(key);
+    }
+    if (r.type === "card") {
+      for (const id of r.ids) {
+        check(!content.cards[id]!.upgradeOf, `${where}: carta "${id}" é uma versão melhorada`);
+        check(content.cards[id]!.rarity !== "basic", `${where}: carta "${id}" básica não pode ser bloqueada`);
+      }
+    }
+    if (r.type === "relic") for (const id of r.ids) check(content.relics[id]!.rarity !== "starter", `${where}: relíquia inicial "${id}" não pode ser bloqueada`);
   }
 }

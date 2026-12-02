@@ -834,10 +834,10 @@ describe("tela de escolha do personagem", () => {
     const app = newApp();
     app.pointerMove(...center(1));
     expect(app.hoverCharacter).toBe(1);
-    expect(app.infoLines()[0]).toBe("Mago: 65 PV, 10 cartas");
+    expect(app.infoLines()[0]).toMatch(/^Mago: 65 PV, 10 cartas/);
     expect(app.infoLines()[1]).toContain("Cristal Arcano");
     app.pointerMove(...center(0));
-    expect(app.infoLines()[0]).toBe("Guerreiro: 75 PV, 10 cartas");
+    expect(app.infoLines()[0]).toMatch(/^Guerreiro: 75 PV, 10 cartas/);
     expect(app.infoLines()[1]).toContain("Medalha de Ferro");
     app.pointerMove(0, 0);
     expect(app.hoverCharacter).toBe(-1);

@@ -266,7 +266,7 @@ describe("relíquias: dados e validação", () => {
   const by = (id: string) => real.relics[id]!;
 
   it("as 8 relíquias do documento (mais o Cristal Arcano, do Mago), com raridade e gatilho", () => {
-    expect(Object.keys(real.relics)).toHaveLength(9);
+    expect(Object.keys(real.relics)).toHaveLength(11); // + Coração Teimoso e Bolsa Sem Fundo (desbloqueáveis)
     expect(by("medalha-de-ferro").rarity).toBe("starter");
     expect(by("medalha-de-ferro").triggers).toEqual([{ on: "combatEnd", effects: [{ type: "heal", amount: 6 }] }]);
     expect(by("pedra-de-amolar").triggers[0]).toMatchObject({ on: "cardPlayed", cardType: "attack", once: "combat", effects: [{ type: "damage", amount: 4 }] });
@@ -278,7 +278,7 @@ describe("relíquias: dados e validação", () => {
     expect(by("nucleo-instavel").rarity).toBe("rare");
     expect(by("nucleo-instavel").triggers.map((t) => t.on)).toEqual(["turnStart", "combatStart"]);
     const countOf = (r: string) => Object.values(real.relics).filter((x) => x.rarity === r).length;
-    expect([countOf("common"), countOf("uncommon"), countOf("rare")]).toEqual([4, 2, 1]);
+    expect([countOf("common"), countOf("uncommon"), countOf("rare")]).toEqual([4, 4, 1]);
   });
 
   it("o Guerreiro começa com a Medalha de Ferro", () => {

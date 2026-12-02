@@ -4,6 +4,7 @@ import {
   turnStartHooks, type Ctx,
 } from "./context";
 import { nextFloat, nextInt, shuffle } from "./rng";
+import { enemyAscension } from "./ascension";
 import { scaleDown, spawnEnemy } from "./scaling";
 import { STATUSES, calcDamage } from "./statuses";
 import type {
@@ -244,7 +245,7 @@ function execute(ctx: Ctx, a: GameAction): void {
         // Um espaço de invocado morto é reaproveitado; senão entra um novo, até o limite de espaços.
         const slot = state.enemies.findIndex((e) => e.hp <= 0 && e.summoned);
         if (slot < 0 && state.enemies.length >= MAX_ENEMIES) break;
-        const enemy = spawnEnemy(def, state.act, state.nextUid++, state.turn);
+        const enemy = spawnEnemy(def, state.act, state.nextUid++, state.turn, enemyAscension(ctx.content, state.ascension, state.kind));
         enemy.summoned = true;
         const index = slot >= 0 ? slot : state.enemies.length;
         state.enemies[index] = enemy;
@@ -342,6 +343,7 @@ function execute(ctx: Ctx, a: GameAction): void {
     }
     case "startPlayerTurn": {
       state.turn += 1;
+      state.stats.cardsThisTurn = 0;
       if (!keepsBlock(state, "player")) state.player.block = 0;
       state.player.energy = state.player.maxEnergy;
       ctx.events.push({ type: "turnStart", turn: state.turn });
@@ -447,6 +449,7 @@ function runReaction(ctx: Ctx, target: EntityRef, elements: [string, string], so
     delete statuses[id];
     ctx.events.push({ type: "status", target, status: id, amount: -had, total: 0 });
   }
+  state.stats.reactions += 1;
   ctx.events.push({ type: "reaction", id: reaction.id, name: reaction.name, target });
   const mult = reactionMult(ctx, source);
   const effects = reaction.effects.map((e) => (e.type === "damage" ? { ...e, amount: scaleDown(e.amount, mult) } : e));

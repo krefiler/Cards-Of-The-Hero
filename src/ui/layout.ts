@@ -296,7 +296,31 @@ export const TREASURE_BUTTON: Rect = { x: 170, y: 176, w: 140, h: 20 };
 export function characterPanelRect(index: number, count: number): Rect {
   const w = 220, gap = 20;
   const total = count * w + (count - 1) * gap;
-  return { x: Math.round((W - total) / 2) + index * (w + gap), y: 38, w, h: 196 };
+  return { x: Math.round((W - total) / 2) + index * (w + gap), y: 42, w, h: 192 };
+}
+
+/** Botão "Voltar" no canto de cima (escolha de personagem e desbloqueios). */
+export const BACK_BUTTON: Rect = { x: 404, y: 4, w: 72, h: 14 };
+/** Ascensão na escolha: "-" valor "+". */
+export const ASC_MINUS: Rect = { x: 112, y: 22, w: 14, h: 14 };
+export const ASC_PLUS: Rect = { x: 176, y: 22, w: 14, h: 14 };
+/** Campo da semente (opcional). */
+export const SEED_FIELD: Rect = { x: 290, y: 22, w: 130, h: 14 };
+
+// ---------- Tela inicial e desbloqueios ----------
+
+export function titleButtonRect(index: number): Rect {
+  return { x: 160, y: 72 + index * 26, w: 160, h: 20 };
+}
+
+export function titleButtonAt(count: number, x: number, y: number): number {
+  for (let i = 0; i < count; i++) if (inside(titleButtonRect(i), x, y)) return i;
+  return -1;
+}
+
+/** Linha do marco `index` na tela de desbloqueios. */
+export function unlockRowRect(index: number): Rect {
+  return { x: 16, y: 24 + index * 27, w: 448, h: 25 };
 }
 
 export function characterPanelAt(count: number, x: number, y: number): number {

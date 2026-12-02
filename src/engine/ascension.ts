@@ -1,0 +1,51 @@
+// Ascensão: os modificadores de dificuldade vêm de `data/ascension.json` e se acumulam (o nível N inclui os níveis 1 a N).
+// Este módulo só combina as regras em números prontos; quem as aplica são os pontos de entrada de sempre:
+// `spawnEnemy` (a mesma escala dos inimigos por ato), a geração do mapa, a criação da run, a recompensa e a fogueira.
+import type { AscensionLevel, Content, EncounterKind } from "./types";
+
+export interface AscensionMods {
+  /** Elites a mais em cada mapa. */
+  extraElites: number;
+  /** Multiplicador de vida dos inimigos, por tipo de luta. */
+  enemyHp: Record<EncounterKind, number>;
+  enemyDamage: number;
+  /** Cartas (maldições) que entram no baralho inicial. */
+  startCards: string[];
+  goldMult: number;
+  /** Soma à fração de vida que a fogueira cura (negativo = cura menos). */
+  campfireHeal: number;
+  playerMaxHp: number;
+}
+
+/** Os níveis 1 a `level` (o nível é limitado ao que existe nos dados). */
+export function ascensionLevels(content: Content, level: number): AscensionLevel[] {
+  return content.ascension.slice(0, Math.max(0, Math.min(level, content.ascension.length)));
+}
+
+/** Combina as regras dos níveis 1 a `level`: somas para quantidades e deslocamentos, produtos para multiplicadores. */
+export function ascensionMods(content: Content, level: number): AscensionMods {
+  const mods: AscensionMods = {
+    extraElites: 0, enemyHp: { normal: 1, elite: 1, boss: 1 }, enemyDamage: 1, startCards: [], goldMult: 1,
+    campfireHeal: 0, playerMaxHp: 1,
+  };
+  for (const lv of ascensionLevels(content, level)) {
+    for (const m of lv.modifiers) {
+      switch (m.type) {
+        case "extraElites": mods.extraElites += m.amount; break;
+        case "enemyHp": mods.enemyHp[m.kind] *= m.mult; break;
+        case "enemyDamage": mods.enemyDamage *= m.mult; break;
+        case "startCard": mods.startCards.push(m.card); break;
+        case "goldMult": mods.goldMult *= m.mult; break;
+        case "campfireHeal": mods.campfireHeal += m.delta; break;
+        case "playerMaxHp": mods.playerMaxHp *= m.mult; break;
+      }
+    }
+  }
+  return mods;
+}
+
+/** O que a Ascensão soma à escala de um inimigo da luta `kind` (entra em `spawnEnemy`, junto da escala por ato). */
+export function enemyAscension(content: Content, level: number, kind: EncounterKind): { hp: number; dmg: number } {
+  const mods = ascensionMods(content, level);
+  return { hp: mods.enemyHp[kind], dmg: mods.enemyDamage };
+}

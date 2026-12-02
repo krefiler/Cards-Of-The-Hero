@@ -7,8 +7,10 @@ import {
 } from "../src/engine";
 import { content, rawContent } from "../src/data";
 
-const newRun = (seed = 1) => createRun(content, { seed, character: "guerreiro" });
-const EVENTS = Object.keys(content.events);
+/** Os 2 eventos que só entram no sorteio com o marco "Complete 5 runs" (ver data/unlocks.json). */
+const UNLOCKABLE = ["santuario-esquecido", "vendedor-de-pocoes"];
+const newRun = (seed = 1) => createRun(content, { seed, character: "guerreiro", locked: UNLOCKABLE });
+const EVENTS = Object.keys(content.events).filter((id) => !UNLOCKABLE.includes(id));
 
 /** A run dentro de um evento específico (sem passar pelo mapa), com ouro/vida à escolha. */
 function atEvent(id: string, mutate: (r: RunState) => RunState = (r) => r, seed = 1): RunState {
@@ -32,7 +34,8 @@ function beforeRoom(seed: number, type: "event" | "treasure"): { run: RunState; 
 }
 
 describe("os 8 eventos do documento", () => {
-  it("há 8 eventos, cada um com 2 a 3 escolhas, texto, custo e benefício", () => {
+  it("há 8 eventos de início (mais 2 desbloqueáveis), cada um com 2 a 3 escolhas, texto, custo e benefício", () => {
+    expect(Object.keys(content.events)).toEqual([...EVENTS, ...UNLOCKABLE]);
     expect(EVENTS).toEqual([
       "estatua-dourada", "fonte-misteriosa", "mercador-perdido", "altar-sombrio",
       "forja-abandonada", "acampamento-de-goblins", "biblioteca-velha", "poco-dos-desejos",

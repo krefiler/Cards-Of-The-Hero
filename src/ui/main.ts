@@ -11,7 +11,39 @@ const ctx = canvas.getContext("2d")!;
 const params = new URLSearchParams(location.search);
 const seed = params.has("seed") ? Number(params.get("seed")) >>> 0 : Date.now() >>> 0;
 
-const app = new App(content, { seed, character: "guerreiro", chooseCharacter: true });
+/** Guarda o JSON do save como arquivo (o jogador leva para outro navegador ou guarda como backup). */
+function downloadSave(text: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "cards-of-the-hero-save.json";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/** Abre o seletor de arquivo e entrega o texto escolhido a `importSave`. */
+function pickSaveFile(): void {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = "application/json,.json";
+  input.onchange = () => {
+    const file = input.files?.[0];
+    if (file) void file.text().then((text) => app.importSave(text));
+  };
+  input.click();
+}
+
+let store: Storage | undefined;
+try {
+  store = window.localStorage; // pode lançar (modo privado, cookies bloqueados): sem ele o jogo roda sem salvar
+} catch {
+  store = undefined;
+}
+
+const app = new App(content, {
+  seed, character: "guerreiro", chooseCharacter: true, title: true, storage: store,
+  exportText: downloadSave, requestImport: pickSaveFile,
+});
 const renderer = new Renderer(ctx, app);
 
 /**

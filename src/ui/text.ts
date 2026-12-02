@@ -1,5 +1,5 @@
 // Textos de interface derivados dos dados do jogo. Puro, sem DOM.
-import { STATUSES, getIntent, type CardDef, type CombatState, type Content, type Keyword } from "../engine";
+import { STATUSES, getIntent, type CardDef, type CombatState, type Content, type Keyword, type UnlockDef } from "../engine";
 
 export const KEYWORD_NAMES: Record<Keyword, string> = {
   exhaust: "Exaurir", ethereal: "Etérea", innate: "Inata", retain: "Reter", unplayable: "Injogável",
@@ -87,4 +87,15 @@ export function intentInfo(content: Content, state: CombatState, index: number):
   }
   if (parts.length === 0 && action.text) long.push(action.text);
   return { kind: intent.kind, label: parts.join(" ") || (action.text ? "..." : ""), description: long.join(", ") };
+}
+
+/** Texto da recompensa de um marco de desbloqueio (para a tela de desbloqueios). */
+export function unlockRewardText(content: Content, reward: UnlockDef["reward"]): string {
+  if (reward.type === "ascension") return `Ascensão ${reward.level}`;
+  const names = reward.ids.map((id) => {
+    const table = { character: content.characters, card: content.cards, relic: content.relics, event: content.events }[reward.type] as Record<string, { name: string }>;
+    return table[id]?.name ?? id;
+  });
+  const label = { character: "personagem", card: reward.ids.length > 1 ? "cartas" : "carta", relic: "relíquia", event: reward.ids.length > 1 ? "eventos" : "evento" }[reward.type];
+  return `${label}: ${names.join(", ")}`;
 }

@@ -49,10 +49,11 @@ const EVENT_SALT = 0x3e0000;
  */
 export function startEvent(content: Content, r: RunState, floor: number, index: number): void {
   const act = content.acts[r.act - 1]!;
-  let pool = act.eventPool.filter((id) => !r.seenEvents.includes(id));
+  const open = act.eventPool.filter((id) => !r.locked.includes(id));
+  let pool = open.filter((id) => !r.seenEvents.includes(id));
   if (pool.length === 0) {
-    r.seenEvents = r.seenEvents.filter((id) => !act.eventPool.includes(id));
-    pool = act.eventPool;
+    r.seenEvents = r.seenEvents.filter((id) => !open.includes(id));
+    pool = open;
   }
   const rng = createRng(deriveSeed(r.seed, EVENT_SALT + r.act * 10_000 + floor * 100 + index));
   const id = pool[nextInt(rng, pool.length)]!;

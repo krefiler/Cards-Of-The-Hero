@@ -1,7 +1,9 @@
 // Fluxo da run na tela: mapa → sala (luta ou fogueira) → recompensa → mapa → ... → chefe.
 // Cada decisão vira uma chamada às funções puras de `run.ts`; a tela só guarda a seleção.
 import {
-  EngineError, availableRooms, buyCard, buyPotion, buyRelic, buyRemoval, campfireHealAmount, chooseEventOption, claimCard,
+  EngineError, availableRooms, ascensionLevels, evaluateCombatEnd, evaluateRunEnd, fullProfile, isCharacterUnlocked,
+  lockedIds, maxAscension, restoreRun, seedFromText, serializeRun, unlockProgress,
+  type Profile, type UnlockDef, buyCard, buyPotion, buyRelic, buyRemoval, campfireHealAmount, campfireHealRate, chooseEventOption, claimCard,
   claimPotion, createRun, discardPotion, enterRoom, eventOptionBlocked, eventPickCard, eventRemoveCard, eventUpgradeCard,
   finishCombat, leaveEvent, leaveShop, leaveTreasure, openChest, removalPrice, restCampfire, skipCard, upgradeCard,
   upgradedId, combatOptions, currentRoom,
@@ -10,12 +12,13 @@ import {
 import { Game } from "./game";
 import {
   CAMP_REST, CAMP_UPGRADE, EVENT_CONTINUE, MAP_POTION, REWARD_POTION, REWARD_RELIC, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
-  TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, eventOptionAt, gridIndexAt,
+  ASC_MINUS, ASC_PLUS, BACK_BUTTON, SEED_FIELD, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
   inside, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
-import { cardSummary } from "./text";
+import { Persistence, type KeyValueStore } from "./storage";
+import { cardSummary, unlockRewardText } from "./text";
 
-export type Screen = "select" | "map" | "combat" | "reward" | "campfire" | "shop" | "event" | "treasure" | "won";
+export type Screen = "title" | "unlocks" | "select" | "map" | "combat" | "reward" | "campfire" | "shop" | "event" | "treasure" | "won";
 export type Button = "skip" | "rest" | "upgrade" | "potion" | "relic" | null;
 
 export const ROOM_NAMES = {
@@ -46,22 +49,85 @@ export class App {
   /** Aviso curto vindo do motor (ex.: "Espaços de poção cheios"). */
   notice = "";
 
-  /** Na tela de escolha do personagem (antes de a run começar). */
-  selecting: boolean;
+  /**
+   * Tela de fora da run: `title` (Continuar / Nova run / Abandonar run...), `unlocks` ou `select` (escolha do herói,
+   * da Ascensão e da semente). null: jogando a run.
+   */
+  mode: "title" | "unlocks" | "select" | null;
+  /** Há uma run em andamento (que "Continuar" retoma). */
+  active = true;
+  /** Perfil: o que persiste entre runs. */
+  profile: Profile;
+  /** Marcos liberados desde que a última run começou (mostrados na tela inicial e na vitória). */
+  lastUnlocked: UnlockDef[] = [];
   /** Personagem sob o mouse na escolha, ou -1. */
   hoverCharacter = -1;
+  /** Botão da tela inicial sob o mouse, ou -1. */
+  hoverTitle = -1;
+  hoverBack = false;
+  /** Linha da tela de desbloqueios sob o mouse, ou -1. */
+  hoverUnlock = -1;
+  /** Nível de Ascensão escolhido para a próxima run. */
+  ascensionChoice = 0;
+  /** Texto do campo de semente (vazio: semente aleatória) e se o campo está recebendo teclas. */
+  seedText = "";
+  seedFocus = false;
+  /** O primeiro clique em "Abandonar run" só pede confirmação. */
+  confirmAbandon = false;
+
+  private persistence: Persistence | null = null;
 
   /**
    * `chooseCharacter`: começa (e recomeça, depois de vitória ou derrota) pela tela de escolha do personagem.
-   * Sem ele, a run já começa com `character`.
+   * `title`: começa pela tela inicial, com save no `storage` e perfil guardado nele; sem isso a run já começa com `character`.
+   * `profile`: o perfil de partida (padrão: tudo liberado, ou o guardado no `storage`).
    */
   constructor(
     readonly content: Content,
-    private opts: { seed: number; character: string; chooseCharacter?: boolean },
+    private opts: {
+      seed: number; character: string; chooseCharacter?: boolean; title?: boolean; profile?: Profile; storage?: KeyValueStore;
+      /** Entrega o texto do save para o jogador guardar (ex.: baixar um arquivo). */
+      exportText?: (text: string) => void;
+      /** Pede um arquivo de save ao jogador; ele volta por `importSave`. */
+      requestImport?: () => void;
+    },
     private nextSeed: () => number = () => Date.now() >>> 0,
   ) {
-    this.run = createRun(content, opts);
-    this.selecting = opts.chooseCharacter ?? false;
+    if (opts.storage) this.persistence = new Persistence(opts.storage, content);
+    this.profile = opts.profile ?? fullProfile(content);
+    if (!opts.profile && this.persistence) {
+      const loaded = this.persistence.loadProfile();
+      this.profile = loaded.profile;
+      if (loaded.error) this.notice = loaded.error;
+    }
+    this.run = createRun(content, { seed: opts.seed, character: opts.character, locked: this.lockedNow() });
+    this.mode = opts.title ? "title" : opts.chooseCharacter ? "select" : null;
+    if (opts.title) {
+      this.active = false;
+      const saved = this.persistence?.loadRun();
+      if (saved?.ok) {
+        this.run = saved.run;
+        this.active = true;
+        this.startGameIfCombat();
+      } else if (saved) {
+        this.notice = saved.message; // o save fica guardado: só avisamos
+      }
+    }
+  }
+
+  /** Ids bloqueados agora, pelo perfil. */
+  lockedNow(): string[] {
+    return lockedIds(this.content, this.profile);
+  }
+
+  /** O jogo tem tela inicial (com menu, save e perfil). */
+  get hasTitle(): boolean {
+    return this.opts.title ?? false;
+  }
+
+  /** Compatibilidade: na tela de escolha do personagem. */
+  get selecting(): boolean {
+    return this.mode === "select";
   }
 
   /** Os personagens da escolha, na ordem dos dados. */
@@ -70,7 +136,7 @@ export class App {
   }
 
   get screen(): Screen {
-    if (this.selecting) return "select";
+    if (this.mode) return this.mode;
     const phase = this.run.phase;
     return phase === "dead" ? "combat" : phase;
   }
@@ -83,24 +149,200 @@ export class App {
     if (this.screen === "combat") this.game.update(dtMs);
   }
 
-  private newRun(): void {
-    this.opts = { ...this.opts, seed: this.nextSeed() };
-    this.run = createRun(this.content, this.opts);
+  // ---------- Começo e fim da run ----------
+
+  /** Começa uma run nova com o personagem, a Ascensão e a semente escolhidos; o que está bloqueado fica de fora dela. */
+  private startRun(character: string): void {
+    const typed = seedFromText(this.seedText);
+    const seed = typed ?? this.opts.seed;
+    this.opts = { ...this.opts, character, seed: this.nextSeed() };
+    this.run = createRun(this.content, { seed, character, ascension: this.ascensionChoice, locked: this.lockedNow() });
+    this.active = true;
+    this.lastUnlocked = [];
     this.upgrading = false;
     this.removing = false;
     this.notice = "";
-    this.selecting = this.opts.chooseCharacter ?? false;
+    this.mode = null;
+    this.persist();
+  }
+
+  /** Depois de uma run terminada (derrota, abandono ou vitória): tela inicial; sem ela, escolha do herói ou run nova. */
+  private afterRunEnded(): void {
+    this.upgrading = false;
+    this.removing = false;
+    if (this.opts.title) {
+      this.active = false;
+      this.mode = "title";
+      return;
+    }
+    this.opts = { ...this.opts, seed: this.nextSeed() };
+    this.run = createRun(this.content, { ...this.opts, locked: this.lockedNow() });
+    this.notice = "";
+    this.mode = this.opts.chooseCharacter ? "select" : null;
   }
 
   /** Escolhe o personagem `index` e começa a run com a vida, o baralho e a relíquia dele. */
   pickCharacter(index: number): void {
     const ch = this.characters[index];
-    if (!ch || !this.selecting) return;
-    this.opts = { ...this.opts, character: ch.id };
-    this.run = createRun(this.content, this.opts);
-    this.selecting = false;
+    if (!ch || this.mode !== "select") return;
+    if (!isCharacterUnlocked(this.content, this.profile, ch.id)) {
+      this.notice = `${ch.name} está bloqueado: ${this.unlockFor(ch.id)?.description ?? ""}`;
+      return;
+    }
+    const max = maxAscension(this.content, this.profile, ch.id);
+    if (this.ascensionChoice > max) {
+      this.notice = max === 0 ? `${ch.name} ainda não liberou a Ascensão` : `${ch.name} libera a Ascensão só até o nível ${max}`;
+      return;
+    }
     this.hoverCharacter = -1;
+    this.seedFocus = false;
+    this.startRun(ch.id);
+  }
+
+  /** O marco que dá este personagem (ou outro id). */
+  private unlockFor(id: string): UnlockDef | undefined {
+    return this.content.unlocks.find((u) => u.reward.type !== "ascension" && u.reward.ids.includes(id));
+  }
+
+  /** Maior nível de Ascensão que algum personagem liberado pode usar (limite do seletor). */
+  private get ascensionCeiling(): number {
+    return Math.max(0, ...this.characters.filter((c) => isCharacterUnlocked(this.content, this.profile, c.id))
+      .map((c) => maxAscension(this.content, this.profile, c.id)));
+  }
+
+  private setAscension(level: number): void {
+    this.ascensionChoice = Math.max(0, Math.min(this.ascensionCeiling, level));
+  }
+
+  /** Grava o save da run: ao entrar no mapa e ao sair de cada sala (a run só está no mapa entre uma sala e outra). */
+  private persist(): void {
+    if (this.persistence && this.active && this.run.phase === "map") this.persistence.saveRun(this.run);
+  }
+
+  private savePlayerProfile(): void {
+    this.persistence?.saveProfile(this.profile);
+  }
+
+  /** Registra o fim da run no perfil (vitória ou derrota; abandonar é derrota), libera marcos e apaga o save. */
+  private endRun(run: RunState, won: boolean): void {
+    if (!this.active) return;
+    const result = evaluateRunEnd(this.content, this.profile, { run, won });
+    this.profile = result.profile;
+    this.lastUnlocked.push(...result.newly);
+    this.active = false;
+    this.savePlayerProfile();
+    this.persistence?.clearRun();
+  }
+
+  // ---------- Tela inicial ----------
+
+  /** Botões da tela inicial, na ordem em que aparecem. */
+  get titleButtons(): { id: "continue" | "new" | "abandon" | "unlocks" | "export" | "import"; label: string; enabled: boolean }[] {
+    const hasSave = this.active || this.persistence?.savedText() != null;
+    return [
+      { id: "continue", label: "Continuar", enabled: this.active },
+      { id: "new", label: "Nova run", enabled: !this.active },
+      { id: "abandon", label: this.confirmAbandon ? "Confirmar abandono" : "Abandonar run", enabled: this.active },
+      { id: "unlocks", label: "Desbloqueios", enabled: true },
+      { id: "export", label: "Exportar save", enabled: hasSave },
+      { id: "import", label: "Importar save", enabled: !this.active },
+    ];
+  }
+
+  /** Aperta o botão `index` da tela inicial. */
+  pressTitle(index: number): void {
+    const button = this.titleButtons[index];
+    if (!button) return;
+    if (button.id !== "abandon") this.confirmAbandon = false;
+    if (!button.enabled) {
+      this.notice = button.id === "new" ? "Há uma run em andamento: continue ou abandone" : button.id === "continue" ? "Não há run para continuar"
+        : button.id === "abandon" ? "Não há run para abandonar" : button.id === "export" ? "Não há save para exportar"
+        : "Abandone a run atual antes de importar um save";
+      return;
+    }
     this.notice = "";
+    switch (button.id) {
+      case "continue":
+        this.mode = null;
+        this.startGameIfCombat();
+        break;
+      case "new":
+        this.mode = "select";
+        this.ascensionChoice = Math.min(this.ascensionChoice, this.ascensionCeiling);
+        break;
+      case "abandon":
+        if (!this.confirmAbandon) {
+          this.confirmAbandon = true;
+          this.notice = "Abandonar conta como derrota. Clique de novo para confirmar";
+          break;
+        }
+        this.confirmAbandon = false;
+        this.endRun(this.run, false);
+        this.notice = "Run abandonada (contou como derrota)";
+        break;
+      case "unlocks":
+        this.mode = "unlocks";
+        break;
+      case "export":
+        this.exportSave();
+        break;
+      case "import":
+        if (this.opts.requestImport) this.opts.requestImport();
+        else this.notice = "Importar não está disponível aqui";
+        break;
+    }
+  }
+
+  /** Texto do save para exportar: o último salvo (início da sala atual); null se não há. */
+  exportSave(): string | null {
+    const text = this.persistence?.savedText() ?? (this.active && this.run.phase === "map" ? serializeRun(this.run) : null);
+    if (text === null) {
+      this.notice = "Não há save para exportar";
+      return null;
+    }
+    this.opts.exportText?.(text);
+    this.notice = "Save exportado";
+    return text;
+  }
+
+  /** Importa um save em texto. Só vale sem run em andamento. Devolve se deu certo (senão `notice` diz por quê). */
+  importSave(text: string): boolean {
+    if (this.active) {
+      this.notice = "Abandone a run atual antes de importar um save";
+      return false;
+    }
+    const result = restoreRun(this.content, text);
+    if (!result.ok) {
+      this.notice = result.message;
+      return false;
+    }
+    this.run = result.run;
+    this.active = true;
+    this.mode = "title";
+    this.persistence?.saveText(serializeRun(result.run));
+    this.startGameIfCombat();
+    this.notice = "Save importado: clique em Continuar";
+    return true;
+  }
+
+  private startGameIfCombat(): void {
+    if (this.run.phase === "combat") this.game = new Game(this.content, combatOptions(this.content, this.run));
+  }
+
+  /** Volta ao menu no meio da run (Esc no mapa). A run segue guardada. */
+  openMenu(): void {
+    if (!this.opts.title || this.mode !== null || this.screen !== "map") return;
+    this.mode = "title";
+    this.confirmAbandon = false;
+  }
+
+  /** Das telas de escolha e de desbloqueios de volta à inicial. */
+  private back(): void {
+    if (this.opts.title) {
+      this.mode = "title";
+      this.seedFocus = false;
+      this.notice = "";
+    }
   }
 
   /** Depois de qualquer mudança na run: se entrou numa luta, cria o combate. */
@@ -126,6 +368,7 @@ export class App {
       return false;
     }
     if (this.run.phase !== before) this.afterChange(before);
+    this.persist();
     return true;
   }
 
@@ -133,7 +376,7 @@ export class App {
 
   /** O que o clique faz quando o combate já acabou e a animação terminou. */
   get resultHint(): string {
-    if (this.game.result === "lost") return "Clique para uma nova run";
+    if (this.game.result === "lost") return this.opts.title ? "Clique para voltar ao menu" : "Clique para uma nova run";
     return this.run.phase === "combat" && currentRoom(this.run)?.type === "boss"
       ? "Clique para ver a recompensa do chefe" : "Clique para ver a recompensa";
   }
@@ -144,20 +387,38 @@ export class App {
 
   private leaveCombat(): void {
     const next = finishCombat(this.content, this.run, this.game.state);
+    // Gancho de fim de combate: os marcos "chefe derrotado", "elites", "cartas por turno" e "reações".
+    const hook = evaluateCombatEnd(this.content, this.profile, { run: next, combat: this.game.state });
+    this.profile = hook.profile;
+    this.lastUnlocked.push(...hook.newly);
+    if (hook.newly.length > 0) this.savePlayerProfile();
     if (next.phase === "dead") {
-      this.newRun();
+      this.endRun(next, false);
+      this.afterRunEnded();
       return;
     }
     const before = this.run.phase;
     this.run = next;
     this.afterChange(before);
+    if (next.phase === "won") this.endRun(next, true);
+    this.persist();
   }
 
   // ---------- Entrada ----------
 
   pointerMove(x: number, y: number): void {
-    if (this.selecting) {
+    if (this.mode === "title") {
+      this.hoverTitle = titleButtonAt(this.titleButtons.length, x, y);
+      return;
+    }
+    if (this.mode === "unlocks") {
+      this.hoverBack = inside(BACK_BUTTON, x, y);
+      this.hoverUnlock = this.content.unlocks.findIndex((_, i) => inside(unlockRowRect(i), x, y));
+      return;
+    }
+    if (this.mode === "select") {
       this.hoverCharacter = characterPanelAt(this.characters.length, x, y);
+      this.hoverBack = !!this.opts.title && inside(BACK_BUTTON, x, y);
       return;
     }
     this.hoverRelic = this.screen === "combat" ? -1 : relicIndexAt(this.run.relics.length, relicBarRect, x, y);
@@ -207,11 +468,28 @@ export class App {
   }
 
   pointerDown(x: number, y: number, button = 0): void {
-    if (this.selecting) {
-      const i = characterPanelAt(this.characters.length, x, y);
-      if (i >= 0 && button === 0) this.pickCharacter(i);
+    if (button === 0 && this.mode === "title") {
+      const i = titleButtonAt(this.titleButtons.length, x, y);
+      if (i >= 0) this.pressTitle(i);
       return;
     }
+    if (button === 0 && this.mode === "unlocks") {
+      if (inside(BACK_BUTTON, x, y)) this.mode = "title";
+      return;
+    }
+    if (this.mode === "select") {
+      if (button !== 0) return;
+      this.seedFocus = inside(SEED_FIELD, x, y);
+      if (inside(BACK_BUTTON, x, y)) this.back();
+      else if (inside(ASC_MINUS, x, y)) this.setAscension(this.ascensionChoice - 1);
+      else if (inside(ASC_PLUS, x, y)) this.setAscension(this.ascensionChoice + 1);
+      else {
+        const i = characterPanelAt(this.characters.length, x, y);
+        if (i >= 0) this.pickCharacter(i);
+      }
+      return;
+    }
+    if (this.mode) return;
     if (this.combatEnded) {
       this.leaveCombat();
       return;
@@ -222,7 +500,7 @@ export class App {
         return;
       case "won":
         if (inside(MAP_POTION, x, y) && this.potionOffered) this.takePotion();
-        else this.newRun();
+        else this.afterRunEnded();
         return;
       case "map": {
         if (inside(MAP_POTION, x, y) && this.potionOffered) {
@@ -290,8 +568,27 @@ export class App {
   }
 
   keyDown(key: string): void {
-    if (this.selecting) {
+    if (this.mode === "title") {
+      if (/^[1-9]$/.test(key)) this.pressTitle(Number(key) - 1);
+      else if (key === "Enter" && this.active) this.pressTitle(0);
+      return;
+    }
+    if (this.mode === "unlocks") {
+      if (key === "Escape" || key === "Enter") this.mode = "title";
+      return;
+    }
+    if (this.mode === "select") {
+      if (this.seedFocus) {
+        if (key === "Enter" || key === "Escape") this.seedFocus = false;
+        else if (key === "Backspace") this.seedText = this.seedText.slice(0, -1);
+        else if (key.length === 1 && this.seedText.length < 16 && /[\w-]/.test(key)) this.seedText += key;
+        return;
+      }
       if (/^[1-9]$/.test(key)) this.pickCharacter(Number(key) - 1);
+      else if (key === "ArrowLeft" || key === "-") this.setAscension(this.ascensionChoice - 1);
+      else if (key === "ArrowRight" || key === "+" || key === "=") this.setAscension(this.ascensionChoice + 1);
+      else if (key.toLowerCase() === "s") this.seedFocus = true;
+      else if (key === "Escape") this.back();
       return;
     }
     if (this.combatEnded) {
@@ -305,10 +602,11 @@ export class App {
         return;
       case "won":
         if (k === "p") this.takePotion();
-        else if (key === "Enter" || key === " ") this.newRun();
+        else if (key === "Enter" || key === " ") this.afterRunEnded();
         return;
       case "map": {
-        if (k === "p") this.takePotion();
+        if (key === "Escape") this.openMenu();
+        else if (k === "p") this.takePotion();
         else if (/^[1-9]$/.test(key)) {
           const room = availableRooms(this.run)[Number(key) - 1];
           if (room) this.visit(room.floor, room.index);
@@ -453,12 +751,9 @@ export class App {
   // ---------- Textos ----------
 
   infoLines(): string[] {
-    if (this.selecting) {
-      const ch = this.characters[this.hoverCharacter];
-      if (!ch) return ["Escolha o seu herói (clique ou tecla 1-2)"];
-      const relic = ch.startingRelic ? this.content.relics[ch.startingRelic] : undefined;
-      return [`${ch.name}: ${ch.maxHp} PV, ${ch.starterDeck.length} cartas`, relic ? `${relic.name}: ${relic.description ?? ""}` : ""];
-    }
+    if (this.mode === "title") return this.titleInfo();
+    if (this.mode === "unlocks") return this.unlocksInfo();
+    if (this.mode === "select") return this.selectInfo();
     if (this.screen === "combat") return this.game.infoLines();
     const { content, run } = this;
     if (this.notice) return [this.notice];
@@ -503,10 +798,57 @@ export class App {
     }
     if (def) return [`${def.name} (custo ${def.cost})`, def.description ?? cardSummary(def).join(", ")];
     if (this.hoverButton === "rest") {
-      return [`Descansar: recupera ${campfireHealAmount(content, run)} de vida (${Math.round(content.acts[run.act - 1]!.campfireHeal * 100)}% do máximo)`];
+      return [`Descansar: recupera ${campfireHealAmount(content, run)} de vida (${Math.round(campfireHealRate(content, run) * 100)}% do máximo)`];
     }
     if (this.upgrading) return ["Escolha a carta a melhorar (Esc cancela)"];
     return ["Fogueira: descanse OU melhore uma carta"];
+  }
+
+  private titleInfo(): string[] {
+    if (this.notice) return [this.notice];
+    const button = this.titleButtons[this.hoverTitle];
+    const hint: Record<string, string> = {
+      continue: "Volta à run salva, no início da sala em que parou",
+      new: "Escolha o herói, a Ascensão e (se quiser) a semente",
+      abandon: "Encerra a run e a registra como derrota",
+      unlocks: "Marcos que liberam personagens, cartas, relíquias, eventos e Ascensão",
+      export: "Entrega o JSON do save, para guardar ou levar a outro navegador",
+      import: "Carrega um save exportado (só sem run em andamento)",
+    };
+    if (button) return [button.label, hint[button.id] ?? ""];
+    const lines: string[] = [];
+    if (this.active) {
+      const ch = this.content.characters[this.run.character]!;
+      lines.push(`Run em andamento: ${ch.name}, ato ${this.run.act}, ${this.run.hp}/${this.run.maxHp} PV${this.run.ascension ? `, Ascensão ${this.run.ascension}` : ""}`);
+      lines.push(`Semente ${this.run.seed}`);
+    } else lines.push("Nenhuma run em andamento");
+    if (this.lastUnlocked.length > 0) lines[1] = `Liberado: ${this.lastUnlocked.map((u) => u.name).join(", ")}`;
+    return lines;
+  }
+
+  private unlocksInfo(): string[] {
+    const u = this.content.unlocks[this.hoverUnlock];
+    if (u) {
+      const done = this.profile.unlocked.includes(u.id);
+      return [`${u.name}${done ? " (liberado)" : ""}`, `${u.description} Recompensa: ${unlockRewardText(this.content, u.reward)}`];
+    }
+    const asc = this.characters.map((c) => `${c.name} ${maxAscension(this.content, this.profile, c.id)}`).join(", ");
+    return [`Ascensão liberada: ${asc}`, `Runs terminadas: ${this.profile.runs}`];
+  }
+
+  private selectInfo(): string[] {
+    if (this.notice) return [this.notice];
+    const ch = this.characters[this.hoverCharacter];
+    if (ch) {
+      if (!isCharacterUnlocked(this.content, this.profile, ch.id)) return [`${ch.name}: bloqueado`, this.unlockFor(ch.id)?.description ?? ""];
+      const relic = ch.startingRelic ? this.content.relics[ch.startingRelic] : undefined;
+      return [`${ch.name}: ${ch.maxHp} PV, ${ch.starterDeck.length} cartas. Ascensão liberada até ${maxAscension(this.content, this.profile, ch.id)}`,
+        relic ? `${relic.name}: ${relic.description ?? ""}` : ""];
+    }
+    const levels = ascensionLevels(this.content, this.ascensionChoice);
+    const top = levels[levels.length - 1];
+    if (top) return [`Ascensão ${top.level}: ${top.description}`, top.level > 1 ? `Inclui as regras dos níveis 1 a ${top.level - 1}` : ""];
+    return ["Escolha o seu herói (clique ou tecla 1-2)", "Ascensão e semente são opcionais (teclas -/+ e S)"];
   }
 
   private eventInfo(): string[] {
@@ -566,13 +908,16 @@ export class App {
 
   private mapInfo(): string[] {
     const { run } = this;
-    if (run.phase === "won") return ["O Dragão do Cume caiu! Clique para uma nova run"];
+    if (run.phase === "won") {
+      return ["O Dragão do Cume caiu! Clique para continuar",
+        this.lastUnlocked.length > 0 ? `Liberado: ${this.lastUnlocked.map((u) => u.name).join(", ")}` : ""];
+    }
     if (this.hoverRoom) {
       const node = run.map.floors[this.hoverRoom.floor - 1]![this.hoverRoom.index]!;
       const reachable = availableRooms(run).some((n) => n.floor === node.floor && n.index === node.index);
       return [`Andar ${node.floor}: ${ROOM_NAMES[node.type]}`, reachable ? "Clique para entrar" : "Fora de alcance"];
     }
-    if (run.position) return ["Escolha a próxima sala (clique ou tecla 1-4)"];
+    if (run.position) return ["Escolha a próxima sala (clique ou tecla 1-4)", this.opts.title ? "Esc: menu (a run fica guardada)" : ""];
     return [run.act > 1
       ? `Ato ${run.act}: ${this.content.acts[run.act - 1]!.name}. Escolha a sala do andar 1`
       : "Escolha a sala do andar 1 (clique ou tecla 1-4)"];

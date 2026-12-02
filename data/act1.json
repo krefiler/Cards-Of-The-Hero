@@ -56,7 +56,9 @@
     "forja-abandonada",
     "acampamento-de-goblins",
     "biblioteca-velha",
-    "poco-dos-desejos"
+    "poco-dos-desejos",
+    "santuario-esquecido",
+    "vendedor-de-pocoes"
   ],
   "treasure": {
     "fromFloor": 4,

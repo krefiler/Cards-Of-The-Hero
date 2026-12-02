@@ -364,7 +364,7 @@ describe("relíquia de elite", () => {
   });
 
   it("nunca repete uma relíquia que o herói já tem", () => {
-    const owned = ["medalha-de-ferro", "pedra-de-amolar", "amuleto-de-bronze", "lanterna-do-viajante", "botas-de-couro", "dente-de-ogro"];
+    const owned = ["medalha-de-ferro", "pedra-de-amolar", "amuleto-de-bronze", "lanterna-do-viajante", "botas-de-couro", "dente-de-ogro", "coracao-teimoso", "bolsa-sem-fundo"];
     for (let seed = 1; seed <= 40; seed++) {
       const { after } = winElite(seed, owned);
       expect(["ampulheta", "nucleo-instavel"]).toContain(after.reward!.relic);
@@ -374,7 +374,7 @@ describe("relíquia de elite", () => {
   it("com todas as relíquias na mão, a elite não dá nenhuma", () => {
     const { after } = winElite(3, Object.keys(content.relics));
     expect(after.reward!.relic).toBeNull();
-    expect(after.relics).toHaveLength(9);
+    expect(after.relics).toHaveLength(11);
   });
 
   it("combate comum e chefe não dão relíquia", () => {

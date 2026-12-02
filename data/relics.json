@@ -166,5 +166,48 @@
         ]
       }
     ]
+  },
+  {
+    "id": "coracao-teimoso",
+    "name": "Coração Teimoso",
+    "rarity": "uncommon",
+    "description": "Ao fim do combate, cura 4 de vida. Ao descansar, cura 8 a mais.",
+    "triggers": [
+      {
+        "on": "combatEnd",
+        "effects": [
+          {
+            "type": "heal",
+            "amount": 4
+          }
+        ]
+      },
+      {
+        "on": "rest",
+        "effects": [
+          {
+            "type": "heal",
+            "amount": 8
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bolsa-sem-fundo",
+    "name": "Bolsa Sem Fundo",
+    "rarity": "uncommon",
+    "description": "Ao fim do combate, ganha 8 de ouro.",
+    "triggers": [
+      {
+        "on": "combatEnd",
+        "effects": [
+          {
+            "type": "gainGold",
+            "amount": 8
+          }
+        ]
+      }
+    ]
   }
 ]

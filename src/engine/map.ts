@@ -83,8 +83,8 @@ function linkFloors(rng: RngState, a: number, b: number): [number, number][] {
   return monotonePath(rng, a, b, true);
 }
 
-/** Gera o mapa do ato `actNumber` (1 a `content.acts.length`) com a semente dada. */
-export function generateMap(content: Content, actNumber: number, seed: number): ActMap {
+/** Gera o mapa do ato `actNumber` (1 a `content.acts.length`) com a semente dada. `extraElites` vem da Ascensão. */
+export function generateMap(content: Content, actNumber: number, seed: number, extraElites = 0): ActMap {
   const act: ActConfig | undefined = content.acts[actNumber - 1];
   if (!act) throw new Error(`Ato ${actNumber} não existe`);
   const rng = createRng(seed);
@@ -116,7 +116,7 @@ export function generateMap(content: Content, actNumber: number, seed: number): 
   at(lastFloor)[0]!.type = "boss";
 
   const eliteCandidates = all.filter((n) => n.floor >= act.eliteFromFloor && n.floor < act.restFloor);
-  const eliteCount = act.maxElites === 0 ? 0 : 1 + nextInt(rng, act.maxElites);
+  const eliteCount = act.maxElites === 0 ? 0 : 1 + nextInt(rng, act.maxElites) + extraElites;
   for (const n of pickDistinct(rng, eliteCandidates, eliteCount)) n.type = "elite";
 
   const restCandidates = all.filter(

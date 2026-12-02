@@ -597,6 +597,52 @@ O Mago tem 65 de vida e a mecânica própria **Elementos**: cartas de Fogo, Gelo
 
 **Para o motor.** Os três status novos, a reação ao aplicar um elemento (gancho "ao aplicar status"), o efeito "dano a um inimigo aleatório", "descartar" como escolha do jogador, e seleção de personagem no início da run, com baralho, vida e relíquia próprios. O pool de recompensas passa a ser por personagem: o Mago só vê as cartas dele (mais as neutras compartilhadas, se houver).
 
+## Salvar, desbloqueios e dificuldade (etapa 9)
+
+Proposta original para a meta-progressão. Números são ponto de partida.
+
+**Salvar a run.** O estado inteiro da run é um objeto simples (personagem, semente, ato, andar, sala atual, mapa, vida, ouro, baralho, relíquias, poções, eventos já vistos, estado do gerador de números aleatórios) que vira JSON com um número de versão do formato.
+
+- Salvamento automático ao entrar no mapa e ao sair de cada sala. Um único espaço de save por perfil.
+- Se o jogador fechar no meio de um combate, a run volta ao início dessa sala, com a mesma semente (o resultado sai igual, sem trapaça).
+- Tela inicial com "Continuar", "Nova run" e "Abandonar run". Abandonar conta como derrota.
+- O save fica no navegador (`localStorage`), com opção de exportar e importar o JSON.
+- Se a versão do save for diferente da do jogo, avisar em vez de quebrar.
+
+**Perfil (meta).** Um segundo objeto, separado do save da run: runs jogadas, vitórias por personagem, desbloqueios, maior nível de Ascensão por personagem, e melhores resultados. Nunca é apagado quando a run termina.
+
+**Desbloqueios.** O jogador começa só com o Guerreiro e com parte das cartas e relíquias.
+
+| Marco | Desbloqueia |
+| --- | --- |
+| Vencer o chefe do ato 1 | O Mago como personagem |
+| Vencer o ato 3 com qualquer personagem | Ascensão 1 para ele |
+| Derrotar 3 elites em uma run | 3 cartas incomuns (1 por classe e 1 neutra, se houver) |
+| Vencer a run com menos de 30% de vida | A relíquia Coração Teimoso |
+| Terminar a run com 300 ou mais de ouro | A relíquia Bolsa Sem Fundo |
+| Jogar 10 cartas em um único turno | 1 carta rara do Guerreiro |
+| Provocar 5 reações em um combate (Mago) | 1 carta rara do Mago |
+| Completar 5 runs | Mais 2 eventos no sorteio |
+
+As cartas e relíquias bloqueadas não aparecem nas recompensas nem na loja até serem liberadas. A tela de desbloqueios mostra o que falta para cada uma.
+
+**Ascensão (dificuldade).** 8 níveis por personagem, cumulativos: o nível N inclui todas as regras dos anteriores. Vencer a run em um nível libera o seguinte para aquele personagem.
+
+| Nível | Regra nova |
+| --- | --- |
+| 1 | O mapa tem 1 elite a mais |
+| 2 | Inimigos normais com +10% de vida |
+| 3 | A run começa com a maldição Fardo no baralho |
+| 4 | 15% menos ouro em recompensas |
+| 5 | Chefes com +20% de vida |
+| 6 | A fogueira cura 25% em vez de 30% |
+| 7 | Inimigos causam +10% de dano |
+| 8 | O jogador começa com 10% menos de vida máxima |
+
+**Sementes.** Campo opcional para digitar uma semente ao iniciar a run. Com a mesma semente, o mapa, as recompensas e as lojas saem iguais. Vale para testes e desafios entre amigos.
+
+**Para o motor.** Funções de serializar e restaurar o estado da run com versão. Um módulo de perfil, separado da run. As regras de Ascensão são modificadores em dados, aplicados pelo mesmo ponto de entrada que a fórmula de escala por ato. Os desbloqueios são dados (condição + recompensa) avaliados por ganchos de fim de combate e de fim de run, sem condições espalhadas pelo código.
+
 ## Fontes e pontos a confirmar
 
 Este resumo vem de guias e notícias sobre o acesso antecipado (lançado em 5 de março de 2026), que ainda recebe patches. Números podem mudar.

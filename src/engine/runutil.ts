@@ -10,10 +10,11 @@ export function deriveSeed(seed: number, n: number): number {
   return Math.floor(nextFloat(rng) * 4294967296) >>> 0;
 }
 
-/** Cartas que o personagem pode encontrar em recompensas e lojas. */
+/** Cartas que o personagem pode encontrar em recompensas e lojas (as bloqueadas da run ficam de fora). */
 export function cardPool(content: Content, run: RunState): CardDef[] {
   return Object.values(content.cards).filter(
-    (c) => c.rarity !== "basic" && c.type !== "status" && c.type !== "curse" && !c.upgradeOf && (!c.character || c.character === run.character),
+    (c) => c.rarity !== "basic" && c.type !== "status" && c.type !== "curse" && !c.upgradeOf && (!c.character || c.character === run.character)
+      && !run.locked.includes(c.id),
   );
 }
 
@@ -38,7 +39,7 @@ export function pickWeighted<T extends { rarity: string }>(
 
 /** Relíquias que o herói ainda não tem e que podem ser achadas (a inicial não entra). */
 export function relicPool(content: Content, run: RunState): RelicDef[] {
-  return Object.values(content.relics).filter((r) => r.rarity !== "starter" && !run.relics.includes(r.id));
+  return Object.values(content.relics).filter((r) => r.rarity !== "starter" && !run.relics.includes(r.id) && !run.locked.includes(r.id));
 }
 
 export function clone(run: RunState): RunState {
@@ -49,3 +50,13 @@ export function assertPhase(run: RunState, phase: RunPhase): void {
   if (run.phase !== phase) throw new EngineError(`Ação inválida na fase "${run.phase}" (esperado "${phase}")`);
 }
 
+
+/** Semente a partir do que o jogador digitou: número vira ele mesmo; qualquer outro texto vira um hash estável. Vazio: null. */
+export function seedFromText(text: string): number | null {
+  const t = text.trim();
+  if (t === "") return null;
+  if (/^\d{1,10}$/.test(t) && Number(t) <= 0xffffffff) return Number(t) >>> 0;
+  let h = 0x811c9dc5;
+  for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193);
+  return h >>> 0;
+}

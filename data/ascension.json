@@ -1,0 +1,50 @@
+[
+  {
+    "level": 1,
+    "name": "Mais Elites",
+    "description": "O mapa tem 1 elite a mais.",
+    "modifiers": [{ "type": "extraElites", "amount": 1 }]
+  },
+  {
+    "level": 2,
+    "name": "Inimigos Robustos",
+    "description": "Inimigos normais com +10% de vida.",
+    "modifiers": [{ "type": "enemyHp", "kind": "normal", "mult": 1.1 }]
+  },
+  {
+    "level": 3,
+    "name": "Fardo Inicial",
+    "description": "A run começa com a maldição Fardo no baralho.",
+    "modifiers": [{ "type": "startCard", "card": "fardo" }]
+  },
+  {
+    "level": 4,
+    "name": "Bolsos Rasos",
+    "description": "15% menos ouro em recompensas.",
+    "modifiers": [{ "type": "goldMult", "mult": 0.85 }]
+  },
+  {
+    "level": 5,
+    "name": "Chefes Imponentes",
+    "description": "Chefes com +20% de vida.",
+    "modifiers": [{ "type": "enemyHp", "kind": "boss", "mult": 1.2 }]
+  },
+  {
+    "level": 6,
+    "name": "Descanso Curto",
+    "description": "A fogueira cura 25% em vez de 30%.",
+    "modifiers": [{ "type": "campfireHeal", "delta": -0.05 }]
+  },
+  {
+    "level": 7,
+    "name": "Golpes Pesados",
+    "description": "Inimigos causam +10% de dano.",
+    "modifiers": [{ "type": "enemyDamage", "mult": 1.1 }]
+  },
+  {
+    "level": 8,
+    "name": "Corpo Frágil",
+    "description": "O jogador começa com 10% menos de vida máxima.",
+    "modifiers": [{ "type": "playerMaxHp", "mult": 0.9 }]
+  }
+]

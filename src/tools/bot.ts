@@ -2,7 +2,7 @@
 import {
   availableRooms, buyPotion, buyRelic, buyRemoval, chooseEventOption, claimCard, combatOptions, createRun, enterRoom,
   eventOptionBlocked, eventPickCard, eventRemoveCard, eventUpgradeCard, finishCombat, leaveEvent, leaveShop, leaveTreasure,
-  openChest, removalPrice, restCampfire, skipCard, upgradeCard, upgradedId, type EventEffect, type RunState,
+  openChest, removalPrice, restCampfire, skipCard, upgradeCard, upgradedId, type EventEffect, type RunOptions, type RunState,
   applyAction, cardCost, createCombat, getIntent, legalActions,
   type Action, type CombatEvent, type CombatOptions, type CombatState, type Content,
 } from "../engine";
@@ -123,9 +123,18 @@ function hpRatio(run: RunState): number {
  * Joga uma run inteira. Política simples: fogueira se a vida está baixa (senão melhora uma carta),
  * elite só com vida alta, leva a 1ª carta oferecida enquanto o baralho tem menos de 18 cartas.
  */
-export function runBotRun(content: Content, seed: number, character = "guerreiro", maxSteps = 800): BotRunResult {
-  let run = createRun(content, { seed, character });
-  for (let step = 0; step < maxSteps && run.phase !== "won" && run.phase !== "dead"; step++) {
+export function runBotRun(
+  content: Content, seed: number, character = "guerreiro", maxSteps = 800, runOpts: Partial<RunOptions> = {},
+): BotRunResult {
+  let run = createRun(content, { seed, character, ...runOpts });
+  for (let step = 0; step < maxSteps && run.phase !== "won" && run.phase !== "dead"; step++) run = botStep(content, run);
+  return { run, fights: run.fights };
+}
+
+/** Um passo da política do robô: uma decisão na fase atual da run (ou uma luta inteira). */
+export function botStep(content: Content, start: RunState): RunState {
+  let run = start;
+  {
     switch (run.phase) {
       case "map": {
         const rooms = availableRooms(run);
@@ -190,5 +199,5 @@ export function runBotRun(content: Content, seed: number, character = "guerreiro
       }
     }
   }
-  return { run, fights: run.fights };
+  return run;
 }

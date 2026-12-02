@@ -2,10 +2,11 @@ import { chooseNextAction, drain, effectsToActions, findEnemyAction, hasKeyword,
 import { cardCostFor } from "./conditions";
 import { EngineError, cardPlayedHooks, cloneCtx, enqueue, entity, type Ctx } from "./context";
 import { createRng, shuffle } from "./rng";
+import { enemyAscension } from "./ascension";
 import { scaleDown, spawnEnemy } from "./scaling";
 import { calcDamage } from "./statuses";
 import type {
-  Action, CardInstance, CombatState, Content, EntityRef, StepResult,
+  Action, CardInstance, CombatState, Content, EncounterKind, EntityRef, StepResult,
 } from "./types";
 
 export interface CombatOptions {
@@ -23,6 +24,10 @@ export interface CombatOptions {
   relics?: string[];
   /** Poções carregadas (a run passa as que ele tem). */
   potions?: string[];
+  /** Tipo da luta (padrão: normal). */
+  kind?: EncounterKind;
+  /** Nível de Ascensão (padrão 0): as regras dos níveis 1 a N valem para os inimigos. */
+  ascension?: number;
 }
 
 export function createCombat(content: Content, opts: CombatOptions): StepResult {
@@ -44,6 +49,8 @@ export function createCombat(content: Content, opts: CombatOptions): StepResult 
     },
     drawPile: [], hand: [], discardPile: [], exhaustPile: [], powerPile: [], enemies: [],
     relics: [...(opts.relics ?? [])], relicUsed: [], potions: [...(opts.potions ?? [])], goldGained: 0, pending: null,
+    kind: opts.kind ?? "normal", ascension: opts.ascension ?? 0,
+    stats: { cardsThisTurn: 0, maxCardsInTurn: 0, reactions: 0 },
   };
   for (const id of state.relics) if (!content.relics[id]) throw new EngineError(`Relíquia desconhecida: ${id}`);
   for (const id of state.potions) if (!content.potions[id]) throw new EngineError(`Poção desconhecida: ${id}`);
@@ -63,7 +70,7 @@ export function createCombat(content: Content, opts: CombatOptions): StepResult 
   ];
 
   for (const enemyId of encounter.enemies) {
-    state.enemies.push(spawnEnemy(content.enemies[enemyId]!, state.act, state.nextUid++, 0));
+    state.enemies.push(spawnEnemy(content.enemies[enemyId]!, state.act, state.nextUid++, 0, enemyAscension(content, state.ascension, state.kind)));
   }
   state.enemies.forEach((_, i) => chooseNextAction(ctx, i));
 
@@ -101,6 +108,8 @@ export function playCard(
   const s = ctx.state;
   s.hand.splice(handIndex, 1);
   s.player.energy -= cost;
+  s.stats.cardsThisTurn += 1;
+  s.stats.maxCardsInTurn = Math.max(s.stats.maxCardsInTurn, s.stats.cardsThisTurn);
   ctx.events.push(
     def.target === "enemy"
       ? { type: "cardPlayed", card, targetIndex }

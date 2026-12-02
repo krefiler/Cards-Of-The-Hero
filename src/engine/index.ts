@@ -10,3 +10,7 @@ export * from "./map";
 export * from "./events";
 export { actScale, scaleDown, spawnEnemy } from "./scaling";
 export { MAX_ENEMIES } from "./context";
+export * from "./save";
+export * from "./profile";
+export * from "./ascension";
+export { seedFromText } from "./runutil";
