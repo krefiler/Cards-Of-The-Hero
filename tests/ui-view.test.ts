@@ -1,0 +1,145 @@
+import { describe, expect, it } from "vitest";
+import { applyAction, createCombat, endTurn, type CombatEvent, type CombatState } from "../src/engine";
+import { content } from "../src/data";
+import { chooseAction } from "../src/tools/bot";
+import { applyEvent, finishBatch, initialView, snapView, type View } from "../src/ui/view";
+import { cardSummary, intentInfo } from "../src/ui/text";
+import { start, testContent as TC, withHand } from "./helpers";
+
+/** Toca os eventos de uma ação no modelo de visão, como a animação faz. */
+function play(view: View, events: CombatEvent[], c = content): void {
+  for (const ev of events) applyEvent(view, ev, c);
+  finishBatch(view);
+}
+
+function expectSame(view: View, s: CombatState): void {
+  expect(view.turn).toBe(s.turn);
+  expect(view.energy).toBe(s.player.energy);
+  expect(view.player).toEqual({ hp: s.player.hp, maxHp: s.player.maxHp, block: s.player.block, statuses: s.player.statuses });
+  expect(view.hand.map((c) => c.uid)).toEqual(s.hand.map((c) => c.uid));
+  expect([view.drawCount, view.discardCount, view.exhaustCount]).toEqual(
+    [s.drawPile.length, s.discardPile.length, s.exhaustPile.length],
+  );
+  expect(view.limbo).toEqual([]);
+  s.enemies.forEach((e, i) => {
+    const v = view.enemies[i]!;
+    expect(v.hp).toBe(e.hp);
+    expect(v.statuses).toEqual(e.statuses);
+    expect(v.dead).toBe(e.hp <= 0);
+    if (e.hp > 0) expect(v.block).toBe(e.block);
+  });
+}
+
+describe("o modelo de visão reconstrói o estado só com os eventos", () => {
+  it("o início do combate: mão comprada, energia e pilhas", () => {
+    const first = createCombat(content, { seed: 3, character: "guerreiro", encounter: "duo-inicial" });
+    const view = initialView(first.state);
+    expect(view.hand).toEqual([]);
+    expect(view.drawCount).toBe(10);
+    play(view, first.events);
+    expectSame(view, first.state);
+  });
+
+  // Baralho com todas as cartas do jogo (veneno, Força, Exaurir, Etérea, Reter, Inata...) e todos os encontros.
+  const deck = [...Object.keys(content.cards), ...Object.keys(content.cards)];
+  for (const encounter of ["duo-inicial", "goblin-solo"]) {
+    it(`combates inteiros do robô, ação por ação (${encounter})`, () => {
+      let checked = 0;
+      for (let seed = 1; seed <= 25; seed++) {
+        const first = createCombat(content, { seed, character: "guerreiro", encounter, deck });
+        let state = first.state;
+        const view = initialView(state);
+        play(view, first.events);
+        expectSame(view, state);
+        for (let guard = 0; state.phase === "player" && guard < 400; guard++) {
+          const r = applyAction(content, state, chooseAction(content, state));
+          play(view, r.events);
+          state = r.state;
+          if (state.phase !== "player") break; // no fim do combate a tela faz snap
+          expectSame(view, state);
+          checked++;
+        }
+        snapView(view, state);
+        expectSame(view, state);
+      }
+      expect(checked).toBeGreaterThan(100);
+    });
+  }
+
+  it("cobre veneno em inimigo, retenção e exaustão (cenário determinístico)", () => {
+    let s = start("one", 1).state;
+    s = withHand(s, ["poison", "ex", "ret", "eth"], 3);
+    const view = initialView(s);
+    snapView(view, s);
+    const a = applyAction(TC, s, { type: "playCard", handIndex: 0, targetIndex: 0 });
+    play(view, a.events, TC);
+    expect(view.enemies[0]!.statuses).toEqual({ poison: 5 });
+    const b = applyAction(TC, a.state, { type: "playCard", handIndex: 0 }); // ex: exaure
+    play(view, b.events, TC);
+    expect(view.exhaustCount).toBe(1);
+    const c = endTurn(TC, b.state); // ret fica; eth é exaurida; veneno age
+    play(view, c.events, TC);
+    expectSame(view, c.state);
+    expect(view.exhaustCount).toBe(2);
+    expect(view.hand.some((card) => card.id === "ret")).toBe(true);
+    expect(view.enemies[0]!.hp).toBe(25);
+  });
+});
+
+describe("efeitos e tempos dos eventos", () => {
+  it("dano gera número flutuante e tremor; bloqueio total gera 0 e sem tremor", () => {
+    const s = withHand(start().state, ["hit"], 3);
+    const view = initialView(s);
+    snapView(view, s);
+    const r = applyAction(TC, s, { type: "playCard", handIndex: 0, targetIndex: 0 });
+    const dmg = r.events.find((e) => e.type === "damage")!;
+    const step = applyEvent(view, dmg, TC);
+    expect(step.fx).toContainEqual({ type: "float", target: 0, text: "-6", color: "damage" });
+    expect(step.fx).toContainEqual({ type: "shake", target: 0 });
+    expect(step.delay).toBeGreaterThan(0);
+
+    const blocked = applyEvent(view, { type: "damage", target: 0, amount: 6, blocked: 6, hpLost: 0, hp: 24 }, TC);
+    expect(blocked.fx.some((f) => f.type === "shake")).toBe(false);
+  });
+
+  it("a intenção some enquanto o inimigo age e volta quando o motor anuncia a próxima", () => {
+    const s = start().state;
+    const view = initialView(s);
+    snapView(view, s);
+    applyEvent(view, { type: "enemyAction", enemy: 0, action: "hit7" }, TC);
+    expect(view.enemies[0]!.intentHidden).toBe(true);
+    applyEvent(view, { type: "intent", enemy: 0, action: "wall" }, TC);
+    expect(view.enemies[0]!.intentHidden).toBe(false);
+  });
+
+  it("a carta jogada espera em 'limbo' e vai ao descarte só no fim do lote", () => {
+    const s = withHand(start().state, ["hit"], 3);
+    const view = initialView(s);
+    snapView(view, s);
+    const r = applyAction(TC, s, { type: "playCard", handIndex: 0, targetIndex: 0 });
+    for (const ev of r.events) applyEvent(view, ev, TC);
+    expect(view.limbo).toHaveLength(1);
+    expect(view.discardCount).toBe(0);
+    const end = finishBatch(view);
+    expect(view.discardCount).toBe(1);
+    expect(end.fx).toEqual([{ type: "cardGone", card: expect.objectContaining({ id: "hit" }), to: "discard" }]);
+  });
+});
+
+describe("textos derivados dos dados", () => {
+  it("resumo da carta lista efeitos e palavras-chave", () => {
+    expect(cardSummary(content.cards["pancada"]!)).toEqual(["8 dano", "Vulnerável 2"]);
+    expect(cardSummary(content.cards["golpe-duplo"]!)).toEqual(["4x2 dano"]);
+    expect(cardSummary(content.cards["lamina-fantasma"]!)).toEqual(["9 dano", "Etérea", "Exaurir"]);
+  });
+
+  it("intenção usa o dano final calculado pelo motor (com Força/Fraco)", () => {
+    const s = createCombat(content, { seed: 1, character: "guerreiro", encounter: "goblin-solo", deck: ["golpe"] }).state;
+    const i = s.enemies[0]!;
+    const base = intentInfo(content, s, 0);
+    expect(base.kind).toBe("attack");
+    s.enemies[0] = { ...i, statuses: { strength: 2 } };
+    const buffed = intentInfo(content, s, 0);
+    expect(buffed.label).not.toBe(base.label);
+  });
+});

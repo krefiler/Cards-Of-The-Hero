@@ -1,0 +1,217 @@
+// Modelo de visão: o que a tela mostra *agora*. Ele é atualizado evento por evento,
+// na velocidade da animação, e nunca decide nada: só espelha o que o motor já decidiu.
+import {
+  STATUSES, type CardInstance, type CombatEvent, type CombatState, type Content, type EntityRef, type Statuses,
+} from "../engine";
+
+export interface ViewEntity {
+  hp: number;
+  maxHp: number;
+  block: number;
+  statuses: Statuses;
+}
+
+export interface ViewEnemy extends ViewEntity {
+  uid: number;
+  defId: string;
+  name: string;
+  dead: boolean;
+  /** Escondida enquanto o inimigo age, até o motor anunciar a próxima. */
+  intentHidden: boolean;
+}
+
+export interface View {
+  turn: number;
+  energy: number;
+  maxEnergy: number;
+  player: ViewEntity;
+  enemies: ViewEnemy[];
+  hand: CardInstance[];
+  drawCount: number;
+  discardCount: number;
+  exhaustCount: number;
+  /** Cartas jogadas cuja resolução ainda não terminou. */
+  limbo: CardInstance[];
+}
+
+export type FxColor = "damage" | "block" | "poison" | "buff" | "debuff";
+
+export type Fx =
+  | { type: "float"; target: EntityRef; text: string; color: FxColor }
+  | { type: "shake"; target: EntityRef }
+  | { type: "lunge"; enemy: number }
+  | { type: "cardPlay"; card: CardInstance }
+  | { type: "cardGone"; card: CardInstance; to: "discard" | "exhaust" }
+  | { type: "banner"; text: string };
+
+export interface Step {
+  /** Tempo (ms) até o próximo evento. */
+  delay: number;
+  fx: Fx[];
+}
+
+const copy = (s: Statuses): Statuses => ({ ...s });
+
+/** Estado visual do instante anterior ao primeiro evento: mão vazia, tudo no baralho. */
+export function initialView(state: CombatState): View {
+  const total =
+    state.drawPile.length + state.hand.length + state.discardPile.length + state.exhaustPile.length;
+  return {
+    turn: 0,
+    energy: 0,
+    maxEnergy: state.player.maxEnergy,
+    player: { hp: state.player.maxHp, maxHp: state.player.maxHp, block: 0, statuses: {} },
+    enemies: state.enemies.map((e) => ({
+      uid: e.uid, defId: e.defId, name: e.name,
+      hp: e.maxHp, maxHp: e.maxHp, block: 0, statuses: {}, dead: false, intentHidden: false,
+    })),
+    hand: [],
+    drawCount: total,
+    discardCount: 0,
+    exhaustCount: 0,
+    limbo: [],
+  };
+}
+
+/** Força a tela a bater com o estado do motor (usado ao fim de cada animação). */
+export function snapView(view: View, state: CombatState): void {
+  view.turn = state.turn;
+  view.energy = state.player.energy;
+  view.maxEnergy = state.player.maxEnergy;
+  view.player = { hp: state.player.hp, maxHp: state.player.maxHp, block: state.player.block, statuses: copy(state.player.statuses) };
+  view.enemies = state.enemies.map((e) => ({
+    uid: e.uid, defId: e.defId, name: e.name,
+    hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: copy(e.statuses),
+    dead: e.hp <= 0, intentHidden: false,
+  }));
+  view.hand = state.hand.map((c) => ({ ...c }));
+  view.drawCount = state.drawPile.length;
+  view.discardCount = state.discardPile.length;
+  view.exhaustCount = state.exhaustPile.length;
+  view.limbo = [];
+}
+
+function entity(view: View, ref: EntityRef): ViewEntity {
+  return ref === "player" ? view.player : view.enemies[ref]!;
+}
+
+const none: Step = { delay: 0, fx: [] };
+
+/** Aplica um evento do motor ao modelo de visão e diz que efeitos tocar e quanto esperar. */
+export function applyEvent(view: View, ev: CombatEvent, content: Content): Step {
+  switch (ev.type) {
+    case "combatStart":
+    case "intent":
+      if (ev.type === "intent") view.enemies[ev.enemy]!.intentHidden = false;
+      return none;
+
+    case "turnStart":
+      view.turn = ev.turn;
+      view.energy = view.maxEnergy;
+      view.player.block = 0;
+      return { delay: 350, fx: [{ type: "banner", text: `Turno ${ev.turn}` }] };
+
+    case "shuffle":
+      view.drawCount += view.discardCount;
+      view.discardCount = 0;
+      return { delay: 250, fx: [] };
+
+    case "draw":
+      view.drawCount -= 1;
+      view.hand.push(ev.card);
+      return { delay: 70, fx: [] };
+
+    case "handOverflow":
+      view.drawCount -= 1;
+      view.discardCount += 1;
+      return { delay: 60, fx: [] };
+
+    case "cardPlayed":
+      view.hand = view.hand.filter((c) => c.uid !== ev.card.uid);
+      view.limbo.push(ev.card);
+      return { delay: 220, fx: [{ type: "cardPlay", card: ev.card }] };
+
+    case "energy":
+      view.energy = ev.total;
+      return none;
+
+    case "block": {
+      entity(view, ev.target).block = ev.total;
+      return { delay: 170, fx: [{ type: "float", target: ev.target, text: `+${ev.amount}`, color: "block" }] };
+    }
+
+    case "damage": {
+      const e = entity(view, ev.target);
+      e.hp = ev.hp;
+      e.block = Math.max(0, e.block - ev.blocked);
+      const fx: Fx[] = [
+        { type: "float", target: ev.target, text: ev.hpLost > 0 ? `-${ev.hpLost}` : "0", color: "damage" },
+      ];
+      if (ev.hpLost > 0) fx.push({ type: "shake", target: ev.target });
+      return { delay: 260, fx };
+    }
+
+    case "hpLoss": {
+      entity(view, ev.target).hp = ev.hp;
+      return {
+        delay: 230,
+        fx: [
+          { type: "float", target: ev.target, text: `-${ev.amount}`, color: "poison" },
+          { type: "shake", target: ev.target },
+        ],
+      };
+    }
+
+    case "status": {
+      const statuses = entity(view, ev.target).statuses;
+      if (ev.total === 0) delete statuses[ev.status];
+      else statuses[ev.status] = ev.total;
+      const name = STATUSES[ev.status]?.name ?? ev.status;
+      const debuff = STATUSES[ev.status]?.debuff ?? false;
+      const positive = ev.amount > 0;
+      return {
+        delay: positive ? 170 : 60,
+        fx: positive
+          ? [{ type: "float", target: ev.target, text: `${name} ${ev.amount > 0 ? "+" : ""}${ev.amount}`, color: debuff ? "debuff" : "buff" }]
+          : [],
+      };
+    }
+
+    case "exhaust": {
+      view.exhaustCount += 1;
+      if (ev.reason === "played") view.limbo = view.limbo.filter((c) => c.uid !== ev.card.uid);
+      else view.hand = view.hand.filter((c) => c.uid !== ev.card.uid);
+      return { delay: 120, fx: [{ type: "cardGone", card: ev.card, to: "exhaust" }] };
+    }
+
+    case "death":
+      if (ev.target !== "player") view.enemies[ev.target]!.dead = true;
+      return { delay: 320, fx: [] };
+
+    case "discardHand": {
+      const keeps = (c: CardInstance) => content.cards[c.id]?.keywords?.includes("retain") ?? false;
+      const gone = view.hand.filter((c) => !keeps(c));
+      view.hand = view.hand.filter(keeps);
+      view.discardCount += ev.count;
+      return { delay: gone.length > 0 ? 220 : 0, fx: gone.map((card) => ({ type: "cardGone" as const, card, to: "discard" as const })) };
+    }
+
+    case "enemyAction": {
+      const e = view.enemies[ev.enemy]!;
+      e.block = 0; // o bloqueio some no começo do turno do inimigo
+      e.intentHidden = true;
+      return { delay: 480, fx: [{ type: "lunge", enemy: ev.enemy }] };
+    }
+
+    case "combatEnd":
+      return { delay: 300, fx: [] };
+  }
+}
+
+/** Fecha o lote de eventos de uma ação: as cartas jogadas que sobraram vão ao descarte. */
+export function finishBatch(view: View): Step {
+  const fx: Fx[] = view.limbo.map((card) => ({ type: "cardGone" as const, card, to: "discard" as const }));
+  view.discardCount += view.limbo.length;
+  view.limbo = [];
+  return { delay: fx.length > 0 ? 160 : 0, fx };
+}

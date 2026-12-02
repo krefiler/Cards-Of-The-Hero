@@ -1,0 +1,468 @@
+// Desenho em canvas 480x270, sem suavização. Só lê o Game; nunca altera o estado do jogo.
+import { STATUSES, type CardDef, type CardInstance } from "../engine";
+import type { Game } from "./game";
+import {
+  CARD_H, CARD_W, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EXHAUST_PILE, H, HERO, PLAY_ZONE, W,
+  enemyRect, entityRect, handRects, type Rect,
+} from "./layout";
+import { SpriteStore } from "./sprites";
+import { cardSummary, intentInfo, statusAbbr } from "./text";
+import type { FxColor, ViewEntity } from "./view";
+
+// Paleta de 22 cores; o contorno é um azul quase preto, não preto puro.
+const C = {
+  ink: "#1a1c2c", night: "#29366f", dusk: "#333c57", slate: "#566c86", mist: "#94b0c2", snow: "#f4f4f4",
+  red: "#b13e53", coral: "#ef7d57", gold: "#ffcd75", lime: "#a7f070", green: "#38b764", teal: "#257179",
+  blue: "#3b5dc9", sky: "#41a6f6", ice: "#73eff7", plum: "#5d275d", rose: "#ff6b81", floor: "#3a3358",
+  sky1: "#1d2146", sky2: "#232a5c", sky3: "#2c3a7a",
+};
+const FONT = '"Courier New", Courier, monospace';
+const RARITY: Record<CardDef["rarity"], string> = { basic: C.mist, common: C.snow, uncommon: C.sky, rare: C.gold };
+const TYPE_COLOR: Record<CardDef["type"], string> = { attack: C.red, skill: C.blue };
+const ENEMY_COLORS = [C.red, C.green, C.coral, C.plum, C.teal];
+const FX_COLOR: Record<FxColor, string> = {
+  damage: C.rose, block: C.ice, poison: C.lime, buff: C.gold, debuff: C.coral,
+};
+const INTENT_COLOR = { attack: C.rose, defend: C.ice, buff: C.gold, debuff: C.coral } as const;
+
+interface Pt { x: number; y: number }
+
+export class Renderer {
+  private sprites = new SpriteStore();
+  private cardPos = new Map<number, Pt>();
+  private inPlay = new Map<number, { card: CardInstance; from: Pt; t0: number }>();
+  private flying: { card: CardInstance; from: Pt; to: Pt; t0: number }[] = [];
+  private floats: { x: number; y: number; text: string; color: string; t0: number }[] = [];
+  private shakes = new Map<string, number>();
+  private lunges = new Map<string, number>();
+  private banner: { text: string; t0: number } | null = null;
+  private lastSeq = 0;
+  private lastTime = 0;
+
+  constructor(private ctx: CanvasRenderingContext2D, private game: Game) {
+    ctx.imageSmoothingEnabled = false;
+  }
+
+  frame(): void {
+    const g = this.game;
+    const dt = Math.min(50, g.time - this.lastTime);
+    this.lastTime = g.time;
+    if (g.epoch !== this.epoch) this.reset(g.epoch);
+    this.consumeFx();
+    this.forgetCardsOutsideHand();
+    this.background();
+    this.topBar();
+    this.entities();
+    this.drawFloats();
+    this.piles();
+    this.energy();
+    this.endButton();
+    this.info();
+    this.hand(dt);
+    this.drawFlying();
+    this.drawBanner();
+    this.resultOverlay();
+  }
+
+  private epoch = 0;
+
+  private reset(epoch: number): void {
+    this.epoch = epoch;
+    this.cardPos.clear();
+    this.inPlay.clear();
+    this.flying = [];
+    this.floats = [];
+    this.shakes.clear();
+    this.lunges.clear();
+    this.banner = null;
+  }
+
+  /** Depois de lidos os efeitos do quadro, a posição de quem saiu da mão não serve mais. */
+  private forgetCardsOutsideHand(): void {
+    const inHand = new Set(this.game.view.hand.map((c) => c.uid));
+    for (const uid of this.cardPos.keys()) if (!inHand.has(uid)) this.cardPos.delete(uid);
+  }
+
+  // ---------- Efeitos vindos dos eventos ----------
+
+  private key(ref: "player" | number): string {
+    return ref === "player" ? "p" : `e${ref}`;
+  }
+
+  private consumeFx(): void {
+    const g = this.game;
+    for (const entry of g.fx) {
+      if (entry.seq <= this.lastSeq) continue;
+      this.lastSeq = entry.seq;
+      const fx = entry.fx;
+      switch (fx.type) {
+        case "float": {
+          const r = entityRect(fx.target);
+          const n = this.floats.filter((f) => g.time - f.t0 < 300 && Math.abs(f.x - (r.x + r.w / 2)) < 4).length;
+          this.floats.push({ x: r.x + r.w / 2, y: r.y - 6 - n * 9, text: fx.text, color: FX_COLOR[fx.color], t0: entry.t });
+          break;
+        }
+        case "shake": this.shakes.set(this.key(fx.target), entry.t + 260); break;
+        case "lunge": this.lunges.set(this.key(fx.enemy), entry.t); break;
+        case "banner": this.banner = { text: fx.text, t0: entry.t }; break;
+        case "cardPlay": {
+          const from = this.cardPos.get(fx.card.uid) ?? { x: PLAY_ZONE.x, y: PLAY_ZONE.y };
+          this.inPlay.set(fx.card.uid, { card: fx.card, from, t0: entry.t });
+          break;
+        }
+        case "cardGone": {
+          const played = this.inPlay.get(fx.card.uid);
+          const from = played ? this.playPos(played.from, played.t0, entry.t) : this.cardPos.get(fx.card.uid) ?? { x: PLAY_ZONE.x, y: PLAY_ZONE.y };
+          this.inPlay.delete(fx.card.uid);
+          this.cardPos.delete(fx.card.uid);
+          const pile = fx.to === "exhaust" ? EXHAUST_PILE : DISCARD_PILE;
+          this.flying.push({
+            card: fx.card, from,
+            to: { x: pile.x + (pile.w - CARD_W) / 2, y: pile.y + (pile.h - CARD_H) / 2 },
+            t0: entry.t,
+          });
+          break;
+        }
+      }
+    }
+  }
+
+  private playPos(from: Pt, t0: number, now: number): Pt {
+    const k = ease(Math.min(1, (now - t0) / 180));
+    return { x: from.x + (PLAY_ZONE.x - from.x) * k, y: from.y + (PLAY_ZONE.y - from.y) * k };
+  }
+
+  // ---------- Cenário e interface ----------
+
+  private background(): void {
+    const { ctx } = this;
+    rect(ctx, 0, 0, W, 40, C.sky1);
+    rect(ctx, 0, 40, W, 40, C.sky2);
+    rect(ctx, 0, 80, W, 54, C.sky3);
+    rect(ctx, 0, 134, W, 64, C.floor);
+    rect(ctx, 0, 134, W, 1, C.slate);
+    rect(ctx, 0, 198, W, 72, C.dusk);
+    rect(ctx, 0, 198, W, 1, C.ink);
+  }
+
+  private topBar(): void {
+    const { ctx, game } = this;
+    text(ctx, `Turno ${game.view.turn}`, 6, 3, { size: 8, color: C.gold });
+    text(ctx, `Semente ${game.seed}`, W - 6, 3, { size: 7, align: "right", color: C.mist });
+  }
+
+  private entities(): void {
+    const { ctx, game } = this;
+    const { view, state, content } = game;
+    const now = game.time;
+
+    // Herói
+    const hero = this.offset("p", HERO, now, false);
+    this.sprite(hero, C.blue, game.heroName, game.heroSprite, false);
+    this.bars(HERO, view.player, false);
+
+    // Inimigos
+    view.enemies.forEach((en, i) => {
+      const r = enemyRect(i);
+      const def = content.enemies[en.defId]!;
+      if (en.dead) {
+        ctx.globalAlpha = 0.25;
+        this.sprite(r, C.slate, en.name, def.sprite, false);
+        ctx.globalAlpha = 1;
+        return;
+      }
+      const pos = this.offset(`e${i}`, r, now, true);
+      const color = ENEMY_COLORS[(en.defId.length + en.defId.charCodeAt(0)) % ENEMY_COLORS.length]!;
+      this.sprite(pos, color, en.name, def.sprite, game.isTargetable(i));
+      this.bars(r, en, true);
+      if (!en.intentHidden) this.intent(r, intentInfo(content, state, i));
+    });
+  }
+
+  private offset(key: string, r: Rect, now: number, enemy: boolean): Rect {
+    let dx = 0, dy = 0;
+    const shakeEnd = this.shakes.get(key);
+    if (shakeEnd !== undefined && now < shakeEnd) dx += Math.round(Math.sin(now / 18) * 2);
+    const lunge = this.lunges.get(key);
+    if (lunge !== undefined && now - lunge < 420) {
+      const t = (now - lunge) / 420;
+      dx += Math.round(-Math.sin(t * Math.PI) * 14 * (enemy ? 1 : -1));
+    }
+    return { ...r, x: r.x + dx, y: r.y + dy };
+  }
+
+  private sprite(r: Rect, color: string, name: string, path: string | undefined, targetable: boolean): void {
+    const { ctx } = this;
+    rect(ctx, r.x + 1, r.y + r.h - 3, r.w - 2, 4, "rgba(26,28,44,0.5)");
+    const img = this.sprites.get(path);
+    if (img) {
+      ctx.drawImage(img, r.x + Math.floor((r.w - img.naturalWidth) / 2), r.y + r.h - img.naturalHeight);
+    } else {
+      outlined(ctx, r.x, r.y, r.w, r.h - 2, color);
+      centeredName(ctx, name, r.x + r.w / 2, r.y + 14, r.w - 4, C.snow);
+    }
+    if (targetable) {
+      const pulse = Math.floor(this.game.time / 200) % 2;
+      strokeRect(ctx, r.x - 2 - pulse, r.y - 2 - pulse, r.w + 4 + pulse * 2, r.h + 2 + pulse * 2, C.gold);
+    }
+  }
+
+  private bars(r: Rect, e: ViewEntity, enemy: boolean): void {
+    const { ctx } = this;
+    const cx = r.x + r.w / 2;
+    const bw = 38;
+    const y = r.y + r.h + 6;
+    rect(ctx, cx - bw / 2 - 1, y - 1, bw + 2, 8, e.block > 0 ? C.ice : C.ink);
+    rect(ctx, cx - bw / 2, y, bw, 6, C.plum);
+    rect(ctx, cx - bw / 2, y, Math.round((bw * Math.max(0, e.hp)) / e.maxHp), 6, enemy ? C.red : C.green);
+    text(ctx, `${e.hp}/${e.maxHp}`, cx, y + 8, { size: 7, align: "center", color: C.snow, shadow: true });
+    if (e.block > 0) {
+      outlined(ctx, r.x - 6, r.y + r.h - 16, 13, 11, C.blue);
+      text(ctx, `${e.block}`, r.x + 0.5, r.y + r.h - 14, { size: 7, align: "center", color: C.snow });
+    }
+    // Status: fichas com sigla e contador, em linhas centralizadas
+    ctx.font = `7px ${FONT}`;
+    const chips = Object.entries(e.statuses).map(([id, n]) => {
+      const label = `${statusAbbr(id)}${n}`;
+      return { id, label, w: Math.ceil(ctx.measureText(label).width) + 4 };
+    });
+    const rows: (typeof chips)[] = [[]];
+    let used = 0;
+    for (const chip of chips) {
+      if (used + chip.w > 66 && rows[rows.length - 1]!.length > 0) { rows.push([]); used = 0; }
+      rows[rows.length - 1]!.push(chip);
+      used += chip.w + 2;
+    }
+    rows.forEach((row, ri) => {
+      let x = Math.round(cx - (row.reduce((sum, c) => sum + c.w + 2, 0) - 2) / 2);
+      for (const chip of row) {
+        const cy = y + 18 + ri * 11;
+        outlined(ctx, x, cy, chip.w, 9, STATUSES[chip.id]?.debuff ? C.plum : C.teal);
+        text(ctx, chip.label, x + 2, cy + 1, { size: 7, color: C.snow });
+        x += chip.w + 2;
+      }
+    });
+  }
+
+  private intent(r: Rect, info: ReturnType<typeof intentInfo>): void {
+    const { ctx } = this;
+    const color = INTENT_COLOR[info.kind];
+    const cx = r.x + r.w / 2;
+    ctx.font = `bold 7px ${FONT}`;
+    const tw = Math.ceil(ctx.measureText(info.label).width);
+    const total = 9 + tw;
+    const x = Math.round(cx - total / 2);
+    const y = r.y - 14;
+    // Ícone 7x7 em pixels: espada, escudo, seta para cima, seta para baixo.
+    const icon = {
+      attack: ["0000011", "0000110", "0001100", "1011000", "0110000", "1111000", "1001100"],
+      defend: ["1111111", "1111111", "1111111", "0111110", "0011100", "0001000", "0000000"],
+      buff: ["0001000", "0011100", "0111110", "1011101", "0001000", "0001000", "0001000"],
+      debuff: ["0001000", "0001000", "0001000", "1011101", "0111110", "0011100", "0001000"],
+    }[info.kind];
+    icon.forEach((row, ry) => [...row].forEach((c, rx) => { if (c === "1") rect(ctx, x + rx, y + ry, 1, 1, color); }));
+    text(ctx, info.label, x + 9, y, { size: 7, bold: true, color, shadow: true });
+  }
+
+  private drawFloats(): void {
+    const { ctx, game } = this;
+    this.floats = this.floats.filter((f) => game.time - f.t0 < 900);
+    for (const f of this.floats) {
+      const t = (game.time - f.t0) / 900;
+      ctx.globalAlpha = t > 0.6 ? 1 - (t - 0.6) / 0.4 : 1;
+      text(ctx, f.text, f.x, Math.round(f.y - t * 18), { size: 9, bold: true, align: "center", color: f.color, shadow: true });
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  private piles(): void {
+    const { game } = this;
+    const v = game.view;
+    this.pile(DRAW_PILE, "Compra", v.drawCount, C.blue);
+    this.pile(DISCARD_PILE, "Descarte", v.discardCount, C.slate);
+    this.pile(EXHAUST_PILE, "Exaur.", v.exhaustCount, C.plum);
+  }
+
+  private pile(r: Rect, label: string, count: number, color: string): void {
+    const { ctx } = this;
+    ctx.globalAlpha = count > 0 ? 1 : 0.45;
+    outlined(ctx, r.x, r.y, r.w, r.h, color);
+    text(ctx, label, r.x + r.w / 2, r.y + 4, { size: 6, align: "center", color: C.snow, maxW: r.w - 2 });
+    text(ctx, `${count}`, r.x + r.w / 2, r.y + 17, { size: 11, bold: true, align: "center", color: C.snow, shadow: true });
+    ctx.globalAlpha = 1;
+  }
+
+  private energy(): void {
+    const { ctx, game } = this;
+    const { cx, cy, r } = ENERGY_ORB;
+    disc(ctx, cx, cy, r + 1, C.ink);
+    disc(ctx, cx, cy, r, C.gold);
+    disc(ctx, cx, cy, r - 3, C.coral);
+    text(ctx, `${game.view.energy}/${game.view.maxEnergy}`, cx, cy - 4, { size: 8, bold: true, align: "center", color: C.ink });
+  }
+
+  private endButton(): void {
+    const { ctx, game } = this;
+    const off = game.busy || game.result !== null;
+    outlined(ctx, END_TURN.x, END_TURN.y, END_TURN.w, END_TURN.h, off ? C.slate : game.hoverEnd ? C.green : C.teal);
+    text(ctx, "Encerrar turno", END_TURN.x + END_TURN.w / 2, END_TURN.y + 5, { size: 7, align: "center", color: C.snow });
+  }
+
+  private info(): void {
+    const lines = this.game.infoLines();
+    lines.slice(0, 2).forEach((l, i) => {
+      text(this.ctx, l, 220, 175 + i * 9, { size: 7, align: "center", color: i === 0 ? C.gold : C.snow, shadow: true });
+    });
+  }
+
+  // ---------- Cartas ----------
+
+  private hand(dt: number): void {
+    const { ctx, game } = this;
+    const hand = game.view.hand;
+    const rects = handRects(hand.length, game.busy ? -1 : game.hoverCard);
+    const order = hand.map((_, i) => i).sort((a, b) => Number(a === game.hoverCard) - Number(b === game.hoverCard) || a - b);
+    const k = Math.min(1, dt * 0.02);
+    hand.forEach((card, i) => {
+      const target = rects[i]!;
+      const cur = this.cardPos.get(card.uid) ?? { x: DRAW_PILE.x, y: DRAW_PILE.y };
+      const nx = Math.abs(target.x - cur.x) < 0.5 ? target.x : cur.x + (target.x - cur.x) * k;
+      const ny = Math.abs(target.y - cur.y) < 0.5 ? target.y : cur.y + (target.y - cur.y) * k;
+      this.cardPos.set(card.uid, { x: nx, y: ny });
+    });
+    for (const i of order) {
+      const card = hand[i]!;
+      const p = this.cardPos.get(card.uid)!;
+      const def = game.content.cards[card.id]!;
+      const playable = !game.busy && def.cost <= game.view.energy;
+      this.card(def, Math.round(p.x), Math.round(p.y), { dim: !playable, selected: game.selected === i, index: i });
+    }
+    // Cartas jogadas, paradas na zona de jogo
+    for (const { card, from, t0 } of this.inPlay.values()) {
+      const p = this.playPos(from, t0, game.time);
+      this.card(game.content.cards[card.id]!, Math.round(p.x), Math.round(p.y), { dim: false, selected: false });
+    }
+  }
+
+  private drawFlying(): void {
+    const { game } = this;
+    this.flying = this.flying.filter((f) => game.time - f.t0 < 260);
+    for (const f of this.flying) {
+      const k = ease((game.time - f.t0) / 260);
+      this.card(game.content.cards[f.card.id]!, Math.round(f.from.x + (f.to.x - f.from.x) * k), Math.round(f.from.y + (f.to.y - f.from.y) * k), { dim: false, selected: false });
+    }
+  }
+
+  private card(def: CardDef, x: number, y: number, o: { dim: boolean; selected: boolean; index?: number }): void {
+    const { ctx } = this;
+    const border = o.selected ? C.gold : RARITY[def.rarity];
+    rect(ctx, x - 1, y - 1, CARD_W + 2, CARD_H + 2, C.ink);
+    rect(ctx, x, y, CARD_W, CARD_H, border);
+    rect(ctx, x + 1, y + 1, CARD_W - 2, CARD_H - 2, TYPE_COLOR[def.type]);
+    // Arte: usa o sprite se existir, senão um retângulo com o nome
+    const art = { x: x + 4, y: y + 13, w: CARD_W - 8, h: 24 };
+    rect(ctx, art.x, art.y, art.w, art.h, C.ink);
+    const img = this.sprites.get(def.sprite);
+    if (img) ctx.drawImage(img, art.x, art.y, art.w, art.h);
+    else {
+      rect(ctx, art.x + 1, art.y + 1, art.w - 2, art.h - 2, C.dusk);
+      centeredName(ctx, def.name, x + CARD_W / 2, art.y + 4, art.w - 4, C.snow);
+    }
+    // Custo
+    disc(ctx, x + 8, y + 7, 6, C.ink);
+    disc(ctx, x + 8, y + 7, 5, C.gold);
+    text(ctx, `${def.cost}`, x + 8, y + 3, { size: 8, bold: true, align: "center", color: C.ink });
+    text(ctx, def.type === "attack" ? "ATQ" : "HAB", x + CARD_W - 5, y + 3, { size: 6, align: "right", color: C.snow });
+    // Resumo dos efeitos
+    cardSummary(def).slice(0, 3).forEach((l, i) => {
+      text(ctx, l, x + CARD_W / 2, y + 40 + i * 9, { size: 7, align: "center", color: C.snow, shadow: true, maxW: CARD_W - 4 });
+    });
+    if (o.dim) rect(ctx, x, y, CARD_W, CARD_H, "rgba(26,28,44,0.55)");
+    if (o.index !== undefined && o.index < 9) text(ctx, `${o.index + 1}`, x + 3, y + CARD_H - 9, { size: 6, color: C.mist });
+  }
+
+  // ---------- Sobreposições ----------
+
+  private drawBanner(): void {
+    const { ctx, game } = this;
+    if (!this.banner) return;
+    const t = (game.time - this.banner.t0) / 900;
+    if (t >= 1) { this.banner = null; return; }
+    ctx.globalAlpha = t < 0.15 ? t / 0.15 : t > 0.65 ? 1 - (t - 0.65) / 0.35 : 1;
+    text(ctx, this.banner.text, W / 2, 30, { size: 16, bold: true, align: "center", color: C.gold, shadow: true });
+    ctx.globalAlpha = 1;
+  }
+
+  private resultOverlay(): void {
+    const { ctx, game } = this;
+    if (!game.result || game.busy) return;
+    rect(ctx, 0, 0, W, H, "rgba(26,28,44,0.7)");
+    const won = game.result === "won";
+    text(ctx, won ? "VITÓRIA!" : "DERROTA", W / 2, 100, { size: 24, bold: true, align: "center", color: won ? C.gold : C.rose, shadow: true });
+    text(ctx, `${game.state.player.hp}/${game.state.player.maxHp} PV, ${game.state.turn} turnos`, W / 2, 132, { size: 8, align: "center", color: C.snow });
+    text(ctx, "Clique ou aperte Enter para um novo combate", W / 2, 150, { size: 8, align: "center", color: C.mist });
+  }
+}
+
+// ---------- Primitivas ----------
+
+const ease = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
+
+function rect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string): void {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+
+function outlined(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, fill: string): void {
+  rect(ctx, x - 1, y - 1, w + 2, h + 2, C.ink);
+  rect(ctx, x, y, w, h, fill);
+}
+
+function strokeRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string): void {
+  rect(ctx, x, y, w, 1, color);
+  rect(ctx, x, y + h - 1, w, 1, color);
+  rect(ctx, x, y, 1, h, color);
+  rect(ctx, x + w - 1, y, 1, h, color);
+}
+
+function disc(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, color: string): void {
+  ctx.fillStyle = color;
+  for (let dy = -r; dy <= r; dy++) {
+    const half = Math.floor(Math.sqrt(r * r - dy * dy) + 0.5);
+    ctx.fillRect(Math.round(cx) - half, Math.round(cy) + dy, half * 2, 1);
+  }
+}
+
+function text(
+  ctx: CanvasRenderingContext2D, s: string, x: number, y: number,
+  o: { size?: number; color?: string; align?: CanvasTextAlign; bold?: boolean; shadow?: boolean; maxW?: number },
+): void {
+  if (!s) return;
+  let size = o.size ?? 8;
+  const face = (n: number) => `${o.bold ? "bold " : ""}${n}px ${FONT}`;
+  ctx.font = face(size);
+  // Reduz a fonte (até 5px) quando o texto não cabe na largura pedida.
+  while (o.maxW !== undefined && size > 5 && ctx.measureText(s).width > o.maxW) ctx.font = face(--size);
+  ctx.textAlign = o.align ?? "left";
+  ctx.textBaseline = "top";
+  const px = Math.round(x), py = Math.round(y);
+  if (o.shadow) {
+    ctx.fillStyle = C.ink;
+    ctx.fillText(s, px + 1, py + 1);
+  }
+  ctx.fillStyle = o.color ?? C.snow;
+  ctx.fillText(s, px, py);
+}
+
+/** Escreve o nome quebrado em linhas e reduz a fonte até caber na largura. */
+function centeredName(ctx: CanvasRenderingContext2D, name: string, cx: number, y: number, maxW: number, color: string): void {
+  for (let size = 8; size >= 5; size--) {
+    ctx.font = `${size}px ${FONT}`;
+    const words = name.split(" ");
+    if (words.every((w) => ctx.measureText(w).width <= maxW)) {
+      words.forEach((w, i) => text(ctx, w, cx, y + i * (size + 1), { size, align: "center", color }));
+      return;
+    }
+  }
+  text(ctx, name, cx, y, { size: 5, align: "center", color });
+}

@@ -1,0 +1,252 @@
+// Controlador da tela: traduz cliques em ações do motor e toca os eventos devolvidos.
+// Não desenha nada e não toca no DOM, então roda (e é testado) em Node.
+import {
+  EngineError, STATUSES, applyAction, createCombat,
+  type Action, type CombatEvent, type CombatOptions, type CombatState, type Content,
+} from "../engine";
+import {
+  DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EXHAUST_PILE, HERO, enemyRect, handIndexAt, inside, insideCircle,
+} from "./layout";
+import { KEYWORD_NAMES, cardSummary, intentInfo, statusName } from "./text";
+import {
+  applyEvent, finishBatch, initialView, snapView, type Fx, type View,
+} from "./view";
+
+export interface FxEntry { seq: number; t: number; fx: Fx }
+
+type Pending = { kind: "event"; ev: CombatEvent } | { kind: "batchEnd" };
+
+export type PileName = "draw" | "discard" | "exhaust";
+
+export class Game {
+  state!: CombatState;
+  view!: View;
+  /** Relógio da animação, em ms. */
+  time = 0;
+  fx: FxEntry[] = [];
+  /** Carta escolhida que espera um alvo. */
+  selected: number | null = null;
+  hoverCard = -1;
+  hoverEnemy = -1;
+  hoverHero = false;
+  hoverEnd = false;
+  hoverPile: PileName | null = null;
+  hoverEnergy = false;
+  result: "won" | "lost" | null = null;
+  /** Muda a cada combate novo; a tela usa para descartar efeitos do combate anterior. */
+  epoch = 0;
+
+  private pending: Pending[] = [];
+  private wait = 0;
+  private playing = false;
+  private seq = 0;
+  private opts!: CombatOptions;
+
+  constructor(
+    readonly content: Content,
+    opts: CombatOptions,
+    private nextSeed: () => number = () => Date.now() >>> 0,
+  ) {
+    this.start(opts);
+  }
+
+  get seed(): number {
+    return this.opts.seed;
+  }
+
+  get heroName(): string {
+    return this.content.characters[this.opts.character]!.name;
+  }
+
+  get heroSprite(): string | undefined {
+    return this.content.characters[this.opts.character]!.sprite;
+  }
+
+  get busy(): boolean {
+    return this.playing;
+  }
+
+  start(opts: CombatOptions): void {
+    this.opts = opts;
+    this.epoch++;
+    const first = createCombat(this.content, opts);
+    this.state = first.state;
+    this.view = initialView(first.state);
+    this.pending = [];
+    this.fx = [];
+    this.selected = null;
+    this.result = null;
+    this.wait = 0;
+    this.enqueue(first.events);
+  }
+
+  restart(): void {
+    this.start({ ...this.opts, seed: this.nextSeed() });
+  }
+
+  // ---------- Animação ----------
+
+  update(dtMs: number): void {
+    this.time += dtMs;
+    this.wait -= dtMs;
+    while (this.pending.length > 0 && this.wait <= 0) {
+      const item = this.pending.shift()!;
+      const step = item.kind === "event"
+        ? applyEvent(this.view, item.ev, this.content)
+        : finishBatch(this.view);
+      for (const fx of step.fx) this.fx.push({ seq: ++this.seq, t: this.time, fx });
+      this.wait += step.delay;
+    }
+    if (this.playing && this.pending.length === 0 && this.wait <= 0) {
+      this.playing = false;
+      this.wait = 0;
+      snapView(this.view, this.state); // a tela termina idêntica ao motor
+      if (this.state.phase !== "player") this.result = this.state.phase;
+    }
+    if (this.fx.length > 200) this.fx = this.fx.slice(-100);
+  }
+
+  private enqueue(events: CombatEvent[]): void {
+    for (const ev of events) this.pending.push({ kind: "event", ev });
+    this.pending.push({ kind: "batchEnd" });
+    this.playing = true;
+  }
+
+  // ---------- Ações para o motor ----------
+
+  private dispatch(action: Action): void {
+    if (this.busy || this.state.phase !== "player") return;
+    try {
+      const result = applyAction(this.content, this.state, action);
+      this.state = result.state;
+      this.selected = null;
+      this.wait = 0;
+      this.enqueue(result.events);
+    } catch (e) {
+      if (!(e instanceof EngineError)) throw e;
+      // Ação recusada pelo motor (energia, alvo...): a tela só ignora.
+    }
+  }
+
+  endTurn(): void {
+    this.dispatch({ type: "endTurn" });
+  }
+
+  private selectCard(index: number): void {
+    const card = this.state.hand[index];
+    if (!card) return;
+    const def = this.content.cards[card.id]!;
+    if (def.cost > this.state.player.energy) return;
+    if (def.target !== "enemy") {
+      this.dispatch({ type: "playCard", handIndex: index });
+      return;
+    }
+    const alive = this.livingEnemies();
+    if (alive.length === 1) this.dispatch({ type: "playCard", handIndex: index, targetIndex: alive[0]! });
+    else this.selected = this.selected === index ? null : index;
+  }
+
+  private livingEnemies(): number[] {
+    return this.state.enemies.flatMap((e, i) => (e.hp > 0 ? [i] : []));
+  }
+
+  /** Inimigos que podem ser alvo agora (para destacar na tela). */
+  isTargetable(enemyIndex: number): boolean {
+    return this.selected !== null && this.state.enemies[enemyIndex]!.hp > 0;
+  }
+
+  // ---------- Entrada ----------
+
+  private enemyAt(x: number, y: number): number {
+    return this.state.enemies.findIndex((e, i) => e.hp > 0 && inside(enemyRect(i), x, y));
+  }
+
+  pointerMove(x: number, y: number): void {
+    this.hoverCard = this.busy ? -1 : handIndexAt(this.view.hand.length, x, y, this.hoverCard);
+    this.hoverEnemy = this.enemyAt(x, y);
+    this.hoverHero = inside(HERO, x, y);
+    this.hoverEnd = inside(END_TURN, x, y);
+    this.hoverEnergy = insideCircle(ENERGY_ORB, x, y);
+    this.hoverPile = inside(DRAW_PILE, x, y) ? "draw"
+      : inside(DISCARD_PILE, x, y) ? "discard"
+      : inside(EXHAUST_PILE, x, y) ? "exhaust" : null;
+  }
+
+  pointerDown(x: number, y: number, button = 0): void {
+    if (this.result && !this.busy) {
+      this.restart();
+      return;
+    }
+    if (this.busy) return;
+    if (button !== 0) {
+      this.selected = null;
+      return;
+    }
+    if (inside(END_TURN, x, y)) {
+      this.endTurn();
+      return;
+    }
+    const card = handIndexAt(this.view.hand.length, x, y, this.hoverCard);
+    if (card >= 0) {
+      this.selectCard(card);
+      return;
+    }
+    const enemy = this.enemyAt(x, y);
+    if (this.selected !== null && enemy >= 0) {
+      this.dispatch({ type: "playCard", handIndex: this.selected, targetIndex: enemy });
+      return;
+    }
+    this.selected = null;
+  }
+
+  keyDown(key: string): void {
+    if (this.result && !this.busy) {
+      if (key === "Enter" || key === " " || key.toLowerCase() === "r") this.restart();
+      return;
+    }
+    if (this.busy) return;
+    if (key === "Escape") this.selected = null;
+    else if (key === "Enter" || key.toLowerCase() === "e") this.endTurn();
+    else if (/^[0-9]$/.test(key)) this.selectCard(key === "0" ? 9 : Number(key) - 1);
+  }
+
+  // ---------- Texto da linha de informação ----------
+
+  infoLines(): string[] {
+    const { state, content } = this;
+    if (this.result) return [];
+    if (this.selected !== null) return ["Escolha um alvo (clique direito ou Esc cancela)"];
+
+    if (this.hoverCard >= 0) {
+      const card = this.view.hand[this.hoverCard];
+      const def = card && content.cards[card.id];
+      if (def) {
+        const text = def.description ?? cardSummary(def).join(", ");
+        const kws = (def.keywords ?? []).map((k) => KEYWORD_NAMES[k]).join(", ");
+        return [`${def.name} (custo ${def.cost})`, kws && !text.includes(kws) ? `${text}  [${kws}]` : text];
+      }
+    }
+    if (this.hoverEnemy >= 0) {
+      const e = state.enemies[this.hoverEnemy]!;
+      const intent = intentInfo(content, state, this.hoverEnemy);
+      return [`${e.name} ${e.hp}/${e.maxHp} PV — ${intent.description}`, ...this.statusLines(e.statuses)];
+    }
+    if (this.hoverHero) {
+      return [`${this.heroName} ${state.player.hp}/${state.player.maxHp} PV`,
+        ...this.statusLines(state.player.statuses)];
+    }
+    if (this.hoverEnd) return ["Encerrar o turno (E ou Enter)"];
+    if (this.hoverEnergy) return [`Energia: ${this.view.energy}/${this.view.maxEnergy}`];
+    if (this.hoverPile === "draw") return [`Pilha de compra: ${this.view.drawCount} cartas`];
+    if (this.hoverPile === "discard") return [`Descarte: ${this.view.discardCount} cartas`];
+    if (this.hoverPile === "exhaust") return [`Exaustão: ${this.view.exhaustCount} cartas (voltam na próxima luta)`];
+    return [];
+  }
+
+  private statusLines(statuses: Record<string, number>): string[] {
+    const parts = Object.entries(statuses).map(
+      ([id, n]) => `${statusName(id)} ${n}: ${STATUSES[id]?.description ?? ""}`,
+    );
+    return parts.length > 0 ? [parts.join("  ")] : [];
+  }
+}
