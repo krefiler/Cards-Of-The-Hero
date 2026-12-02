@@ -17,6 +17,9 @@ function format(ev: CombatEvent, s: CombatState): string | null {
     case "cardPlayed": return `  Joga ${cardName(ev.card.id)}${ev.targetIndex !== undefined ? ` em ${s.enemies[ev.targetIndex]!.name}` : ""}`;
     case "damage": return `    ${who(ev.target)} sofre ${ev.hpLost} (bloqueou ${ev.blocked}) → ${ev.hp} PV`;
     case "block": return `    ${who(ev.target)} ganha ${ev.amount} de bloqueio`;
+    case "hpLoss": return `    ${who(ev.target)} perde ${ev.amount} de vida → ${ev.hp} PV`;
+    case "status": return `    ${who(ev.target)}: ${ev.status} ${ev.amount > 0 ? "+" : ""}${ev.amount} (total ${ev.total})`;
+    case "exhaust": return `    ${cardName(ev.card.id)} exaurida`;
     case "death": return `    ${who(ev.target)} morreu`;
     case "enemyAction": return `  ${s.enemies[ev.enemy]!.name} usa ${ev.action}`;
     case "combatEnd": return `\nResultado: ${ev.result === "won" ? "vitória" : "derrota"}`;

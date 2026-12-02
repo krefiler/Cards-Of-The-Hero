@@ -9,8 +9,11 @@ function cardValue(content: Content, state: CombatState, action: Action): number
   const def = content.cards[state.hand[action.handIndex]!.id]!;
   const alive = state.enemies.filter((e) => e.hp > 0).length;
   const incoming = state.enemies
-    .filter((e) => e.hp > 0)
-    .reduce((sum, e) => { const i = getIntent(content, e); return sum + i.damage * i.hits; }, 0);
+    .reduce((sum, e, i) => {
+      if (e.hp <= 0) return sum;
+      const intent = getIntent(content, state, i);
+      return sum + intent.damage * intent.hits;
+    }, 0);
   const needBlock = incoming > state.player.block;
 
   let score = 0;
@@ -19,6 +22,7 @@ function cardValue(content: Content, state: CombatState, action: Action): number
     if (e.type === "block") score += e.amount * (needBlock ? 1.5 : 0.3);
     if (e.type === "draw") score += e.amount * 3;
     if (e.type === "gainEnergy") score += e.amount * 4;
+    if (e.type === "applyStatus") score += e.amount * 3;
   }
   return score / (def.cost + 1);
 }

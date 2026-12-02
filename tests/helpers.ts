@@ -11,8 +11,29 @@ export const testRaw: RawContent = {
     { id: "draw2", name: "Draw2", type: "skill", rarity: "basic", cost: 0, target: "self", effects: [{ type: "draw", amount: 2 }] },
     { id: "energy", name: "Energy", type: "skill", rarity: "basic", cost: 0, target: "self", effects: [{ type: "gainEnergy", amount: 2 }] },
     { id: "free", name: "Free", type: "attack", rarity: "basic", cost: 0, target: "enemy", effects: [{ type: "damage", amount: 1 }] },
+    { id: "weaken", name: "Weaken", type: "skill", rarity: "basic", cost: 1, target: "enemy", effects: [{ type: "applyStatus", status: "weak", amount: 2 }] },
+    { id: "vuln", name: "Vuln", type: "skill", rarity: "basic", cost: 1, target: "enemy", effects: [{ type: "applyStatus", status: "vulnerable", amount: 2 }] },
+    { id: "poison", name: "Poison", type: "skill", rarity: "basic", cost: 1, target: "enemy", effects: [{ type: "applyStatus", status: "poison", amount: 5 }] },
+    { id: "flex", name: "Flex", type: "skill", rarity: "basic", cost: 1, target: "self", effects: [{ type: "applyStatus", status: "strength", amount: 3 }] },
+    { id: "bash", name: "Bash", type: "attack", rarity: "basic", cost: 1, target: "enemy", effects: [{ type: "damage", amount: 6 }, { type: "applyStatus", status: "vulnerable", amount: 2 }] },
+    { id: "rage", name: "Rage", type: "attack", rarity: "basic", cost: 1, target: "enemy", effects: [{ type: "damage", amount: 6 }, { type: "applyStatus", status: "strength", amount: 1, to: "self" }] },
+    { id: "ex", name: "Ex", type: "skill", rarity: "basic", cost: 1, target: "self", effects: [{ type: "block", amount: 1 }], keywords: ["exhaust"] },
+    { id: "eth", name: "Eth", type: "skill", rarity: "basic", cost: 1, target: "self", effects: [{ type: "block", amount: 1 }], keywords: ["ethereal"] },
+    { id: "inn", name: "Inn", type: "skill", rarity: "basic", cost: 1, target: "self", effects: [{ type: "block", amount: 1 }], keywords: ["innate"] },
+    { id: "ret", name: "Ret", type: "skill", rarity: "basic", cost: 1, target: "self", effects: [{ type: "block", amount: 1 }], keywords: ["retain"] },
+    { id: "ethret", name: "EthRet", type: "skill", rarity: "basic", cost: 1, target: "self", effects: [{ type: "block", amount: 1 }], keywords: ["ethereal", "retain"] },
   ],
   enemies: [
+    {
+      id: "caster", name: "Caster", maxHp: 100,
+      actions: [
+        { id: "weakp", intent: "debuff", effects: [{ type: "applyStatus", status: "weak", amount: 2 }] },
+        { id: "venomp", intent: "debuff", effects: [{ type: "applyStatus", status: "poison", amount: 3 }] },
+        { id: "pump", intent: "buff", effects: [{ type: "applyStatus", status: "strength", amount: 2, to: "self" }] },
+        { id: "hit7", intent: "attack", effects: [{ type: "damage", amount: 7 }] },
+      ],
+      behavior: { type: "cycle", order: ["weakp", "venomp", "pump", "hit7"] },
+    },
     {
       id: "dummy", name: "Dummy", maxHp: 30,
       actions: [
@@ -38,6 +59,7 @@ export const testRaw: RawContent = {
     { id: "one", enemies: ["dummy"] },
     { id: "two", enemies: ["dummy", "dummy"] },
     { id: "rand", enemies: ["rand"] },
+    { id: "caster", enemies: ["caster"] },
   ],
 };
 
@@ -52,5 +74,11 @@ export function withHand(state: CombatState, ids: string[], energy = state.playe
   const s = JSON.parse(JSON.stringify(state)) as CombatState;
   s.hand = ids.map((id, i) => ({ uid: 9000 + i, id }));
   s.player.energy = energy;
+  return s;
+}
+
+export function withStatus(state: CombatState, ref: "player" | number, id: string, n: number): CombatState {
+  const s = JSON.parse(JSON.stringify(state)) as CombatState;
+  (ref === "player" ? s.player : s.enemies[ref]!).statuses[id] = n;
   return s;
 }

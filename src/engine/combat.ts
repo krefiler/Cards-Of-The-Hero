@@ -1,18 +1,10 @@
-import { createRng, nextFloat, shuffle } from "./rng";
+import { chooseNextAction, drain, effectsToActions, findEnemyAction, hasKeyword } from "./actions";
+import { EngineError, cardPlayedHooks, cloneCtx, enqueue, entity, type Ctx } from "./context";
+import { createRng, shuffle } from "./rng";
+import { calcDamage } from "./statuses";
 import type {
-  Action, CardInstance, CombatEnemy, CombatEvent, CombatState, Content, Effect,
-  EnemyActionDef, EntityRef, StepResult,
+  Action, CardInstance, CombatEnemy, CombatState, Content, EntityRef, StepResult,
 } from "./types";
-
-export const HAND_LIMIT = 10;
-
-export class EngineError extends Error {}
-
-interface Ctx {
-  content: Content;
-  state: CombatState;
-  events: CombatEvent[];
-}
 
 export interface CombatOptions {
   seed: number;
@@ -21,8 +13,6 @@ export interface CombatOptions {
   /** Substitui o baralho inicial do personagem (útil em testes). */
   deck?: string[];
 }
-
-// ---------- API pública ----------
 
 export function createCombat(content: Content, opts: CombatOptions): StepResult {
   const character = content.characters[opts.character];
@@ -36,30 +26,38 @@ export function createCombat(content: Content, opts: CombatOptions): StepResult 
     rng: createRng(opts.seed),
     nextUid: 1,
     player: {
-      hp: character.maxHp, maxHp: character.maxHp, block: 0,
+      hp: character.maxHp, maxHp: character.maxHp, block: 0, statuses: {},
       energy: 0, maxEnergy: character.maxEnergy, handSize: character.handSize,
     },
-    drawPile: [], hand: [], discardPile: [], enemies: [],
+    drawPile: [], hand: [], discardPile: [], exhaustPile: [], enemies: [],
   };
-  const ctx: Ctx = { content, state, events: [{ type: "combatStart", seed: opts.seed }] };
+  const ctx: Ctx = {
+    content, state, queue: [], events: [{ type: "combatStart", seed: opts.seed }],
+  };
 
   const deck: CardInstance[] = (opts.deck ?? character.starterDeck).map((id) => {
     if (!content.cards[id]) throw new EngineError(`Carta desconhecida: ${id}`);
     return { uid: state.nextUid++, id };
   });
-  state.drawPile = shuffle(state.rng, deck);
+  // O topo da pilha é o fim do array: as cartas inatas ficam por cima.
+  const shuffled = shuffle(state.rng, deck);
+  state.drawPile = [
+    ...shuffled.filter((c) => !hasKeyword(ctx, c, "innate")),
+    ...shuffled.filter((c) => hasKeyword(ctx, c, "innate")),
+  ];
 
   for (const enemyId of encounter.enemies) {
     const def = content.enemies[enemyId]!;
     const enemy: CombatEnemy = {
       uid: state.nextUid++, defId: def.id, name: def.name,
-      hp: def.maxHp, maxHp: def.maxHp, block: 0, nextAction: "", history: [],
+      hp: def.maxHp, maxHp: def.maxHp, block: 0, statuses: {}, nextAction: "", history: [],
     };
     state.enemies.push(enemy);
   }
   state.enemies.forEach((_, i) => chooseNextAction(ctx, i));
 
-  startPlayerTurn(ctx);
+  enqueue(ctx, [{ type: "startPlayerTurn" }]);
+  drain(ctx);
   return { state: ctx.state, events: ctx.events };
 }
 
@@ -84,20 +82,25 @@ export function playCard(
   const s = ctx.state;
   s.hand.splice(handIndex, 1);
   s.player.energy -= def.cost;
-  const played: CardInstance = card;
   ctx.events.push(
     def.target === "enemy"
-      ? { type: "cardPlayed", card: played, targetIndex }
-      : { type: "cardPlayed", card: played },
+      ? { type: "cardPlayed", card, targetIndex }
+      : { type: "cardPlayed", card },
   );
   if (def.cost > 0) ctx.events.push({ type: "energy", amount: -def.cost, total: s.player.energy });
 
-  for (const effect of def.effects) {
-    resolveCardEffect(ctx, effect, def.target, targetIndex);
-    if (s.phase !== "player") break;
-  }
-  s.discardPile.push(played);
-  checkEnd(ctx);
+  const targets: EntityRef[] =
+    def.target === "enemy" ? [targetIndex!]
+    : def.target === "allEnemies" ? s.enemies.flatMap((e, i) => (e.hp > 0 ? [i] : []))
+    : ["player"];
+
+  // Ganchos de "carta jogada" rodam antes dos efeitos; a carta só vai para a pilha no fim.
+  enqueue(ctx, [
+    ...cardPlayedHooks(ctx, card),
+    ...effectsToActions(def.effects, "player", targets),
+    { type: "cardResolved", card },
+  ]);
+  drain(ctx);
   return { state: s, events: ctx.events };
 }
 
@@ -105,23 +108,13 @@ export function playCard(
 export function endTurn(content: Content, state: CombatState): StepResult {
   assertPlayerTurn(state);
   const ctx = cloneCtx(content, state);
-  const s = ctx.state;
-
-  ctx.events.push({ type: "discardHand", count: s.hand.length });
-  s.discardPile.push(...s.hand);
-  s.hand = [];
-
-  for (let i = 0; i < s.enemies.length; i++) {
-    const enemy = s.enemies[i]!;
-    if (enemy.hp <= 0) continue;
-    runEnemyAction(ctx, i);
-    if (s.phase !== "player") break;
-  }
-  if (s.phase !== "player") return { state: s, events: ctx.events };
-
-  s.enemies.forEach((e, i) => { if (e.hp > 0) chooseNextAction(ctx, i); });
-  startPlayerTurn(ctx);
-  return { state: s, events: ctx.events };
+  enqueue(ctx, [
+    { type: "endPlayerTurn" },
+    ...ctx.state.enemies.map((_, enemy) => ({ type: "startEnemyTurn" as const, enemy })),
+    { type: "startPlayerTurn" },
+  ]);
+  drain(ctx);
+  return { state: ctx.state, events: ctx.events };
 }
 
 export function applyAction(content: Content, state: CombatState, action: Action): StepResult {
@@ -149,173 +142,31 @@ export function legalActions(content: Content, state: CombatState): Action[] {
   return actions;
 }
 
+/** Dano final de um ataque de `base`, já com Força, Fraco e Vulnerável. */
+export function previewDamage(state: CombatState, source: EntityRef, target: EntityRef, base: number): number {
+  return calcDamage(base, entity(state, source).statuses, entity(state, target).statuses);
+}
+
 export interface Intent {
   action: string;
-  kind: "attack" | "defend";
-  /** Dano por golpe e número de golpes (0 se não for ataque). */
+  kind: "attack" | "defend" | "buff" | "debuff";
+  /** Dano final por golpe contra o jogador (com os status atuais) e número de golpes. */
   damage: number;
   hits: number;
   block: number;
 }
 
 /** O que o inimigo anunciou para o próximo turno dele. */
-export function getIntent(content: Content, enemy: CombatEnemy): Intent {
-  const action = findAction(content, enemy.defId, enemy.nextAction);
+export function getIntent(content: Content, state: CombatState, enemyIndex: number): Intent {
+  const action = findEnemyAction({ content, state, events: [], queue: [] }, enemyIndex);
   let damage = 0, hits = 0, block = 0;
   for (const e of action.effects) {
-    if (e.type === "damage") { damage += e.amount; hits = e.hits ?? 1; }
+    if (e.type === "damage") { damage = previewDamage(state, enemyIndex, "player", e.amount); hits = e.hits ?? 1; }
     if (e.type === "block") block += e.amount;
   }
   return { action: action.id, kind: action.intent, damage, hits, block };
 }
 
-// ---------- Internos ----------
-
-function cloneCtx(content: Content, state: CombatState): Ctx {
-  return { content, state: JSON.parse(JSON.stringify(state)) as CombatState, events: [] };
-}
-
 function assertPlayerTurn(state: CombatState): void {
   if (state.phase !== "player") throw new EngineError(`O combate já terminou (${state.phase})`);
-}
-
-function findAction(content: Content, enemyDefId: string, actionId: string): EnemyActionDef {
-  const action = content.enemies[enemyDefId]!.actions.find((a) => a.id === actionId);
-  if (!action) throw new EngineError(`Ação ${actionId} não existe em ${enemyDefId}`);
-  return action;
-}
-
-function startPlayerTurn(ctx: Ctx): void {
-  const { state } = ctx;
-  state.turn += 1;
-  state.player.block = 0;
-  state.player.energy = state.player.maxEnergy;
-  ctx.events.push({ type: "turnStart", turn: state.turn });
-  drawCards(ctx, state.player.handSize);
-}
-
-function drawCards(ctx: Ctx, count: number): void {
-  const { state } = ctx;
-  for (let i = 0; i < count; i++) {
-    if (state.drawPile.length === 0) {
-      if (state.discardPile.length === 0) return;
-      state.drawPile = shuffle(state.rng, state.discardPile);
-      state.discardPile = [];
-      ctx.events.push({ type: "shuffle" });
-    }
-    const card = state.drawPile.pop()!;
-    if (state.hand.length >= HAND_LIMIT) {
-      state.discardPile.push(card);
-      ctx.events.push({ type: "handOverflow", card });
-    } else {
-      state.hand.push(card);
-      ctx.events.push({ type: "draw", card });
-    }
-  }
-}
-
-function resolveCardEffect(
-  ctx: Ctx, effect: Effect, target: "enemy" | "self" | "allEnemies", targetIndex?: number,
-): void {
-  const { state } = ctx;
-  switch (effect.type) {
-    case "damage": {
-      const targets = target === "allEnemies"
-        ? state.enemies.map((_, i) => i).filter((i) => state.enemies[i]!.hp > 0)
-        : [targetIndex!];
-      for (let h = 0; h < (effect.hits ?? 1); h++) {
-        for (const i of targets) {
-          if (state.enemies[i]!.hp > 0) dealDamage(ctx, i, effect.amount);
-        }
-      }
-      break;
-    }
-    case "block":
-      gainBlock(ctx, "player", effect.amount);
-      break;
-    case "draw":
-      drawCards(ctx, effect.amount);
-      break;
-    case "gainEnergy":
-      state.player.energy += effect.amount;
-      ctx.events.push({ type: "energy", amount: effect.amount, total: state.player.energy });
-      break;
-  }
-}
-
-function entity(state: CombatState, ref: EntityRef): { hp: number; block: number } {
-  return ref === "player" ? state.player : state.enemies[ref]!;
-}
-
-function gainBlock(ctx: Ctx, ref: EntityRef, amount: number): void {
-  const e = entity(ctx.state, ref);
-  e.block += amount;
-  ctx.events.push({ type: "block", target: ref, amount, total: e.block });
-}
-
-/** O bloqueio absorve primeiro; só o que sobra reduz a vida. */
-function dealDamage(ctx: Ctx, ref: EntityRef, amount: number): void {
-  const e = entity(ctx.state, ref);
-  const blocked = Math.min(e.block, amount);
-  const hpLost = amount - blocked;
-  e.block -= blocked;
-  e.hp = Math.max(0, e.hp - hpLost);
-  ctx.events.push({ type: "damage", target: ref, amount, blocked, hpLost, hp: e.hp });
-  if (e.hp === 0) {
-    ctx.events.push({ type: "death", target: ref });
-    if (ref === "player") ctx.state.phase = "lost";
-  }
-}
-
-function checkEnd(ctx: Ctx): void {
-  const { state } = ctx;
-  if (state.phase === "lost") {
-    ctx.events.push({ type: "combatEnd", result: "lost" });
-  } else if (state.enemies.every((e) => e.hp <= 0)) {
-    state.phase = "won";
-    ctx.events.push({ type: "combatEnd", result: "won" });
-  }
-}
-
-function runEnemyAction(ctx: Ctx, index: number): void {
-  const { state, content } = ctx;
-  const enemy = state.enemies[index]!;
-  const action = findAction(content, enemy.defId, enemy.nextAction);
-  enemy.block = 0; // o bloqueio some no começo do turno do dono
-  ctx.events.push({ type: "enemyAction", enemy: index, action: action.id });
-  for (const effect of action.effects) {
-    if (effect.type === "damage") {
-      for (let h = 0; h < (effect.hits ?? 1); h++) {
-        dealDamage(ctx, "player", effect.amount);
-        if (state.phase === "lost") { checkEnd(ctx); return; }
-      }
-    } else if (effect.type === "block") {
-      gainBlock(ctx, index, effect.amount);
-    }
-  }
-  enemy.history.push(action.id);
-}
-
-function chooseNextAction(ctx: Ctx, index: number): void {
-  const { state, content } = ctx;
-  const enemy = state.enemies[index]!;
-  const b = content.enemies[enemy.defId]!.behavior;
-
-  if (b.type === "cycle") {
-    enemy.nextAction = b.order[enemy.history.length % b.order.length]!;
-  } else {
-    const recent = enemy.history.slice(-b.maxRepeat);
-    const blocked = (a: string) => recent.length === b.maxRepeat && recent.every((r) => r === a);
-    const allowed = b.options.filter((o) => !blocked(o.action));
-    const pool = allowed.length > 0 ? allowed : b.options;
-    const total = pool.reduce((sum, o) => sum + o.weight, 0);
-    let roll = nextFloat(state.rng) * total;
-    let pick = pool[pool.length - 1]!;
-    for (const o of pool) {
-      if (roll < o.weight) { pick = o; break; }
-      roll -= o.weight;
-    }
-    enemy.nextAction = pick.action;
-  }
-  ctx.events.push({ type: "intent", enemy: index, action: enemy.nextAction });
 }

@@ -1,0 +1,246 @@
+import {
+  EngineError, HAND_LIMIT, damageTakenHooks, enqueue, entity, isAlive, turnEndHooks, turnStartHooks,
+  type Ctx,
+} from "./context";
+import { nextFloat, shuffle } from "./rng";
+import { calcDamage } from "./statuses";
+import type { CardInstance, Effect, EnemyActionDef, EntityRef, GameAction, Keyword } from "./types";
+
+const MAX_STEPS = 10_000;
+
+export function hasKeyword(ctx: Ctx, card: CardInstance, keyword: Keyword): boolean {
+  return ctx.content.cards[card.id]!.keywords?.includes(keyword) ?? false;
+}
+
+/**
+ * Traduz efeitos de dados em ações da fila. `actor` é quem age (o jogador ou
+ * um inimigo) e `targets` são os alvos do efeito.
+ */
+export function effectsToActions(effects: Effect[], actor: EntityRef, targets: EntityRef[]): GameAction[] {
+  const out: GameAction[] = [];
+  for (const e of effects) {
+    switch (e.type) {
+      case "damage":
+        for (const target of targets) {
+          out.push({
+            type: "damage", source: actor, target, amount: e.amount,
+            ...(e.hits && e.hits > 1 ? { hits: e.hits } : {}),
+          });
+        }
+        break;
+      case "block":
+        out.push({ type: "gainBlock", target: actor, amount: e.amount });
+        break;
+      case "draw":
+        out.push({ type: "draw", amount: e.amount });
+        break;
+      case "gainEnergy":
+        out.push({ type: "gainEnergy", amount: e.amount });
+        break;
+      case "applyStatus":
+        for (const target of e.to === "self" ? [actor] : targets) {
+          out.push({ type: "applyStatus", target, status: e.status, amount: e.amount });
+        }
+        break;
+    }
+  }
+  return out;
+}
+
+/** Executa a fila até esvaziar ou até o combate terminar. */
+export function drain(ctx: Ctx): void {
+  let steps = 0;
+  while (ctx.queue.length > 0) {
+    if (ctx.state.phase !== "player") break;
+    if (++steps > MAX_STEPS) throw new EngineError("A fila de ações não terminou (loop entre ganchos?)");
+    execute(ctx, ctx.queue.shift()!);
+    checkEnd(ctx);
+  }
+  ctx.queue.length = 0;
+}
+
+export function checkEnd(ctx: Ctx): void {
+  const { state } = ctx;
+  if (state.phase !== "player") return;
+  if (state.player.hp <= 0) {
+    state.phase = "lost";
+    ctx.events.push({ type: "combatEnd", result: "lost" });
+  } else if (state.enemies.every((e) => e.hp <= 0)) {
+    state.phase = "won";
+    ctx.events.push({ type: "combatEnd", result: "won" });
+  }
+}
+
+function execute(ctx: Ctx, a: GameAction): void {
+  const { state } = ctx;
+  switch (a.type) {
+    case "damage": {
+      if ((a.hits ?? 1) > 1) {
+        // Cada golpe é uma ação própria, para os ganchos poderem reagir entre eles.
+        const single: GameAction = { type: "damage", source: a.source, target: a.target, amount: a.amount };
+        enqueue(ctx, Array.from({ length: a.hits! }, () => single));
+        return;
+      }
+      if (!isAlive(state, a.target) || !isAlive(state, a.source)) return;
+      const target = entity(state, a.target);
+      const amount = calcDamage(a.amount, entity(state, a.source).statuses, target.statuses);
+      const blocked = Math.min(target.block, amount);
+      const hpLost = amount - blocked;
+      target.block -= blocked;
+      target.hp = Math.max(0, target.hp - hpLost);
+      ctx.events.push({ type: "damage", target: a.target, amount, blocked, hpLost, hp: target.hp });
+      if (target.hp === 0) ctx.events.push({ type: "death", target: a.target });
+      enqueue(ctx, damageTakenHooks(ctx, a.target, { source: a.source, amount, blocked, hpLost }));
+      return;
+    }
+    case "loseHp": {
+      if (!isAlive(state, a.target)) return;
+      const target = entity(state, a.target);
+      target.hp = Math.max(0, target.hp - a.amount);
+      ctx.events.push({ type: "hpLoss", target: a.target, amount: a.amount, hp: target.hp });
+      if (target.hp === 0) ctx.events.push({ type: "death", target: a.target });
+      return;
+    }
+    case "gainBlock": {
+      if (!isAlive(state, a.target)) return;
+      const target = entity(state, a.target);
+      target.block += a.amount;
+      ctx.events.push({ type: "block", target: a.target, amount: a.amount, total: target.block });
+      return;
+    }
+    case "draw":
+      drawCards(ctx, a.amount);
+      return;
+    case "gainEnergy":
+      state.player.energy += a.amount;
+      ctx.events.push({ type: "energy", amount: a.amount, total: state.player.energy });
+      return;
+    case "applyStatus": {
+      if (!isAlive(state, a.target)) return;
+      const statuses = entity(state, a.target).statuses;
+      const total = (statuses[a.status] ?? 0) + a.amount;
+      if (total === 0) delete statuses[a.status];
+      else statuses[a.status] = total;
+      ctx.events.push({ type: "status", target: a.target, status: a.status, amount: a.amount, total });
+      return;
+    }
+    case "cardResolved": {
+      if (hasKeyword(ctx, a.card, "exhaust")) {
+        state.exhaustPile.push(a.card);
+        ctx.events.push({ type: "exhaust", card: a.card, reason: "played" });
+      } else {
+        state.discardPile.push(a.card);
+      }
+      return;
+    }
+    case "startPlayerTurn": {
+      state.turn += 1;
+      state.player.block = 0;
+      state.player.energy = state.player.maxEnergy;
+      ctx.events.push({ type: "turnStart", turn: state.turn });
+      let count = state.player.handSize;
+      if (state.turn === 1) {
+        // Cartas inatas sempre entram na mão inicial, mesmo passando do tamanho dela.
+        count = Math.max(count, state.drawPile.filter((c) => hasKeyword(ctx, c, "innate")).length);
+      }
+      enqueue(ctx, [{ type: "draw", amount: count }, ...turnStartHooks(ctx, "player")]);
+      return;
+    }
+    case "endPlayerTurn": {
+      const kept: CardInstance[] = [];
+      let discarded = 0;
+      for (const card of state.hand) {
+        if (hasKeyword(ctx, card, "ethereal")) {
+          state.exhaustPile.push(card);
+          ctx.events.push({ type: "exhaust", card, reason: "ethereal" });
+        } else if (hasKeyword(ctx, card, "retain")) {
+          kept.push(card);
+        } else {
+          state.discardPile.push(card);
+          discarded++;
+        }
+      }
+      state.hand = kept;
+      ctx.events.push({ type: "discardHand", count: discarded });
+      enqueue(ctx, turnEndHooks(ctx, "player"));
+      return;
+    }
+    case "startEnemyTurn": {
+      const enemy = state.enemies[a.enemy]!;
+      if (enemy.hp <= 0) return;
+      enemy.block = 0; // o bloqueio some no começo do turno do dono
+      enqueue(ctx, [
+        ...turnStartHooks(ctx, a.enemy),
+        { type: "enemyAct", enemy: a.enemy },
+        { type: "endEnemyTurn", enemy: a.enemy },
+      ]);
+      return;
+    }
+    case "enemyAct": {
+      const enemy = state.enemies[a.enemy]!;
+      if (enemy.hp <= 0) return; // morreu pelo veneno antes de agir
+      const action = findEnemyAction(ctx, a.enemy);
+      ctx.events.push({ type: "enemyAction", enemy: a.enemy, action: action.id });
+      enemy.history.push(action.id);
+      enqueue(ctx, effectsToActions(action.effects, a.enemy, ["player"]));
+      return;
+    }
+    case "endEnemyTurn": {
+      if (state.enemies[a.enemy]!.hp <= 0) return;
+      enqueue(ctx, turnEndHooks(ctx, a.enemy));
+      chooseNextAction(ctx, a.enemy);
+      return;
+    }
+  }
+}
+
+export function findEnemyAction(ctx: Ctx, index: number): EnemyActionDef {
+  const enemy = ctx.state.enemies[index]!;
+  const action = ctx.content.enemies[enemy.defId]!.actions.find((x) => x.id === enemy.nextAction);
+  if (!action) throw new EngineError(`Ação ${enemy.nextAction} não existe em ${enemy.defId}`);
+  return action;
+}
+
+export function drawCards(ctx: Ctx, count: number): void {
+  const { state } = ctx;
+  for (let i = 0; i < count; i++) {
+    if (state.drawPile.length === 0) {
+      if (state.discardPile.length === 0) return;
+      state.drawPile = shuffle(state.rng, state.discardPile);
+      state.discardPile = [];
+      ctx.events.push({ type: "shuffle" });
+    }
+    const card = state.drawPile.pop()!;
+    if (state.hand.length >= HAND_LIMIT) {
+      state.discardPile.push(card);
+      ctx.events.push({ type: "handOverflow", card });
+    } else {
+      state.hand.push(card);
+      ctx.events.push({ type: "draw", card });
+    }
+  }
+}
+
+export function chooseNextAction(ctx: Ctx, index: number): void {
+  const { state, content } = ctx;
+  const enemy = state.enemies[index]!;
+  const b = content.enemies[enemy.defId]!.behavior;
+
+  if (b.type === "cycle") {
+    enemy.nextAction = b.order[enemy.history.length % b.order.length]!;
+  } else {
+    const recent = enemy.history.slice(-b.maxRepeat);
+    const repeated = (a: string) => recent.length === b.maxRepeat && recent.every((r) => r === a);
+    const allowed = b.options.filter((o) => !repeated(o.action));
+    const pool = allowed.length > 0 ? allowed : b.options;
+    const total = pool.reduce((sum, o) => sum + o.weight, 0);
+    let roll = nextFloat(state.rng) * total;
+    let pick = pool[pool.length - 1]!;
+    for (const o of pool) {
+      if (roll < o.weight) { pick = o; break; }
+      roll -= o.weight;
+    }
+    enemy.nextAction = pick.action;
+  }
+  ctx.events.push({ type: "intent", enemy: index, action: enemy.nextAction });
+}

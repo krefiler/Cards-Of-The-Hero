@@ -19,7 +19,7 @@ describe("início do combate", () => {
   it("todo inimigo já mostra a intenção do primeiro turno", () => {
     const { state } = start("two");
     expect(state.enemies).toHaveLength(2);
-    for (const e of state.enemies) expect(getIntent(C, e)).toMatchObject({ action: "hit7", kind: "attack", damage: 7, hits: 1 });
+    state.enemies.forEach((_, i) => expect(getIntent(C, state, i)).toMatchObject({ action: "hit7", kind: "attack", damage: 7, hits: 1 }));
   });
 
   it("rejeita personagem e encontro desconhecidos", () => {
@@ -125,7 +125,7 @@ describe("fim de turno e inimigos", () => {
     expect(state.player.energy).toBe(3);
     expect(state.hand).toHaveLength(5);
     expect(types(events)).toContain("discardHand");
-    expect(getIntent(C, state.enemies[0]!).action).toBe("wall");
+    expect(getIntent(C, state, 0).action).toBe("wall");
   });
 
   it("bloqueio do jogador absorve o ataque e some no início do próximo turno", () => {
@@ -148,7 +148,7 @@ describe("fim de turno e inimigos", () => {
     let s = start().state;
     const seen: string[] = [];
     for (let i = 0; i < 4; i++) {
-      seen.push(getIntent(C, s.enemies[0]!).action);
+      seen.push(getIntent(C, s, 0).action);
       s = endTurn(C, s).state;
     }
     expect(seen).toEqual(["hit7", "wall", "hit7", "wall"]);

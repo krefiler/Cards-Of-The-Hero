@@ -1,0 +1,91 @@
+import { STATUSES, type HookBase, type StatusDef } from "./statuses";
+import type {
+  CardInstance, CombatEvent, CombatState, Content, EntityRef, GameAction, Statuses,
+} from "./types";
+
+export const HAND_LIMIT = 10;
+
+export class EngineError extends Error {}
+
+/** Tudo que uma resolução precisa: o estado (já clonado), os eventos e a fila de ações. */
+export interface Ctx {
+  content: Content;
+  state: CombatState;
+  events: CombatEvent[];
+  queue: GameAction[];
+}
+
+export interface Entity {
+  hp: number;
+  block: number;
+  statuses: Statuses;
+}
+
+export function cloneCtx(content: Content, state: CombatState): Ctx {
+  return { content, state: JSON.parse(JSON.stringify(state)) as CombatState, events: [], queue: [] };
+}
+
+/**
+ * Coloca ações no início da fila, na ordem dada. Tudo que é gerado durante a
+ * execução de uma ação (ganchos, desdobramentos) roda logo depois dela, antes
+ * do que já estava esperando.
+ */
+export function enqueue(ctx: Ctx, actions: GameAction[]): void {
+  if (actions.length > 0) ctx.queue.unshift(...actions);
+}
+
+export function entity(state: CombatState, ref: EntityRef): Entity {
+  return ref === "player" ? state.player : state.enemies[ref]!;
+}
+
+export function isAlive(state: CombatState, ref: EntityRef): boolean {
+  return entity(state, ref).hp > 0;
+}
+
+function aliveRefs(state: CombatState): EntityRef[] {
+  const refs: EntityRef[] = ["player"];
+  state.enemies.forEach((e, i) => { if (e.hp > 0) refs.push(i); });
+  return refs;
+}
+
+// ---------- Ganchos: cada função devolve as ações que os status querem executar ----------
+
+function collect(
+  ctx: Ctx, owners: EntityRef[], call: (def: StatusDef, base: HookBase) => GameAction[] | undefined,
+): GameAction[] {
+  const out: GameAction[] = [];
+  for (const owner of owners) {
+    if (!isAlive(ctx.state, owner)) continue;
+    for (const [id, stacks] of Object.entries(entity(ctx.state, owner).statuses)) {
+      const def = STATUSES[id];
+      if (!def) continue;
+      const result = call(def, { state: ctx.state, content: ctx.content, owner, stacks });
+      if (result) out.push(...result);
+    }
+  }
+  return out;
+}
+
+export function turnStartHooks(ctx: Ctx, owner: EntityRef): GameAction[] {
+  return collect(ctx, [owner], (d, h) => d.onTurnStart?.(h));
+}
+
+/** Ganchos de fim de turno, seguidos da queda de 1 nos status que decaem. */
+export function turnEndHooks(ctx: Ctx, owner: EntityRef): GameAction[] {
+  const actions = collect(ctx, [owner], (d, h) => d.onTurnEnd?.(h));
+  for (const id of Object.keys(entity(ctx.state, owner).statuses)) {
+    if (STATUSES[id]?.decaysAtTurnEnd) actions.push({ type: "applyStatus", target: owner, status: id, amount: -1 });
+  }
+  return actions;
+}
+
+export function cardPlayedHooks(ctx: Ctx, card: CardInstance): GameAction[] {
+  const def = ctx.content.cards[card.id]!;
+  return collect(ctx, aliveRefs(ctx.state), (d, h) => d.onCardPlayed?.({ ...h, card, def }));
+}
+
+export function damageTakenHooks(
+  ctx: Ctx, target: EntityRef, info: { source: EntityRef; amount: number; blocked: number; hpLost: number },
+): GameAction[] {
+  return collect(ctx, [target], (d, h) => d.onDamageTaken?.({ ...h, ...info }));
+}

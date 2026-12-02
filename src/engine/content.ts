@@ -1,3 +1,4 @@
+import { STATUSES } from "./statuses";
 import type {
   CardDef, CharacterDef, Content, EncounterDef, Effect, EnemyDef,
 } from "./types";
@@ -16,9 +17,19 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
     check(isInt(e.hits) && e.hits > 0, `${where}: hits deve ser inteiro > 0`);
   }
   if (side === "enemy") {
-    check(e.type === "damage" || e.type === "block", `${where}: inimigos só usam damage e block`);
+    check(
+      e.type === "damage" || e.type === "block" || e.type === "applyStatus",
+      `${where}: inimigos só usam damage, block e applyStatus`,
+    );
   } else {
-    check(["damage", "block", "draw", "gainEnergy"].includes(e.type), `${where}: efeito desconhecido "${e.type}"`);
+    check(
+      ["damage", "block", "draw", "gainEnergy", "applyStatus"].includes(e.type),
+      `${where}: efeito desconhecido "${e.type}"`,
+    );
+  }
+  if (e.type === "applyStatus") {
+    check(e.status in STATUSES, `${where}: status "${e.status}" não existe`);
+    check(e.to === undefined || e.to === "target" || e.to === "self", `${where}: "to" inválido`);
   }
 }
 
@@ -52,6 +63,9 @@ export function buildContent(raw: RawContent): Content {
     check(isInt(c.cost) && c.cost >= 0, `carta ${c.id}: custo inválido`);
     check(["enemy", "self", "allEnemies"].includes(c.target), `carta ${c.id}: target inválido`);
     check(c.effects.length > 0, `carta ${c.id}: sem efeitos`);
+    for (const k of c.keywords ?? []) {
+      check(["exhaust", "ethereal", "innate", "retain"].includes(k), `carta ${c.id}: palavra-chave "${k}" desconhecida`);
+    }
     for (const e of c.effects) {
       validateEffect(e, `carta ${c.id}`, "card");
       if (e.type === "damage") {

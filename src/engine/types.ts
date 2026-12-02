@@ -4,7 +4,14 @@ export type Effect =
   | { type: "damage"; amount: number; hits?: number }
   | { type: "block"; amount: number }
   | { type: "draw"; amount: number }
-  | { type: "gainEnergy"; amount: number };
+  | { type: "gainEnergy"; amount: number }
+  /**
+   * `to: "target"` (padrão) aplica no alvo da carta (ou no jogador, se o ator for um inimigo);
+   * `to: "self"` aplica em quem está agindo.
+   */
+  | { type: "applyStatus"; status: string; amount: number; to?: "target" | "self" };
+
+export type Keyword = "exhaust" | "ethereal" | "innate" | "retain";
 
 export type CardTarget = "enemy" | "self" | "allEnemies";
 
@@ -16,13 +23,14 @@ export interface CardDef {
   cost: number;
   target: CardTarget;
   effects: Effect[];
+  keywords?: Keyword[];
   description?: string;
   sprite?: string;
 }
 
 export interface EnemyActionDef {
   id: string;
-  intent: "attack" | "defend";
+  intent: "attack" | "defend" | "buff" | "debuff";
   /** Em ações de inimigo: `damage` atinge o jogador e `block` protege o próprio inimigo. */
   effects: Effect[];
 }
@@ -74,6 +82,9 @@ export interface CardInstance {
   id: string;
 }
 
+/** Nome do status → contador. Status com contador 0 são removidos. */
+export type Statuses = Record<string, number>;
+
 export interface CombatEnemy {
   uid: number;
   defId: string;
@@ -81,6 +92,7 @@ export interface CombatEnemy {
   hp: number;
   maxHp: number;
   block: number;
+  statuses: Statuses;
   /** Ação anunciada para o próximo turno do inimigo. */
   nextAction: string;
   /** Ações já executadas, em ordem. */
@@ -91,6 +103,7 @@ export interface PlayerState {
   hp: number;
   maxHp: number;
   block: number;
+  statuses: Statuses;
   energy: number;
   maxEnergy: number;
   handSize: number;
@@ -106,6 +119,7 @@ export interface CombatState {
   drawPile: CardInstance[];
   hand: CardInstance[];
   discardPile: CardInstance[];
+  exhaustPile: CardInstance[];
   enemies: CombatEnemy[];
 }
 
@@ -122,11 +136,32 @@ export type CombatEvent =
   | { type: "energy"; amount: number; total: number }
   | { type: "block"; target: EntityRef; amount: number; total: number }
   | { type: "damage"; target: EntityRef; amount: number; blocked: number; hpLost: number; hp: number }
+  | { type: "hpLoss"; target: EntityRef; amount: number; hp: number }
+  | { type: "status"; target: EntityRef; status: string; amount: number; total: number }
+  | { type: "exhaust"; card: CardInstance; reason: "played" | "ethereal" }
   | { type: "death"; target: EntityRef }
   | { type: "discardHand"; count: number }
   | { type: "enemyAction"; enemy: number; action: string }
   | { type: "intent"; enemy: number; action: string }
   | { type: "combatEnd"; result: "won" | "lost" };
+
+/**
+ * Unidade da fila de ações. Cartas, ataques de inimigos e ganchos de status só
+ * produzem estas ações; quem as executa é `actions.ts`.
+ */
+export type GameAction =
+  | { type: "damage"; source: EntityRef; target: EntityRef; amount: number; hits?: number }
+  | { type: "loseHp"; target: EntityRef; amount: number }
+  | { type: "gainBlock"; target: EntityRef; amount: number }
+  | { type: "draw"; amount: number }
+  | { type: "gainEnergy"; amount: number }
+  | { type: "applyStatus"; target: EntityRef; status: string; amount: number }
+  | { type: "cardResolved"; card: CardInstance }
+  | { type: "startPlayerTurn" }
+  | { type: "endPlayerTurn" }
+  | { type: "startEnemyTurn"; enemy: number }
+  | { type: "enemyAct"; enemy: number }
+  | { type: "endEnemyTurn"; enemy: number };
 
 export type Action =
   | { type: "playCard"; handIndex: number; targetIndex?: number }

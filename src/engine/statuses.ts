@@ -1,0 +1,85 @@
+import type { CardDef, CardInstance, Content, CombatState, EntityRef, GameAction, Statuses } from "./types";
+
+export interface HookBase {
+  state: CombatState;
+  content: Content;
+  /** Dono do status. */
+  owner: EntityRef;
+  stacks: number;
+}
+
+/**
+ * Um status é um contador preso a uma criatura, mais ganchos. Os ganchos só
+ * devolvem ações; a fila é quem as executa.
+ */
+export interface StatusDef {
+  id: string;
+  name: string;
+  description: string;
+  debuff: boolean;
+  /** Cai 1 no fim do turno do dono. */
+  decaysAtTurnEnd?: boolean;
+
+  // Modificadores da fórmula de dano: floor((base + Σadd) × Πdealt × Πtaken)
+  damageDealtAdd?(stacks: number): number;
+  damageDealtMult?(stacks: number): number;
+  damageTakenMult?(stacks: number): number;
+
+  // Ganchos
+  onTurnStart?(h: HookBase): GameAction[];
+  onTurnEnd?(h: HookBase): GameAction[];
+  /** Dispara para todos os status em jogo quando o jogador joga uma carta. */
+  onCardPlayed?(h: HookBase & { card: CardInstance; def: CardDef }): GameAction[];
+  /** Dispara no dono quando ele é atingido por um ataque (mesmo se o bloqueio absorver tudo). */
+  onDamageTaken?(
+    h: HookBase & { source: EntityRef; amount: number; blocked: number; hpLost: number },
+  ): GameAction[];
+}
+
+export const STATUSES: Record<string, StatusDef> = {};
+
+export function registerStatus(def: StatusDef): void {
+  STATUSES[def.id] = def;
+}
+
+registerStatus({
+  id: "strength", name: "Força", debuff: false,
+  description: "Soma dano em todos os ataques.",
+  damageDealtAdd: (n) => n,
+});
+
+registerStatus({
+  id: "weak", name: "Fraco", debuff: true, decaysAtTurnEnd: true,
+  description: "Causa 25% menos dano com ataques.",
+  damageDealtMult: () => 0.75,
+});
+
+registerStatus({
+  id: "vulnerable", name: "Vulnerável", debuff: true, decaysAtTurnEnd: true,
+  description: "Recebe 50% mais dano de ataques.",
+  damageTakenMult: () => 1.5,
+});
+
+registerStatus({
+  id: "poison", name: "Veneno", debuff: true,
+  description: "Perde vida no início do próprio turno (ignora bloqueio); o contador cai 1.",
+  onTurnStart: ({ owner, stacks }) => [
+    { type: "loseHp", target: owner, amount: stacks },
+    { type: "applyStatus", target: owner, status: "poison", amount: -1 },
+  ],
+});
+
+/** Fórmula de dano de um ataque, arredondando para baixo. Nunca negativo. */
+export function calcDamage(base: number, attacker: Statuses, target: Statuses): number {
+  let add = 0;
+  let mult = 1;
+  for (const [id, n] of Object.entries(attacker)) {
+    const def = STATUSES[id];
+    add += def?.damageDealtAdd?.(n) ?? 0;
+    mult *= def?.damageDealtMult?.(n) ?? 1;
+  }
+  for (const [id, n] of Object.entries(target)) {
+    mult *= STATUSES[id]?.damageTakenMult?.(n) ?? 1;
+  }
+  return Math.max(0, Math.floor((base + add) * mult));
+}
