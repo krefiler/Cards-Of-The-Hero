@@ -1,0 +1,27 @@
+[
+  {
+    "id": "lodo-verde", "name": "Lodo Verde", "maxHp": 28,
+    "actions": [
+      { "id": "golpe-viscoso", "intent": "attack", "effects": [{ "type": "damage", "amount": 6 }] },
+      { "id": "engrossar", "intent": "defend", "effects": [{ "type": "block", "amount": 5 }] },
+      { "id": "esmagar", "intent": "attack", "effects": [{ "type": "damage", "amount": 9 }] }
+    ],
+    "behavior": { "type": "cycle", "order": ["golpe-viscoso", "engrossar", "esmagar"] }
+  },
+  {
+    "id": "goblin-batedor", "name": "Goblin Batedor", "maxHp": 20,
+    "actions": [
+      { "id": "facada", "intent": "attack", "effects": [{ "type": "damage", "amount": 5 }] },
+      { "id": "golpes-rapidos", "intent": "attack", "effects": [{ "type": "damage", "amount": 3, "hits": 2 }] },
+      { "id": "escudo-improvisado", "intent": "defend", "effects": [{ "type": "block", "amount": 4 }] }
+    ],
+    "behavior": {
+      "type": "weighted", "maxRepeat": 2,
+      "options": [
+        { "action": "facada", "weight": 3 },
+        { "action": "golpes-rapidos", "weight": 2 },
+        { "action": "escudo-improvisado", "weight": 1 }
+      ]
+    }
+  }
+]

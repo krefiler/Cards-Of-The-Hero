@@ -1,0 +1,10 @@
+[
+  {
+    "id": "guerreiro", "name": "Guerreiro", "maxHp": 80, "maxEnergy": 3, "handSize": 5,
+    "starterDeck": [
+      "golpe", "golpe", "golpe", "golpe", "golpe",
+      "guarda", "guarda", "guarda", "guarda",
+      "pancada"
+    ]
+  }
+]
