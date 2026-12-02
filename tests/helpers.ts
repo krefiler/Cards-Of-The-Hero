@@ -55,6 +55,23 @@ export const testRaw: RawContent = {
     id: "hero", name: "Hero", maxHp: 50, maxEnergy: 3, handSize: 5,
     starterDeck: ["hit", "hit", "hit", "hit", "hit", "def", "def", "def", "def", "big"],
   }],
+  potions: [
+    { id: "p-block", name: "P Block", rarity: "common", target: "self", effects: [{ type: "block", amount: 10 }] },
+    { id: "p-str", name: "P Str", rarity: "rare", target: "self", effects: [{ type: "applyStatus", status: "strength", amount: 2, to: "self" }] },
+  ],
+  run: {
+    startingGold: 99, choices: 3,
+    potionSlots: 3,
+    potionChance: { normal: 0.4, elite: 0.4, boss: 0 },
+    potionRarityWeights: { common: 65, uncommon: 25, rare: 10 },
+    gold: { normal: [10, 20], elite: [25, 35], boss: [95, 105] },
+    rarityWeights: {
+      normal: { common: 60, uncommon: 37, rare: 3 },
+      elite: { common: 50, uncommon: 40, rare: 10 },
+      boss: { common: 0, uncommon: 60, rare: 40 },
+    },
+    fightOrder: ["one"],
+  },
   encounters: [
     { id: "one", enemies: ["dummy"] },
     { id: "two", enemies: ["dummy", "dummy"] },

@@ -1,4 +1,4 @@
-import { STATUSES, type HookBase, type StatusDef } from "./statuses";
+import { STATUSES, keepsBlockAmong, type HookBase, type StatusDef } from "./statuses";
 import type {
   CardInstance, CombatEvent, CombatState, Content, EntityRef, GameAction, Statuses,
 } from "./types";
@@ -82,6 +82,16 @@ export function turnEndHooks(ctx: Ctx, owner: EntityRef): GameAction[] {
 export function cardPlayedHooks(ctx: Ctx, card: CardInstance): GameAction[] {
   const def = ctx.content.cards[card.id]!;
   return collect(ctx, aliveRefs(ctx.state), (d, h) => d.onCardPlayed?.({ ...h, card, def }));
+}
+
+export function hpLostHooks(ctx: Ctx, target: EntityRef, amount: number): GameAction[] {
+  if (amount <= 0) return [];
+  return collect(ctx, [target], (d, h) => d.onHpLost?.({ ...h, amount }));
+}
+
+/** Se o bloqueio do dono sobrevive ao início do turno dele (ex.: Baluarte). */
+export function keepsBlock(state: CombatState, ref: EntityRef): boolean {
+  return keepsBlockAmong(entity(state, ref).statuses);
 }
 
 export function damageTakenHooks(

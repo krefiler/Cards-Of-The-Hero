@@ -1,6 +1,7 @@
 // Jogador robô simples. Serve para testar o motor e, depois, balancear o jogo.
 import {
-  applyAction, createCombat, getIntent, legalActions,
+  claimCard, combatOptions, continueRun, finishCombat, upgradeCard, upgradedId, createRun, type RunState,
+  applyAction, cardCost, createCombat, getIntent, legalActions,
   type Action, type CombatEvent, type CombatOptions, type CombatState, type Content,
 } from "../engine";
 
@@ -17,14 +18,23 @@ function cardValue(content: Content, state: CombatState, action: Action): number
   const needBlock = incoming > state.player.block;
 
   let score = 0;
+  const block = state.player.block;
   for (const e of def.effects) {
-    if (e.type === "damage") score += e.amount * (e.hits ?? 1) * (def.target === "allEnemies" ? alive : 1);
-    if (e.type === "block") score += e.amount * (needBlock ? 1.5 : 0.3);
+    if (e.type === "damage") {
+      const base = e.amount + (e.scaleBlock ? block * e.scaleBlock : 0) + (e.bonus ? e.bonus.amount / 2 : 0);
+      score += base * (e.hits ?? 1) * (def.target === "allEnemies" ? alive : 1);
+    }
+    if (e.type === "block") {
+      const gain = e.per === "hand" ? e.amount * state.hand.length : e.per === "block" ? e.amount * block : e.amount;
+      score += gain * (needBlock ? 1.5 : 0.3);
+    }
     if (e.type === "draw") score += e.amount * 3;
     if (e.type === "gainEnergy") score += e.amount * 4;
     if (e.type === "applyStatus") score += e.amount * 3;
+    if (e.type === "loseHp") score -= e.amount * 1.5;
   }
-  return score / (def.cost + 1);
+  if (def.type === "power") score += 6; // poderes rendem a luta toda
+  return score / (cardCost(content, state, state.hand[action.handIndex]!) + 1);
 }
 
 export function chooseAction(content: Content, state: CombatState): Action {
@@ -61,4 +71,26 @@ export function runBotCombat(content: Content, opts: CombatOptions, maxTurns = 1
     events.push(...step.events);
   }
   return { result: state.phase as "won" | "lost", turns: state.turn, hp: state.player.hp, state, events };
+}
+
+export interface BotRunResult {
+  run: RunState;
+  /** Lutas vencidas. */
+  fights: number;
+}
+
+/** Joga uma run: cada luta com o robô, leva a 1ª carta oferecida e melhora a 1ª carta possível. */
+export function runBotRun(content: Content, seed: number, maxFights: number, character = "guerreiro"): BotRunResult {
+  let run = createRun(content, { seed, character });
+  while (run.phase === "combat" && run.fights < maxFights) {
+    const opts = combatOptions(content, run);
+    const fight = runBotCombat(content, opts);
+    run = finishCombat(content, run, fight.state, opts.encounter);
+    if (run.phase !== "reward") break;
+    run = claimCard(run, 0);
+    const target = run.deck.find((c) => upgradedId(content, c.id));
+    if (target) run = upgradeCard(content, run, target.uid);
+    run = continueRun(run);
+  }
+  return { run, fights: run.fights };
 }

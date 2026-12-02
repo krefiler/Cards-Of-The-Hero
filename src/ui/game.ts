@@ -1,7 +1,7 @@
 // Controlador da tela: traduz cliques em ações do motor e toca os eventos devolvidos.
 // Não desenha nada e não toca no DOM, então roda (e é testado) em Node.
 import {
-  EngineError, STATUSES, applyAction, createCombat,
+  EngineError, STATUSES, applyAction, cardCost, cardCostFor, createCombat,
   type Action, type CombatEvent, type CombatOptions, type CombatState, type Content,
 } from "../engine";
 import {
@@ -52,6 +52,10 @@ export class Game {
 
   get seed(): number {
     return this.opts.seed;
+  }
+
+  get encounter(): string {
+    return this.opts.encounter;
   }
 
   get heroName(): string {
@@ -136,7 +140,7 @@ export class Game {
     const card = this.state.hand[index];
     if (!card) return;
     const def = this.content.cards[card.id]!;
-    if (def.cost > this.state.player.energy) return;
+    if (cardCost(this.content, this.state, card) > this.state.player.energy) return;
     if (def.target !== "enemy") {
       this.dispatch({ type: "playCard", handIndex: index });
       return;
@@ -223,7 +227,7 @@ export class Game {
       if (def) {
         const text = def.description ?? cardSummary(def).join(", ");
         const kws = (def.keywords ?? []).map((k) => KEYWORD_NAMES[k]).join(", ");
-        return [`${def.name} (custo ${def.cost})`, kws && !text.includes(kws) ? `${text}  [${kws}]` : text];
+        return [`${def.name} (custo ${cardCostFor(def, this.view.player)})`, kws && !text.includes(kws) ? `${text}  [${kws}]` : text];
       }
     }
     if (this.hoverEnemy >= 0) {

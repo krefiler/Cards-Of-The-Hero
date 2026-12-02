@@ -1,7 +1,7 @@
 // Modelo de visão: o que a tela mostra *agora*. Ele é atualizado evento por evento,
 // na velocidade da animação, e nunca decide nada: só espelha o que o motor já decidiu.
 import {
-  STATUSES, type CardInstance, type CombatEvent, type CombatState, type Content, type EntityRef, type Statuses,
+  STATUSES, keepsBlockAmong, type CardInstance, type CombatEvent, type CombatState, type Content, type EntityRef, type Statuses,
 } from "../engine";
 
 export interface ViewEntity {
@@ -30,6 +30,8 @@ export interface View {
   drawCount: number;
   discardCount: number;
   exhaustCount: number;
+  /** Poderes já jogados nesta luta. */
+  powerCount: number;
   /** Cartas jogadas cuja resolução ainda não terminou. */
   limbo: CardInstance[];
 }
@@ -69,6 +71,7 @@ export function initialView(state: CombatState): View {
     drawCount: total,
     discardCount: 0,
     exhaustCount: 0,
+    powerCount: 0,
     limbo: [],
   };
 }
@@ -88,6 +91,7 @@ export function snapView(view: View, state: CombatState): void {
   view.drawCount = state.drawPile.length;
   view.discardCount = state.discardPile.length;
   view.exhaustCount = state.exhaustPile.length;
+  view.powerCount = state.powerPile.length;
   view.limbo = [];
 }
 
@@ -108,7 +112,7 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content): Step 
     case "turnStart":
       view.turn = ev.turn;
       view.energy = view.maxEnergy;
-      view.player.block = 0;
+      if (!keepsBlockAmong(view.player.statuses)) view.player.block = 0;
       return { delay: 350, fx: [{ type: "banner", text: `Turno ${ev.turn}` }] };
 
     case "shuffle":
@@ -184,6 +188,11 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content): Step 
       return { delay: 120, fx: [{ type: "cardGone", card: ev.card, to: "exhaust" }] };
     }
 
+    case "power":
+      view.powerCount += 1;
+      view.limbo = view.limbo.filter((c) => c.uid !== ev.card.uid);
+      return { delay: 200, fx: [{ type: "banner", text: "Poder ativo" }] };
+
     case "death":
       if (ev.target !== "player") view.enemies[ev.target]!.dead = true;
       return { delay: 320, fx: [] };
@@ -198,7 +207,7 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content): Step 
 
     case "enemyAction": {
       const e = view.enemies[ev.enemy]!;
-      e.block = 0; // o bloqueio some no começo do turno do inimigo
+      if (!keepsBlockAmong(e.statuses)) e.block = 0; // o bloqueio some no começo do turno do inimigo
       e.intentHidden = true;
       return { delay: 480, fx: [{ type: "lunge", enemy: ev.enemy }] };
     }

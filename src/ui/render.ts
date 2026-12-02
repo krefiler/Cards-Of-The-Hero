@@ -1,9 +1,11 @@
 // Desenho em canvas 480x270, sem suavização. Só lê o Game; nunca altera o estado do jogo.
-import { STATUSES, type CardDef, type CardInstance } from "../engine";
+import { STATUSES, cardCostFor, type CardDef, type CardInstance } from "../engine";
+import type { App } from "./app";
 import type { Game } from "./game";
 import {
   CARD_H, CARD_W, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EXHAUST_PILE, H, HERO, PLAY_ZONE, W,
-  enemyRect, entityRect, handRects, type Rect,
+  GRID, INTERLUDE_POTION, REWARD_POTION, REWARD_SCALE, REWARD_SKIP, potionChipRect, SVC_CONTINUE, SVC_REMOVE, SVC_UPGRADE,
+  enemyRect, entityRect, gridRect, handRects, maxScrollRows, rewardCardRect, type Rect,
 } from "./layout";
 import { SpriteStore } from "./sprites";
 import { cardSummary, intentInfo, statusAbbr } from "./text";
@@ -18,7 +20,8 @@ const C = {
 };
 const FONT = '"Courier New", Courier, monospace';
 const RARITY: Record<CardDef["rarity"], string> = { basic: C.mist, common: C.snow, uncommon: C.sky, rare: C.gold };
-const TYPE_COLOR: Record<CardDef["type"], string> = { attack: C.red, skill: C.blue };
+const TYPE_COLOR: Record<CardDef["type"], string> = { attack: C.red, skill: C.blue, power: C.plum };
+const TYPE_LABEL: Record<CardDef["type"], string> = { attack: "ATQ", skill: "HAB", power: "PDR" };
 const ENEMY_COLORS = [C.red, C.green, C.coral, C.plum, C.teal];
 const FX_COLOR: Record<FxColor, string> = {
   damage: C.rose, block: C.ice, poison: C.lime, buff: C.gold, debuff: C.coral,
@@ -39,15 +42,24 @@ export class Renderer {
   private lastSeq = 0;
   private lastTime = 0;
 
-  constructor(private ctx: CanvasRenderingContext2D, private game: Game) {
+  private lastGame: Game | null = null;
+
+  constructor(private ctx: CanvasRenderingContext2D, private app: App) {
     ctx.imageSmoothingEnabled = false;
   }
 
+  private get game(): Game {
+    return this.app.game;
+  }
+
   frame(): void {
+    const app = this.app;
+    if (app.screen === "reward") return this.rewardScreen();
+    if (app.screen === "interlude") return this.interludeScreen();
     const g = this.game;
+    if (g !== this.lastGame) { this.lastGame = g; this.reset(); this.lastTime = g.time; }
     const dt = Math.min(50, g.time - this.lastTime);
     this.lastTime = g.time;
-    if (g.epoch !== this.epoch) this.reset(g.epoch);
     this.consumeFx();
     this.forgetCardsOutsideHand();
     this.background();
@@ -64,10 +76,8 @@ export class Renderer {
     this.resultOverlay();
   }
 
-  private epoch = 0;
-
-  private reset(epoch: number): void {
-    this.epoch = epoch;
+  private reset(): void {
+    this.lastSeq = 0;
     this.cardPos.clear();
     this.inPlay.clear();
     this.flying = [];
@@ -149,6 +159,7 @@ export class Renderer {
     const { ctx, game } = this;
     text(ctx, `Turno ${game.view.turn}`, 6, 3, { size: 8, color: C.gold });
     text(ctx, `Semente ${game.seed}`, W - 6, 3, { size: 7, align: "right", color: C.mist });
+    text(ctx, `Ouro ${this.app.run.gold}   Baralho ${this.app.run.deck.length}   Poções ${this.app.run.potions.length}/${this.app.content.run.potionSlots}`, W / 2, 3, { size: 7, align: "center", color: C.gold });
   }
 
   private entities(): void {
@@ -309,9 +320,13 @@ export class Renderer {
   }
 
   private info(): void {
-    const lines = this.game.infoLines();
+    this.infoAt(175, 220);
+  }
+
+  private infoAt(y: number, cx: number): void {
+    const lines = this.app.infoLines();
     lines.slice(0, 2).forEach((l, i) => {
-      text(this.ctx, l, 220, 175 + i * 9, { size: 7, align: "center", color: i === 0 ? C.gold : C.snow, shadow: true });
+      text(this.ctx, l, cx, y + i * 9, { size: 7, align: "center", color: i === 0 ? C.gold : C.snow, shadow: true });
     });
   }
 
@@ -334,8 +349,9 @@ export class Renderer {
       const card = hand[i]!;
       const p = this.cardPos.get(card.uid)!;
       const def = game.content.cards[card.id]!;
-      const playable = !game.busy && def.cost <= game.view.energy;
-      this.card(def, Math.round(p.x), Math.round(p.y), { dim: !playable, selected: game.selected === i, index: i });
+      const cost = cardCostFor(def, game.view.player);
+      const playable = !game.busy && cost <= game.view.energy;
+      this.card(def, Math.round(p.x), Math.round(p.y), { dim: !playable, selected: game.selected === i, index: i, cost });
     }
     // Cartas jogadas, paradas na zona de jogo
     for (const { card, from, t0 } of this.inPlay.values()) {
@@ -353,7 +369,17 @@ export class Renderer {
     }
   }
 
-  private card(def: CardDef, x: number, y: number, o: { dim: boolean; selected: boolean; index?: number }): void {
+  /** Desenha a carta ampliada por um fator inteiro (pixels continuam quadrados). */
+  private bigCard(def: CardDef, x: number, y: number, scale: number, o: { dim: boolean; selected: boolean }): void {
+    const { ctx } = this;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    this.card(def, 0, 0, o);
+    ctx.restore();
+  }
+
+  private card(def: CardDef, x: number, y: number, o: { dim: boolean; selected: boolean; index?: number; cost?: number }): void {
     const { ctx } = this;
     const border = o.selected ? C.gold : RARITY[def.rarity];
     rect(ctx, x - 1, y - 1, CARD_W + 2, CARD_H + 2, C.ink);
@@ -366,19 +392,106 @@ export class Renderer {
     if (img) ctx.drawImage(img, art.x, art.y, art.w, art.h);
     else {
       rect(ctx, art.x + 1, art.y + 1, art.w - 2, art.h - 2, C.dusk);
-      centeredName(ctx, def.name, x + CARD_W / 2, art.y + 4, art.w - 4, C.snow);
+      centeredName(ctx, def.name, x + CARD_W / 2, art.y + 3, art.w - 2, C.snow, art.h - 4);
     }
     // Custo
     disc(ctx, x + 8, y + 7, 6, C.ink);
     disc(ctx, x + 8, y + 7, 5, C.gold);
-    text(ctx, `${def.cost}`, x + 8, y + 3, { size: 8, bold: true, align: "center", color: C.ink });
-    text(ctx, def.type === "attack" ? "ATQ" : "HAB", x + CARD_W - 5, y + 3, { size: 6, align: "right", color: C.snow });
+    text(ctx, `${o.cost ?? def.cost}`, x + 8, y + 3, { size: 8, bold: true, align: "center", color: C.ink });
+    text(ctx, TYPE_LABEL[def.type], x + CARD_W - 5, y + 3, { size: 6, align: "right", color: C.snow });
     // Resumo dos efeitos
     cardSummary(def).slice(0, 3).forEach((l, i) => {
       text(ctx, l, x + CARD_W / 2, y + 40 + i * 9, { size: 7, align: "center", color: C.snow, shadow: true, maxW: CARD_W - 4 });
     });
     if (o.dim) rect(ctx, x, y, CARD_W, CARD_H, "rgba(26,28,44,0.55)");
     if (o.index !== undefined && o.index < 9) text(ctx, `${o.index + 1}`, x + 3, y + CARD_H - 9, { size: 6, color: C.mist });
+  }
+
+  // ---------- Recompensa e intervalo ----------
+
+  private plainBackground(): void {
+    const { ctx } = this;
+    rect(ctx, 0, 0, W, H, C.sky1);
+    rect(ctx, 0, 0, W, 16, C.ink);
+    const run = this.app.run;
+    text(ctx, `PV ${run.hp}/${run.maxHp}`, 6, 4, { size: 7, color: C.lime });
+    text(ctx, `Ouro ${run.gold}`, W / 2, 4, { size: 7, align: "center", color: C.gold });
+    text(ctx, `Baralho ${run.deck.length}`, W - 6, 4, { size: 7, align: "right", color: C.snow });
+  }
+
+  private button(r: Rect, label: string, state: "normal" | "hover" | "off" | "active"): void {
+    const fill = state === "off" ? C.slate : state === "active" ? C.gold : state === "hover" ? C.green : C.teal;
+    outlined(this.ctx, r.x, r.y, r.w, r.h, fill);
+    text(this.ctx, label, r.x + r.w / 2, r.y + Math.floor((r.h - 7) / 2), {
+      size: 7, align: "center", color: state === "active" ? C.ink : C.snow, maxW: r.w - 4,
+    });
+  }
+
+  /** Botão para pegar a poção oferecida e as poções que o herói já carrega. */
+  private potionUi(screen: "reward" | "interlude"): void {
+    const { ctx, app } = this;
+    const content = app.content;
+    const offered = app.run.reward?.potion;
+    if (offered && !app.run.reward!.potionTaken) {
+      const name = content.potions[offered]!.name;
+      const full = app.run.potions.length >= content.run.potionSlots;
+      const label = screen === "reward" ? `Pegar: ${name} (P)` : "Pegar poção (P)";
+      this.button(screen === "reward" ? REWARD_POTION : INTERLUDE_POTION, label, full ? "off" : app.hoverButton === "potion" ? "hover" : "normal");
+    }
+    app.run.potions.forEach((id, i) => {
+      const r = potionChipRect(i, screen);
+      outlined(ctx, r.x, r.y, r.w, r.h, app.hoverPotion === i ? C.coral : C.teal);
+      text(ctx, content.potions[id]!.name, r.x + 2, r.y + 1, { size: 6, color: C.snow, maxW: r.w - 4 });
+    });
+  }
+
+  private rewardScreen(): void {
+    const { ctx, app } = this;
+    const reward = app.run.reward!;
+    this.plainBackground();
+    text(ctx, "VITÓRIA!", W / 2, 24, { size: 16, bold: true, align: "center", color: C.gold, shadow: true });
+    text(ctx, `+${reward.gold} de ouro`, W / 2, 46, { size: 8, align: "center", color: C.gold });
+    text(ctx, "Escolha uma carta", W / 2, 58, { size: 8, align: "center", color: C.mist });
+    reward.cards.forEach((id, i) => {
+      const r = rewardCardRect(i, reward.cards.length);
+      const hover = app.hoverCard === i;
+      this.bigCard(app.content.cards[id]!, r.x, hover ? r.y - 4 : r.y, REWARD_SCALE, { dim: false, selected: hover });
+      text(ctx, `${i + 1}`, r.x + r.w / 2, r.y + r.h + 5, { size: 7, align: "center", color: C.mist });
+    });
+    this.button(REWARD_SKIP, "Pular (S)", app.hoverButton === "skip" ? "hover" : "normal");
+    this.potionUi("reward");
+    this.infoAt(250, W / 2);
+  }
+
+  private interludeScreen(): void {
+    const { ctx, app } = this;
+    const run = app.run;
+    this.plainBackground();
+    text(ctx, "INTERVALO", 6, 21, { size: 7, bold: true, color: C.gold });
+    const used = run.interludeUsed;
+    const state = (b: "upgrade" | "remove") =>
+      used ? "off" : app.mode === b ? "active" : app.hoverButton === b ? "hover" : "normal";
+    this.button(SVC_UPGRADE, "Melhorar (U)", state("upgrade"));
+    this.button(SVC_REMOVE, "Remover (R)", state("remove"));
+    this.button(SVC_CONTINUE, "Continuar", app.hoverButton === "continue" ? "hover" : "normal");
+    this.potionUi("interlude");
+
+    const visible = GRID.cols * GRID.rows;
+    for (let slot = 0; slot < visible; slot++) {
+      const index = app.scroll * GRID.cols + slot;
+      const card = run.deck[index];
+      if (!card) break;
+      const def = app.content.cards[card.id]!;
+      const r = gridRect(slot);
+      const blocked = app.mode === "upgrade" && !(def.upgradeOf === undefined && app.content.cards[`${def.id}+`]);
+      const hover = app.hoverCard === index;
+      this.card(def, r.x, r.y, { dim: blocked, selected: hover && app.mode !== null && !blocked });
+    }
+    const max = maxScrollRows(run.deck.length);
+    if (max > 0) {
+      text(ctx, `linhas ${app.scroll + 1}-${app.scroll + GRID.rows} de ${Math.ceil(run.deck.length / GRID.cols)} (rolar)`, W / 2, 262, { size: 6, align: "center", color: C.mist });
+    }
+    this.infoAt(max > 0 ? 244 : 252, W / 2);
   }
 
   // ---------- Sobreposições ----------
@@ -400,9 +513,11 @@ export class Renderer {
     const won = game.result === "won";
     text(ctx, won ? "VITÓRIA!" : "DERROTA", W / 2, 100, { size: 24, bold: true, align: "center", color: won ? C.gold : C.rose, shadow: true });
     text(ctx, `${game.state.player.hp}/${game.state.player.maxHp} PV, ${game.state.turn} turnos`, W / 2, 132, { size: 8, align: "center", color: C.snow });
-    text(ctx, "Clique ou aperte Enter para um novo combate", W / 2, 150, { size: 8, align: "center", color: C.mist });
+    text(ctx, `${this.app.resultHint} (ou Enter)`, W / 2, 150, { size: 8, align: "center", color: C.mist });
   }
 }
+
+// ---------- Telas fora do combate (métodos injetados abaixo) ----------
 
 // ---------- Primitivas ----------
 
@@ -454,15 +569,24 @@ function text(
   ctx.fillText(s, px, py);
 }
 
-/** Escreve o nome quebrado em linhas e reduz a fonte até caber na largura. */
-function centeredName(ctx: CanvasRenderingContext2D, name: string, cx: number, y: number, maxW: number, color: string): void {
+/** Quebra o nome em linhas (guloso, por largura) e reduz a fonte até caber em `maxW` x `maxH`. */
+function centeredName(
+  ctx: CanvasRenderingContext2D, name: string, cx: number, y: number, maxW: number, color: string, maxH = 40,
+): void {
   for (let size = 8; size >= 5; size--) {
     ctx.font = `${size}px ${FONT}`;
-    const words = name.split(" ");
-    if (words.every((w) => ctx.measureText(w).width <= maxW)) {
-      words.forEach((w, i) => text(ctx, w, cx, y + i * (size + 1), { size, align: "center", color }));
+    const lines: string[] = [];
+    let ok = true;
+    for (const word of name.split(" ")) {
+      if (ctx.measureText(word).width > maxW) { ok = false; break; }
+      const last = lines[lines.length - 1];
+      if (last !== undefined && ctx.measureText(`${last} ${word}`).width <= maxW) lines[lines.length - 1] = `${last} ${word}`;
+      else lines.push(word);
+    }
+    if (ok && lines.length * (size + 1) <= maxH) {
+      lines.forEach((l, i) => text(ctx, l, cx, y + i * (size + 1), { size, align: "center", color }));
       return;
     }
   }
-  text(ctx, name, cx, y, { size: 5, align: "center", color });
+  text(ctx, name, cx, y, { size: 5, align: "center", color, maxW });
 }

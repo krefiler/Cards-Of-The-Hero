@@ -12,11 +12,20 @@
         "amount": 6
       }
     ],
-    "description": "Causa 6 de dano."
+    "description": "Causa 6 de dano.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 9
+        }
+      ],
+      "description": "Causa 9 de dano."
+    }
   },
   {
-    "id": "guarda",
-    "name": "Guarda",
+    "id": "defesa",
+    "name": "Defesa",
     "type": "skill",
     "rarity": "basic",
     "cost": 1,
@@ -27,27 +36,66 @@
         "amount": 5
       }
     ],
-    "description": "Ganha 5 de bloqueio."
+    "description": "Ganha 5 de bloqueio.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 8
+        }
+      ],
+      "description": "Ganha 8 de bloqueio."
+    }
   },
   {
-    "id": "pancada",
-    "name": "Pancada",
-    "type": "attack",
+    "id": "provocacao",
+    "name": "Provocação",
+    "type": "skill",
     "rarity": "basic",
-    "cost": 2,
+    "cost": 1,
     "target": "enemy",
     "effects": [
-      {
-        "type": "damage",
-        "amount": 8
-      },
       {
         "type": "applyStatus",
         "status": "vulnerable",
         "amount": 2
       }
     ],
-    "description": "Causa 8 de dano. Aplica 2 de Vulnerável."
+    "description": "Aplica 2 de Vulnerável.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "vulnerable",
+          "amount": 3
+        }
+      ],
+      "description": "Aplica 3 de Vulnerável."
+    }
+  },
+  {
+    "id": "estocada",
+    "name": "Estocada",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 0,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 4
+      }
+    ],
+    "description": "Causa 4 de dano.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 6
+        }
+      ],
+      "description": "Causa 6 de dano."
+    }
   },
   {
     "id": "golpe-duplo",
@@ -63,191 +111,21 @@
         "hits": 2
       }
     ],
-    "description": "Causa 4 de dano 2 vezes."
+    "description": "Causa 4 de dano 2 vezes.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 5,
+          "hits": 2
+        }
+      ],
+      "description": "Causa 5 de dano 2 vezes."
+    }
   },
   {
-    "id": "investida",
-    "name": "Investida",
-    "type": "attack",
-    "rarity": "common",
-    "cost": 0,
-    "target": "enemy",
-    "effects": [
-      {
-        "type": "damage",
-        "amount": 3
-      }
-    ],
-    "description": "Causa 3 de dano."
-  },
-  {
-    "id": "varredura",
-    "name": "Varredura",
-    "type": "attack",
-    "rarity": "common",
-    "cost": 1,
-    "target": "allEnemies",
-    "effects": [
-      {
-        "type": "damage",
-        "amount": 5
-      }
-    ],
-    "description": "Causa 5 de dano a todos os inimigos."
-  },
-  {
-    "id": "folego",
-    "name": "Fôlego",
-    "type": "skill",
-    "rarity": "common",
-    "cost": 1,
-    "target": "self",
-    "effects": [
-      {
-        "type": "draw",
-        "amount": 2
-      }
-    ],
-    "description": "Compra 2 cartas."
-  },
-  {
-    "id": "contragolpe",
-    "name": "Contragolpe",
-    "type": "attack",
-    "rarity": "uncommon",
-    "cost": 1,
-    "target": "enemy",
-    "effects": [
-      {
-        "type": "block",
-        "amount": 4
-      },
-      {
-        "type": "damage",
-        "amount": 4
-      }
-    ],
-    "description": "Ganha 4 de bloqueio. Causa 4 de dano."
-  },
-  {
-    "id": "muralha",
-    "name": "Muralha",
-    "type": "skill",
-    "rarity": "uncommon",
-    "cost": 2,
-    "target": "self",
-    "effects": [
-      {
-        "type": "block",
-        "amount": 12
-      }
-    ],
-    "description": "Ganha 12 de bloqueio."
-  },
-  {
-    "id": "concentracao",
-    "name": "Concentração",
-    "type": "skill",
-    "rarity": "uncommon",
-    "cost": 0,
-    "target": "self",
-    "effects": [
-      {
-        "type": "gainEnergy",
-        "amount": 1
-      }
-    ],
-    "description": "Ganha 1 de energia."
-  },
-  {
-    "id": "estocada",
-    "name": "Estocada",
-    "type": "attack",
-    "rarity": "rare",
-    "cost": 2,
-    "target": "enemy",
-    "effects": [
-      {
-        "type": "damage",
-        "amount": 6,
-        "hits": 3
-      }
-    ],
-    "description": "Causa 6 de dano 3 vezes."
-  },
-  {
-    "id": "enfraquecer",
-    "name": "Enfraquecer",
-    "type": "skill",
-    "rarity": "common",
-    "cost": 1,
-    "target": "enemy",
-    "effects": [
-      {
-        "type": "applyStatus",
-        "status": "weak",
-        "amount": 2
-      }
-    ],
-    "description": "Aplica 2 de Fraco."
-  },
-  {
-    "id": "dose-de-veneno",
-    "name": "Dose de Veneno",
-    "type": "skill",
-    "rarity": "common",
-    "cost": 1,
-    "target": "enemy",
-    "effects": [
-      {
-        "type": "applyStatus",
-        "status": "poison",
-        "amount": 5
-      }
-    ],
-    "description": "Aplica 5 de Veneno."
-  },
-  {
-    "id": "impeto",
-    "name": "Ímpeto",
-    "type": "skill",
-    "rarity": "uncommon",
-    "cost": 1,
-    "target": "self",
-    "effects": [
-      {
-        "type": "applyStatus",
-        "status": "strength",
-        "amount": 2
-      }
-    ],
-    "keywords": [
-      "exhaust"
-    ],
-    "description": "Ganha 2 de Força. Exaurir."
-  },
-  {
-    "id": "lamina-fantasma",
-    "name": "Lâmina Fantasma",
-    "type": "attack",
-    "rarity": "uncommon",
-    "cost": 0,
-    "target": "enemy",
-    "effects": [
-      {
-        "type": "damage",
-        "amount": 9
-      }
-    ],
-    "keywords": [
-      "ethereal",
-      "exhaust"
-    ],
-    "description": "Causa 9 de dano. Etérea. Exaurir."
-  },
-  {
-    "id": "reflexo",
-    "name": "Reflexo",
+    "id": "postura-firme",
+    "name": "Postura Firme",
     "type": "skill",
     "rarity": "common",
     "cost": 1,
@@ -261,24 +139,704 @@
     "keywords": [
       "retain"
     ],
-    "description": "Ganha 7 de bloqueio. Reter."
+    "description": "Ganha 7 de bloqueio. Reter.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 10
+        }
+      ],
+      "description": "Ganha 10 de bloqueio. Reter."
+    }
   },
   {
-    "id": "olhar-atento",
-    "name": "Olhar Atento",
+    "id": "respirar",
+    "name": "Respirar",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 0,
+    "target": "self",
+    "effects": [
+      {
+        "type": "draw",
+        "amount": 2
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "description": "Compra 2 cartas. Exaurir.",
+    "upgrade": {
+      "keywords": [],
+      "description": "Compra 2 cartas."
+    }
+  },
+  {
+    "id": "pancada",
+    "name": "Pancada",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 2,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 14
+      }
+    ],
+    "description": "Causa 14 de dano.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 18
+        }
+      ],
+      "description": "Causa 18 de dano."
+    }
+  },
+  {
+    "id": "desarmar",
+    "name": "Desarmar",
+    "type": "attack",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 7
+      },
+      {
+        "type": "applyStatus",
+        "status": "weak",
+        "amount": 2
+      }
+    ],
+    "description": "Causa 7 de dano. Aplica 2 de Fraco.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 9
+        },
+        {
+          "type": "applyStatus",
+          "status": "weak",
+          "amount": 3
+        }
+      ],
+      "description": "Causa 9 de dano. Aplica 3 de Fraco."
+    }
+  },
+  {
+    "id": "adrenalina",
+    "name": "Adrenalina",
     "type": "skill",
     "rarity": "uncommon",
     "cost": 0,
     "target": "self",
     "effects": [
       {
-        "type": "draw",
+        "type": "gainEnergy",
         "amount": 1
       }
     ],
     "keywords": [
-      "innate"
+      "exhaust"
     ],
-    "description": "Compra 1 carta. Inata."
+    "description": "Ganha 1 de energia. Exaurir.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "gainEnergy",
+          "amount": 1
+        },
+        {
+          "type": "draw",
+          "amount": 1
+        }
+      ],
+      "description": "Ganha 1 de energia. Compra 1 carta. Exaurir."
+    }
+  },
+  {
+    "id": "foco-tatico",
+    "name": "Foco Tático",
+    "type": "power",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "tactical",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "description": "No início de cada turno, compra 1 carta.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Custa 0. No início de cada turno, compra 1 carta."
+    }
+  },
+  {
+    "id": "escudada",
+    "name": "Escudada",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 0,
+        "scaleBlock": 1
+      }
+    ],
+    "description": "Causa dano igual ao seu bloqueio atual.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 4
+        },
+        {
+          "type": "damage",
+          "amount": 0,
+          "scaleBlock": 1
+        }
+      ],
+      "description": "Ganha 4 de bloqueio. Causa dano igual ao seu bloqueio atual."
+    }
+  },
+  {
+    "id": "muralha-de-ferro",
+    "name": "Muralha de Ferro",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 12
+      }
+    ],
+    "description": "Ganha 12 de bloqueio.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 16
+        }
+      ],
+      "description": "Ganha 16 de bloqueio."
+    }
+  },
+  {
+    "id": "aparar",
+    "name": "Aparar",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 6
+      },
+      {
+        "type": "draw",
+        "amount": 1
+      }
+    ],
+    "description": "Ganha 6 de bloqueio. Compra 1 carta.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 9
+        },
+        {
+          "type": "draw",
+          "amount": 1
+        }
+      ],
+      "description": "Ganha 9 de bloqueio. Compra 1 carta."
+    }
+  },
+  {
+    "id": "escudo-vivo",
+    "name": "Escudo Vivo",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 2,
+        "per": "hand"
+      }
+    ],
+    "description": "Ganha 2 de bloqueio por carta na sua mão.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 3,
+          "per": "hand"
+        }
+      ],
+      "description": "Ganha 3 de bloqueio por carta na sua mão."
+    }
+  },
+  {
+    "id": "retaliar",
+    "name": "Retaliar",
+    "type": "attack",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 8
+      },
+      {
+        "type": "block",
+        "amount": 4,
+        "if": {
+          "type": "intendsAttack"
+        }
+      }
+    ],
+    "description": "Causa 8 de dano. Se o alvo pretende atacar, ganha 4 de bloqueio.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 11
+        },
+        {
+          "type": "block",
+          "amount": 6,
+          "if": {
+            "type": "intendsAttack"
+          }
+        }
+      ],
+      "description": "Causa 11 de dano. Se o alvo pretende atacar, ganha 6 de bloqueio."
+    }
+  },
+  {
+    "id": "couraca-de-espinhos",
+    "name": "Couraça de Espinhos",
+    "type": "power",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "thorns",
+        "amount": 3,
+        "to": "self"
+      }
+    ],
+    "description": "Ganha 3 de Espinhos.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "thorns",
+          "amount": 4,
+          "to": "self"
+        }
+      ],
+      "description": "Ganha 4 de Espinhos."
+    }
+  },
+  {
+    "id": "dobrar-defesa",
+    "name": "Dobrar Defesa",
+    "type": "skill",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 1,
+        "per": "block"
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "description": "Dobra o seu bloqueio atual. Exaurir.",
+    "upgrade": {
+      "cost": 1,
+      "description": "Custa 1. Dobra o seu bloqueio atual. Exaurir."
+    }
+  },
+  {
+    "id": "baluarte",
+    "name": "Baluarte",
+    "type": "power",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "barricade",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "description": "Seu bloqueio não desaparece no início do turno.",
+    "upgrade": {
+      "cost": 1,
+      "description": "Custa 1. Seu bloqueio não desaparece no início do turno."
+    }
+  },
+  {
+    "id": "esmagar-bastiao",
+    "name": "Esmagar Bastião",
+    "type": "attack",
+    "rarity": "rare",
+    "cost": 3,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 0,
+        "scaleBlock": 2
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "description": "Causa dano igual ao dobro do seu bloqueio atual. Exaurir.",
+    "upgrade": {
+      "cost": 2,
+      "description": "Custa 2. Causa dano igual ao dobro do seu bloqueio atual. Exaurir."
+    }
+  },
+  {
+    "id": "rugido",
+    "name": "Rugido",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "strength",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "description": "Ganha 1 de Força. Exaurir.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "strength",
+          "amount": 2,
+          "to": "self"
+        }
+      ],
+      "description": "Ganha 2 de Força. Exaurir."
+    }
+  },
+  {
+    "id": "frenesi",
+    "name": "Frenesi",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 0,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 3
+      },
+      {
+        "type": "draw",
+        "amount": 1,
+        "if": {
+          "type": "hasStatus",
+          "who": "self",
+          "status": "strength"
+        }
+      }
+    ],
+    "description": "Causa 3 de dano. Se você tem Força, compra 1 carta.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 5
+        },
+        {
+          "type": "draw",
+          "amount": 1,
+          "if": {
+            "type": "hasStatus",
+            "who": "self",
+            "status": "strength"
+          }
+        }
+      ],
+      "description": "Causa 5 de dano. Se você tem Força, compra 1 carta."
+    }
+  },
+  {
+    "id": "machadada",
+    "name": "Machadada",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 9
+      },
+      {
+        "type": "loseHp",
+        "amount": 2
+      }
+    ],
+    "description": "Causa 9 de dano. Perde 2 de vida.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 12
+        },
+        {
+          "type": "loseHp",
+          "amount": 2
+        }
+      ],
+      "description": "Causa 12 de dano. Perde 2 de vida."
+    }
+  },
+  {
+    "id": "sede-de-sangue",
+    "name": "Sede de Sangue",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 7,
+        "bonus": {
+          "amount": 5,
+          "if": {
+            "type": "hasStatus",
+            "who": "target",
+            "status": "vulnerable"
+          }
+        }
+      }
+    ],
+    "description": "Causa 7 de dano. Se o alvo tem Vulnerável, causa 5 a mais.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 9,
+          "bonus": {
+            "amount": 5,
+            "if": {
+              "type": "hasStatus",
+              "who": "target",
+              "status": "vulnerable"
+            }
+          }
+        }
+      ],
+      "description": "Causa 9 de dano. Se o alvo tem Vulnerável, causa 5 a mais."
+    }
+  },
+  {
+    "id": "ira",
+    "name": "Ira",
+    "type": "attack",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 5,
+        "hits": 3
+      }
+    ],
+    "description": "Causa 5 de dano 3 vezes.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 7,
+          "hits": 3
+        }
+      ],
+      "description": "Causa 7 de dano 3 vezes."
+    }
+  },
+  {
+    "id": "dor-fortalece",
+    "name": "Dor Fortalece",
+    "type": "power",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "pain",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "description": "Sempre que você perde vida, ganha 1 de Força.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Custa 0. Sempre que você perde vida, ganha 1 de Força."
+    }
+  },
+  {
+    "id": "berserker",
+    "name": "Berserker",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "loseHp",
+        "amount": 3
+      },
+      {
+        "type": "gainEnergy",
+        "amount": 2
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "description": "Perde 3 de vida. Ganha 2 de energia. Exaurir.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "loseHp",
+          "amount": 2
+        },
+        {
+          "type": "gainEnergy",
+          "amount": 2
+        }
+      ],
+      "description": "Perde 2 de vida. Ganha 2 de energia. Exaurir."
+    }
+  },
+  {
+    "id": "massacre",
+    "name": "Massacre",
+    "type": "attack",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 6
+      },
+      {
+        "type": "applyStatus",
+        "status": "vulnerable",
+        "amount": 1
+      }
+    ],
+    "description": "Causa 6 de dano a todos os inimigos. Aplica 1 de Vulnerável a todos.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 9
+        },
+        {
+          "type": "applyStatus",
+          "status": "vulnerable",
+          "amount": 1
+        }
+      ],
+      "description": "Causa 9 de dano a todos os inimigos. Aplica 1 de Vulnerável a todos."
+    }
+  },
+  {
+    "id": "furia-final",
+    "name": "Fúria Final",
+    "type": "attack",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "enemy",
+    "costIf": {
+      "if": {
+        "type": "hpBelowHalf"
+      },
+      "cost": 0
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 18
+      }
+    ],
+    "description": "Causa 18 de dano. Custa 0 se sua vida está abaixo da metade.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 24
+        }
+      ],
+      "description": "Causa 24 de dano. Custa 0 se sua vida está abaixo da metade."
+    }
+  },
+  {
+    "id": "lamina-sedenta",
+    "name": "Lâmina Sedenta",
+    "type": "power",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "bloodthirst",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "description": "No início do seu turno, ganha 1 de Força e perde 1 de vida.",
+    "upgrade": {
+      "cost": 1,
+      "description": "Custa 1. No início do seu turno, ganha 1 de Força e perde 1 de vida."
+    }
   }
 ]

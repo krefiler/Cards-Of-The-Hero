@@ -13,15 +13,20 @@ export function statusAbbr(id: string): string {
   return statusName(id).slice(0, 3).toUpperCase();
 }
 
-/** Linhas curtas para desenhar dentro da carta. */
+/** Linhas curtas para desenhar dentro da carta. Um * marca efeito condicional (veja a descrição). */
 export function cardSummary(def: CardDef): string[] {
   const lines: string[] = [];
   for (const e of def.effects) {
-    if (e.type === "damage") lines.push(`${e.amount}${(e.hits ?? 1) > 1 ? `x${e.hits}` : ""} dano`);
-    else if (e.type === "block") lines.push(`${e.amount} bloq`);
-    else if (e.type === "draw") lines.push(`+${e.amount} carta${e.amount > 1 ? "s" : ""}`);
-    else if (e.type === "gainEnergy") lines.push(`+${e.amount} energia`);
-    else lines.push(`${statusName(e.status)} ${e.amount}`);
+    const mark = e.if || (e.type === "damage" && e.bonus) ? "*" : "";
+    if (e.type === "damage") {
+      const hits = (e.hits ?? 1) > 1 ? `x${e.hits}` : "";
+      lines.push(e.scaleBlock ? `dano=bloq${e.scaleBlock > 1 ? ` x${e.scaleBlock}` : ""}${mark}` : `${e.amount}${hits} dano${mark}`);
+    } else if (e.type === "block") {
+      lines.push(e.per === "hand" ? `${e.amount} bloq/carta${mark}` : e.per === "block" ? `dobra bloq${mark}` : `${e.amount} bloq${mark}`);
+    } else if (e.type === "draw") lines.push(`+${e.amount} carta${e.amount > 1 ? "s" : ""}${mark}`);
+    else if (e.type === "gainEnergy") lines.push(`+${e.amount} energia${mark}`);
+    else if (e.type === "loseHp") lines.push(`-${e.amount} vida${mark}`);
+    else lines.push(`${statusName(e.status)} ${e.amount}${mark}`);
   }
   for (const k of def.keywords ?? []) lines.push(KEYWORD_NAMES[k]);
   return lines;

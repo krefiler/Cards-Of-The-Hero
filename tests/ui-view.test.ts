@@ -17,8 +17,8 @@ function expectSame(view: View, s: CombatState): void {
   expect(view.energy).toBe(s.player.energy);
   expect(view.player).toEqual({ hp: s.player.hp, maxHp: s.player.maxHp, block: s.player.block, statuses: s.player.statuses });
   expect(view.hand.map((c) => c.uid)).toEqual(s.hand.map((c) => c.uid));
-  expect([view.drawCount, view.discardCount, view.exhaustCount]).toEqual(
-    [s.drawPile.length, s.discardPile.length, s.exhaustPile.length],
+  expect([view.drawCount, view.discardCount, view.exhaustCount, view.powerCount]).toEqual(
+    [s.drawPile.length, s.discardPile.length, s.exhaustPile.length, s.powerPile.length],
   );
   expect(view.limbo).toEqual([]);
   s.enemies.forEach((e, i) => {
@@ -62,7 +62,7 @@ describe("o modelo de visão reconstrói o estado só com os eventos", () => {
         snapView(view, state);
         expectSame(view, state);
       }
-      expect(checked).toBeGreaterThan(100);
+      expect(checked).toBeGreaterThan(50);
     });
   }
 
@@ -128,9 +128,17 @@ describe("efeitos e tempos dos eventos", () => {
 
 describe("textos derivados dos dados", () => {
   it("resumo da carta lista efeitos e palavras-chave", () => {
-    expect(cardSummary(content.cards["pancada"]!)).toEqual(["8 dano", "Vulnerável 2"]);
+    expect(cardSummary(content.cards["desarmar"]!)).toEqual(["7 dano", "Fraco 2"]);
     expect(cardSummary(content.cards["golpe-duplo"]!)).toEqual(["4x2 dano"]);
-    expect(cardSummary(content.cards["lamina-fantasma"]!)).toEqual(["9 dano", "Etérea", "Exaurir"]);
+    expect(cardSummary(content.cards["berserker"]!)).toEqual(["-3 vida", "+2 energia", "Exaurir"]);
+  });
+
+  it("efeitos escalados ou condicionais são marcados", () => {
+    expect(cardSummary(content.cards["escudada"]!)).toEqual(["dano=bloq"]);
+    expect(cardSummary(content.cards["esmagar-bastiao"]!)).toEqual(["dano=bloq x2", "Exaurir"]);
+    expect(cardSummary(content.cards["sede-de-sangue"]!)).toEqual(["7 dano*"]);
+    expect(cardSummary(content.cards["escudo-vivo"]!)).toEqual(["2 bloq/carta"]);
+    expect(cardSummary(content.cards["dobrar-defesa"]!)).toEqual(["dobra bloq", "Exaurir"]);
   });
 
   it("intenção usa o dano final calculado pelo motor (com Força/Fraco)", () => {

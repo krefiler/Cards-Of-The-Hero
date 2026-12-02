@@ -19,6 +19,8 @@ export interface StatusDef {
   debuff: boolean;
   /** Cai 1 no fim do turno do dono. */
   decaysAtTurnEnd?: boolean;
+  /** O bloqueio do dono não some no início do turno dele. */
+  keepsBlock?: boolean;
 
   // Modificadores da fórmula de dano: floor((base + Σadd) × Πdealt × Πtaken)
   damageDealtAdd?(stacks: number): number;
@@ -30,6 +32,8 @@ export interface StatusDef {
   onTurnEnd?(h: HookBase): GameAction[];
   /** Dispara para todos os status em jogo quando o jogador joga uma carta. */
   onCardPlayed?(h: HookBase & { card: CardInstance; def: CardDef }): GameAction[];
+  /** Dispara no dono sempre que ele perde vida (por ataque que passou do bloqueio ou perda direta). */
+  onHpLost?(h: HookBase & { amount: number }): GameAction[];
   /** Dispara no dono quando ele é atingido por um ataque (mesmo se o bloqueio absorver tudo). */
   onDamageTaken?(
     h: HookBase & { source: EntityRef; amount: number; blocked: number; hpLost: number },
@@ -68,6 +72,44 @@ registerStatus({
     { type: "applyStatus", target: owner, status: "poison", amount: -1 },
   ],
 });
+
+registerStatus({
+  id: "thorns", name: "Espinhos", debuff: false,
+  description: "Quem ataca o dono recebe esse dano de volta.",
+  onDamageTaken: ({ owner, source, stacks }) =>
+    source === owner ? [] : [{ type: "damage", source: owner, target: source, amount: stacks, raw: true }],
+});
+
+registerStatus({
+  id: "tactical", name: "Foco Tático", debuff: false,
+  description: "No início do turno, compra cartas.",
+  onTurnStart: ({ stacks }) => [{ type: "draw", amount: stacks }],
+});
+
+registerStatus({
+  id: "barricade", name: "Baluarte", debuff: false, keepsBlock: true,
+  description: "O bloqueio não desaparece no início do turno.",
+});
+
+registerStatus({
+  id: "pain", name: "Dor Fortalece", debuff: false,
+  description: "Sempre que perde vida, ganha Força.",
+  onHpLost: ({ owner, stacks }) => [{ type: "applyStatus", target: owner, status: "strength", amount: stacks }],
+});
+
+registerStatus({
+  id: "bloodthirst", name: "Lâmina Sedenta", debuff: false,
+  description: "No início do turno, ganha Força e perde vida.",
+  onTurnStart: ({ owner, stacks }) => [
+    { type: "applyStatus", target: owner, status: "strength", amount: stacks },
+    { type: "loseHp", target: owner, amount: stacks },
+  ],
+});
+
+/** Algum dos status mantém o bloqueio do dono no início do turno dele? */
+export function keepsBlockAmong(statuses: Statuses): boolean {
+  return Object.keys(statuses).some((id) => STATUSES[id]?.keepsBlock);
+}
 
 /** Fórmula de dano de um ataque, arredondando para baixo. Nunca negativo. */
 export function calcDamage(base: number, attacker: Statuses, target: Statuses): number {

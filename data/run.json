@@ -1,0 +1,50 @@
+{
+  "startingGold": 99,
+  "choices": 3,
+  "gold": {
+    "normal": [
+      10,
+      20
+    ],
+    "elite": [
+      25,
+      35
+    ],
+    "boss": [
+      95,
+      105
+    ]
+  },
+  "rarityWeights": {
+    "normal": {
+      "common": 60,
+      "uncommon": 37,
+      "rare": 3
+    },
+    "elite": {
+      "common": 50,
+      "uncommon": 40,
+      "rare": 10
+    },
+    "boss": {
+      "common": 0,
+      "uncommon": 60,
+      "rare": 40
+    }
+  },
+  "fightOrder": [
+    "goblin-solo",
+    "duo-inicial"
+  ],
+  "potionSlots": 3,
+  "potionChance": {
+    "normal": 0.4,
+    "elite": 0.4,
+    "boss": 0
+  },
+  "potionRarityWeights": {
+    "common": 65,
+    "uncommon": 25,
+    "rare": 10
+  }
+}

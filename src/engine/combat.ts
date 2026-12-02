@@ -1,4 +1,5 @@
 import { chooseNextAction, drain, effectsToActions, findEnemyAction, hasKeyword } from "./actions";
+import { cardCostFor } from "./conditions";
 import { EngineError, cardPlayedHooks, cloneCtx, enqueue, entity, type Ctx } from "./context";
 import { createRng, shuffle } from "./rng";
 import { calcDamage } from "./statuses";
@@ -10,8 +11,11 @@ export interface CombatOptions {
   seed: number;
   character: string;
   encounter: string;
-  /** Substitui o baralho inicial do personagem (útil em testes). */
+  /** Substitui o baralho inicial do personagem (a run passa o baralho atual). */
   deck?: string[];
+  /** Vida com que o herói entra na luta; padrão: a vida máxima. */
+  hp?: number;
+  maxHp?: number;
 }
 
 export function createCombat(content: Content, opts: CombatOptions): StepResult {
@@ -26,10 +30,11 @@ export function createCombat(content: Content, opts: CombatOptions): StepResult 
     rng: createRng(opts.seed),
     nextUid: 1,
     player: {
-      hp: character.maxHp, maxHp: character.maxHp, block: 0, statuses: {},
+      hp: Math.min(opts.hp ?? opts.maxHp ?? character.maxHp, opts.maxHp ?? character.maxHp),
+      maxHp: opts.maxHp ?? character.maxHp, block: 0, statuses: {},
       energy: 0, maxEnergy: character.maxEnergy, handSize: character.handSize,
     },
-    drawPile: [], hand: [], discardPile: [], exhaustPile: [], enemies: [],
+    drawPile: [], hand: [], discardPile: [], exhaustPile: [], powerPile: [], enemies: [],
   };
   const ctx: Ctx = {
     content, state, queue: [], events: [{ type: "combatStart", seed: opts.seed }],
@@ -61,6 +66,11 @@ export function createCombat(content: Content, opts: CombatOptions): StepResult 
   return { state: ctx.state, events: ctx.events };
 }
 
+/** Custo em energia da carta agora (considera `costIf`). */
+export function cardCost(content: Content, state: CombatState, card: CardInstance): number {
+  return cardCostFor(content.cards[card.id]!, state.player);
+}
+
 /** Joga a carta na posição `handIndex`. Não altera o estado recebido. */
 export function playCard(
   content: Content, state: CombatState, handIndex: number, targetIndex?: number,
@@ -69,8 +79,9 @@ export function playCard(
   const card = state.hand[handIndex];
   if (!card) throw new EngineError(`Não há carta na posição ${handIndex} da mão`);
   const def = content.cards[card.id]!;
-  if (def.cost > state.player.energy) {
-    throw new EngineError(`Energia insuficiente para ${def.name} (custo ${def.cost}, tem ${state.player.energy})`);
+  const cost = cardCostFor(def, state.player);
+  if (cost > state.player.energy) {
+    throw new EngineError(`Energia insuficiente para ${def.name} (custo ${cost}, tem ${state.player.energy})`);
   }
   if (def.target === "enemy") {
     const t = targetIndex === undefined ? undefined : state.enemies[targetIndex];
@@ -81,13 +92,13 @@ export function playCard(
   const ctx = cloneCtx(content, state);
   const s = ctx.state;
   s.hand.splice(handIndex, 1);
-  s.player.energy -= def.cost;
+  s.player.energy -= cost;
   ctx.events.push(
     def.target === "enemy"
       ? { type: "cardPlayed", card, targetIndex }
       : { type: "cardPlayed", card },
   );
-  if (def.cost > 0) ctx.events.push({ type: "energy", amount: -def.cost, total: s.player.energy });
+  if (cost > 0) ctx.events.push({ type: "energy", amount: -cost, total: s.player.energy });
 
   const targets: EntityRef[] =
     def.target === "enemy" ? [targetIndex!]
@@ -97,7 +108,7 @@ export function playCard(
   // Ganchos de "carta jogada" rodam antes dos efeitos; a carta só vai para a pilha no fim.
   enqueue(ctx, [
     ...cardPlayedHooks(ctx, card),
-    ...effectsToActions(def.effects, "player", targets),
+    ...effectsToActions(ctx, def.effects, "player", targets),
     { type: "cardResolved", card },
   ]);
   drain(ctx);
@@ -129,7 +140,7 @@ export function legalActions(content: Content, state: CombatState): Action[] {
   const actions: Action[] = [];
   state.hand.forEach((card, handIndex) => {
     const def = content.cards[card.id]!;
-    if (def.cost > state.player.energy) return;
+    if (cardCostFor(def, state.player) > state.player.energy) return;
     if (def.target === "enemy") {
       state.enemies.forEach((e, targetIndex) => {
         if (e.hp > 0) actions.push({ type: "playCard", handIndex, targetIndex });

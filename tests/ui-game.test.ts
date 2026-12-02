@@ -37,7 +37,7 @@ describe("tela: abertura", () => {
 describe("tela: jogar cartas", () => {
   it("carta de defesa joga ao clicar, sem alvo", () => {
     const g = make();
-    const i = idxOf(g, (id) => id === "guarda");
+    const i = idxOf(g, (id) => id === "defesa");
     expect(i).toBeGreaterThanOrEqual(0);
     const p = cardPoint(g, i);
     g.pointerMove(p.x, p.y);
@@ -96,7 +96,7 @@ describe("tela: jogar cartas", () => {
 
   it("teclas numéricas escolhem a carta", () => {
     const g = make("goblin-solo");
-    const i = idxOf(g, (id) => id === "guarda");
+    const i = idxOf(g, (id) => id === "defesa");
     g.keyDown(String(i + 1));
     expect(g.state.player.block).toBe(5);
   });
@@ -172,5 +172,49 @@ describe("tela: textos de informação", () => {
     g.pointerMove(e.x + 5, e.y + 5);
     expect(g.infoLines()[0]).toContain("Lodo Verde");
     expect(g.infoLines()[0]).toContain("ataca por 6");
+  });
+});
+
+describe("tela: custo condicional e poderes", () => {
+  const setHand = (g: Game, ids: string[]) => {
+    g.state.hand = ids.map((id, i) => ({ uid: 9000 + i, id }));
+    g.view.hand = g.state.hand.map((c) => ({ ...c }));
+  };
+
+  it("Fúria Final com vida baixa é jogável com 0 de energia pela tela", () => {
+    const g = make("goblin-solo");
+    setHand(g, ["furia-final"]);
+    g.state.player.hp = 30;
+    g.view.player.hp = 30; // a tela mostra o custo a partir da vida que ela exibe
+    g.state.player.energy = 0;
+    g.view.energy = 0;
+    const p = cardPoint(g, 0);
+    g.pointerMove(p.x, p.y);
+    expect(g.infoLines()[0]).toContain("custo 0");
+    g.pointerDown(p.x, p.y);
+    expect(g.state.enemies[0]!.hp).toBe(2);
+  });
+
+  it("com vida cheia e sem energia, a mesma carta é ignorada", () => {
+    const g = make("goblin-solo");
+    setHand(g, ["furia-final"]);
+    g.state.player.energy = 1;
+    g.view.energy = 1;
+    const p = cardPoint(g, 0);
+    g.pointerDown(p.x, p.y);
+    expect(g.state.hand).toHaveLength(1);
+    expect(g.state.enemies[0]!.hp).toBe(20);
+  });
+
+  it("jogar um Poder: a animação termina com a carta fora da mão e o status no herói", () => {
+    const g = make("goblin-solo");
+    setHand(g, ["couraca-de-espinhos"]);
+    const p = cardPoint(g, 0);
+    g.pointerDown(p.x, p.y);
+    g.update(100_000);
+    expect(g.view.hand).toHaveLength(0);
+    expect(g.view.powerCount).toBe(1);
+    expect(g.view.player.statuses).toEqual({ thorns: 3 });
+    expect(g.state.powerPile).toHaveLength(1);
   });
 });

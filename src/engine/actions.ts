@@ -1,6 +1,7 @@
+import { evalCondition } from "./conditions";
 import {
-  EngineError, HAND_LIMIT, damageTakenHooks, enqueue, entity, isAlive, turnEndHooks, turnStartHooks,
-  type Ctx,
+  EngineError, HAND_LIMIT, damageTakenHooks, enqueue, entity, hpLostHooks, isAlive, keepsBlock, turnEndHooks,
+  turnStartHooks, type Ctx,
 } from "./context";
 import { nextFloat, shuffle } from "./rng";
 import { calcDamage } from "./statuses";
@@ -14,22 +15,30 @@ export function hasKeyword(ctx: Ctx, card: CardInstance, keyword: Keyword): bool
 
 /**
  * Traduz efeitos de dados em ações da fila. `actor` é quem age (o jogador ou
- * um inimigo) e `targets` são os alvos do efeito.
+ * um inimigo) e `targets` são os alvos do efeito. As condições são avaliadas aqui,
+ * no momento em que a carta (ou a ação do inimigo) começa a resolver.
  */
-export function effectsToActions(effects: Effect[], actor: EntityRef, targets: EntityRef[]): GameAction[] {
+export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, targets: EntityRef[]): GameAction[] {
+  const { content, state } = ctx;
   const out: GameAction[] = [];
   for (const e of effects) {
+    if (e.if && !evalCondition(content, state, e.if, actor, targets[0])) continue;
     switch (e.type) {
       case "damage":
         for (const target of targets) {
+          const bonus = e.bonus && evalCondition(content, state, e.bonus.if, actor, target) ? e.bonus.amount : 0;
           out.push({
-            type: "damage", source: actor, target, amount: e.amount,
+            type: "damage", source: actor, target, amount: e.amount + bonus,
             ...(e.hits && e.hits > 1 ? { hits: e.hits } : {}),
+            ...(e.scaleBlock ? { scaleBlock: e.scaleBlock } : {}),
           });
         }
         break;
       case "block":
-        out.push({ type: "gainBlock", target: actor, amount: e.amount });
+        out.push({ type: "gainBlock", target: actor, amount: e.amount, ...(e.per ? { per: e.per } : {}) });
+        break;
+      case "loseHp":
+        out.push({ type: "loseHp", target: actor, amount: e.amount });
         break;
       case "draw":
         out.push({ type: "draw", amount: e.amount });
@@ -83,14 +92,19 @@ function execute(ctx: Ctx, a: GameAction): void {
       }
       if (!isAlive(state, a.target) || !isAlive(state, a.source)) return;
       const target = entity(state, a.target);
-      const amount = calcDamage(a.amount, entity(state, a.source).statuses, target.statuses);
+      const source = entity(state, a.source);
+      const base = a.amount + (a.scaleBlock ? Math.floor(source.block * a.scaleBlock) : 0);
+      const amount = a.raw ? base : calcDamage(base, source.statuses, target.statuses);
       const blocked = Math.min(target.block, amount);
       const hpLost = amount - blocked;
       target.block -= blocked;
       target.hp = Math.max(0, target.hp - hpLost);
       ctx.events.push({ type: "damage", target: a.target, amount, blocked, hpLost, hp: target.hp });
       if (target.hp === 0) ctx.events.push({ type: "death", target: a.target });
-      enqueue(ctx, damageTakenHooks(ctx, a.target, { source: a.source, amount, blocked, hpLost }));
+      enqueue(ctx, [
+        ...(a.raw ? [] : damageTakenHooks(ctx, a.target, { source: a.source, amount, blocked, hpLost })),
+        ...hpLostHooks(ctx, a.target, hpLost),
+      ]);
       return;
     }
     case "loseHp": {
@@ -99,13 +113,16 @@ function execute(ctx: Ctx, a: GameAction): void {
       target.hp = Math.max(0, target.hp - a.amount);
       ctx.events.push({ type: "hpLoss", target: a.target, amount: a.amount, hp: target.hp });
       if (target.hp === 0) ctx.events.push({ type: "death", target: a.target });
+      enqueue(ctx, hpLostHooks(ctx, a.target, a.amount));
       return;
     }
     case "gainBlock": {
       if (!isAlive(state, a.target)) return;
       const target = entity(state, a.target);
-      target.block += a.amount;
-      ctx.events.push({ type: "block", target: a.target, amount: a.amount, total: target.block });
+      const gain = a.per === "hand" ? a.amount * state.hand.length : a.per === "block" ? a.amount * target.block : a.amount;
+      if (gain <= 0) return;
+      target.block += gain;
+      ctx.events.push({ type: "block", target: a.target, amount: gain, total: target.block });
       return;
     }
     case "draw":
@@ -125,7 +142,10 @@ function execute(ctx: Ctx, a: GameAction): void {
       return;
     }
     case "cardResolved": {
-      if (hasKeyword(ctx, a.card, "exhaust")) {
+      if (ctx.content.cards[a.card.id]!.type === "power") {
+        state.powerPile.push(a.card);
+        ctx.events.push({ type: "power", card: a.card });
+      } else if (hasKeyword(ctx, a.card, "exhaust")) {
         state.exhaustPile.push(a.card);
         ctx.events.push({ type: "exhaust", card: a.card, reason: "played" });
       } else {
@@ -135,7 +155,7 @@ function execute(ctx: Ctx, a: GameAction): void {
     }
     case "startPlayerTurn": {
       state.turn += 1;
-      state.player.block = 0;
+      if (!keepsBlock(state, "player")) state.player.block = 0;
       state.player.energy = state.player.maxEnergy;
       ctx.events.push({ type: "turnStart", turn: state.turn });
       let count = state.player.handSize;
@@ -168,7 +188,7 @@ function execute(ctx: Ctx, a: GameAction): void {
     case "startEnemyTurn": {
       const enemy = state.enemies[a.enemy]!;
       if (enemy.hp <= 0) return;
-      enemy.block = 0; // o bloqueio some no começo do turno do dono
+      if (!keepsBlock(state, a.enemy)) enemy.block = 0; // o bloqueio some no começo do turno do dono
       enqueue(ctx, [
         ...turnStartHooks(ctx, a.enemy),
         { type: "enemyAct", enemy: a.enemy },
@@ -182,7 +202,7 @@ function execute(ctx: Ctx, a: GameAction): void {
       const action = findEnemyAction(ctx, a.enemy);
       ctx.events.push({ type: "enemyAction", enemy: a.enemy, action: action.id });
       enemy.history.push(action.id);
-      enqueue(ctx, effectsToActions(action.effects, a.enemy, ["player"]));
+      enqueue(ctx, effectsToActions(ctx, action.effects, a.enemy, ["player"]));
       return;
     }
     case "endEnemyTurn": {

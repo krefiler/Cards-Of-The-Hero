@@ -15,11 +15,12 @@ describe("conteúdo do jogo (JSON)", () => {
     expect(Object.keys(content.enemies).length).toBeGreaterThanOrEqual(2);
   });
 
-  it("o baralho inicial tem 10 cartas: 5 ataques, 4 defesas e 1 especial", () => {
+  it("o baralho inicial tem 10 cartas: 5 Golpe, 4 Defesa e 1 Provocação", () => {
     const deck = content.characters["guerreiro"]!.starterDeck;
     expect(deck).toHaveLength(10);
     expect(deck.filter((c) => c === "golpe")).toHaveLength(5);
-    expect(deck.filter((c) => c === "guarda")).toHaveLength(4);
+    expect(deck.filter((c) => c === "defesa")).toHaveLength(4);
+    expect(deck.filter((c) => c === "provocacao")).toHaveLength(1);
   });
 });
 
@@ -42,5 +43,51 @@ describe("validação", () => {
   });
   it("rejeita efeito de inimigo que não seja damage/block", () => {
     expect(mutate((r) => { r.enemies[0]!.actions[0]!.effects = [{ type: "draw", amount: 1 }]; })).toThrow(/inimigos/);
+  });
+});
+
+describe("validação dos efeitos novos", () => {
+  const card = (raw: RawContent) => raw.cards[0]!;
+
+  it("aceita condições, escalas e perda de vida válidas", () => {
+    expect(mutate((r) => {
+      card(r).effects = [
+        { type: "damage", amount: 0, scaleBlock: 2 },
+        { type: "block", amount: 2, per: "hand" },
+        { type: "loseHp", amount: 2 },
+        { type: "draw", amount: 1, if: { type: "hasStatus", who: "self", status: "strength" } },
+        { type: "damage", amount: 3, bonus: { amount: 2, if: { type: "intendsAttack" } } },
+      ];
+    })).not.toThrow();
+  });
+
+  it("recusa condição desconhecida ou com status inexistente", () => {
+    expect(mutate((r) => { card(r).effects[0]!.if = { type: "luaCheia" } as never; })).toThrow(/luaCheia/);
+    expect(mutate((r) => { card(r).effects[0]!.if = { type: "hasStatus", who: "self", status: "nada" }; })).toThrow(/nada/);
+    expect(mutate((r) => { card(r).effects[0]!.if = { type: "hasStatus", who: "eles" as never, status: "weak" }; })).toThrow(/who/);
+  });
+
+  it("recusa escala, bônus e per inválidos", () => {
+    expect(mutate((r) => { card(r).effects = [{ type: "damage", amount: 0 }]; })).toThrow(/amount/);
+    expect(mutate((r) => { card(r).effects = [{ type: "damage", amount: 1, scaleBlock: -1 }]; })).toThrow(/scaleBlock/);
+    expect(mutate((r) => { card(r).effects = [{ type: "damage", amount: 1, bonus: { amount: 0, if: { type: "intendsAttack" } } }]; })).toThrow(/bonus/);
+    expect(mutate((r) => { card(r).effects = [{ type: "block", amount: 1, per: "lua" as never }]; })).toThrow(/per/);
+  });
+
+  it("costIf só aceita condições sobre o próprio herói", () => {
+    expect(mutate((r) => { card(r).costIf = { if: { type: "hpBelowHalf" }, cost: 0 }; })).not.toThrow();
+    expect(mutate((r) => { card(r).costIf = { if: { type: "intendsAttack" }, cost: 0 }; })).toThrow(/próprio herói/);
+    expect(mutate((r) => { card(r).costIf = { if: { type: "hasStatus", who: "target", status: "weak" }, cost: 0 }; })).toThrow(/próprio herói/);
+    expect(mutate((r) => { card(r).costIf = { if: { type: "hpBelowHalf" }, cost: -1 }; })).toThrow(/costIf/);
+  });
+
+  it("aceita o tipo Poder e recusa tipos desconhecidos", () => {
+    expect(mutate((r) => { card(r).type = "power"; })).not.toThrow();
+    expect(mutate((r) => { card(r).type = "magia" as never; })).toThrow(/magia/);
+  });
+
+  it("inimigos não usam condições nem escalas", () => {
+    expect(mutate((r) => { r.enemies[0]!.actions[0]!.effects = [{ type: "damage", amount: 5, scaleBlock: 1 }]; })).toThrow(/condições/);
+    expect(mutate((r) => { r.enemies[0]!.actions[0]!.effects = [{ type: "damage", amount: 5, if: { type: "hpBelowHalf" } }]; })).toThrow(/condições/);
   });
 });

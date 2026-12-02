@@ -1,0 +1,98 @@
+[
+  {
+    "id": "pocao-de-bloqueio",
+    "name": "Poção de Bloqueio",
+    "rarity": "common",
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 12
+      }
+    ],
+    "description": "Ganha 12 de bloqueio."
+  },
+  {
+    "id": "pocao-explosiva",
+    "name": "Poção Explosiva",
+    "rarity": "common",
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 20
+      }
+    ],
+    "description": "Causa 20 de dano."
+  },
+  {
+    "id": "pocao-venenosa",
+    "name": "Poção Venenosa",
+    "rarity": "common",
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "poison",
+        "amount": 6
+      }
+    ],
+    "description": "Aplica 6 de Veneno."
+  },
+  {
+    "id": "pocao-de-energia",
+    "name": "Poção de Energia",
+    "rarity": "uncommon",
+    "target": "self",
+    "effects": [
+      {
+        "type": "gainEnergy",
+        "amount": 2
+      }
+    ],
+    "description": "Ganha 2 de energia."
+  },
+  {
+    "id": "pocao-de-visao",
+    "name": "Poção de Visão",
+    "rarity": "uncommon",
+    "target": "self",
+    "effects": [
+      {
+        "type": "draw",
+        "amount": 3
+      }
+    ],
+    "description": "Compra 3 cartas."
+  },
+  {
+    "id": "pocao-de-forca",
+    "name": "Poção de Força",
+    "rarity": "uncommon",
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "strength",
+        "amount": 2,
+        "to": "self"
+      }
+    ],
+    "description": "Ganha 2 de Força."
+  },
+  {
+    "id": "elixir-de-espinhos",
+    "name": "Elixir de Espinhos",
+    "rarity": "rare",
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "thorns",
+        "amount": 5,
+        "to": "self"
+      }
+    ],
+    "description": "Ganha 5 de Espinhos."
+  }
+]
