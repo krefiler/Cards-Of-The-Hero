@@ -1,13 +1,13 @@
 // Desenho em canvas 480x270, sem suavização. Só lê o Game; nunca altera o estado do jogo.
 import {
-  STATUSES, availableRooms, campfireHealAmount, cardCostFor, currentRoom, removalPrice, upgradedId,
+  STATUSES, availableRooms, campfireHealAmount, cardCostFor, currentRoom, eventOptionBlocked, removalPrice, upgradedId,
   type CardDef, type CardInstance, type MapNode, type PotionDef, type RelicDef, type RoomType,
 } from "../engine";
 import { ROOM_NAMES, type App } from "./app";
 import type { Game } from "./game";
 import {
   CARD_H, CARD_W, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EXHAUST_PILE, H, HERO, PLAY_ZONE, W,
-  CAMP_REST, CAMP_UPGRADE, GRID, MAP_POTION, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
+  CAMP_REST, CAMP_UPGRADE, EVENT_CONTINUE, GRID, MAP_POTION, TREASURE_BUTTON, TREASURE_CHEST, eventOptionRect, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
   nodeCenter, nodeRect, potionChipRect, relicBarRect, relicCombatRect, potionSlotRect, shopCardRect, shopPotionRect, shopRelicRect,
   enemyRect, entityRect, gridRect, handRects, maxScrollRows, rewardCardRect, type Rect,
 } from "./layout";
@@ -25,14 +25,16 @@ const C = {
 };
 const FONT = '"Courier New", Courier, monospace';
 const RARITY: Record<CardDef["rarity"], string> = { basic: C.mist, common: C.snow, uncommon: C.sky, rare: C.gold };
-const TYPE_COLOR: Record<CardDef["type"], string> = { attack: C.red, skill: C.blue, power: C.plum, status: C.slate };
-const TYPE_LABEL: Record<CardDef["type"], string> = { attack: "ATQ", skill: "HAB", power: "PDR", status: "EST" };
+const TYPE_COLOR: Record<CardDef["type"], string> = { attack: C.red, skill: C.blue, power: C.plum, status: C.slate, curse: C.night };
+const TYPE_LABEL: Record<CardDef["type"], string> = { attack: "ATQ", skill: "HAB", power: "PDR", status: "EST", curse: "MLD" };
 const ENEMY_COLORS = [C.red, C.green, C.coral, C.plum, C.teal];
 const FX_COLOR: Record<FxColor, string> = {
   damage: C.rose, block: C.ice, poison: C.lime, buff: C.gold, debuff: C.coral, heal: C.lime,
 };
-const ROOM_COLOR: Record<RoomType, string> = { combat: C.red, elite: C.coral, rest: C.green, shop: C.blue, boss: C.plum };
-const ROOM_LETTER: Record<RoomType, string> = { combat: "C", elite: "E", rest: "F", shop: "$", boss: "B" };
+const ROOM_COLOR: Record<RoomType, string> = {
+  combat: C.red, elite: C.coral, rest: C.green, shop: C.blue, event: C.teal, treasure: C.gold, boss: C.plum,
+};
+const ROOM_LETTER: Record<RoomType, string> = { combat: "C", elite: "E", rest: "F", shop: "$", event: "?", treasure: "T", boss: "B" };
 const RELIC_COLOR: Record<RelicDef["rarity"], string> = { starter: C.coral, common: C.mist, uncommon: C.sky, rare: C.gold };
 const POTION_COLOR: Record<PotionDef["target"], string> = { self: C.teal, enemy: C.red, allEnemies: C.coral };
 const INTENT_COLOR = { attack: C.rose, defend: C.ice, buff: C.gold, debuff: C.coral } as const;
@@ -66,6 +68,8 @@ export class Renderer {
     if (app.screen === "reward") return this.rewardScreen();
     if (app.screen === "campfire") return this.campfireScreen();
     if (app.screen === "shop") return this.shopScreen();
+    if (app.screen === "event") return this.eventScreen();
+    if (app.screen === "treasure") return this.treasureScreen();
     if (app.screen === "map" || app.screen === "won") return this.mapScreen();
     const g = this.game;
     if (g !== this.lastGame) { this.lastGame = g; this.reset(); this.lastTime = g.time; }
@@ -458,7 +462,7 @@ export class Renderer {
     const { run, content } = this.app;
     text(ctx, `PV ${run.hp}/${run.maxHp}`, 6, 4, { size: 7, color: C.lime });
     text(ctx, `Ouro ${run.gold}   Poções ${run.potions.length}/${content.run.potionSlots}`, W / 2, 4, { size: 7, align: "center", color: C.gold });
-    text(ctx, `Baralho ${run.deck.length}`, W - 6, 4, { size: 7, align: "right", color: C.snow });
+    text(ctx, `Ato ${run.act}   Baralho ${run.deck.length}`, W - 6, 4, { size: 7, align: "right", color: C.snow });
     this.relicBar();
   }
 
@@ -534,9 +538,9 @@ export class Renderer {
     // Ligações: as já percorridas em dourado, as que saem da sala atual em claro, o resto apagado.
     for (const floor of map.floors) {
       for (const node of floor) {
-        const from = nodeCenter(node.floor, node.index, sizes[node.floor - 1]!);
+        const from = nodeCenter(node.floor, node.index, sizes[node.floor - 1]!, sizes.length);
         for (const j of node.next) {
-          const to = nodeCenter(node.floor + 1, j, sizes[node.floor]!);
+          const to = nodeCenter(node.floor + 1, j, sizes[node.floor]!, sizes.length);
           const walked = visited.has(`${node.floor}:${node.index}`) && visited.has(`${node.floor + 1}:${j}`);
           const open = reachable.has(`${node.floor + 1}:${j}`) && (here ? here.floor === node.floor && here.index === node.index : false);
           this.line(from.x, from.y, to.x, to.y, walked ? C.gold : open ? C.mist : C.slate);
@@ -544,15 +548,16 @@ export class Renderer {
       }
     }
     for (const floor of map.floors) {
-      text(ctx, `${floor[0]!.floor}`, 14, nodeCenter(floor[0]!.floor, 0, 1).y - 3, { size: 6, align: "center", color: C.slate });
+      text(ctx, `${floor[0]!.floor}`, 14, nodeCenter(floor[0]!.floor, 0, 1, sizes.length).y - 3, { size: 6, align: "center", color: C.slate });
       for (const node of floor) this.mapNode(node, sizes[node.floor - 1]!, visited, here, reachable);
     }
     // Legenda
-    (["combat", "elite", "rest", "shop", "boss"] as const).forEach((t, i) => {
-      outlined(ctx, 8, 196 + i * 12, 9, 9, ROOM_COLOR[t]);
-      text(ctx, ROOM_LETTER[t], 12.5, 197 + i * 12, { size: 6, align: "center", color: C.snow });
-      text(ctx, ROOM_NAMES[t], 22, 197 + i * 12, { size: 6, color: C.mist });
+    (["combat", "elite", "rest", "shop", "event", "treasure", "boss"] as const).forEach((t, i) => {
+      outlined(ctx, 8, 192 + i * 10, 8, 8, ROOM_COLOR[t]);
+      text(ctx, ROOM_LETTER[t], 12, 192 + i * 10, { size: 6, align: "center", color: t === "treasure" ? C.ink : C.snow });
+      text(ctx, ROOM_NAMES[t], 21, 192 + i * 10, { size: 6, color: C.mist });
     });
+    text(ctx, `Ato ${run.act}: ${app.content.acts[run.act - 1]!.name}`, 6, 178, { size: 7, color: C.gold });
     if (app.potionOffered) this.button(MAP_POTION, "Pegar poção (P)", app.hoverButton === "potion" ? "hover" : "normal");
     const lines = app.infoLines();
     lines.slice(0, 2).forEach((l, i) => text(ctx, l, W - 6, 22 + i * 9, { size: 7, align: "right", color: i === 0 ? C.gold : C.snow, shadow: true, maxW: 190 }));
@@ -563,14 +568,14 @@ export class Renderer {
     node: MapNode, count: number, visited: Set<string>, here: { floor: number; index: number } | null, reachable: Set<string>,
   ): void {
     const { ctx, app } = this;
-    const r = nodeRect(node.floor, node.index, count);
+    const r = nodeRect(node.floor, node.index, count, app.run.map.floors.length);
     const key = `${node.floor}:${node.index}`;
     const isHere = here?.floor === node.floor && here.index === node.index;
     const done = visited.has(key) && !isHere;
     const open = reachable.has(key);
     ctx.globalAlpha = done ? 0.45 : open || isHere ? 1 : 0.7;
     outlined(ctx, r.x, r.y, r.w, r.h, ROOM_COLOR[node.type]);
-    text(ctx, ROOM_LETTER[node.type], r.x + r.w / 2, r.y + 3, { size: 8, bold: true, align: "center", color: C.snow });
+    text(ctx, ROOM_LETTER[node.type], r.x + r.w / 2, r.y + 3, { size: 8, bold: true, align: "center", color: node.type === "treasure" ? C.ink : C.snow });
     ctx.globalAlpha = 1;
     if (node.type === "boss") strokeRect(ctx, r.x - 2, r.y - 2, r.w + 4, r.h + 4, C.gold);
     if (isHere) strokeRect(ctx, r.x - 2, r.y - 2, r.w + 4, r.h + 4, C.snow);
@@ -683,19 +688,26 @@ export class Renderer {
     if (hover && !sold) strokeRect(this.ctx, r.x, r.y, r.w, r.h, C.gold);
   }
 
-  /** Grade do baralho para escolher a carta a remover. */
+  /** Grade do baralho para escolher a carta a remover (loja). */
   private removeOverlay(): void {
+    const { app } = this;
+    this.deckPicker(`REMOVER CARTA (${removalPrice(app.content, app.run)} de ouro)`, () => true);
+    text(this.ctx, `Ouro ${app.run.gold}`, W - 6, 21, { size: 7, align: "right", color: C.gold });
+  }
+
+  /** Grade do baralho para escolher uma carta; as que `pickable` recusa ficam apagadas. */
+  private deckPicker(title: string, pickable: (id: string) => boolean): void {
     const { ctx, app } = this;
     rect(ctx, 0, 16, W, H - 16, C.sky1);
-    text(ctx, `REMOVER CARTA (${removalPrice(app.content, app.run)} de ouro)`, 6, 21, { size: 7, bold: true, color: C.gold });
-    text(ctx, `Ouro ${app.run.gold}`, W - 6, 21, { size: 7, align: "right", color: C.gold });
+    text(ctx, title, 6, 21, { size: 7, bold: true, color: C.gold });
     const visible = GRID.cols * GRID.rows;
     for (let slot = 0; slot < visible; slot++) {
       const index = app.scroll * GRID.cols + slot;
       const card = app.run.deck[index];
       if (!card) break;
       const r = gridRect(slot);
-      this.card(app.content.cards[card.id]!, r.x, r.y, { dim: false, selected: app.hoverCard === index });
+      const ok = pickable(card.id);
+      this.card(app.content.cards[card.id]!, r.x, r.y, { dim: !ok, selected: ok && app.hoverCard === index });
     }
     const max = maxScrollRows(app.run.deck.length);
     if (max > 0) {
@@ -703,12 +715,92 @@ export class Renderer {
     }
   }
 
+  /** Quebra o texto em linhas que cabem em `maxW` e desenha; devolve quantas linhas saíram. */
+  private paragraph(s: string, cx: number, y: number, maxW: number, o: { size: number; color: string }): number {
+    const { ctx } = this;
+    ctx.font = `${o.size}px ${FONT}`;
+    const lines: string[] = [];
+    for (const word of s.split(" ")) {
+      const last = lines[lines.length - 1];
+      if (last !== undefined && ctx.measureText(`${last} ${word}`).width <= maxW) lines[lines.length - 1] = `${last} ${word}`;
+      else lines.push(word);
+    }
+    lines.forEach((l, i) => text(ctx, l, cx, y + i * (o.size + 3), { size: o.size, align: "center", color: o.color }));
+    return lines.length;
+  }
+
+  private eventScreen(): void {
+    const { ctx, app } = this;
+    const { run, content } = app;
+    const ev = run.event!;
+    const def = content.events[ev.id]!;
+    this.plainBackground();
+    text(ctx, def.name.toUpperCase(), W / 2, 26, { size: 14, bold: true, align: "center", color: C.gold, shadow: true });
+    const lines = this.paragraph(def.text, W / 2, 52, 380, { size: 8, color: C.mist });
+    const prompt = ev.prompt;
+
+    if (ev.chosen === null) {
+      def.options.forEach((o, i) => {
+        const r = eventOptionRect(i);
+        const blocked = eventOptionBlocked(content, run, o);
+        const hover = app.hoverOption === i && !blocked;
+        outlined(ctx, r.x, r.y, r.w, r.h, blocked ? C.slate : hover ? C.green : C.teal);
+        text(ctx, `${i + 1}. ${o.text}`, r.x + 6, r.y + 4, { size: 8, bold: true, color: blocked ? C.mist : C.snow });
+        text(ctx, blocked ?? o.description, r.x + 6, r.y + 16, { size: 6, color: blocked ? C.coral : C.ice, maxW: r.w - 12 });
+      });
+    } else if (prompt?.type === "pickCard") {
+      text(ctx, "Escolha 1 carta", W / 2, 52 + lines * 11 + 4, { size: 8, align: "center", color: C.gold });
+      prompt.cards.forEach((id, i) => {
+        const r = rewardCardRect(i, prompt.cards.length);
+        const hover = app.hoverCard === i;
+        this.bigCard(content.cards[id]!, r.x, hover ? r.y - 4 : r.y, REWARD_SCALE, { dim: false, selected: hover });
+        text(ctx, `${i + 1}`, r.x + r.w / 2, r.y + r.h + 5, { size: 7, align: "center", color: C.mist });
+      });
+    } else if (prompt) {
+      const left = prompt.type === "removeCard" && prompt.left > 1 ? ` (${prompt.left} cartas)` : "";
+      const upgradable = prompt.type === "upgradeCard";
+      this.deckPicker(upgradable ? "ESCOLHA A CARTA A MELHORAR" : `ESCOLHA A CARTA A REMOVER${left}`, (id) => !upgradable || !!upgradedId(content, id));
+    } else {
+      ev.log.forEach((l, i) => text(ctx, l, W / 2, 110 + i * 12, { size: 8, align: "center", color: C.snow, shadow: true }));
+      this.button(EVENT_CONTINUE, "Continuar (Enter)", app.hoverButton === "skip" ? "hover" : "normal");
+    }
+    this.infoAt(252, W / 2);
+  }
+
+  private treasureScreen(): void {
+    const { ctx, app } = this;
+    const { run, content } = app;
+    const t = run.treasure!;
+    this.plainBackground();
+    text(ctx, "TESOURO", W / 2, 26, { size: 14, bold: true, align: "center", color: C.gold, shadow: true });
+    const c = TREASURE_CHEST;
+    // Baú em pixels: corpo, tampa (levantada se aberto), faixa e fecho
+    rect(ctx, c.x, c.y + 20, c.w, c.h - 20, C.ink);
+    rect(ctx, c.x + 2, c.y + 22, c.w - 4, c.h - 24, C.plum);
+    rect(ctx, c.x + 2, c.y + 34, c.w - 4, 4, C.gold);
+    const lift = t.opened ? 7 : 0;
+    rect(ctx, c.x - 2, c.y + 2 - lift, c.w + 4, 20, C.ink);
+    rect(ctx, c.x, c.y + 4 - lift, c.w, 16, C.red);
+    rect(ctx, c.x, c.y + 10 - lift, c.w, 3, C.gold);
+    if (t.opened) rect(ctx, c.x + 8, c.y + 12, c.w - 16, 8, C.gold);
+    else rect(ctx, c.x + c.w / 2 - 4, c.y + 18, 8, 10, C.gold);
+    if (!t.opened) {
+      this.button(TREASURE_BUTTON, "Abrir (Enter)", app.hoverButton === "skip" ? "hover" : "normal");
+    } else {
+      const msg = t.relic ? `Relíquia: ${content.relics[t.relic]!.name}!` : `+${t.gold} de ouro!`;
+      text(ctx, msg, W / 2, 158, { size: 10, bold: true, align: "center", color: C.gold, shadow: true });
+      if (t.relic) text(ctx, content.relics[t.relic]!.description ?? "", W / 2, 174, { size: 7, align: "center", color: C.snow, maxW: 420 });
+      this.button(TREASURE_BUTTON, "Continuar (Enter)", app.hoverButton === "skip" ? "hover" : "normal");
+    }
+    this.infoAt(252, W / 2);
+  }
+
   private wonOverlay(): void {
     const { ctx, app } = this;
     const run = app.run;
     rect(ctx, 0, 0, W, H, "rgba(26,28,44,0.78)");
     text(ctx, "VITÓRIA!", W / 2, 90, { size: 24, bold: true, align: "center", color: C.gold, shadow: true });
-    text(ctx, "O Rei Ogro caiu e o ato terminou.", W / 2, 124, { size: 8, align: "center", color: C.snow });
+    text(ctx, "O Dragão do Cume caiu e a run terminou.", W / 2, 124, { size: 8, align: "center", color: C.snow });
     text(ctx, `${run.fights} combates, ${run.gold} de ouro, baralho de ${run.deck.length} cartas, ${run.hp}/${run.maxHp} PV`, W / 2, 138, { size: 7, align: "center", color: C.mist });
     text(ctx, "Clique ou aperte Enter para uma nova run", W / 2, 158, { size: 8, align: "center", color: C.mist });
   }

@@ -4,6 +4,8 @@ import type {
 } from "./types";
 
 export const HAND_LIMIT = 10;
+/** Espaços de inimigo na luta (os invocados entram até aqui). */
+export const MAX_ENEMIES = 5;
 
 export class EngineError extends Error {}
 

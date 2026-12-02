@@ -1,11 +1,13 @@
-// A run de um ato: mapa, posição, e o que persiste entre salas (vida, ouro, baralho, poções).
+// A run: três atos em sequência, cada um com seu mapa, e o que persiste entre salas e atos (vida, ouro, baralho, relíquias, poções).
 // Todas as regras de recompensa, fogueira e fim da run vivem aqui, como funções puras sobre JSON.
 import type { CombatOptions } from "./combat";
 import { EngineError } from "./context";
+import { assertPhase, cardPool, clone, deriveSeed, pickWeighted, relicPool } from "./runutil";
+import { startEvent, startTreasure, type EventFight, type EventState, type TreasureState } from "./events";
 import { generateMap, nextRooms, nodeAt, type ActMap, type MapNode, type Position, type RoomType } from "./map";
 import { createRng, nextFloat, nextInt, type RngState } from "./rng";
 import { healAmount } from "./actions";
-import type { CardDef, CombatState, Content, EncounterKind, PoolRarity, RelicDef } from "./types";
+import type { CombatState, Content, EncounterKind, PoolRarity } from "./types";
 
 export interface DeckCard {
   uid: number;
@@ -46,10 +48,12 @@ export interface ShopState {
  * - `reward`: escolher a carta (ou pular) depois de vencer.
  * - `campfire`: descansar ou melhorar uma carta.
  * - `shop`: comprar cartas, relíquias e poções, ou remover uma carta.
- * - `won`: o chefe caiu e o ato terminou.
+ * - `event`: um evento (?) com escolhas.
+ * - `treasure`: um baú para abrir.
+ * - `won`: o chefe do último ato caiu.
  * - `dead`: o herói morreu.
  */
-export type RunPhase = "map" | "combat" | "reward" | "campfire" | "shop" | "won" | "dead";
+export type RunPhase = "map" | "combat" | "reward" | "campfire" | "shop" | "event" | "treasure" | "won" | "dead";
 
 export interface RunState {
   seed: number;
@@ -68,10 +72,23 @@ export interface RunState {
   deck: DeckCard[];
   nextUid: number;
   phase: RunPhase;
+  /** Ato em que o herói está (1 a `content.acts.length`). */
+  act: number;
+  /** Mapa do ato atual. */
   map: ActMap;
-  /** Sala atual; null antes de escolher a primeira. */
+  /** Mapas dos atos seguintes, já gerados com a semente da run. */
+  nextMaps: ActMap[];
+  /** Eventos que já saíram nesta run (não repetem até esgotar o conjunto do ato). */
+  seenEvents: string[];
+  /** Evento da sala atual (null fora de um evento). */
+  event: EventState | null;
+  /** Luta aberta por um evento, enquanto ela dura. */
+  eventFight: EventFight | null;
+  /** Baú da sala atual (null fora do tesouro). */
+  treasure: TreasureState | null;
+  /** Sala atual; null antes de escolher a primeira do ato. */
   position: Position | null;
-  /** Salas já visitadas, em ordem. */
+  /** Salas já visitadas no ato atual, em ordem. */
   path: Position[];
   /** Combates vencidos (de qualquer tipo). */
   fights: number;
@@ -82,12 +99,6 @@ export interface RunState {
 }
 
 // ---------- Início ----------
-
-/** Semente derivada estável: depende só da semente da run e de um rótulo numérico. */
-function deriveSeed(seed: number, n: number): number {
-  const rng = createRng((seed ^ Math.imul(n + 1, 0x9e3779b1)) >>> 0);
-  return Math.floor(nextFloat(rng) * 4294967296) >>> 0;
-}
 
 const MAP_SALT = 0x0a11;
 const REWARD_SALT = 0x5eed;
@@ -111,7 +122,14 @@ export function createRun(content: Content, opts: { seed: number; character: str
     deck,
     nextUid: deck.length + 1,
     phase: "map",
-    map: generateMap(content, deriveSeed(opts.seed, MAP_SALT)),
+    act: 1,
+    // Um mapa por ato, todos da semente da run (o do ato 1 usa o rótulo de sempre).
+    map: generateMap(content, 1, deriveSeed(opts.seed, MAP_SALT)),
+    nextMaps: content.acts.slice(1).map((_, i) => generateMap(content, i + 2, deriveSeed(opts.seed, MAP_SALT + i + 1))),
+    seenEvents: [],
+    event: null,
+    eventFight: null,
+    treasure: null,
     position: null,
     path: [],
     fights: 0,
@@ -132,7 +150,10 @@ export function availableRooms(run: RunState): MapNode[] {
   return run.phase === "map" ? nextRooms(run.map, run.position) : [];
 }
 
-/** Vai para a sala `index` do próximo andar. Combate/elite/chefe abrem uma luta; fogueira o descanso; loja o estoque. */
+/**
+ * Vai para a sala `index` do próximo andar. Combate/elite/chefe abrem uma luta; fogueira o descanso;
+ * loja o estoque; evento e tesouro as suas telas.
+ */
 export function enterRoom(content: Content, run: RunState, index: number): RunState {
   assertPhase(run, "map");
   const room = nextRooms(run.map, run.position).find((n) => n.index === index);
@@ -143,15 +164,21 @@ export function enterRoom(content: Content, run: RunState, index: number): RunSt
   r.reward = null; // a poção não pega fica para trás
   r.phase = room.type === "rest" ? "campfire" : room.type === "shop" ? "shop" : "combat";
   if (room.type === "shop") r.shop = rollShop(content, r, room.floor);
+  if (room.type === "event") startEvent(content, r, room.floor, room.index);
+  if (room.type === "treasure") startTreasure(r);
   return r;
 }
 
-const KIND_OF_ROOM: Record<RoomType, EncounterKind> = { combat: "normal", elite: "elite", boss: "boss", rest: "normal", shop: "normal" };
+const KIND_OF_ROOM: Record<RoomType, EncounterKind> = {
+  combat: "normal", elite: "elite", boss: "boss", rest: "normal", shop: "normal", event: "normal", treasure: "normal",
+};
 
-function fightRoom(run: RunState): MapNode {
+/** O encontro da luta em andamento: o da sala, ou o que um evento abriu. */
+function fightEncounter(run: RunState): string {
+  if (run.eventFight) return run.eventFight.encounter;
   const room = currentRoom(run);
   if (!room || room.encounter === null) throw new EngineError("Não há luta nesta sala");
-  return room;
+  return room.encounter;
 }
 
 // ---------- Combate ----------
@@ -162,7 +189,8 @@ export function combatOptions(content: Content, run: RunState): CombatOptions {
   return {
     seed: deriveSeed(run.seed, run.fights + 1),
     character: run.character,
-    encounter: fightRoom(run).encounter!,
+    act: run.act,
+    encounter: fightEncounter(run),
     deck: run.deck.map((c) => c.id),
     hp: run.hp,
     maxHp: run.maxHp,
@@ -178,8 +206,11 @@ export function combatOptions(content: Content, run: RunState): CombatOptions {
 export function finishCombat(content: Content, run: RunState, combat: CombatState): RunState {
   assertPhase(run, "combat");
   if (combat.phase === "player") throw new EngineError("O combate ainda não terminou");
-  const room = fightRoom(run);
+  fightEncounter(run); // garante que há luta
+  const room = currentRoom(run)!;
+  const fight = run.eventFight;
   const r = clone(run);
+  r.eventFight = null;
   r.hp = combat.player.hp;
   r.potions = [...combat.potions]; // o que foi usado na luta saiu da bolsa
   r.gold += combat.goldGained; // ouro das relíquias (ex.: Dente de Ogro)
@@ -187,13 +218,25 @@ export function finishCombat(content: Content, run: RunState, combat: CombatStat
     r.phase = "dead";
     return r;
   }
-  const kind = KIND_OF_ROOM[room.type];
-  const [lo, hi] = content.run.gold[kind];
-  const gold = lo + nextInt(r.rng, hi - lo + 1);
-  r.gold += gold;
+  const kind = fight ? "normal" : KIND_OF_ROOM[room.type];
+  const act = content.acts[r.act - 1]!;
+  r.event = null;
   r.fights += 1;
+  if (kind === "boss") {
+    if (r.act >= content.acts.length) {
+      // Chefe final: sem ouro e sem recompensa, só a vitória.
+      r.phase = "won";
+      r.reward = null;
+      return r;
+    }
+    // Chefe de um ato: cura 30% da vida máxima antes da recompensa; o ato seguinte começa ao resolvê-la.
+    r.hp = Math.min(r.maxHp, r.hp + Math.floor(r.maxHp * content.run.actHeal));
+  }
+  const [lo, hi] = act.gold[kind];
+  const gold = fight ? fight.gold : lo + nextInt(r.rng, hi - lo + 1);
+  r.gold += gold;
   // Ordem fixa de sorteios (ouro, cartas, poção): a mesma semente dá sempre a mesma recompensa.
-  const cards = rollCards(content, r, kind);
+  const cards = rollCards(content, r, kind, content.run.choices + (fight?.extraCards ?? 0));
   const potion = rollPotion(content, r, kind);
   // Elite: 1 relíquia, já levada para a run (o sorteio vem por último, então não muda as outras recompensas).
   const relic = kind === "elite" ? pickWeighted(r.rng, relicPool(content, r), content.run.relicRarityWeights.elite)?.id ?? null : null;
@@ -205,43 +248,12 @@ export function finishCombat(content: Content, run: RunState, combat: CombatStat
 
 // ---------- Recompensa ----------
 
-/** Cartas que o personagem pode encontrar em recompensas e lojas. */
-function cardPool(content: Content, run: RunState): CardDef[] {
-  return Object.values(content.cards).filter(
-    (c) => c.rarity !== "basic" && c.type !== "status" && !c.upgradeOf && (!c.character || c.character === run.character),
-  );
-}
-
-/** Sorteia uma entrada: raridade por peso (só entre as que têm item), depois um item daquela raridade. */
-function pickWeighted<T extends { rarity: string }>(
-  rng: RngState, pool: T[], weights: Record<PoolRarity, number>,
-): T | null {
-  if (pool.length === 0) return null;
-  const present = (["common", "uncommon", "rare"] as PoolRarity[]).filter((r) => pool.some((x) => x.rarity === r));
-  const weighted = present.filter((r) => weights[r] > 0);
-  const candidates = weighted.length > 0 ? weighted : present;
-  const weightOf = (r: PoolRarity) => (weighted.length > 0 ? weights[r] : 1);
-  let roll = nextFloat(rng) * candidates.reduce((sum, r) => sum + weightOf(r), 0);
-  let rarity = candidates[candidates.length - 1]!;
-  for (const r of candidates) {
-    if (roll < weightOf(r)) { rarity = r; break; }
-    roll -= weightOf(r);
-  }
-  const list = pool.filter((x) => x.rarity === rarity);
-  return list[nextInt(rng, list.length)]!;
-}
-
-/** Relíquias que o herói ainda não tem e que podem ser achadas (a inicial não entra). */
-function relicPool(content: Content, run: RunState): RelicDef[] {
-  return Object.values(content.relics).filter((r) => r.rarity !== "starter" && !run.relics.includes(r.id));
-}
-
 /** Sorteia cartas distintas: raridade por peso, depois uma carta daquela raridade. */
-function rollCards(content: Content, run: RunState, kind: EncounterKind): string[] {
+function rollCards(content: Content, run: RunState, kind: EncounterKind, count: number): string[] {
   const pool = cardPool(content, run);
   const weights = content.run.rarityWeights[kind];
   const chosen: string[] = [];
-  for (let slot = 0; slot < content.run.choices; slot++) {
+  for (let slot = 0; slot < count; slot++) {
     const available = pool.filter((c) => !chosen.includes(c.id));
     if (available.length === 0) break;
     const all: PoolRarity[] = ["common", "uncommon", "rare"];
@@ -304,10 +316,17 @@ function openReward(run: RunState): RunState {
   return clone(run);
 }
 
-/** Resolvida a carta: derrotar o chefe termina o ato; senão, volta ao mapa. */
+/** Resolvida a carta: derrotar o chefe de um ato leva ao ato seguinte (o do último ato vence a run); senão, volta ao mapa. */
 function closeReward(r: RunState): RunState {
   r.reward!.resolved = true;
-  r.phase = currentRoom(r)!.type === "boss" ? "won" : "map";
+  r.phase = "map";
+  if (currentRoom(r)!.type === "boss") {
+    // Baralho, relíquias, poções, ouro e vida seguem com o herói; só o mapa e a posição mudam.
+    r.act += 1;
+    r.map = r.nextMaps.shift()!;
+    r.position = null;
+    r.path = [];
+  }
   return r;
 }
 
@@ -347,7 +366,7 @@ function restEffects(content: Content, run: RunState) {
 /** Vida que o descanso recupera: ~30% da vida máxima (arredondado para baixo) mais o que as relíquias somam. */
 export function campfireHealAmount(content: Content, run: RunState): number {
   const bonus = restEffects(content, run).reduce((sum, e) => sum + (e.type === "heal" ? healAmount(e, run.maxHp) : 0), 0);
-  return Math.min(run.maxHp - run.hp, Math.floor(run.maxHp * content.act.campfireHeal) + bonus);
+  return Math.min(run.maxHp - run.hp, Math.floor(run.maxHp * content.acts[run.act - 1]!.campfireHeal) + bonus);
 }
 
 /** Descansar: recupera a vida (e dispara as relíquias "ao descansar") e volta ao mapa. */
@@ -502,10 +521,3 @@ export function leaveShop(run: RunState): RunState {
 
 // ---------- Internos ----------
 
-function clone(run: RunState): RunState {
-  return JSON.parse(JSON.stringify(run)) as RunState;
-}
-
-function assertPhase(run: RunState, phase: RunPhase): void {
-  if (run.phase !== phase) throw new EngineError(`Ação inválida na fase "${run.phase}" (esperado "${phase}")`);
-}

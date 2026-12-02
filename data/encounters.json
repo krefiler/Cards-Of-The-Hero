@@ -73,5 +73,109 @@
     "enemies": [
       "rei-ogro"
     ]
+  },
+  {
+    "id": "rato-gigante",
+    "enemies": [
+      "rato-gigante"
+    ]
+  },
+  {
+    "id": "aranha",
+    "enemies": [
+      "aranha"
+    ]
+  },
+  {
+    "id": "zumbi",
+    "enemies": [
+      "zumbi"
+    ]
+  },
+  {
+    "id": "rato-e-aranha",
+    "enemies": [
+      "rato-gigante",
+      "aranha"
+    ]
+  },
+  {
+    "id": "cavaleiro-caido",
+    "enemies": [
+      "cavaleiro-caido"
+    ]
+  },
+  {
+    "id": "necromante",
+    "enemies": [
+      "necromante"
+    ]
+  },
+  {
+    "id": "gargula",
+    "enemies": [
+      "gargula"
+    ]
+  },
+  {
+    "id": "zumbi-e-cavaleiro",
+    "enemies": [
+      "zumbi",
+      "cavaleiro-caido"
+    ]
+  },
+  {
+    "id": "cavaleiro-negro",
+    "enemies": [
+      "cavaleiro-negro"
+    ]
+  },
+  {
+    "id": "bruxa",
+    "enemies": [
+      "bruxa"
+    ]
+  },
+  {
+    "id": "golem-de-pedra",
+    "enemies": [
+      "golem-de-pedra"
+    ]
+  },
+  {
+    "id": "senhor-da-cripta",
+    "enemies": [
+      "senhor-da-cripta"
+    ]
+  },
+  {
+    "id": "cavaleiro-de-fogo",
+    "enemies": [
+      "cavaleiro-de-fogo"
+    ]
+  },
+  {
+    "id": "mago-das-tempestades",
+    "enemies": [
+      "mago-das-tempestades"
+    ]
+  },
+  {
+    "id": "ogro-ancestral",
+    "enemies": [
+      "ogro-ancestral"
+    ]
+  },
+  {
+    "id": "guardiao-do-cume",
+    "enemies": [
+      "guardiao-do-cume"
+    ]
+  },
+  {
+    "id": "dragao-do-cume",
+    "enemies": [
+      "dragao-do-cume"
+    ]
   }
 ]

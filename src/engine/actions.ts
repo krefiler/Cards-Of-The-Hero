@@ -1,9 +1,10 @@
 import { evalCondition } from "./conditions";
 import {
-  EngineError, HAND_LIMIT, damageTakenHooks, enqueue, entity, hpLostHooks, isAlive, keepsBlock, turnEndHooks,
+  EngineError, HAND_LIMIT, MAX_ENEMIES, damageTakenHooks, enqueue, entity, hpLostHooks, isAlive, keepsBlock, turnEndHooks,
   turnStartHooks, type Ctx,
 } from "./context";
 import { nextFloat, nextInt, shuffle } from "./rng";
+import { scaleDown, spawnEnemy } from "./scaling";
 import { calcDamage } from "./statuses";
 import type {
   CardDef, CardInstance, Effect, EnemyActionDef, EnemyBehavior, EntityRef, GameAction, Keyword, RelicHook,
@@ -29,8 +30,9 @@ export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, 
       case "damage":
         for (const target of targets) {
           const bonus = e.bonus && evalCondition(content, state, e.bonus.if, actor, target) ? e.bonus.amount : 0;
+          const scale = actor === "player" ? 1 : state.enemies[actor]!.dmgScale;
           out.push({
-            type: "damage", source: actor, target, amount: e.amount + bonus,
+            type: "damage", source: actor, target, amount: scaleDown(e.amount + bonus, scale),
             ...(e.hits && e.hits > 1 ? { hits: e.hits } : {}),
             ...(e.scaleBlock ? { scaleBlock: e.scaleBlock } : {}),
             ...(e.raw ? { raw: true } : {}),
@@ -66,6 +68,9 @@ export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, 
         break;
       case "gainGold":
         out.push({ type: "gainGold", amount: e.amount });
+        break;
+      case "summon":
+        out.push({ type: "summon", enemy: e.enemy, count: e.count, max: e.max });
         break;
     }
   }
@@ -201,6 +206,25 @@ function execute(ctx: Ctx, a: GameAction): void {
       state.goldGained += a.amount;
       ctx.events.push({ type: "gold", amount: a.amount, total: state.goldGained });
       return;
+    case "summon": {
+      const def = ctx.content.enemies[a.enemy]!;
+      for (let i = 0; i < a.count; i++) {
+        if (state.enemies.filter((e) => e.hp > 0 && e.defId === a.enemy).length >= a.max) break;
+        // Um espaço de invocado morto é reaproveitado; senão entra um novo, até o limite de espaços.
+        const slot = state.enemies.findIndex((e) => e.hp <= 0 && e.summoned);
+        if (slot < 0 && state.enemies.length >= MAX_ENEMIES) break;
+        const enemy = spawnEnemy(def, state.act, state.nextUid++, state.turn);
+        enemy.summoned = true;
+        const index = slot >= 0 ? slot : state.enemies.length;
+        state.enemies[index] = enemy;
+        ctx.events.push({
+          type: "summon", index,
+          enemy: { uid: enemy.uid, defId: enemy.defId, name: enemy.name, hp: enemy.hp, maxHp: enemy.maxHp },
+        });
+        chooseNextAction(ctx, index);
+      }
+      return;
+    }
     case "gainBlock": {
       if (!isAlive(state, a.target)) return;
       const target = entity(state, a.target);
@@ -294,6 +318,7 @@ function execute(ctx: Ctx, a: GameAction): void {
     case "startEnemyTurn": {
       const enemy = state.enemies[a.enemy]!;
       if (enemy.hp <= 0) return;
+      if (enemy.spawnTurn === state.turn) return; // invocado neste turno: só age a partir do próximo
       const flee = ctx.content.enemies[enemy.defId]!.flee;
       const alone = state.enemies.every((e, i) => i === a.enemy || e.hp <= 0);
       if (flee && alone && enemy.hp < flee.hpBelow * enemy.maxHp) {
@@ -357,6 +382,8 @@ export function drawCards(ctx: Ctx, count: number): void {
     } else {
       state.hand.push(card);
       ctx.events.push({ type: "draw", card });
+      const onDraw = ctx.content.cards[card.id]!.onDraw;
+      if (onDraw) enqueue(ctx, effectsToActions(ctx, onDraw, "player", ["player"]));
     }
   }
 }

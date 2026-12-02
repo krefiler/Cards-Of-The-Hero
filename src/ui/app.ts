@@ -1,22 +1,26 @@
 // Fluxo da run na tela: mapa → sala (luta ou fogueira) → recompensa → mapa → ... → chefe.
 // Cada decisão vira uma chamada às funções puras de `run.ts`; a tela só guarda a seleção.
 import {
-  EngineError, availableRooms, buyCard, buyPotion, buyRelic, buyRemoval, campfireHealAmount, claimCard, claimPotion,
-  createRun, discardPotion, enterRoom, finishCombat, leaveShop, removalPrice, restCampfire, skipCard, upgradeCard,
+  EngineError, availableRooms, buyCard, buyPotion, buyRelic, buyRemoval, campfireHealAmount, chooseEventOption, claimCard,
+  claimPotion, createRun, discardPotion, enterRoom, eventOptionBlocked, eventPickCard, eventRemoveCard, eventUpgradeCard,
+  finishCombat, leaveEvent, leaveShop, leaveTreasure, openChest, removalPrice, restCampfire, skipCard, upgradeCard,
   upgradedId, combatOptions, currentRoom,
   type Content, type RunState,
 } from "../engine";
 import { Game } from "./game";
 import {
-  CAMP_REST, CAMP_UPGRADE, MAP_POTION, REWARD_POTION, REWARD_RELIC, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, gridIndexAt,
+  CAMP_REST, CAMP_UPGRADE, EVENT_CONTINUE, MAP_POTION, REWARD_POTION, REWARD_RELIC, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
+  TREASURE_BUTTON, TREASURE_CHEST, eventOptionAt, gridIndexAt,
   inside, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
 import { cardSummary } from "./text";
 
-export type Screen = "map" | "combat" | "reward" | "campfire" | "shop" | "won";
+export type Screen = "map" | "combat" | "reward" | "campfire" | "shop" | "event" | "treasure" | "won";
 export type Button = "skip" | "rest" | "upgrade" | "potion" | "relic" | null;
 
-export const ROOM_NAMES = { combat: "Combate", elite: "Elite", rest: "Fogueira", shop: "Loja", boss: "Chefe" } as const;
+export const ROOM_NAMES = {
+  combat: "Combate", elite: "Elite", rest: "Fogueira", shop: "Loja", event: "Evento", treasure: "Tesouro", boss: "Chefe",
+} as const;
 
 export class App {
   run: RunState;
@@ -31,6 +35,8 @@ export class App {
   hoverShop: ShopHit | null = null;
   /** Relíquia sob o mouse nas telas fora do combate, ou -1. */
   hoverRelic = -1;
+  /** Escolha do evento sob o mouse, ou -1. */
+  hoverOption = -1;
   hoverCard = -1;
   hoverButton: Button = null;
   /** Poção carregada sob o mouse (para descartar), ou -1. */
@@ -141,6 +147,18 @@ export class App {
           : inside(REWARD_POTION, x, y) && this.potionOffered ? "potion"
           : inside(REWARD_RELIC, x, y) && this.run.reward!.relic ? "relic" : null;
         break;
+      case "event": {
+        const ev = this.run.event!;
+        const prompt = ev.prompt;
+        this.hoverOption = ev.chosen === null ? eventOptionAt(this.content.events[ev.id]!.options.length, x, y) : -1;
+        this.hoverCard = prompt?.type === "pickCard" ? rewardIndexAt(prompt.cards.length, x, y)
+          : prompt ? gridIndexAt(this.run.deck.length, this.scroll, x, y) : -1;
+        this.hoverButton = inside(EVENT_CONTINUE, x, y) ? "skip" : null;
+        break;
+      }
+      case "treasure":
+        this.hoverButton = inside(TREASURE_CHEST, x, y) || inside(TREASURE_BUTTON, x, y) ? "skip" : null;
+        break;
       case "shop": {
         const shop = this.run.shop!;
         this.hoverShop = this.removing ? null : shopHitAt({ cards: shop.cards.length, relics: shop.relics.length, potions: shop.potions.length }, x, y);
@@ -189,6 +207,12 @@ export class App {
         else if (chip >= 0) this.dropPotion(chip);
         return;
       }
+      case "event":
+        if (button === 0) this.eventClick(x, y);
+        return;
+      case "treasure":
+        if (button === 0 && (inside(TREASURE_CHEST, x, y) || inside(TREASURE_BUTTON, x, y))) this.treasureAction();
+        return;
       case "shop": {
         if (button !== 0) {
           this.removing = false;
@@ -255,6 +279,12 @@ export class App {
         else if (k === "s" || key === "Escape") this.attempt(() => skipCard(this.run));
         else if (k === "p") this.takePotion();
         return;
+      case "event":
+        this.eventKey(key);
+        return;
+      case "treasure":
+        if (key === "Enter" || key === " ") this.treasureAction();
+        return;
       case "shop":
         this.shopKey(key);
         return;
@@ -270,7 +300,8 @@ export class App {
 
   /** Rola o baralho (em linhas) na fogueira. */
   wheel(rows: number): void {
-    if (this.screen !== "campfire" && !(this.screen === "shop" && this.removing)) return;
+    const eventGrid = this.screen === "event" && (this.run.event!.prompt?.type === "removeCard" || this.run.event!.prompt?.type === "upgradeCard");
+    if (this.screen !== "campfire" && !(this.screen === "shop" && this.removing) && !eventGrid) return;
     this.scroll = Math.min(maxScrollRows(this.run.deck.length), Math.max(0, this.scroll + Math.sign(rows)));
   }
 
@@ -279,6 +310,51 @@ export class App {
   private visit(floor: number, index: number): void {
     const room = availableRooms(this.run).find((n) => n.floor === floor && n.index === index);
     if (room) this.attempt(() => enterRoom(this.content, this.run, index));
+  }
+
+  // ---------- Evento e tesouro ----------
+
+  private eventClick(x: number, y: number): void {
+    const ev = this.run.event!;
+    const n = this.content.events[ev.id]!.options.length;
+    if (ev.chosen === null) {
+      const i = eventOptionAt(n, x, y);
+      if (i >= 0) this.chooseOption(i);
+    } else if (ev.prompt?.type === "pickCard") {
+      const i = rewardIndexAt(ev.prompt.cards.length, x, y);
+      if (i >= 0) this.attempt(() => eventPickCard(this.content, this.run, i));
+    } else if (ev.prompt) {
+      const i = gridIndexAt(this.run.deck.length, this.scroll, x, y);
+      if (i < 0) return;
+      const uid = this.run.deck[i]!.uid;
+      this.attempt(() => (ev.prompt!.type === "removeCard"
+        ? eventRemoveCard(this.content, this.run, uid)
+        : eventUpgradeCard(this.content, this.run, uid)));
+    } else if (ev.done && inside(EVENT_CONTINUE, x, y)) this.attempt(() => leaveEvent(this.run));
+  }
+
+  private chooseOption(i: number): void {
+    this.attempt(() => chooseEventOption(this.content, this.run, i));
+    this.scroll = 0;
+  }
+
+  /** Teclas do evento: 1-3 escolhem; nas cartas oferecidas 1-3 também; Enter continua. */
+  private eventKey(key: string): void {
+    const ev = this.run.event!;
+    if (ev.chosen === null) {
+      if (/^[1-3]$/.test(key) && Number(key) <= this.content.events[ev.id]!.options.length) this.chooseOption(Number(key) - 1);
+    } else if (ev.prompt?.type === "pickCard") {
+      const i = Number(key) - 1;
+      if (/^[1-9]$/.test(key) && i < ev.prompt.cards.length) this.attempt(() => eventPickCard(this.content, this.run, i));
+    } else if (ev.prompt) {
+      if (key === "ArrowDown" || key === "PageDown") this.wheel(1);
+      else if (key === "ArrowUp" || key === "PageUp") this.wheel(-1);
+    } else if (ev.done && (key === "Enter" || key === " ")) this.attempt(() => leaveEvent(this.run));
+  }
+
+  private treasureAction(): void {
+    if (!this.run.treasure!.opened) this.attempt(() => openChest(this.content, this.run));
+    else this.attempt(() => leaveTreasure(this.run));
   }
 
   private shopAction(hit: ShopHit): void {
@@ -345,6 +421,10 @@ export class App {
       return [r.name, r.description ?? ""];
     }
     if (this.screen === "shop") return this.shopInfo();
+    if (this.screen === "event") return this.eventInfo();
+    if (this.screen === "treasure") {
+      return run.treasure!.opened ? ["Clique ou Enter para continuar"] : ["Um baú fechado. Clique ou Enter para abrir"];
+    }
     const held = run.potions[this.hoverPotion];
     if (held && (this.screen === "reward" || this.screen === "campfire")) {
       const p = content.potions[held]!;
@@ -376,10 +456,32 @@ export class App {
     }
     if (def) return [`${def.name} (custo ${def.cost})`, def.description ?? cardSummary(def).join(", ")];
     if (this.hoverButton === "rest") {
-      return [`Descansar: recupera ${campfireHealAmount(content, run)} de vida (${Math.round(content.act.campfireHeal * 100)}% do máximo)`];
+      return [`Descansar: recupera ${campfireHealAmount(content, run)} de vida (${Math.round(content.acts[run.act - 1]!.campfireHeal * 100)}% do máximo)`];
     }
     if (this.upgrading) return ["Escolha a carta a melhorar (Esc cancela)"];
     return ["Fogueira: descanse OU melhore uma carta"];
+  }
+
+  private eventInfo(): string[] {
+    const { content, run } = this;
+    const ev = run.event!;
+    const def = content.events[ev.id]!;
+    if (ev.chosen === null) {
+      const option = def.options[this.hoverOption];
+      if (!option) return ["Escolha o que fazer (teclas 1-3)"];
+      return [option.description, eventOptionBlocked(content, run, option) ?? ""];
+    }
+    const prompt = ev.prompt;
+    if (prompt?.type === "pickCard") {
+      const card = content.cards[prompt.cards[this.hoverCard] ?? ""];
+      return card ? [`${card.name} (custo ${card.cost})`, card.description ?? cardSummary(card).join(", ")] : ["Escolha 1 carta (teclas 1-3)"];
+    }
+    if (prompt) {
+      const verb = prompt.type === "removeCard" ? "remover" : "melhorar";
+      const card = run.deck[this.hoverCard] ? content.cards[run.deck[this.hoverCard]!.id] : undefined;
+      return card ? [`${card.name}: clique para ${verb}`, card.description ?? cardSummary(card).join(", ")] : [`Escolha a carta a ${verb}`];
+    }
+    return ["Clique em Continuar (Enter)"];
   }
 
   private shopInfo(): string[] {
@@ -417,12 +519,15 @@ export class App {
 
   private mapInfo(): string[] {
     const { run } = this;
-    if (run.phase === "won") return ["Rei Ogro derrotado! Clique para uma nova run"];
+    if (run.phase === "won") return ["O Dragão do Cume caiu! Clique para uma nova run"];
     if (this.hoverRoom) {
       const node = run.map.floors[this.hoverRoom.floor - 1]![this.hoverRoom.index]!;
       const reachable = availableRooms(run).some((n) => n.floor === node.floor && n.index === node.index);
       return [`Andar ${node.floor}: ${ROOM_NAMES[node.type]}`, reachable ? "Clique para entrar" : "Fora de alcance"];
     }
-    return [run.position ? "Escolha a próxima sala (clique ou tecla 1-4)" : "Escolha a sala do andar 1 (clique ou tecla 1-4)"];
+    if (run.position) return ["Escolha a próxima sala (clique ou tecla 1-4)"];
+    return [run.act > 1
+      ? `Ato ${run.act}: ${this.content.acts[run.act - 1]!.name}. Escolha a sala do andar 1`
+      : "Escolha a sala do andar 1 (clique ou tecla 1-4)"];
   }
 }

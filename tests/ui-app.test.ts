@@ -4,7 +4,7 @@ import { content } from "../src/data";
 import { chooseAction } from "../src/tools/bot";
 import { App } from "../src/ui/app";
 import {
-  CAMP_REST, CAMP_UPGRADE, GRID, MAP_POTION, REWARD_POTION, REWARD_RELIC, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, gridRect,
+  CAMP_REST, CAMP_UPGRADE, EVENT_CONTINUE, GRID, MAP_POTION, TREASURE_BUTTON, TREASURE_CHEST, eventOptionRect, REWARD_POTION, REWARD_RELIC, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, gridRect,
   maxScrollRows, mapNodeAt, nodeCenter, nodeRect, potionChipRect, relicBarRect, rewardCardRect, shopCardRect, shopPotionRect,
   shopRelicRect,
 } from "../src/ui/layout";
@@ -293,22 +293,63 @@ describe("chefe e fim da run pela tela", () => {
     return app;
   }
 
-  it("o chefe mostra a recompensa própria e resolver a carta termina a run em vitória", () => {
-    const app = atBossReward();
+  it("o chefe mostra a recompensa própria; resolver a carta leva ao ato 2, com 30% de cura e o mesmo baralho", () => {
+    const app = newApp();
+    app.run = { ...app.run, hp: 20 };
+    const gold = app.run.gold;
+    const boss = app.run.map.floors[11]![0]!;
+    app.run = { ...app.run, position: { floor: 12, index: 0 }, path: [{ floor: 12, index: 0 }], phase: "combat" } as RunState;
+    (app as unknown as { afterChange(b: string): void }).afterChange("map");
+    expect(app.game.encounter).toBe(boss.encounter);
+    winFight(app);
+    const left = app.game.state.player.hp;
+    app.pointerDown(5, 5);
     expect(app.screen).toBe("reward");
+    expect(app.run.hp).toBe(Math.min(75, left + 22)); // 30% de 75, arredondado para baixo
     expect(app.run.reward!.cards.every((id) => content.cards[id]!.rarity === "rare")).toBe(true);
     expect(app.run.reward!.gold).toBeGreaterThanOrEqual(60);
+    expect(app.run.gold).toBe(gold + app.run.reward!.gold);
     app.keyDown("1");
+    expect(app.screen).toBe("map");
+    expect(app.run.act).toBe(2);
+    expect(app.run.deck).toHaveLength(11);
+    expect(app.infoLines()[0]).toBe("Ato 2: Catacumbas. Escolha a sala do andar 1");
+    expect(availableRooms(app.run)).toEqual(app.run.map.floors[0]);
+    expect(app.run.map.floors).toHaveLength(14);
+  });
+
+  it("vencer o chefe do último ato vai direto à vitória, sem recompensa", () => {
+    const app = newApp();
+    const run = app.run;
+    const floors = run.nextMaps[1]!.floors.length;
+    app.run = {
+      ...run, act: 3, map: run.nextMaps[1]!, nextMaps: [], position: { floor: floors, index: 0 },
+      path: [{ floor: floors, index: 0 }], phase: "combat",
+    } as RunState;
+    (app as unknown as { afterChange(b: string): void }).afterChange("map");
+    expect(app.game.encounter).toBe("dragao-do-cume");
+    winFight(app);
+    app.pointerDown(5, 5);
     expect(app.screen).toBe("won");
-    expect(app.infoLines()[0]).toContain("Rei Ogro derrotado");
+    expect(app.run.reward).toBeNull();
+    expect(app.infoLines()[0]).toContain("Dragão do Cume");
   });
 
   it("na vitória, um clique inicia uma run nova", () => {
-    const app = atBossReward();
-    app.keyDown("s");
+    const app = newApp();
+    const run = app.run;
+    const floors = run.nextMaps[1]!.floors.length;
+    app.run = {
+      ...run, act: 3, map: run.nextMaps[1]!, nextMaps: [], position: { floor: floors, index: 0 },
+      path: [{ floor: floors, index: 0 }], phase: "combat",
+    } as RunState;
+    (app as unknown as { afterChange(b: string): void }).afterChange("map");
+    winFight(app);
+    app.pointerDown(5, 5);
     expect(app.screen).toBe("won");
     app.pointerDown(100, 100);
     expect(app.screen).toBe("map");
+    expect(app.run.act).toBe(1);
     expect(app.run.fights).toBe(0);
     expect(app.run.seed).toBe(1234);
   });
@@ -376,22 +417,34 @@ describe("poção na tela", () => {
   });
 });
 
-describe("run completa jogada pela tela, de sala em sala", () => {
-  it("do andar 1 ao 12 clicando no mapa, com recompensas e fogueiras, até a vitória", () => {
+describe("ato 1 inteiro jogado pela tela, de sala em sala", () => {
+  it("do andar 1 ao chefe clicando no mapa (combates, eventos, tesouros, lojas, fogueiras), até o ato 2", () => {
     const app = newApp(9);
     let steps = 0;
-    while (app.screen !== "won" && steps++ < 100) {
-      if (app.screen === "map") enter(app, "combat");
-      else if (app.screen === "combat") {
+    let bossPath: { floor: number }[] = [];
+    const screen = () => app.screen as string;
+    while (app.run.act === 1 && steps++ < 200) {
+      if (screen() === "map") {
+        const rooms = availableRooms(app.run);
+        const room = rooms.find((n) => n.type === "combat") ?? rooms[0]!;
+        clickRoom(app, room.floor, room.index);
+        if (room.type === "boss") bossPath = app.run.path;
+      } else if (screen() === "combat") {
         winFight(app);
         app.pointerDown(5, 5);
-      } else if (app.screen === "reward") app.keyDown("s");
-      else if (app.screen === "campfire") app.keyDown("r");
+      } else if (screen() === "reward") app.keyDown("s");
+      else if (screen() === "campfire") app.keyDown("r");
+      else if (screen() === "shop") app.keyDown("Escape");
+      else if (screen() === "treasure") app.keyDown("Enter");
+      else if (screen() === "event") {
+        const ev = app.run.event!;
+        if (ev.chosen === null) app.keyDown(String(content.events[ev.id]!.options.length)); // a última escolha: não fazer nada
+        else app.keyDown("Enter");
+      }
     }
-    expect(app.screen).toBe("won");
-    expect(app.run.path.map((p) => p.floor)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-    const last = app.run.path.at(-1)!;
-    expect(nodeAt(app.run.map, last).type).toBe("boss");
+    expect(app.run.act).toBe(2);
+    expect(app.screen).toBe("map");
+    expect(bossPath.map((p) => p.floor)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
   });
 });
 
@@ -648,5 +701,184 @@ describe("combate com poções e relíquias da run", () => {
     app.pointerDown(5, 5);
     expect(app.run.hp).toBe(hp);
     expect(hp).toBeGreaterThanOrEqual(46 - 20); // 40 menos o dano da luta, mais 6 (nunca passa de 75)
+  });
+});
+
+// ---------- evento e tesouro ----------
+
+/** Põe a run no andar anterior à primeira sala do tipo e clica nela. Se `eventId` vier, força aquele evento. */
+function toRoom(app: App, type: "event" | "treasure", eventId?: string, mutate: (r: RunState) => RunState = (r) => r): void {
+  const run = app.run;
+  const node = run.map.floors.flat().find((n) => n.type === type)!;
+  const parent = run.map.floors[node.floor - 2]!.find((p) => p.next.includes(node.index))!;
+  const pos = { floor: parent.floor, index: parent.index };
+  app.run = mutate({ ...run, position: pos, path: [pos] });
+  clickRoom(app, node.floor, node.index);
+  expect(app.screen).toBe(type);
+  if (eventId) app.run = { ...app.run, event: { ...app.run.event!, id: eventId } };
+}
+
+describe("tela de evento", () => {
+  it("abrir uma sala '?' mostra o evento da semente; passar o mouse mostra o custo e o benefício", () => {
+    const app = newApp(4);
+    toRoom(app, "event");
+    const def = content.events[app.run.event!.id]!;
+    app.pointerMove(...at(eventOptionRect(0)));
+    expect(app.hoverOption).toBe(0);
+    expect(app.infoLines()[0]).toBe(def.options[0]!.description);
+    app.pointerMove(0, 0);
+    expect(app.infoLines()[0]).toContain("Escolha");
+  });
+
+  it("clicar numa escolha aplica o efeito; Continuar volta ao mapa", () => {
+    const app = newApp(4);
+    toRoom(app, "event", "estatua-dourada");
+    app.pointerDown(...at(eventOptionRect(0)));
+    expect(app.run.gold).toBe(99 + 80);
+    expect(app.run.deck.map((c) => c.id)).toContain("corrosao");
+    expect(app.run.event!.done).toBe(true);
+    expect(app.run.event!.log).toEqual(["Ganhou 80 de ouro.", "Recebeu Corrosão."]);
+    app.pointerMove(...at(EVENT_CONTINUE));
+    app.pointerDown(...at(EVENT_CONTINUE));
+    expect(app.screen).toBe("map");
+    expect(app.run.event).toBeNull();
+  });
+
+  it("as teclas 1-3 escolhem e Enter continua; escolha bloqueada mostra o motivo e não faz nada", () => {
+    const app = newApp(4);
+    toRoom(app, "event", "mercador-perdido", (r) => ({ ...r, gold: 10 }));
+    app.pointerMove(...at(eventOptionRect(0)));
+    expect(app.infoLines()[1]).toMatch(/Ouro insuficiente/);
+    app.keyDown("1");
+    expect(app.infoLines()).toEqual([expect.stringMatching(/Ouro insuficiente/)]);
+    expect(app.run.event!.chosen).toBeNull();
+    app.keyDown("3");
+    expect(app.run.event!.done).toBe(true);
+    app.keyDown("Enter");
+    expect(app.screen).toBe("map");
+  });
+
+  it("remover carta: escolher no baralho; o preço do evento não existe, só a carta", () => {
+    const app = newApp(4);
+    toRoom(app, "event", "fonte-misteriosa");
+    app.keyDown("2");
+    expect(app.run.event!.prompt).toEqual({ type: "removeCard", left: 1 });
+    app.pointerMove(...at(gridRect(0)));
+    expect(app.hoverCard).toBe(0);
+    expect(app.infoLines()[0]).toContain("clique para remover");
+    app.pointerDown(...at(gridRect(0)));
+    expect(app.run.deck).toHaveLength(9);
+    expect(app.run.event!.done).toBe(true);
+  });
+
+  it("melhorar carta: só as que têm melhoria; clicar numa já melhorada é recusado", () => {
+    const app = newApp(4);
+    toRoom(app, "event", "forja-abandonada");
+    app.run = { ...app.run, deck: app.run.deck.map((c, i) => (i === 0 ? { ...c, id: "golpe+" } : c)) };
+    app.keyDown("1");
+    expect(app.run.hp).toBe(67);
+    app.pointerDown(...at(gridRect(0)));
+    expect(app.infoLines()[0]).toMatch(/não pode ser melhorada/);
+    expect(app.run.event!.done).toBe(false);
+    app.pointerDown(...at(gridRect(1)));
+    expect(app.run.deck[1]!.id).toBe("golpe+");
+    expect(app.run.event!.done).toBe(true);
+  });
+
+  it("Biblioteca: as 3 cartas oferecidas aparecem em tamanho grande; clique ou teclas 1-3 escolhem", () => {
+    const app = newApp(4);
+    toRoom(app, "event", "biblioteca-velha");
+    app.keyDown("1");
+    const prompt = app.run.event!.prompt as { cards: string[] };
+    expect(prompt.cards).toHaveLength(3);
+    app.pointerMove(...at(rewardCardRect(2, 3)));
+    expect(app.hoverCard).toBe(2);
+    expect(app.infoLines()[0]).toContain(content.cards[prompt.cards[2]!]!.name);
+    app.pointerDown(...at(rewardCardRect(2, 3)));
+    expect(app.run.deck.at(-1)!.id).toBe(prompt.cards[2]);
+    expect(app.run.event!.done).toBe(true);
+  });
+
+  it("Goblins: lutar abre o combate da Dupla de Goblins; vencer dá a recompensa de 40 de ouro com 4 cartas", () => {
+    const app = newApp(4);
+    toRoom(app, "event", "acampamento-de-goblins");
+    app.keyDown("1");
+    expect(app.screen).toBe("combat");
+    expect(app.game.encounter).toBe("dupla-de-goblins");
+    winFight(app);
+    app.pointerDown(5, 5);
+    expect(app.screen).toBe("reward");
+    expect(app.run.reward!.gold).toBe(40);
+    expect(app.run.reward!.cards).toHaveLength(4);
+    app.keyDown("s");
+    expect(app.screen).toBe("map");
+    expect(app.run.eventFight).toBeNull();
+  });
+
+  it("a rolagem do baralho vale também nas decisões do evento", () => {
+    const app = newApp(4);
+    toRoom(app, "event", "fonte-misteriosa", (r) => ({ ...r, deck: [...r.deck, ...r.deck, ...r.deck] }));
+    app.keyDown("2");
+    app.wheel(1);
+    expect(app.scroll).toBe(maxScrollRows(30));
+    app.keyDown("ArrowUp");
+    expect(app.scroll).toBe(0);
+  });
+});
+
+describe("tela de tesouro", () => {
+  it("o baú começa fechado; clicar (ou Enter) abre e mostra o prêmio; de novo sai", () => {
+    const app = newApp(2);
+    toRoom(app, "treasure");
+    expect(app.run.treasure!.opened).toBe(false);
+    expect(app.infoLines()[0]).toContain("baú fechado");
+    app.pointerMove(...at(TREASURE_CHEST));
+    expect(app.hoverButton).toBe("skip");
+    app.pointerDown(...at(TREASURE_CHEST));
+    const t = app.run.treasure!;
+    expect(t.opened).toBe(true);
+    expect(t.relic !== null || (t.gold >= 40 && t.gold <= 60)).toBe(true);
+    expect(app.run.gold).toBe(99 + t.gold);
+    expect(app.infoLines()[0]).toContain("continuar");
+    app.pointerDown(...at(TREASURE_BUTTON));
+    expect(app.screen).toBe("map");
+    expect(app.run.treasure).toBeNull();
+  });
+
+  it("Enter abre e Enter sai", () => {
+    const app = newApp(2);
+    toRoom(app, "treasure");
+    app.keyDown("Enter");
+    expect(app.run.treasure!.opened).toBe(true);
+    app.keyDown("Enter");
+    expect(app.screen).toBe("map");
+  });
+});
+
+describe("mapa dos atos 2 e 3 na tela", () => {
+  it("14 e 15 andares cabem na tela, sem sobrepor salas", () => {
+    for (const floors of [12, 14, 15]) {
+      const sizes = Array.from({ length: floors }, (_, i) => (i === floors - 1 ? 1 : 4));
+      expect(nodeCenter(1, 0, 4, floors).y).toBeGreaterThan(nodeCenter(floors, 0, 1, floors).y);
+      for (let f = 1; f <= floors; f++) {
+        const r = nodeRect(f, 0, sizes[f - 1]!, floors);
+        expect(r.y).toBeGreaterThanOrEqual(16);
+        expect(r.y + r.h).toBeLessThanOrEqual(270);
+        if (f > 1) expect(nodeRect(f - 1, 0, sizes[f - 2]!, floors).y - r.y).toBeGreaterThanOrEqual(r.h + 1);
+      }
+    }
+  });
+
+  it("clicar nas salas do ato 2 funciona com o espaçamento novo", () => {
+    const app = newApp(4);
+    const run = app.run;
+    app.run = { ...run, act: 2, map: run.nextMaps[0]!, nextMaps: [run.nextMaps[1]!] };
+    const sizes = app.run.map.floors.map((f) => f.length);
+    expect(mapNodeAt(sizes, ...at(nodeRect(1, 0, sizes[0]!, 14)))).toEqual({ floor: 1, index: 0 });
+    expect(mapNodeAt(sizes, ...at(nodeRect(14, 0, 1, 14)))).toEqual({ floor: 14, index: 0 });
+    const c = nodeCenter(1, 0, sizes[0]!, 14);
+    app.pointerDown(c.x, c.y);
+    expect(app.screen).not.toBe("map");
+    expect(app.run.position).toEqual({ floor: 1, index: 0 });
   });
 });

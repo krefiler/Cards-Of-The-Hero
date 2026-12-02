@@ -1,0 +1,51 @@
+// Peças compartilhadas pela run, pelas lojas e pelos eventos (puras, sobre JSON).
+import { EngineError } from "./context";
+import { createRng, nextFloat, nextInt, type RngState } from "./rng";
+import type { RunPhase, RunState } from "./run";
+import type { CardDef, Content, PoolRarity, RelicDef } from "./types";
+
+/** Semente derivada estável: depende só da semente da run e de um rótulo numérico. */
+export function deriveSeed(seed: number, n: number): number {
+  const rng = createRng((seed ^ Math.imul(n + 1, 0x9e3779b1)) >>> 0);
+  return Math.floor(nextFloat(rng) * 4294967296) >>> 0;
+}
+
+/** Cartas que o personagem pode encontrar em recompensas e lojas. */
+export function cardPool(content: Content, run: RunState): CardDef[] {
+  return Object.values(content.cards).filter(
+    (c) => c.rarity !== "basic" && c.type !== "status" && c.type !== "curse" && !c.upgradeOf && (!c.character || c.character === run.character),
+  );
+}
+
+/** Sorteia uma entrada: raridade por peso (só entre as que têm item), depois um item daquela raridade. */
+export function pickWeighted<T extends { rarity: string }>(
+  rng: RngState, pool: T[], weights: Record<PoolRarity, number>,
+): T | null {
+  if (pool.length === 0) return null;
+  const present = (["common", "uncommon", "rare"] as PoolRarity[]).filter((r) => pool.some((x) => x.rarity === r));
+  const weighted = present.filter((r) => weights[r] > 0);
+  const candidates = weighted.length > 0 ? weighted : present;
+  const weightOf = (r: PoolRarity) => (weighted.length > 0 ? weights[r] : 1);
+  let roll = nextFloat(rng) * candidates.reduce((sum, r) => sum + weightOf(r), 0);
+  let rarity = candidates[candidates.length - 1]!;
+  for (const r of candidates) {
+    if (roll < weightOf(r)) { rarity = r; break; }
+    roll -= weightOf(r);
+  }
+  const list = pool.filter((x) => x.rarity === rarity);
+  return list[nextInt(rng, list.length)]!;
+}
+
+/** Relíquias que o herói ainda não tem e que podem ser achadas (a inicial não entra). */
+export function relicPool(content: Content, run: RunState): RelicDef[] {
+  return Object.values(content.relics).filter((r) => r.rarity !== "starter" && !run.relics.includes(r.id));
+}
+
+export function clone(run: RunState): RunState {
+  return JSON.parse(JSON.stringify(run)) as RunState;
+}
+
+export function assertPhase(run: RunState, phase: RunPhase): void {
+  if (run.phase !== phase) throw new EngineError(`Ação inválida na fase "${run.phase}" (esperado "${phase}")`);
+}
+

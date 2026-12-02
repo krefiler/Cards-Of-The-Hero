@@ -29,7 +29,7 @@ export function cardSummary(def: CardDef): string[] {
     else if (e.type === "addCard") lines.push(`+${e.count} ${cardNameOf(e.card)}`);
     else if (e.type === "heal") lines.push(e.percent !== undefined ? `cura ${e.percent}%${mark}` : `cura ${e.amount}${mark}`);
     else if (e.type === "gainGold") lines.push(`+${e.amount} ouro`);
-    else lines.push(`${statusName(e.status)} ${e.amount}${mark}`);
+    else if (e.type === "applyStatus") lines.push(`${statusName(e.status)} ${e.amount}${mark}`);
   }
   for (const k of def.keywords ?? []) lines.push(KEYWORD_NAMES[k]);
   return lines;
@@ -69,10 +69,17 @@ export function intentInfo(content: Content, state: CombatState, index: number):
       long.push(`coloca ${e.count} ${name} na ${e.to === "drawPile" ? "pilha de compra" : e.to === "hand" ? "sua mão" : "pilha de descarte"}`);
       continue;
     }
+    if (e.type === "summon") {
+      const name = content.enemies[e.enemy]?.name ?? e.enemy;
+      parts.push(`+${e.count} ${name.slice(0, 5)}`);
+      long.push(`invoca ${e.count} ${name}`);
+      continue;
+    }
     if (e.type !== "applyStatus") continue;
     const self = e.to === "self";
     parts.push(`${statusAbbr(e.status)}${self ? "+" : ""}${e.amount}`);
     long.push(`${self ? "ganha" : "aplica"} ${e.amount} de ${statusName(e.status)}`);
   }
-  return { kind: intent.kind, label: parts.join(" "), description: long.join(", ") };
+  if (parts.length === 0 && action.text) long.push(action.text);
+  return { kind: intent.kind, label: parts.join(" ") || (action.text ? "..." : ""), description: long.join(", ") };
 }

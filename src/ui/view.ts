@@ -226,6 +226,12 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content): Step 
       view.potions.splice(ev.slot, 1);
       return { delay: 200, fx: [{ type: "banner", text: content.potions[ev.potion]?.name ?? ev.potion }] };
 
+    case "summon": {
+      // O espaço é novo ou o de um invocado morto: a tela o substitui.
+      view.enemies[ev.index] = { ...ev.enemy, block: 0, statuses: {}, dead: false, intentHidden: false };
+      return { delay: 380, fx: [{ type: "float", target: ev.index, text: `+${ev.enemy.name}`, color: "debuff" }] };
+    }
+
     case "flee": {
       const e = view.enemies[ev.enemy]!;
       e.hp = 0;

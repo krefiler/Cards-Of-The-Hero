@@ -1,4 +1,5 @@
 {
+  "name": "Ruínas Esquecidas",
   "floors": 12,
   "minRooms": 2,
   "maxRooms": 4,
@@ -41,5 +42,39 @@
     "fromFloor": 3,
     "min": 1,
     "max": 2
+  },
+  "eventRooms": {
+    "fromFloor": 2,
+    "min": 3,
+    "max": 4
+  },
+  "eventPool": [
+    "estatua-dourada",
+    "fonte-misteriosa",
+    "mercador-perdido",
+    "altar-sombrio",
+    "forja-abandonada",
+    "acampamento-de-goblins",
+    "biblioteca-velha",
+    "poco-dos-desejos"
+  ],
+  "treasure": {
+    "fromFloor": 4,
+    "min": 0,
+    "max": 1
+  },
+  "gold": {
+    "normal": [
+      10,
+      20
+    ],
+    "elite": [
+      25,
+      35
+    ],
+    "boss": [
+      60,
+      80
+    ]
   }
 }

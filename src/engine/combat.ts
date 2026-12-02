@@ -2,9 +2,10 @@ import { chooseNextAction, drain, effectsToActions, findEnemyAction, hasKeyword,
 import { cardCostFor } from "./conditions";
 import { EngineError, cardPlayedHooks, cloneCtx, enqueue, entity, type Ctx } from "./context";
 import { createRng, shuffle } from "./rng";
+import { scaleDown, spawnEnemy } from "./scaling";
 import { calcDamage } from "./statuses";
 import type {
-  Action, CardInstance, CombatEnemy, CombatState, Content, EntityRef, StepResult,
+  Action, CardInstance, CombatState, Content, EntityRef, StepResult,
 } from "./types";
 
 export interface CombatOptions {
@@ -16,6 +17,8 @@ export interface CombatOptions {
   /** Vida com que o herói entra na luta; padrão: a vida máxima. */
   hp?: number;
   maxHp?: number;
+  /** Ato da luta (padrão 1): inimigos de atos anteriores ganham a escala por ato. */
+  act?: number;
   /** Relíquias do herói (a run passa as que ele tem). */
   relics?: string[];
   /** Poções carregadas (a run passa as que ele tem). */
@@ -29,6 +32,7 @@ export function createCombat(content: Content, opts: CombatOptions): StepResult 
   if (!encounter) throw new EngineError(`Encontro desconhecido: ${opts.encounter}`);
 
   const state: CombatState = {
+    act: opts.act ?? 1,
     phase: "player",
     turn: 0,
     rng: createRng(opts.seed),
@@ -59,12 +63,7 @@ export function createCombat(content: Content, opts: CombatOptions): StepResult 
   ];
 
   for (const enemyId of encounter.enemies) {
-    const def = content.enemies[enemyId]!;
-    const enemy: CombatEnemy = {
-      uid: state.nextUid++, defId: def.id, name: def.name,
-      hp: def.maxHp, maxHp: def.maxHp, block: 0, statuses: {}, phase: 0, phaseStart: 0, nextAction: "", history: [],
-    };
-    state.enemies.push(enemy);
+    state.enemies.push(spawnEnemy(content.enemies[enemyId]!, state.act, state.nextUid++, 0));
   }
   state.enemies.forEach((_, i) => chooseNextAction(ctx, i));
 
@@ -219,7 +218,10 @@ export function getIntent(content: Content, state: CombatState, enemyIndex: numb
   const action = findEnemyAction({ content, state, events: [], queue: [] }, enemyIndex);
   let damage = 0, hits = 0, block = 0;
   for (const e of action.effects) {
-    if (e.type === "damage") { damage = previewDamage(state, enemyIndex, "player", e.amount); hits = e.hits ?? 1; }
+    if (e.type === "damage") {
+      damage = previewDamage(state, enemyIndex, "player", scaleDown(e.amount, state.enemies[enemyIndex]!.dmgScale));
+      hits = e.hits ?? 1;
+    }
     if (e.type === "block") block += e.amount;
   }
   return { action: action.id, kind: action.intent, damage, hits, block };

@@ -75,19 +75,33 @@ export const testRaw: RawContent = {
       relics: 2, relicPrice: { common: [140, 160], uncommon: [190, 220], rare: [260, 300] },
       potions: 2, potionPrice: [50, 75], removeBase: 75, removeStep: 25,
     },
-    gold: { normal: [10, 20], elite: [25, 35], boss: [95, 105] },
+    actHeal: 0.3,
+    treasure: { goldChance: 0.6, gold: [40, 60], relicRarity: "common" },
     rarityWeights: {
       normal: { common: 60, uncommon: 37, rare: 3 },
       elite: { common: 50, uncommon: 40, rare: 10 },
       boss: { common: 0, uncommon: 60, rare: 40 },
     },
   },
-  act: {
+  events: [
+    { id: "ev-a", name: "A", text: "t", options: [
+      { text: "x", description: "d", effects: [{ type: "gold", amount: 10 }] },
+      { text: "y", description: "d", effects: [] },
+    ] },
+    { id: "ev-b", name: "B", text: "t", options: [
+      { text: "x", description: "d", effects: [{ type: "gold", amount: 20 }] },
+      { text: "y", description: "d", effects: [] },
+    ] },
+  ],
+  acts: [{
+    name: "Teste",
+    gold: { normal: [10, 20], elite: [25, 35], boss: [95, 105] },
+    eventRooms: { fromFloor: 2, min: 3, max: 4 }, eventPool: ["ev-a", "ev-b"], treasure: { fromFloor: 4, min: 0, max: 1 },
     floors: 12, minRooms: 2, maxRooms: 4, restFloor: 11, eliteFromFloor: 5, maxElites: 2,
     minRests: 2, restFloors: [3, 9], easyFloors: [1, 3], hardFloors: [4, 10],
     easy: ["one", "two", "rand", "caster"], hard: ["one", "two", "rand", "caster"],
     elites: ["one", "caster"], boss: "two", campfireHeal: 0.3, shops: { fromFloor: 3, min: 1, max: 2 },
-  },
+  }],
   encounters: [
     { id: "one", enemies: ["dummy"] },
     { id: "two", enemies: ["dummy", "dummy"] },

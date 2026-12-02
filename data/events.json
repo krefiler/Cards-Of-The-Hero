@@ -1,0 +1,310 @@
+[
+  {
+    "id": "estatua-dourada",
+    "name": "Estátua Dourada",
+    "text": "Uma estátua de ouro maciço brilha no meio da sala. Um ar pesado paira sobre ela.",
+    "options": [
+      {
+        "text": "Pegar o ouro",
+        "description": "+80 de ouro e recebe Corrosão",
+        "effects": [
+          {
+            "type": "gold",
+            "amount": 80
+          },
+          {
+            "type": "addCard",
+            "card": "corrosao"
+          }
+        ]
+      },
+      {
+        "text": "Deixar",
+        "description": "Nada acontece",
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "fonte-misteriosa",
+    "name": "Fonte Misteriosa",
+    "text": "Uma fonte de água turva borbulha num canto. Algo se move no fundo.",
+    "options": [
+      {
+        "text": "Beber",
+        "description": "Cura 25% da vida máxima, com 30% de chance de receber Pavor",
+        "effects": [
+          {
+            "type": "heal",
+            "percent": 25
+          },
+          {
+            "type": "chance",
+            "p": 0.3,
+            "then": [
+              {
+                "type": "addCard",
+                "card": "pavor"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "text": "Lavar o rosto",
+        "description": "Remove 1 carta à sua escolha",
+        "effects": [
+          {
+            "type": "removeCard",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "text": "Ir embora",
+        "description": "Nada acontece",
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "mercador-perdido",
+    "name": "Mercador Perdido",
+    "text": "Um mercador desorientado oferece o que tem na mochila, e aceita o que você não quer.",
+    "options": [
+      {
+        "text": "Comprar",
+        "description": "Perde 50 de ouro e ganha 1 carta incomum aleatória",
+        "effects": [
+          {
+            "type": "gold",
+            "amount": -50
+          },
+          {
+            "type": "randomCard",
+            "rarity": "uncommon"
+          }
+        ]
+      },
+      {
+        "text": "Vender",
+        "description": "Remove 1 carta e ganha 40 de ouro",
+        "effects": [
+          {
+            "type": "removeCard",
+            "count": 1
+          },
+          {
+            "type": "gold",
+            "amount": 40
+          }
+        ]
+      },
+      {
+        "text": "Recusar",
+        "description": "Nada acontece",
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "altar-sombrio",
+    "name": "Altar Sombrio",
+    "text": "Um altar manchado de sangue seco pede uma oferenda.",
+    "options": [
+      {
+        "text": "Oferecer sangue",
+        "description": "Perde 10 de vida e ganha 1 relíquia comum",
+        "effects": [
+          {
+            "type": "loseHp",
+            "amount": 10
+          },
+          {
+            "type": "relic",
+            "rarity": "common"
+          }
+        ]
+      },
+      {
+        "text": "Oferecer uma carta",
+        "description": "Remove 1 carta e ganha 60 de ouro",
+        "effects": [
+          {
+            "type": "removeCard",
+            "count": 1
+          },
+          {
+            "type": "gold",
+            "amount": 60
+          }
+        ]
+      },
+      {
+        "text": "Sair",
+        "description": "Nada acontece",
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "forja-abandonada",
+    "name": "Forja Abandonada",
+    "text": "As brasas de uma forja ainda estão quentes. As ferramentas esperam por alguém.",
+    "options": [
+      {
+        "text": "Reforjar",
+        "description": "Perde 8 de vida e melhora 1 carta",
+        "effects": [
+          {
+            "type": "loseHp",
+            "amount": 8
+          },
+          {
+            "type": "upgradeCard"
+          }
+        ]
+      },
+      {
+        "text": "Fundir",
+        "description": "Remove 2 cartas e ganha 1 carta rara aleatória",
+        "effects": [
+          {
+            "type": "removeCard",
+            "count": 2
+          },
+          {
+            "type": "randomCard",
+            "rarity": "rare"
+          }
+        ]
+      },
+      {
+        "text": "Sair",
+        "description": "Nada acontece",
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "acampamento-de-goblins",
+    "name": "Acampamento de Goblins",
+    "text": "Goblins dormem em volta de uma fogueira, com um saco de moedas à vista.",
+    "options": [
+      {
+        "text": "Lutar",
+        "description": "Combate da Dupla de Goblins, com 40 de ouro e 1 carta extra de recompensa",
+        "effects": [
+          {
+            "type": "fight",
+            "encounter": "dupla-de-goblins",
+            "gold": 40,
+            "extraCards": 1
+          }
+        ]
+      },
+      {
+        "text": "Roubar",
+        "description": "50% de chance de ganhar 70 de ouro, 50% de perder 12 de vida",
+        "effects": [
+          {
+            "type": "chance",
+            "p": 0.5,
+            "then": [
+              {
+                "type": "gold",
+                "amount": 70
+              }
+            ],
+            "else": [
+              {
+                "type": "loseHp",
+                "amount": 12
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "text": "Passar",
+        "description": "Nada acontece",
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "biblioteca-velha",
+    "name": "Biblioteca Velha",
+    "text": "Estantes tortas guardam livros que sussurram quando você passa.",
+    "options": [
+      {
+        "text": "Ler",
+        "description": "Escolhe 1 entre 3 cartas, mas recebe Pavor",
+        "effects": [
+          {
+            "type": "addCard",
+            "card": "pavor"
+          },
+          {
+            "type": "pickCard",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "text": "Descansar",
+        "description": "Cura 20% da vida máxima",
+        "effects": [
+          {
+            "type": "heal",
+            "percent": 20
+          }
+        ]
+      },
+      {
+        "text": "Sair",
+        "description": "Nada acontece",
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "poco-dos-desejos",
+    "name": "Poço dos Desejos",
+    "text": "Um poço antigo, cheio de moedas no fundo, parece ouvir quem se debruça nele.",
+    "options": [
+      {
+        "text": "Jogar 30 de ouro",
+        "description": "Ganha 1 poção",
+        "effects": [
+          {
+            "type": "gold",
+            "amount": -30
+          },
+          {
+            "type": "potion"
+          }
+        ]
+      },
+      {
+        "text": "Jogar 70 de ouro",
+        "description": "Ganha 1 relíquia incomum",
+        "effects": [
+          {
+            "type": "gold",
+            "amount": -70
+          },
+          {
+            "type": "relic",
+            "rarity": "uncommon"
+          }
+        ]
+      },
+      {
+        "text": "Sair",
+        "description": "Nada acontece",
+        "effects": []
+      }
+    ]
+  }
+]

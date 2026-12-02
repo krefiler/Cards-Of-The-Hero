@@ -1,20 +1,6 @@
 {
   "startingGold": 99,
   "choices": 3,
-  "gold": {
-    "normal": [
-      10,
-      20
-    ],
-    "elite": [
-      25,
-      35
-    ],
-    "boss": [
-      60,
-      80
-    ]
-  },
   "rarityWeights": {
     "normal": {
       "common": 60,
@@ -97,5 +83,14 @@
     ],
     "removeBase": 75,
     "removeStep": 25
+  },
+  "actHeal": 0.3,
+  "treasure": {
+    "goldChance": 0.6,
+    "gold": [
+      40,
+      60
+    ],
+    "relicRarity": "common"
   }
 }

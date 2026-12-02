@@ -502,5 +502,836 @@
         }
       }
     ]
+  },
+  {
+    "id": "rato-gigante",
+    "name": "Rato Gigante",
+    "act": 2,
+    "maxHp": 30,
+    "actions": [
+      {
+        "id": "mordida",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 8
+          },
+          {
+            "type": "applyStatus",
+            "status": "weak",
+            "amount": 1
+          }
+        ]
+      },
+      {
+        "id": "investida",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 10
+          }
+        ]
+      }
+    ],
+    "behavior": {
+      "type": "cycle",
+      "order": [
+        "mordida",
+        "investida"
+      ]
+    }
+  },
+  {
+    "id": "aranha",
+    "name": "Aranha",
+    "act": 2,
+    "maxHp": 28,
+    "actions": [
+      {
+        "id": "picada",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 7
+          },
+          {
+            "type": "applyStatus",
+            "status": "poison",
+            "amount": 3
+          }
+        ]
+      },
+      {
+        "id": "teia",
+        "intent": "defend",
+        "effects": [
+          {
+            "type": "block",
+            "amount": 6
+          }
+        ]
+      }
+    ],
+    "behavior": {
+      "type": "cycle",
+      "order": [
+        "picada",
+        "teia"
+      ]
+    }
+  },
+  {
+    "id": "zumbi",
+    "name": "Zumbi",
+    "act": 2,
+    "maxHp": 36,
+    "actions": [
+      {
+        "id": "pancada",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 10
+          }
+        ]
+      },
+      {
+        "id": "endurecer",
+        "intent": "defend",
+        "effects": [
+          {
+            "type": "block",
+            "amount": 8
+          }
+        ]
+      },
+      {
+        "id": "pancada-forte",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 12
+          }
+        ]
+      }
+    ],
+    "behavior": {
+      "type": "cycle",
+      "order": [
+        "pancada",
+        "endurecer",
+        "pancada-forte"
+      ]
+    }
+  },
+  {
+    "id": "cavaleiro-caido",
+    "name": "Cavaleiro Caído",
+    "act": 2,
+    "maxHp": 48,
+    "actions": [
+      {
+        "id": "escudo",
+        "intent": "defend",
+        "effects": [
+          {
+            "type": "block",
+            "amount": 10
+          }
+        ]
+      },
+      {
+        "id": "duplo",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 8,
+            "hits": 2
+          }
+        ]
+      },
+      {
+        "id": "estocada",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 14
+          }
+        ]
+      }
+    ],
+    "behavior": {
+      "type": "cycle",
+      "order": [
+        "escudo",
+        "duplo",
+        "estocada"
+      ]
+    }
+  },
+  {
+    "id": "necromante",
+    "name": "Necromante",
+    "act": 2,
+    "maxHp": 36,
+    "actions": [
+      {
+        "id": "invocar",
+        "intent": "buff",
+        "effects": [
+          {
+            "type": "summon",
+            "enemy": "esqueleto",
+            "count": 1,
+            "max": 2
+          }
+        ],
+        "text": "invoca um Esqueleto"
+      },
+      {
+        "id": "maldizer",
+        "intent": "debuff",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "weak",
+            "amount": 2
+          }
+        ]
+      },
+      {
+        "id": "raio-sombrio",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 9
+          }
+        ]
+      }
+    ],
+    "behavior": {
+      "type": "cycle",
+      "order": [
+        "invocar",
+        "maldizer",
+        "raio-sombrio"
+      ]
+    }
+  },
+  {
+    "id": "gargula",
+    "name": "Gárgula",
+    "act": 2,
+    "maxHp": 55,
+    "actions": [
+      {
+        "id": "garra",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 14
+          }
+        ]
+      },
+      {
+        "id": "enrijecer",
+        "intent": "buff",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "strength",
+            "amount": 3,
+            "to": "self"
+          }
+        ]
+      },
+      {
+        "id": "mergulho",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 10
+          },
+          {
+            "type": "applyStatus",
+            "status": "vulnerable",
+            "amount": 2
+          }
+        ]
+      }
+    ],
+    "behavior": {
+      "type": "cycle",
+      "order": [
+        "garra",
+        "enrijecer",
+        "mergulho"
+      ]
+    }
+  },
+  {
+    "id": "cavaleiro-negro",
+    "name": "Cavaleiro Negro",
+    "act": 2,
+    "maxHp": 80,
+    "actions": [
+      {
+        "id": "golpe",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 16
+          }
+        ]
+      },
+      {
+        "id": "couraca",
+        "intent": "defend",
+        "effects": [
+          {
+            "type": "block",
+            "amount": 14
+          }
+        ]
+      },
+      {
+        "id": "triplo",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 8,
+            "hits": 3
+          }
+        ]
+      }
+    ],
+    "behavior": {
+      "type": "cycle",
+      "order": [
+        "golpe",
+        "couraca",
+        "triplo"
+      ]
+    }
+  },
+  {
+    "id": "bruxa",
+    "name": "Bruxa",
+    "act": 2,
+    "maxHp": 66,
+    "actions": [
+      {
+        "id": "veneno",
+        "intent": "debuff",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "poison",
+            "amount": 4
+          }
+        ]
+      },
+      {
+        "id": "pavor",
+        "intent": "debuff",
+        "effects": [
+          {
+            "type": "addCard",
+            "card": "pavor",
+            "count": 1,
+            "to": "drawPile"
+          }
+        ]
+      },
+      {
+        "id": "raio",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 12
+          }
+        ]
+      }
+    ],
+    "behavior": {
+      "type": "cycle",
+      "order": [
+        "veneno",
+        "pavor",
+        "raio"
+      ]
+    }
+  },
+  {
+    "id": "golem-de-pedra",
+    "name": "Golem de Pedra",
+    "act": 2,
+    "maxHp": 90,
+    "actions": [
+      {
+        "id": "preparar",
+        "intent": "buff",
+        "effects": [],
+        "text": "prepara um golpe"
+      },
+      {
+        "id": "preparar-mais",
+        "intent": "buff",
+        "effects": [],
+        "text": "prepara um golpe"
+      },
+      {
+        "id": "esmagar",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 30
+          }
+        ]
+      }
+    ],
+    "behavior": {
+      "type": "cycle",
+      "order": [
+        "preparar",
+        "preparar-mais",
+        "esmagar"
+      ]
+    }
+  },
+  {
+    "id": "senhor-da-cripta",
+    "name": "Senhor da Cripta",
+    "act": 2,
+    "maxHp": 200,
+    "actions": [
+      {
+        "id": "chamar",
+        "intent": "buff",
+        "effects": [
+          {
+            "type": "summon",
+            "enemy": "esqueleto",
+            "count": 2,
+            "max": 4
+          }
+        ],
+        "text": "invoca 2 Esqueletos"
+      },
+      {
+        "id": "maldicao",
+        "intent": "debuff",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "weak",
+            "amount": 2
+          }
+        ]
+      },
+      {
+        "id": "golpe",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 14
+          }
+        ]
+      },
+      {
+        "id": "furia",
+        "intent": "buff",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "strength",
+            "amount": 3,
+            "to": "self"
+          }
+        ]
+      },
+      {
+        "id": "peste",
+        "intent": "debuff",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "poison",
+            "amount": 5
+          }
+        ]
+      },
+      {
+        "id": "lamina-dupla",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 10,
+            "hits": 2
+          }
+        ]
+      },
+      {
+        "id": "chamar-um",
+        "intent": "buff",
+        "effects": [
+          {
+            "type": "summon",
+            "enemy": "esqueleto",
+            "count": 1,
+            "max": 4
+          }
+        ],
+        "text": "invoca 1 Esqueleto"
+      }
+    ],
+    "behavior": {
+      "type": "cycle",
+      "order": [
+        "chamar",
+        "maldicao",
+        "golpe"
+      ]
+    },
+    "phases": [
+      {
+        "whenHpBelow": 0.5,
+        "behavior": {
+          "type": "cycle",
+          "order": [
+            "peste",
+            "lamina-dupla",
+            "chamar-um"
+          ],
+          "intro": [
+            "furia"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "cavaleiro-de-fogo",
+    "name": "Cavaleiro de Fogo",
+    "act": 3,
+    "maxHp": 70,
+    "actions": [
+      {
+        "id": "chama",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 14
+          },
+          {
+            "type": "addCard",
+            "card": "queimadura",
+            "count": 1,
+            "to": "drawPile"
+          }
+        ]
+      },
+      {
+        "id": "armadura-ardente",
+        "intent": "defend",
+        "effects": [
+          {
+            "type": "block",
+            "amount": 12
+          }
+        ]
+      },
+      {
+        "id": "lamina-rubra",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 18
+          }
+        ]
+      }
+    ],
+    "behavior": {
+      "type": "cycle",
+      "order": [
+        "chama",
+        "armadura-ardente",
+        "lamina-rubra"
+      ]
+    }
+  },
+  {
+    "id": "mago-das-tempestades",
+    "name": "Mago das Tempestades",
+    "act": 3,
+    "maxHp": 60,
+    "actions": [
+      {
+        "id": "nuvem",
+        "intent": "debuff",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "vulnerable",
+            "amount": 2
+          }
+        ]
+      },
+      {
+        "id": "relampago",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 12
+          }
+        ]
+      },
+      {
+        "id": "carga",
+        "intent": "buff",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "strength",
+            "amount": 2,
+            "to": "self"
+          }
+        ]
+      }
+    ],
+    "behavior": {
+      "type": "cycle",
+      "order": [
+        "nuvem",
+        "relampago",
+        "carga"
+      ]
+    }
+  },
+  {
+    "id": "ogro-ancestral",
+    "name": "Ogro Ancestral",
+    "act": 3,
+    "maxHp": 120,
+    "actions": [
+      {
+        "id": "golpe",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 20
+          }
+        ]
+      },
+      {
+        "id": "rugido",
+        "intent": "buff",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "strength",
+            "amount": 4,
+            "to": "self"
+          }
+        ]
+      },
+      {
+        "id": "pisada",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 14
+          },
+          {
+            "type": "applyStatus",
+            "status": "weak",
+            "amount": 2
+          }
+        ]
+      }
+    ],
+    "behavior": {
+      "type": "cycle",
+      "order": [
+        "golpe",
+        "rugido",
+        "pisada"
+      ]
+    }
+  },
+  {
+    "id": "guardiao-do-cume",
+    "name": "Guardião do Cume",
+    "act": 3,
+    "maxHp": 100,
+    "actions": [
+      {
+        "id": "muralha",
+        "intent": "defend",
+        "effects": [
+          {
+            "type": "block",
+            "amount": 20
+          }
+        ]
+      },
+      {
+        "id": "lancas",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 12,
+            "hits": 2
+          }
+        ]
+      },
+      {
+        "id": "julgamento",
+        "intent": "debuff",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "vulnerable",
+            "amount": 2
+          },
+          {
+            "type": "applyStatus",
+            "status": "weak",
+            "amount": 2
+          }
+        ]
+      }
+    ],
+    "behavior": {
+      "type": "cycle",
+      "order": [
+        "muralha",
+        "lancas",
+        "julgamento"
+      ]
+    }
+  },
+  {
+    "id": "dragao-do-cume",
+    "name": "Dragão do Cume",
+    "act": 3,
+    "maxHp": 300,
+    "actions": [
+      {
+        "id": "garra",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 18
+          }
+        ]
+      },
+      {
+        "id": "escamas",
+        "intent": "defend",
+        "effects": [
+          {
+            "type": "block",
+            "amount": 10
+          }
+        ]
+      },
+      {
+        "id": "sopro",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 10
+          },
+          {
+            "type": "addCard",
+            "card": "queimadura",
+            "count": 1,
+            "to": "drawPile"
+          }
+        ]
+      },
+      {
+        "id": "furia-do-dragao",
+        "intent": "buff",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "strength",
+            "amount": 4,
+            "to": "self"
+          }
+        ]
+      },
+      {
+        "id": "rajada",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 12,
+            "hits": 3
+          }
+        ]
+      },
+      {
+        "id": "sopro-infernal",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 25
+          }
+        ]
+      }
+    ],
+    "behavior": {
+      "type": "cycle",
+      "order": [
+        "garra",
+        "escamas",
+        "sopro"
+      ]
+    },
+    "phases": [
+      {
+        "whenHpBelow": 0.5,
+        "behavior": {
+          "type": "cycle",
+          "order": [
+            "rajada",
+            "rajada",
+            "sopro-infernal"
+          ],
+          "intro": [
+            "furia-do-dragao"
+          ]
+        }
+      }
+    ]
   }
 ]

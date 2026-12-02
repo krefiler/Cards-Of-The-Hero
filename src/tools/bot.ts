@@ -1,7 +1,8 @@
 // Jogador robô simples. Serve para testar o motor e, depois, balancear o jogo.
 import {
-  availableRooms, buyPotion, buyRelic, buyRemoval, claimCard, combatOptions, createRun, enterRoom, finishCombat, leaveShop,
-  removalPrice, restCampfire, skipCard, upgradeCard, upgradedId, type RunState,
+  availableRooms, buyPotion, buyRelic, buyRemoval, chooseEventOption, claimCard, combatOptions, createRun, enterRoom,
+  eventOptionBlocked, eventPickCard, eventRemoveCard, eventUpgradeCard, finishCombat, leaveEvent, leaveShop, leaveTreasure,
+  openChest, removalPrice, restCampfire, skipCard, upgradeCard, upgradedId, type EventEffect, type RunState,
   applyAction, cardCost, createCombat, getIntent, legalActions,
   type Action, type CombatEvent, type CombatOptions, type CombatState, type Content,
 } from "../engine";
@@ -104,7 +105,7 @@ function hpRatio(run: RunState): number {
  * Joga uma run inteira. Política simples: fogueira se a vida está baixa (senão melhora uma carta),
  * elite só com vida alta, leva a 1ª carta oferecida enquanto o baralho tem menos de 18 cartas.
  */
-export function runBotRun(content: Content, seed: number, character = "guerreiro", maxSteps = 200): BotRunResult {
+export function runBotRun(content: Content, seed: number, character = "guerreiro", maxSteps = 800): BotRunResult {
   let run = createRun(content, { seed, character });
   for (let step = 0; step < maxSteps && run.phase !== "won" && run.phase !== "dead"; step++) {
     switch (run.phase) {
@@ -126,6 +127,27 @@ export function runBotRun(content: Content, seed: number, character = "guerreiro
       }
       case "reward":
         run = run.deck.length < 18 ? claimCard(run, 0) : skipCard(run);
+        break;
+      case "event": {
+        const ev = run.event!;
+        if (ev.chosen === null) {
+          const options = content.events[ev.id]!.options;
+          const risky = (effects: EventEffect[]): boolean => effects.some((e) =>
+            (e.type === "loseHp" && hpRatio(run) < 0.6) || (e.type === "fight" && hpRatio(run) < 0.7) ||
+            (e.type === "chance" && [...e.then, ...(e.else ?? [])].some((x) => x.type === "loseHp") && hpRatio(run) < 0.6));
+          const pick = options.findIndex((o) => !eventOptionBlocked(content, run, o) && !risky(o.effects) && o.effects.length > 0);
+          run = chooseEventOption(content, run, pick >= 0 ? pick : options.length - 1);
+        } else if (ev.prompt?.type === "removeCard") {
+          const card = run.deck.find((c) => content.cards[c.id]!.type === "curse") ?? run.deck.find((c) => c.id === "golpe") ?? run.deck[0]!;
+          run = eventRemoveCard(content, run, card.uid);
+        } else if (ev.prompt?.type === "upgradeCard") {
+          run = eventUpgradeCard(content, run, run.deck.find((c) => upgradedId(content, c.id))!.uid);
+        } else if (ev.prompt?.type === "pickCard") run = eventPickCard(content, run, 0);
+        else run = leaveEvent(run);
+        break;
+      }
+      case "treasure":
+        run = run.treasure!.opened ? leaveTreasure(run) : openChest(content, run);
         break;
       case "shop": {
         // Relíquias primeiro (as mais caras que couberem), depois poções em espaço livre, depois uma remoção.

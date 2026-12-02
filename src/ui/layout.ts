@@ -22,7 +22,7 @@ export const ENERGY_ORB = { cx: 20, cy: 204, r: 13 };
 export const PLAY_ZONE: Rect = { x: 196, y: 108, w: CARD_W, h: CARD_H };
 
 export function enemyRect(index: number): Rect {
-  return { x: 176 + index * 70, y: 82, w: 40, h: 48 };
+  return { x: 176 + index * 62, y: 82, w: 40, h: 48 };
 }
 
 export function entityRect(ref: "player" | number): Rect {
@@ -143,13 +143,14 @@ export function potionChipAt(count: number, screen: PotionScreen, x: number, y: 
 
 export const NODE_SIZE = 14;
 
-/** Centro da sala no mapa: o andar 1 fica embaixo e o chefe em cima. */
-export function nodeCenter(floor: number, index: number, count: number): { x: number; y: number } {
-  return { x: Math.round(240 + (index - (count - 1) / 2) * 70), y: 250 - (floor - 1) * 20 };
+/** Centro da sala no mapa: o andar 1 fica embaixo e o chefe em cima (o espaçamento encolhe em atos com mais andares). */
+export function nodeCenter(floor: number, index: number, count: number, floors = 12): { x: number; y: number } {
+  const step = Math.min(20, Math.floor(224 / (floors - 1)));
+  return { x: Math.round(240 + (index - (count - 1) / 2) * 70), y: 250 - (floor - 1) * step };
 }
 
-export function nodeRect(floor: number, index: number, count: number): Rect {
-  const c = nodeCenter(floor, index, count);
+export function nodeRect(floor: number, index: number, count: number, floors = 12): Rect {
+  const c = nodeCenter(floor, index, count, floors);
   return { x: c.x - NODE_SIZE / 2, y: c.y - NODE_SIZE / 2, w: NODE_SIZE, h: NODE_SIZE };
 }
 
@@ -157,7 +158,7 @@ export function nodeRect(floor: number, index: number, count: number): Rect {
 export function mapNodeAt(floorSizes: number[], x: number, y: number): { floor: number; index: number } | null {
   for (let f = 1; f <= floorSizes.length; f++) {
     for (let i = 0; i < floorSizes[f - 1]!; i++) {
-      const r = nodeRect(f, i, floorSizes[f - 1]!);
+      const r = nodeRect(f, i, floorSizes[f - 1]!, floorSizes.length);
       if (inside({ x: r.x - 2, y: r.y - 2, w: r.w + 4, h: r.h + 4 }, x, y)) return { floor: f, index: i };
     }
   }
@@ -228,3 +229,19 @@ export function shopHitAt(n: { cards: number; relics: number; potions: number },
   if (inside(SHOP_LEAVE, x, y)) return { kind: "leave" };
   return null;
 }
+
+// ---------- Evento e tesouro ----------
+
+/** Botão da escolha `index` do evento (até 3, empilhados). */
+export function eventOptionRect(index: number): Rect {
+  return { x: 40, y: 132 + index * 32, w: 400, h: 28 };
+}
+
+export function eventOptionAt(count: number, x: number, y: number): number {
+  for (let i = 0; i < count; i++) if (inside(eventOptionRect(i), x, y)) return i;
+  return -1;
+}
+
+export const EVENT_CONTINUE: Rect = { x: 190, y: 232, w: 100, h: 18 };
+export const TREASURE_CHEST: Rect = { x: 200, y: 90, w: 80, h: 56 };
+export const TREASURE_BUTTON: Rect = { x: 190, y: 190, w: 100, h: 18 };

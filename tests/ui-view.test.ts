@@ -220,7 +220,7 @@ describe("eventos novos do Ato 1 no modelo de visão", () => {
     const potions = ["pocao-de-cura", "frasco-de-fogo", "pocao-de-fraqueza"];
     const seen = new Set<string>();
     let checked = 0;
-    for (const encounter of [...real.act.easy, ...real.act.hard, ...real.act.elites, real.act.boss]) {
+    for (const encounter of [...real.acts[0]!.easy, ...real.acts[0]!.hard, ...real.acts[0]!.elites, real.acts[0]!.boss]) {
       for (let seed = 1; seed <= 3; seed++) {
         const first = createCombat(real, { seed, character: "guerreiro", encounter, relics, potions, hp: 30, maxHp: 75 });
         let state = first.state;
@@ -260,4 +260,71 @@ describe("eventos novos do Ato 1 no modelo de visão", () => {
     expect(potion.fx[0]).toMatchObject({ type: "banner", text: "Poção de Escudo" });
     expect(potion.delay).toBeGreaterThan(0);
   });
+
+  it("invocação: o espaço novo entra na tela (ou substitui o do invocado morto) e a intenção chega depois", () => {
+    const first = createCombat(real, { seed: 3, character: "guerreiro", encounter: "necromante", act: 2 });
+    const view = initialView(first.state, first.events);
+    play(view, first.events, real);
+    expect(view.enemies).toHaveLength(1);
+    const r = endTurn(real, first.state);
+    for (const ev of r.events) {
+      const step = applyEvent(view, ev, real);
+      if (ev.type === "summon") {
+        expect(view.enemies).toHaveLength(2);
+        expect(view.enemies[1]).toMatchObject({ defId: "esqueleto", name: "Esqueleto", hp: 25, maxHp: 25, dead: false });
+        expect(step.fx).toContainEqual({ type: "float", target: 1, text: "+Esqueleto", color: "debuff" });
+        expect(step.delay).toBeGreaterThan(0);
+      }
+    }
+    finishBatch(view);
+    expectSame(view, r.state);
+    // Esqueleto morto no espaço 1 e nova invocação no mesmo espaço
+    const s = JSON.parse(JSON.stringify(r.state)) as CombatState;
+    s.enemies[1]!.hp = 0;
+    s.enemies[0]!.nextAction = "invocar";
+    snapView(view, s);
+    const r2 = endTurn(real, s);
+    play(view, r2.events, real);
+    expect(view.enemies).toHaveLength(2);
+    expectSame(view, r2.state);
+  });
+
+  it("combates inteiros dos atos 2 e 3 (com invocação, escala e maldições), evento a evento", () => {
+    const seen = new Set<string>();
+    let checked = 0;
+    for (const act of [2, 3]) {
+      for (const encounter of [...real.acts[act - 1]!.easy, ...real.acts[act - 1]!.hard, ...real.acts[act - 1]!.elites, real.acts[act - 1]!.boss]) {
+        const deck = [...real.characters["guerreiro"]!.starterDeck, "fardo", "corrosao", "pavor"];
+        const first = createCombat(real, { seed: 5, character: "guerreiro", encounter, act, deck });
+        let state = first.state;
+        const view = initialView(state, first.events);
+        play(view, first.events, real);
+        first.events.forEach((e) => seen.add(e.type));
+        expectSame(view, state);
+        for (let guard = 0; state.phase === "player" && guard < 300; guard++) {
+          const r = applyAction(real, state, chooseAction(real, state));
+          r.events.forEach((e) => seen.add(e.type));
+          play(view, r.events, real);
+          state = r.state;
+          if (state.phase !== "player") break;
+          expectSame(view, state);
+          checked++;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(200);
+    for (const t of ["summon", "hpLoss", "addCard"]) expect(seen.has(t), t).toBe(true);
+  });
+
+  it("a intenção de invocar e a de 'preparar' têm texto", () => {
+    const s = createCombat(real, { seed: 1, character: "guerreiro", encounter: "necromante", act: 2 }).state;
+    const info = intentInfo(real, s, 0);
+    expect(info.kind).toBe("buff");
+    expect(info.label).toContain("+1");
+    expect(info.description).toBe("invoca 1 Esqueleto");
+    const g = createCombat(real, { seed: 1, character: "guerreiro", encounter: "golem-de-pedra", act: 2 }).state;
+    expect(intentInfo(real, g, 0).description).toBe("prepara um golpe");
+    expect(intentInfo(real, g, 0).label).not.toBe("");
+  });
 });
+

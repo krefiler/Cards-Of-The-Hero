@@ -44,6 +44,11 @@ export type Effect = Conditional &
     | { type: "heal"; amount?: number; percent?: number }
     /** Ouro ganho (só relíquias): vai para a run quando a luta termina. */
     | { type: "gainGold"; amount: number }
+    /**
+     * Invoca `count` inimigos `enemy` (só ações de inimigo). Não passa de `max` vivos desse tipo
+     * nem de `MAX_ENEMIES` inimigos na luta.
+     */
+    | { type: "summon"; enemy: string; count: number; max: number }
   );
 
 export type Keyword = "exhaust" | "ethereal" | "innate" | "retain" | "unplayable";
@@ -65,8 +70,9 @@ export interface CardDef {
   /**
    * Poder: efeito que dura a luta toda; depois de jogada a carta sai do jogo até a luta acabar.
    * Estado: carta ruim criada na luta (some no fim dela).
+   * Maldição: carta ruim que entra no baralho da run e só sai removendo (loja ou evento).
    */
-  type: "attack" | "skill" | "power" | "status";
+  type: "attack" | "skill" | "power" | "status" | "curse";
   rarity: "basic" | "common" | "uncommon" | "rare";
   cost: number;
   /** Custo alternativo quando a condição é verdadeira (só condições sobre o próprio herói). */
@@ -75,6 +81,8 @@ export interface CardDef {
   effects: Effect[];
   /** Efeitos (sobre o próprio herói) se a carta ainda estiver na mão ao fim do turno. */
   onTurnEndInHand?: Effect[];
+  /** Efeitos (sobre o próprio herói) quando a carta é comprada para a mão. */
+  onDraw?: Effect[];
   keywords?: Keyword[];
   description?: string;
   sprite?: string;
@@ -91,6 +99,8 @@ export interface EnemyActionDef {
   intent: "attack" | "defend" | "buff" | "debuff";
   /** Em ações de inimigo: `damage` atinge o jogador e `block` protege o próprio inimigo. */
   effects: Effect[];
+  /** Texto da intenção quando a ação não tem efeito para mostrar (ex.: "prepara um golpe"). */
+  text?: string;
 }
 
 export type EnemyBehavior =
@@ -106,6 +116,8 @@ export type EnemyBehavior =
 export interface EnemyDef {
   id: string;
   name: string;
+  /** Ato de origem (padrão 1). Em um ato mais adiante, o inimigo reaproveitado ganha a escala por ato. */
+  act?: number;
   maxHp: number;
   actions: EnemyActionDef[];
   behavior: EnemyBehavior;
@@ -177,8 +189,16 @@ export interface EncounterDef {
   enemies: string[];
 }
 
-/** Regras e conteúdo do mapa de um ato. */
+/** Faixa de salas de um tipo por mapa, a partir de um andar. */
+export interface RoomRule {
+  fromFloor: number;
+  min: number;
+  max: number;
+}
+
+/** Regras e conteúdo de um ato: mapa, inimigos, elites, chefe, eventos e recompensas. */
 export interface ActConfig {
+  name: string;
   floors: number;
   minRooms: number;
   maxRooms: number;
@@ -198,7 +218,58 @@ export interface ActConfig {
   /** Fração da vida máxima recuperada ao descansar. */
   campfireHeal: number;
   /** Lojas do mapa: a partir de `fromFloor`, entre `min` e `max` por mapa. */
-  shops: { fromFloor: number; min: number; max: number };
+  shops: RoomRule;
+  /** Salas de evento (?). */
+  eventRooms: RoomRule;
+  /** Eventos que este ato sorteia. */
+  eventPool: string[];
+  /** Salas de tesouro. */
+  treasure: RoomRule;
+  /** Faixa [mín, máx] de ouro por tipo de luta neste ato. */
+  gold: Record<EncounterKind, [number, number]>;
+}
+
+// ---- Eventos ----
+
+/** Efeito de uma escolha de evento. Alguns pedem uma decisão do jogador (remover, melhorar, escolher carta). */
+export type EventEffect =
+  /** Ganha ouro (positivo) ou paga (negativo). */
+  | { type: "gold"; amount: number }
+  /** Perde vida, sem matar: o evento deixa pelo menos 1. */
+  | { type: "loseHp"; amount: number }
+  | { type: "heal"; percent: number }
+  /** Recebe a carta (ex.: uma maldição). */
+  | { type: "addCard"; card: string }
+  /** O jogador escolhe `count` cartas do baralho para remover. */
+  | { type: "removeCard"; count: number }
+  /** O jogador escolhe 1 carta do baralho para melhorar. */
+  | { type: "upgradeCard" }
+  /** Recebe 1 carta aleatória da raridade. */
+  | { type: "randomCard"; rarity: PoolRarity }
+  /** O jogador escolhe 1 entre `count` cartas sorteadas. */
+  | { type: "pickCard"; count: number }
+  /** Recebe 1 relíquia aleatória da raridade (que ainda não tem). */
+  | { type: "relic"; rarity: PoolRarity }
+  /** Recebe 1 poção aleatória. */
+  | { type: "potion" }
+  /** Sorteio: com chance `p` aplica `then`, senão `else`. */
+  | { type: "chance"; p: number; then: EventEffect[]; else?: EventEffect[] }
+  /** Luta: o combate `encounter`, com `gold` de ouro fixo e `extraCards` cartas a mais na recompensa. */
+  | { type: "fight"; encounter: string; gold: number; extraCards: number };
+
+export interface EventOption {
+  /** Nome da escolha (o que aparece no botão). */
+  text: string;
+  /** Custo e benefício, por extenso. */
+  description: string;
+  effects: EventEffect[];
+}
+
+export interface EventDef {
+  id: string;
+  name: string;
+  text: string;
+  options: EventOption[];
 }
 
 export type PoolRarity = "common" | "uncommon" | "rare";
@@ -207,8 +278,6 @@ export interface RunConfig {
   startingGold: number;
   /** Quantas cartas a recompensa oferece. */
   choices: number;
-  /** Faixa [mín, máx] de ouro por tipo de luta. */
-  gold: Record<EncounterKind, [number, number]>;
   rarityWeights: Record<EncounterKind, Record<PoolRarity, number>>;
   /** Espaços de poção do herói. */
   potionSlots: number;
@@ -218,6 +287,10 @@ export interface RunConfig {
   /** Pesos de raridade das relíquias sorteadas (elite e loja). */
   relicRarityWeights: { elite: Record<PoolRarity, number>; shop: Record<PoolRarity, number> };
   shop: ShopConfig;
+  /** Fração da vida máxima curada ao vencer o chefe de um ato (a passagem para o próximo). */
+  actHeal: number;
+  /** O baú: `goldChance` de dar ouro (faixa `gold`), senão uma relíquia da raridade `relicRarity`. */
+  treasure: { goldChance: number; gold: [number, number]; relicRarity: PoolRarity };
 }
 
 /** Estoque e preços da loja. Os preços são sorteados dentro das faixas [mín, máx]. */
@@ -240,7 +313,9 @@ export interface Content {
   encounters: Record<string, EncounterDef>;
   potions: Record<string, PotionDef>;
   relics: Record<string, RelicDef>;
-  act: ActConfig;
+  events: Record<string, EventDef>;
+  /** Atos em ordem: `acts[0]` é o ato 1. */
+  acts: ActConfig[];
   run: RunConfig;
 }
 
@@ -265,6 +340,12 @@ export interface CombatEnemy {
   /** Fase atual (0 = a primeira) e quantas ações já tinham sido executadas quando ela começou. */
   phase: number;
   phaseStart: number;
+  /** Invocado durante a luta (pode ser substituído no mesmo espaço depois de morrer). */
+  summoned: boolean;
+  /** Turno da luta em que entrou (invocados só agem a partir do turno seguinte). */
+  spawnTurn: number;
+  /** Multiplicador do dano dos ataques, da escala por ato (1 = sem escala). */
+  dmgScale: number;
   /** Ação anunciada para o próximo turno do inimigo. */
   nextAction: string;
   /** Ações já executadas, em ordem. */
@@ -282,6 +363,8 @@ export interface PlayerState {
 }
 
 export interface CombatState {
+  /** Ato em que a luta acontece (escala dos inimigos reaproveitados). */
+  act: number;
   phase: "player" | "won" | "lost";
   turn: number;
   rng: { state: number };
@@ -330,6 +413,8 @@ export type CombatEvent =
   /** Uma poção foi usada; `slot` é o espaço de onde saiu. */
   | { type: "potion"; slot: number; potion: string; targetIndex?: number }
   | { type: "flee"; enemy: number }
+  /** Um inimigo entrou na luta, no espaço `index` (novo ou no lugar de um invocado morto). */
+  | { type: "summon"; index: number; enemy: { uid: number; defId: string; name: string; hp: number; maxHp: number } }
   | { type: "phase"; enemy: number; phase: number }
   | { type: "death"; target: EntityRef }
   | { type: "discardHand"; count: number }
@@ -357,6 +442,7 @@ export type GameAction =
   | { type: "addCard"; card: string; count: number; to: "drawPile" | "discardPile" | "hand" }
   | { type: "heal"; target: EntityRef; amount?: number; percent?: number }
   | { type: "gainGold"; amount: number }
+  | { type: "summon"; enemy: string; count: number; max: number }
   | { type: "cardResolved"; card: CardInstance }
   | { type: "startPlayerTurn" }
   | { type: "endPlayerTurn" }

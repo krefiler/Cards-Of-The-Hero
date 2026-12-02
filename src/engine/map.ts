@@ -1,8 +1,8 @@
-// Geração do mapa ramificado de um ato. Só depende da semente e dos dados do ato (`content.act`).
+// Geração do mapa ramificado de um ato. Só depende da semente e dos dados do ato (`content.acts`).
 import { createRng, nextInt, type RngState } from "./rng";
 import type { ActConfig, Content } from "./types";
 
-export type RoomType = "combat" | "elite" | "rest" | "shop" | "boss";
+export type RoomType = "combat" | "elite" | "rest" | "shop" | "event" | "treasure" | "boss";
 
 export interface MapNode {
   /** Andar de 1 a `floors` (o chefe fica no último). */
@@ -12,7 +12,7 @@ export interface MapNode {
   type: RoomType;
   /** Índices das salas do andar seguinte que esta sala alcança. */
   next: number[];
-  /** Encontro de combate, elite ou chefe (null na fogueira e na loja). */
+  /** Encontro de combate, elite ou chefe (null nas demais salas). */
   encounter: string | null;
 }
 
@@ -83,8 +83,10 @@ function linkFloors(rng: RngState, a: number, b: number): [number, number][] {
   return monotonePath(rng, a, b, true);
 }
 
-export function generateMap(content: Content, seed: number): ActMap {
-  const act: ActConfig = content.act;
+/** Gera o mapa do ato `actNumber` (1 a `content.acts.length`) com a semente dada. */
+export function generateMap(content: Content, actNumber: number, seed: number): ActMap {
+  const act: ActConfig | undefined = content.acts[actNumber - 1];
+  if (!act) throw new Error(`Ato ${actNumber} não existe`);
   const rng = createRng(seed);
 
   // 1. Tamanho de cada andar: 2 a 4 salas; o último andar é só o chefe.
@@ -129,6 +131,15 @@ export function generateMap(content: Content, seed: number): ActMap {
   );
   const shopCount = act.shops.min + nextInt(rng, act.shops.max - act.shops.min + 1);
   for (const n of pickDistinct(rng, shopCandidates, shopCount)) n.type = "shop";
+
+  // Eventos (?) e tesouro: também em salas que ainda são combate, depois das lojas.
+  const place = (rule: ActConfig["shops"], type: RoomType) => {
+    const candidates = all.filter((n) => n.floor >= rule.fromFloor && n.floor < act.restFloor && n.type === "combat");
+    const count = rule.min + nextInt(rng, rule.max - rule.min + 1);
+    for (const n of pickDistinct(rng, candidates, count)) n.type = type;
+  };
+  place(act.eventRooms, "event");
+  place(act.treasure, "treasure");
 
   // 4. Encontros: o grupo fácil/difícil depende do andar, e um combate nunca repete o grupo do combate anterior no caminho.
   const unusedElites = act.elites.slice();

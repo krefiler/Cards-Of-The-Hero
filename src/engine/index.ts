@@ -7,3 +7,6 @@ export { STATUSES, registerStatus, calcDamage, keepsBlockAmong, type StatusDef, 
 export * from "./run";
 export { cardCostFor, evalCondition } from "./conditions";
 export * from "./map";
+export * from "./events";
+export { actScale, scaleDown, spawnEnemy } from "./scaling";
+export { MAX_ENEMIES } from "./context";

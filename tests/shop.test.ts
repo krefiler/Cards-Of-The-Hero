@@ -32,7 +32,7 @@ const shopAt = (seed: number, mutate?: (r: RunState) => RunState) => {
 const rich = (r: RunState): RunState => ({ ...r, gold: 9999 });
 
 describe("lojas no mapa", () => {
-  const maps = Array.from({ length: 300 }, (_, i) => generateMap(content, i + 1));
+  const maps = Array.from({ length: 300 }, (_, i) => generateMap(content, 1, i + 1));
   const shops = (m: (typeof maps)[number]) => m.floors.flat().filter((n) => n.type === "shop");
 
   it("de 1 a 2 lojas por mapa, a partir do andar 3, nunca no andar da fogueira nem no chefe", () => {
@@ -62,7 +62,7 @@ describe("lojas no mapa", () => {
   });
 
   it("o mapa continua igual para a mesma semente", () => {
-    expect(generateMap(content, 77)).toEqual(generateMap(content, 77));
+    expect(generateMap(content, 1, 77)).toEqual(generateMap(content, 1, 77));
   });
 });
 
@@ -441,10 +441,10 @@ describe("validação dos dados da loja", () => {
 
   it("recusa configuração de loja inválida", () => {
     let r = raw();
-    r.act.shops = { fromFloor: 3, min: 3, max: 2 };
+    r.acts[0]!.shops = { fromFloor: 3, min: 3, max: 2 };
     expect(() => buildContent(r)).toThrow(/shops.min\/max/);
     r = raw();
-    r.act.shops = { fromFloor: 11, min: 1, max: 2 };
+    r.acts[0]!.shops = { fromFloor: 11, min: 1, max: 2 };
     expect(() => buildContent(r)).toThrow(/shops.fromFloor/);
     r = raw();
     r.run.shop.cardPrice.rare = [170, 140];
@@ -459,10 +459,10 @@ describe("validação dos dados da loja", () => {
 
   it("sem lojas configuradas (max 0) o mapa não as tem", () => {
     const r = raw();
-    r.act.shops = { fromFloor: 3, min: 0, max: 0 };
+    r.acts[0]!.shops = { fromFloor: 3, min: 0, max: 0 };
     const c = buildContent(r);
     for (let seed = 1; seed <= 50; seed++) {
-      expect(generateMap(c, seed).floors.flat().some((n) => n.type === "shop")).toBe(false);
+      expect(generateMap(c, 1, seed).floors.flat().some((n) => n.type === "shop")).toBe(false);
     }
   });
 });

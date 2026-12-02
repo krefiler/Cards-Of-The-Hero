@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   EngineError, availableRooms, buildContent, campfireHealAmount, claimCard, claimPotion, combatOptions, createCombat,
-  createRun, currentRoom, discardPotion, enterRoom, finishCombat, leaveShop, removeCard, restCampfire, skipCard, upgradeCard,
+  chooseEventOption, createRun, currentRoom, discardPotion, enterRoom, finishCombat, leaveEvent, leaveShop, leaveTreasure, openChest, removeCard, restCampfire, skipCard, upgradeCard,
   upgradedId, type CombatState, type MapNode, type RunState,
 } from "../src/engine";
 import { content, rawContent } from "../src/data";
@@ -285,7 +285,7 @@ describe("fogueira", () => {
   });
 
   it("toda carta do Guerreiro tem melhoria diferente da base", () => {
-    for (const b of Object.values(content.cards).filter((c) => !c.upgradeOf && c.type !== "status")) {
+    for (const b of Object.values(content.cards).filter((c) => !c.upgradeOf && c.type !== "status" && c.type !== "curse")) {
       const up = content.cards[`${b.id}+`];
       expect(up, b.id).toBeDefined();
       const sig = (c: typeof b) => JSON.stringify([c.effects, c.cost, c.keywords ?? []]);
@@ -315,13 +315,14 @@ describe("remover carta", () => {
 describe("chefe e fim da run", () => {
   const bossReward = () => won(inRoom(newRun(4), "boss"));
 
-  it("vencer o chefe dá a recompensa e, ao resolvê-la, a run termina em vitória", () => {
+  it("vencer o chefe do ato 1 dá a recompensa e, ao resolvê-la, leva ao ato 2 (a run só termina no ato 3)", () => {
     const run = bossReward();
     expect(run.phase).toBe("reward");
     const done = claimCard(run, 0);
-    expect(done.phase).toBe("won");
-    expect(skipCard(bossReward()).phase).toBe("won");
-    expect(() => enterRoom(content, done, 0)).toThrow(/fase/);
+    expect(done.phase).toBe("map");
+    expect(done.act).toBe(2);
+    expect(skipCard(bossReward()).act).toBe(2);
+    expect(() => enterRoom(content, done, 99)).toThrow(/não é alcançável/);
   });
 
   it("derrota para o chefe termina a run em derrota", () => {
@@ -329,22 +330,31 @@ describe("chefe e fim da run", () => {
     expect(run.phase).toBe("dead");
   });
 
-  it("do começo ao fim, de sala em sala: andares crescentes até o chefe", () => {
+  it("do começo ao fim do ato 1, de sala em sala: andares crescentes até o chefe", () => {
     let run = newRun(21);
     let floor = 0;
-    while (run.phase !== "won") {
+    for (;;) {
       expect(run.phase).toBe("map");
       const room = availableRooms(run)[0]!;
       expect(room.floor).toBe(floor + 1);
       floor = room.floor;
       run = enterRoom(content, run, room.index);
-      run = room.type === "rest" ? restCampfire(content, run) : room.type === "shop" ? leaveShop(run) : skipCard(won(run));
+      if (room.type === "boss") break;
+      run = room.type === "rest" ? restCampfire(content, run)
+        : room.type === "shop" ? leaveShop(run)
+        : room.type === "treasure" ? leaveTreasure(openChest(content, run))
+        : room.type === "event" ? leaveEvent(chooseEventOption(content, run, content.events[run.event!.id]!.options.length - 1))
+        : skipCard(won(run));
     }
     expect(floor).toBe(12);
     expect(run.path.map((p) => p.floor)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-    const fought = (type: string) => type !== "rest" && type !== "shop";
+    const fought = (type: string) => type === "combat" || type === "elite";
     expect(run.fights).toBe(run.path.filter((p) => fought(run.map.floors[p.floor - 1]![p.index]!.type)).length);
+    const next = skipCard(won(run));
+    expect([next.act, next.phase, next.position, next.path]).toEqual([2, "map", null, []]);
+    expect(next.map.floors).toHaveLength(14);
   });
+
 });
 
 describe("poção na recompensa", () => {
@@ -456,17 +466,18 @@ describe("run inteira com o robô", () => {
     expect(JSON.parse(JSON.stringify(a.run))).toEqual(a.run);
   });
 
-  it("toda run termina em vitória ou derrota; vitória só no chefe, no andar 12", () => {
+  it("toda run termina em vitória ou derrota; vitória só no chefe do último ato", () => {
     for (let seed = 1; seed <= 40; seed++) {
       const { run } = runBotRun(content, seed);
       expect(["won", "dead"]).toContain(run.phase);
       const last = run.path.at(-1)!;
       if (run.phase === "won") {
-        expect(last.floor).toBe(12);
-        expect(run.map.floors[11]![0]!.type).toBe("boss");
+        expect(run.act).toBe(3);
+        expect(last.floor).toBe(run.map.floors.length);
+        expect(run.map.floors.at(-1)![0]!.type).toBe("boss");
         expect(run.hp).toBeGreaterThan(0);
       }
-      // o caminho sempre sobe um andar por vez
+      // o caminho (do ato atual) sempre sobe um andar por vez
       run.path.forEach((p, i) => expect(p.floor).toBe(i + 1));
       expect(run.hp).toBeLessThanOrEqual(run.maxHp);
       expect(run.deck.length).toBeGreaterThanOrEqual(10);

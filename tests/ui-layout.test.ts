@@ -94,3 +94,15 @@ describe("elementos fixos", () => {
     expect(inside(END_TURN, END_TURN.x + END_TURN.w, END_TURN.y)).toBe(false);
   });
 });
+
+describe("espaços de inimigo com invocação", () => {
+  it("os 5 espaços cabem na tela sem sobrepor uns aos outros nem ao botão de encerrar o turno", async () => {
+    const { enemyRect: er, END_TURN: end, MAX_ENEMIES_SLOTS } = await import("../src/ui/layout").then((m) => ({ ...m, MAX_ENEMIES_SLOTS: 5 }));
+    const rects = Array.from({ length: MAX_ENEMIES_SLOTS }, (_, i) => er(i));
+    rects.forEach((r, i) => {
+      expect(r.x + r.w).toBeLessThanOrEqual(480);
+      if (i > 0) expect(r.x).toBeGreaterThanOrEqual(rects[i - 1]!.x + rects[i - 1]!.w + 4);
+      expect(r.y + r.h).toBeLessThan(end.y);
+    });
+  });
+});

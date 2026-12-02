@@ -470,6 +470,74 @@ O jogador começa a run com 99 de ouro. Os preços variam um pouco ao acaso, den
 
 **Para o motor.** Cada relíquia é um objeto com gatilho (um dos ganchos da etapa 2) e efeitos feitos das mesmas peças das cartas. Uma relíquia nova não deve exigir código novo. Peças que faltam: efeito "cura", gancho "ao descansar", gancho "ao derrotar um inimigo" e gancho "ao embaralhar".
 
+## Eventos, maldições e atos 2 e 3 (etapa 7)
+
+Conteúdo original para a etapa 7. Os números são ponto de partida.
+
+**Salas novas no mapa.** Evento (?): a partir do andar 2, de 3 a 4 por mapa. Tesouro: a partir do andar 4, no máximo 1 por mapa. Quando o jogador abre um baú, 60% das vezes recebe de 40 a 60 de ouro e 40% das vezes uma relíquia comum.
+
+**Cartas de maldição (3).** Entram no baralho pela vida e só saem removendo na loja ou por eventos.
+
+| Maldição | Custo | Efeito |
+| --- | --- | --- |
+| Fardo | Injogável | Só ocupa espaço na mão |
+| Corrosão | Injogável | Se estiver na mão ao fim do turno, perde 1 de vida |
+| Pavor | Injogável | Ao ser comprada, você recebe 1 Fraco |
+
+**Eventos (8).** Cada evento tem de 2 a 3 escolhas, sempre com custo e benefício. Sorteados pela semente da run, sem repetir na mesma run.
+
+| # | Evento | Escolhas |
+| --- | --- | --- |
+| 1 | Estátua Dourada | Pegar o ouro: +80 de ouro e recebe Corrosão. Deixar: nada acontece |
+| 2 | Fonte Misteriosa | Beber: cura 25% da vida máxima, com 30% de chance de receber Pavor. Lavar o rosto: remove 1 carta à sua escolha. Ir embora |
+| 3 | Mercador Perdido | Comprar: perde 50 de ouro e ganha 1 carta incomum aleatória. Vender: remove 1 carta e ganha 40 de ouro. Recusar |
+| 4 | Altar Sombrio | Oferecer sangue: perde 10 de vida e ganha 1 relíquia comum. Oferecer uma carta: remove 1 carta e ganha 60 de ouro. Sair |
+| 5 | Forja Abandonada | Reforjar: perde 8 de vida e melhora 1 carta. Fundir: remove 2 cartas e ganha 1 carta rara aleatória. Sair |
+| 6 | Acampamento de Goblins | Lutar: combate da Dupla de Goblins, com 40 de ouro e 1 carta extra de recompensa. Roubar: 50% de chance de ganhar 70 de ouro, 50% de perder 12 de vida. Passar |
+| 7 | Biblioteca Velha | Ler: escolhe 1 entre 3 cartas, mas recebe Pavor. Descansar: cura 20% da vida máxima. Sair |
+| 8 | Poço dos Desejos | Jogar 30 de ouro: ganha 1 poção. Jogar 70 de ouro: ganha 1 relíquia incomum. Sair |
+
+**Escala por ato (fórmula única, no motor).** Vida do inimigo × (1 + 0,25 × (ato − 1)) e dano × (1 + 0,15 × (ato − 1)). Os valores das tabelas abaixo já são os do ato, então a fórmula só se aplica a inimigos reaproveitados de outro ato.
+
+**Passagem entre atos.** Ao vencer o chefe, o jogador cura 30% da vida máxima e ganha a recompensa do chefe. Baralho, relíquias, poções e ouro continuam. Vencer o chefe do ato 3 é a vitória da run.
+
+**Ato 2: Catacumbas.** 14 andares, mesmas regras de mapa do ato 1 (andar 1 combate, fogueira antes do chefe, elites a partir do andar 5).
+
+| Inimigo | Vida | Ações (ciclo) | Grupo |
+| --- | --- | --- | --- |
+| Rato Gigante | 30 | Ataca 8 e aplica 1 Fraco. Ataca 10 | Fácil |
+| Aranha | 28 | Ataca 7 e aplica 3 Veneno. Ganha 6 de bloqueio | Fácil |
+| Zumbi | 36 | Ataca 10. Ganha 8 de bloqueio. Ataca 12 | Fácil |
+| Cavaleiro Caído | 48 | Ganha 10 de bloqueio. Ataca 8 duas vezes. Ataca 14 | Difícil |
+| Necromante | 36 | Invoca 1 Esqueleto (máximo 2). Aplica 2 Fraco. Ataca 9 | Difícil |
+| Gárgula | 55 | Ataca 14. Ganha 3 Força. Ataca 10 e aplica 2 Vulnerável | Difícil |
+
+| Elite | Vida | Ações | Pune |
+| --- | --- | --- | --- |
+| Cavaleiro Negro | 80 | Ataca 16. Ganha 14 de bloqueio. Ataca 8 três vezes | Baralho sem bloqueio |
+| Bruxa | 66 | Aplica 4 Veneno. Coloca 1 Pavor na pilha de compra. Ataca 12 | Baralho sem cura |
+| Golem de Pedra | 90 | Prepara (não ataca). Prepara. Ataca 30 | Baralho de dano lento |
+
+**Chefe do ato 2: Senhor da Cripta (200 de vida).** Fase 1: invoca 2 Esqueletos, aplica 2 Fraco e ataca 14, em ciclo. Fase 2, abaixo de 50%: ganha 3 Força, aplica 5 Veneno e ataca 10 duas vezes, e a cada 3 turnos invoca 1 Esqueleto.
+
+**Ato 3: Cume do Dragão.** 15 andares. Inimigos dos atos 1 e 2 voltam com a escala por ato (×1,5 de vida e ×1,3 de dano), e entram 2 novos grupos.
+
+| Inimigo novo | Vida | Ações (ciclo) | Grupo |
+| --- | --- | --- | --- |
+| Cavaleiro de Fogo | 70 | Ataca 14 e coloca 1 Queimadura na pilha de compra. Ganha 12 de bloqueio. Ataca 18 | Difícil |
+| Mago das Tempestades | 60 | Aplica 2 Vulnerável em todos. Ataca 12 em todos. Ganha 2 Força | Difícil |
+
+| Elite | Vida | Ações | Pune |
+| --- | --- | --- | --- |
+| Ogro Ancestral | 120 | Ataca 20. Ganha 4 Força. Ataca 14 e aplica 2 Fraco | Quem não escala bloqueio |
+| Guardião do Cume | 100 | Ganha 20 de bloqueio. Ataca 12 duas vezes. Aplica 2 Vulnerável e 2 Fraco | Baralho sem dano alto |
+
+**Chefe final: Dragão do Cume (300 de vida).** Fase 1: ataca 18, ganha 10 de bloqueio, sopra fogo e causa 10 de dano com 1 Queimadura na pilha, em ciclo. Fase 2, abaixo de 50%: ganha 4 Força e passa a atacar 12 três vezes, com um sopro de 25 de dano a cada 3 turnos. A fase 2 é anunciada antes de acontecer.
+
+**Recompensas por ato.** Ato 2: normal 15 a 25 de ouro, elite 30 a 40, chefe 80 a 100. Ato 3: normal 20 a 30, elite 35 a 50, chefe final sem ouro e com a tela de vitória.
+
+**Para o motor.** Sala de evento com escolhas em dados (texto, custo, efeito), e as peças de efeito "perder vida", "remover carta", "ganhar carta aleatória por raridade", "ganhar relíquia" e "sorteio com chance". Cartas de maldição como tipo de carta. Invocação de inimigos durante o combate, para Necromante e Senhor da Cripta. Cada ato é um conjunto de dados (inimigos, elites, chefe, eventos).
+
 ## Fontes e pontos a confirmar
 
 Este resumo vem de guias e notícias sobre o acesso antecipado (lançado em 5 de março de 2026), que ainda recebe patches. Números podem mudar.

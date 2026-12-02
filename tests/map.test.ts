@@ -3,9 +3,9 @@ import { MAX_LINKS, buildContent, generateMap, nextRooms, nodeAt, type ActMap, t
 import { content } from "../src/data";
 import { testRaw } from "./helpers";
 
-const act = content.act;
+const act = content.acts[0]!;
 const SEEDS = Array.from({ length: 400 }, (_, i) => i + 1);
-const maps = SEEDS.map((s) => generateMap(content, s));
+const maps = SEEDS.map((s) => generateMap(content, 1, s));
 const nodes = (m: ActMap) => m.floors.flat();
 
 /** Todos os caminhos do andar 1 ao último, como listas de nós. */
@@ -23,7 +23,7 @@ function allPaths(m: ActMap): MapNode[][] {
 describe("mapa: determinismo", () => {
   it("a mesma semente gera exatamente o mesmo mapa", () => {
     for (const seed of [1, 7, 42, 99999, 4294967295]) {
-      expect(generateMap(content, seed)).toEqual(generateMap(content, seed));
+      expect(generateMap(content, 1, seed)).toEqual(generateMap(content, 1, seed));
     }
   });
 
@@ -178,9 +178,9 @@ describe("mapa: regras de distribuição das salas", () => {
     }
   });
 
-  it("só existem os cinco tipos de sala, e o chefe é único", () => {
+  it("só existem os sete tipos de sala, e o chefe é único", () => {
     for (const m of maps) {
-      for (const n of nodes(m)) expect(["combat", "elite", "rest", "shop", "boss"]).toContain(n.type);
+      for (const n of nodes(m)) expect(["combat", "elite", "rest", "shop", "event", "treasure", "boss"]).toContain(n.type);
       expect(nodes(m).filter((n) => n.type === "boss")).toHaveLength(1);
     }
   });
@@ -251,21 +251,21 @@ describe("mapa: validação dos dados do ato", () => {
   });
 
   it("recusa encontros que não existem", () => {
-    expect(bad((r) => { r.act.boss = "nada"; })).toThrow(/nada/);
-    expect(bad((r) => { r.act.elites = ["nada"]; })).toThrow(/nada/);
-    expect(bad((r) => { r.act.easy = ["one", "two", "rand", "nada"]; })).toThrow(/nada/);
+    expect(bad((r) => { r.acts[0]!.boss = "nada"; })).toThrow(/nada/);
+    expect(bad((r) => { r.acts[0]!.elites = ["nada"]; })).toThrow(/nada/);
+    expect(bad((r) => { r.acts[0]!.easy = ["one", "two", "rand", "nada"]; })).toThrow(/nada/);
   });
 
   it("recusa grupos pequenos demais para nunca repetir o grupo", () => {
-    expect(bad((r) => { r.act.easy = ["one", "two", "rand"]; })).toThrow(/pelo menos 4/);
-    expect(bad((r) => { r.act.hard = ["one"]; })).toThrow(/pelo menos 4/);
+    expect(bad((r) => { r.acts[0]!.easy = ["one", "two", "rand"]; })).toThrow(/pelo menos 4/);
+    expect(bad((r) => { r.acts[0]!.hard = ["one"]; })).toThrow(/pelo menos 4/);
   });
 
   it("recusa andares e faixas incoerentes", () => {
-    expect(bad((r) => { r.act.restFloor = 5; })).toThrow(/restFloor/);
-    expect(bad((r) => { r.act.restFloors = [3, 11]; })).toThrow(/restFloors/);
-    expect(bad((r) => { r.act.minRooms = 5; })).toThrow(/minRooms/);
-    expect(bad((r) => { r.act.hardFloors = [2, 10]; })).toThrow(/easy\/hard/);
-    expect(bad((r) => { r.act.campfireHeal = 0; })).toThrow(/campfireHeal/);
+    expect(bad((r) => { r.acts[0]!.restFloor = 5; })).toThrow(/restFloor/);
+    expect(bad((r) => { r.acts[0]!.restFloors = [3, 11]; })).toThrow(/restFloors/);
+    expect(bad((r) => { r.acts[0]!.minRooms = 5; })).toThrow(/minRooms/);
+    expect(bad((r) => { r.acts[0]!.hardFloors = [2, 10]; })).toThrow(/easy\/hard/);
+    expect(bad((r) => { r.acts[0]!.campfireHeal = 0; })).toThrow(/campfireHeal/);
   });
 });

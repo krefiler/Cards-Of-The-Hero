@@ -1,8 +1,8 @@
 import { MAX_LINKS } from "./map";
 import { STATUSES } from "./statuses";
 import type {
-  ActConfig, CardDef, EnemyBehavior, CharacterDef, Condition, Content, PotionDef, EncounterDef, Effect, EnemyDef, RelicDef,
-  RunConfig,
+  ActConfig, CardDef, EnemyBehavior, CharacterDef, Condition, Content, PotionDef, EncounterDef, Effect, EnemyDef, EventDef,
+  EventEffect, RelicDef, RoomRule, RunConfig,
 } from "./types";
 
 function fail(msg: string): never {
@@ -27,6 +27,13 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
     check(isInt(e.count) && e.count > 0, `${where}: count deve ser inteiro > 0`);
     check(["drawPile", "discardPile", "hand"].includes(e.to), `${where}: "to" inválido`);
     if (e.if) validateCondition(e.if, where);
+    return;
+  }
+  if (e.type === "summon") {
+    check(side === "enemy", `${where}: só inimigos invocam`);
+    check(isInt(e.count) && e.count > 0, `${where}: summon.count deve ser inteiro > 0`);
+    check(isInt(e.max) && e.max >= e.count, `${where}: summon.max deve ser inteiro >= count`);
+    check(typeof e.enemy === "string" && e.enemy.length > 0, `${where}: summon sem inimigo`);
     return;
   }
   if (e.type === "heal") {
@@ -61,7 +68,7 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
   if (side === "enemy") {
     check(
       e.type === "damage" || e.type === "block" || e.type === "applyStatus",
-      `${where}: inimigos só usam damage, block, applyStatus e addCard`,
+      `${where}: inimigos só usam damage, block, applyStatus, addCard e summon`,
     );
     check(!e.if && !(e.type === "damage" && (e.bonus || e.scaleBlock)) && !(e.type === "block" && e.per),
       `${where}: inimigos não usam condições nem escalas`);
@@ -94,7 +101,9 @@ export interface RawContent {
   encounters: EncounterDef[];
   potions: PotionDef[];
   relics: RelicDef[];
-  act: ActConfig;
+  events: EventDef[];
+  /** Atos em ordem (o primeiro é o ato 1). */
+  acts: ActConfig[];
   run: RunConfig;
 }
 
@@ -107,7 +116,8 @@ export function buildContent(raw: RawContent): Content {
     encounters: indexById(raw.encounters, "encontro"),
     potions: indexById(raw.potions, "poção"),
     relics: indexById(raw.relics, "relíquia"),
-    act: raw.act,
+    events: indexById(raw.events, "evento"),
+    acts: raw.acts,
     run: raw.run,
   };
 
@@ -128,7 +138,7 @@ export function buildContent(raw: RawContent): Content {
   for (const c of Object.values(content.cards)) {
     check(isInt(c.cost) && c.cost >= 0, `carta ${c.id}: custo inválido`);
     check(["enemy", "self", "allEnemies"].includes(c.target), `carta ${c.id}: target inválido`);
-    check(["attack", "skill", "power", "status"].includes(c.type), `carta ${c.id}: tipo "${c.type}" inválido`);
+    check(["attack", "skill", "power", "status", "curse"].includes(c.type), `carta ${c.id}: tipo "${c.type}" inválido`);
     if (c.costIf) {
       check(isInt(c.costIf.cost) && c.costIf.cost >= 0, `carta ${c.id}: costIf.cost inválido`);
       validateCondition(c.costIf.if, `carta ${c.id}`);
@@ -137,11 +147,12 @@ export function buildContent(raw: RawContent): Content {
     }
     const unplayable = c.keywords?.includes("unplayable") ?? false;
     check(c.effects.length > 0 || unplayable, `carta ${c.id}: sem efeitos`);
-    check(c.type !== "status" || unplayable, `carta ${c.id}: carta de estado deve ser injogável`);
+    check((c.type !== "status" && c.type !== "curse") || unplayable, `carta ${c.id}: carta de estado ou maldição deve ser injogável`);
     for (const k of c.keywords ?? []) {
       check(["exhaust", "ethereal", "innate", "retain", "unplayable"].includes(k), `carta ${c.id}: palavra-chave "${k}" desconhecida`);
     }
     for (const e of c.onTurnEndInHand ?? []) validateEffect(e, `carta ${c.id} (fim do turno na mão)`, "card");
+    for (const e of c.onDraw ?? []) validateEffect(e, `carta ${c.id} (ao ser comprada)`, "card");
     for (const e of c.effects) {
       validateEffect(e, `carta ${c.id}`, "card");
       check(e.type !== "gainGold", `carta ${c.id}: gainGold só vale em relíquias`);
@@ -218,17 +229,23 @@ export function buildContent(raw: RawContent): Content {
 
   // addCard precisa de cartas que existam.
   const effectLists = [
-    ...Object.values(content.cards).flatMap((c) => [c.effects, c.onTurnEndInHand ?? []]),
+    ...Object.values(content.cards).flatMap((c) => [c.effects, c.onTurnEndInHand ?? [], c.onDraw ?? []]),
     ...Object.values(content.enemies).flatMap((en) => en.actions.map((a) => a.effects)),
     ...Object.values(content.potions).map((p) => p.effects),
     ...Object.values(content.relics).flatMap((r) => r.triggers.map((t) => t.effects)),
   ];
   for (const e of effectLists.flat()) {
     if (e.type === "addCard") check(e.card in content.cards, `addCard: carta "${e.card}" não existe`);
+    if (e.type === "summon") check(e.enemy in content.enemies, `summon: inimigo "${e.enemy}" não existe`);
+  }
+  for (const en of Object.values(content.enemies)) {
+    check(en.act === undefined || (isInt(en.act) && en.act >= 1), `inimigo ${en.id}: act inválido`);
   }
 
   validateRun(content);
-  validateAct(content);
+  for (const ev of Object.values(content.events)) validateEvent(content, ev);
+  check(content.acts.length > 0, "sem atos");
+  content.acts.forEach((a, i) => validateAct(content, a, i + 1));
   return content;
 }
 
@@ -246,39 +263,99 @@ function validateBehavior(b: EnemyBehavior, who: string, actions: Record<string,
   }
 }
 
-function validateAct(content: Content): void {
-  const a = content.act;
-  check(isInt(a.floors) && a.floors >= 6, "ato: floors deve ser inteiro >= 6");
-  check(isInt(a.minRooms) && isInt(a.maxRooms) && a.minRooms >= 1 && a.minRooms <= a.maxRooms, "ato: minRooms/maxRooms inválidos");
-  check(a.restFloor === a.floors - 1, "ato: restFloor deve ser o andar anterior ao chefe");
-  check(a.eliteFromFloor >= 2 && a.eliteFromFloor < a.restFloor, "ato: eliteFromFloor fora do intervalo");
-  check(isInt(a.maxElites) && a.maxElites >= 0, "ato: maxElites inválido");
-  check(isInt(a.minRests) && a.minRests >= 0, "ato: minRests inválido");
+const EVENT_EFFECTS = ["gold", "loseHp", "heal", "addCard", "removeCard", "upgradeCard", "randomCard", "pickCard", "relic", "potion", "chance", "fight"];
+
+function validateEventEffects(content: Content, effects: EventEffect[], where: string, nested = false): void {
+  for (const e of effects) {
+    check(EVENT_EFFECTS.includes(e.type), `${where}: efeito "${e.type}" desconhecido`);
+    switch (e.type) {
+      case "gold": check(isInt(e.amount) && e.amount !== 0, `${where}: gold.amount deve ser inteiro != 0`); break;
+      case "loseHp": check(isInt(e.amount) && e.amount > 0, `${where}: loseHp.amount deve ser inteiro > 0`); break;
+      case "heal": check(isInt(e.percent) && e.percent > 0 && e.percent <= 100, `${where}: heal.percent deve ser de 1 a 100`); break;
+      case "addCard": check(e.card in content.cards, `${where}: carta "${e.card}" não existe`); break;
+      case "removeCard": check(isInt(e.count) && e.count > 0, `${where}: removeCard.count deve ser inteiro > 0`); break;
+      case "pickCard": check(isInt(e.count) && e.count > 0, `${where}: pickCard.count deve ser inteiro > 0`); break;
+      case "randomCard":
+      case "relic": check(["common", "uncommon", "rare"].includes(e.rarity), `${where}: raridade inválida`); break;
+      case "chance":
+        check(e.p > 0 && e.p < 1, `${where}: chance.p deve estar entre 0 e 1`);
+        check(e.then.length > 0, `${where}: chance sem "then"`);
+        validateEventEffects(content, e.then, where, true);
+        validateEventEffects(content, e.else ?? [], where, true);
+        break;
+      case "fight":
+        check(!nested, `${where}: a luta não pode estar dentro de um sorteio`);
+        check(e.encounter in content.encounters, `${where}: encontro "${e.encounter}" não existe`);
+        check(isInt(e.gold) && e.gold >= 0 && isInt(e.extraCards) && e.extraCards >= 0, `${where}: fight com ouro/cartas inválidos`);
+        break;
+    }
+  }
+}
+
+function validateEvent(content: Content, ev: EventDef): void {
+  check(typeof ev.name === "string" && ev.name.length > 0 && typeof ev.text === "string", `evento ${ev.id}: nome/texto ausentes`);
+  check(ev.options.length >= 2 && ev.options.length <= 3, `evento ${ev.id}: deve ter de 2 a 3 escolhas`);
+  ev.options.forEach((o, i) => {
+    const where = `evento ${ev.id} (escolha ${i + 1})`;
+    check(o.text.length > 0 && o.description.length > 0, `${where}: sem texto ou descrição`);
+    validateEventEffects(content, o.effects, where);
+    const fights = o.effects.filter((e) => e.type === "fight").length;
+    check(fights === 0 || (fights === 1 && o.effects.at(-1)!.type === "fight"), `${where}: a luta deve ser o último efeito, e só uma`);
+  });
+}
+
+function validateRoomRule(r: RoomRule, what: string, floors: number): void {
+  check(isInt(r.fromFloor) && r.fromFloor >= 2 && r.fromFloor < floors - 1, `ato: ${what}.fromFloor fora do intervalo`);
+  check(isInt(r.min) && isInt(r.max) && r.min >= 0 && r.min <= r.max, `ato: ${what}.min/max inválidos`);
+}
+
+function validateAct(content: Content, a: ActConfig, n: number): void {
+  const label = n === 1 ? "ato" : `ato ${n}`;
+  check(isInt(a.floors) && a.floors >= 6, `${label}: floors deve ser inteiro >= 6`);
+  check(isInt(a.minRooms) && isInt(a.maxRooms) && a.minRooms >= 1 && a.minRooms <= a.maxRooms, `${label}: minRooms/maxRooms inválidos`);
+  check(a.restFloor === a.floors - 1, `${label}: restFloor deve ser o andar anterior ao chefe`);
+  check(a.eliteFromFloor >= 2 && a.eliteFromFloor < a.restFloor, `${label}: eliteFromFloor fora do intervalo`);
+  check(isInt(a.maxElites) && a.maxElites >= 0, `${label}: maxElites inválido`);
+  check(isInt(a.minRests) && a.minRests >= 0, `${label}: minRests inválido`);
   const [rLo, rHi] = a.restFloors;
-  check(rLo >= 2 && rHi < a.restFloor && rLo <= rHi, "ato: restFloors inválido");
-  check(a.easyFloors[0] === 1 && a.easyFloors[1] < a.hardFloors[0] && a.hardFloors[1] < a.restFloor, "ato: faixas easy/hard inválidas");
-  check(a.campfireHeal > 0 && a.campfireHeal <= 1, "ato: campfireHeal inválido");
+  check(rLo >= 2 && rHi < a.restFloor && rLo <= rHi, `${label}: restFloors inválido`);
+  check(a.easyFloors[0] === 1 && a.easyFloors[1] < a.hardFloors[0] && a.hardFloors[1] < a.restFloor, `${label}: faixas easy/hard inválidas`);
+  check(a.campfireHeal > 0 && a.campfireHeal <= 1, `${label}: campfireHeal inválido`);
   const sh = a.shops;
-  check(isInt(sh.min) && isInt(sh.max) && sh.min >= 0 && sh.min <= sh.max, "ato: shops.min/max inválidos");
-  check(isInt(sh.fromFloor) && sh.fromFloor >= 2 && sh.fromFloor < a.restFloor, "ato: shops.fromFloor fora do intervalo");
+  check(isInt(sh.min) && isInt(sh.max) && sh.min >= 0 && sh.min <= sh.max, `${label}: shops.min/max inválidos`);
+  check(isInt(sh.fromFloor) && sh.fromFloor >= 2 && sh.fromFloor < a.restFloor, `${label}: shops.fromFloor fora do intervalo`);
   // Uma sala tem até MAX_LINKS pais: o grupo precisa de uma opção a mais para nunca repetir o do combate anterior.
   const need = MAX_LINKS + 1;
   for (const [name, pool] of [["easy", a.easy], ["hard", a.hard]] as const) {
-    check(pool.length >= need, `ato: o grupo ${name} precisa de pelo menos ${need} encontros`);
-    for (const id of pool) check(id in content.encounters, `ato: encontro "${id}" não existe`);
+    check(pool.length >= need, `${label}: o grupo ${name} precisa de pelo menos ${need} encontros`);
+    for (const id of pool) check(id in content.encounters, `${label}: encontro "${id}" não existe`);
   }
-  check(a.elites.length > 0, "ato: sem elites");
-  for (const id of a.elites) check(id in content.encounters, `ato: elite "${id}" não existe`);
-  check(a.boss in content.encounters, `ato: chefe "${a.boss}" não existe`);
+  check(a.elites.length > 0, `${label}: sem elites`);
+  for (const id of a.elites) check(id in content.encounters, `${label}: elite "${id}" não existe`);
+  check(a.boss in content.encounters, `${label}: chefe "${a.boss}" não existe`);
+  check(typeof a.name === "string" && a.name.length > 0, `${label}: sem nome`);
+  validateRoomRule(a.eventRooms, "eventRooms", a.floors);
+  validateRoomRule(a.treasure, "treasure", a.floors);
+  check(a.treasure.max <= 1, `${label}: no máximo 1 tesouro por mapa`);
+  check(a.eventPool.length > 0, `${label}: sem eventos`);
+  check(new Set(a.eventPool).size === a.eventPool.length, `${label}: eventos repetidos`);
+  for (const id of a.eventPool) check(id in content.events, `${label}: evento "${id}" não existe`);
+  for (const kind of ["normal", "elite", "boss"] as const) {
+    const [lo, hi] = a.gold[kind];
+    check(isInt(lo) && isInt(hi) && lo >= 0 && lo <= hi, `${label}: faixa de ouro inválida (${kind})`);
+  }
 }
 
 function validateRun(content: Content): void {
   const r = content.run;
   check(isInt(r.startingGold) && r.startingGold >= 0, "run: startingGold inválido");
   check(isInt(r.choices) && r.choices > 0, "run: choices inválido");
+  check(r.actHeal > 0 && r.actHeal <= 1, "run: actHeal inválido");
+  const t = r.treasure;
+  check(t.goldChance > 0 && t.goldChance < 1, "run: treasure.goldChance inválido");
+  check(isInt(t.gold[0]) && isInt(t.gold[1]) && t.gold[0] >= 0 && t.gold[0] <= t.gold[1], "run: faixa de ouro do tesouro inválida");
+  check(["common", "uncommon", "rare"].includes(t.relicRarity), "run: treasure.relicRarity inválida");
   for (const kind of ["normal", "elite", "boss"] as const) {
-    const [lo, hi] = r.gold[kind];
-    check(isInt(lo) && isInt(hi) && lo >= 0 && lo <= hi, `run: faixa de ouro inválida (${kind})`);
     const w = r.rarityWeights[kind];
     check(w.common >= 0 && w.uncommon >= 0 && w.rare >= 0 && w.common + w.uncommon + w.rare > 0, `run: pesos de raridade inválidos (${kind})`);
   }

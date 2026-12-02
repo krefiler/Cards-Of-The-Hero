@@ -858,5 +858,58 @@
       }
     ],
     "description": "Injogável. Se ficar na mão ao fim do turno, causa 2 de dano."
+  },
+  {
+    "id": "fardo",
+    "name": "Fardo",
+    "type": "curse",
+    "rarity": "basic",
+    "cost": 0,
+    "target": "self",
+    "effects": [],
+    "keywords": [
+      "unplayable"
+    ],
+    "description": "Maldição. Injogável. Só ocupa espaço na mão."
+  },
+  {
+    "id": "corrosao",
+    "name": "Corrosão",
+    "type": "curse",
+    "rarity": "basic",
+    "cost": 0,
+    "target": "self",
+    "effects": [],
+    "keywords": [
+      "unplayable"
+    ],
+    "onTurnEndInHand": [
+      {
+        "type": "loseHp",
+        "amount": 1
+      }
+    ],
+    "description": "Maldição. Injogável. Se estiver na mão ao fim do turno, perde 1 de vida."
+  },
+  {
+    "id": "pavor",
+    "name": "Pavor",
+    "type": "curse",
+    "rarity": "basic",
+    "cost": 0,
+    "target": "self",
+    "effects": [],
+    "keywords": [
+      "unplayable"
+    ],
+    "onDraw": [
+      {
+        "type": "applyStatus",
+        "status": "weak",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "description": "Maldição. Injogável. Ao ser comprada, você recebe 1 de Fraco."
   }
 ]
