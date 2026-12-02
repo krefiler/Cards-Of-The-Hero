@@ -59,11 +59,22 @@ export const testRaw: RawContent = {
     { id: "p-block", name: "P Block", rarity: "common", target: "self", effects: [{ type: "block", amount: 10 }] },
     { id: "p-str", name: "P Str", rarity: "rare", target: "self", effects: [{ type: "applyStatus", status: "strength", amount: 2, to: "self" }] },
   ],
+  relics: [],
   run: {
     startingGold: 99, choices: 3,
     potionSlots: 3,
     potionChance: { normal: 0.4, elite: 0.4, boss: 0 },
     potionRarityWeights: { common: 65, uncommon: 25, rare: 10 },
+    relicRarityWeights: {
+      elite: { common: 50, uncommon: 35, rare: 15 },
+      shop: { common: 55, uncommon: 33, rare: 12 },
+    },
+    shop: {
+      cards: { common: 2, uncommon: 2, rare: 1 },
+      cardPrice: { common: [45, 55], uncommon: [70, 85], rare: [140, 170] },
+      relics: 2, relicPrice: { common: [140, 160], uncommon: [190, 220], rare: [260, 300] },
+      potions: 2, potionPrice: [50, 75], removeBase: 75, removeStep: 25,
+    },
     gold: { normal: [10, 20], elite: [25, 35], boss: [95, 105] },
     rarityWeights: {
       normal: { common: 60, uncommon: 37, rare: 3 },
@@ -75,7 +86,7 @@ export const testRaw: RawContent = {
     floors: 12, minRooms: 2, maxRooms: 4, restFloor: 11, eliteFromFloor: 5, maxElites: 2,
     minRests: 2, restFloors: [3, 9], easyFloors: [1, 3], hardFloors: [4, 10],
     easy: ["one", "two", "rand", "caster"], hard: ["one", "two", "rand", "caster"],
-    elites: ["one", "caster"], boss: "two", campfireHeal: 0.3,
+    elites: ["one", "caster"], boss: "two", campfireHeal: 0.3, shops: { fromFloor: 3, min: 1, max: 2 },
   },
   encounters: [
     { id: "one", enemies: ["dummy"] },

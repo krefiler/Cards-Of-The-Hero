@@ -2,7 +2,7 @@
 import { createRng, nextInt, type RngState } from "./rng";
 import type { ActConfig, Content } from "./types";
 
-export type RoomType = "combat" | "elite" | "rest" | "boss";
+export type RoomType = "combat" | "elite" | "rest" | "shop" | "boss";
 
 export interface MapNode {
   /** Andar de 1 a `floors` (o chefe fica no último). */
@@ -12,7 +12,7 @@ export interface MapNode {
   type: RoomType;
   /** Índices das salas do andar seguinte que esta sala alcança. */
   next: number[];
-  /** Encontro de combate, elite ou chefe (null na fogueira). */
+  /** Encontro de combate, elite ou chefe (null na fogueira e na loja). */
   encounter: string | null;
 }
 
@@ -122,6 +122,13 @@ export function generateMap(content: Content, seed: number): ActMap {
   );
   const restCount = act.minRests + nextInt(rng, 2);
   for (const n of pickDistinct(rng, restCandidates, restCount)) n.type = "rest";
+
+  // Lojas: a partir do andar `shops.fromFloor`, em salas que ainda são combate.
+  const shopCandidates = all.filter(
+    (n) => n.floor >= act.shops.fromFloor && n.floor < act.restFloor && n.type === "combat",
+  );
+  const shopCount = act.shops.min + nextInt(rng, act.shops.max - act.shops.min + 1);
+  for (const n of pickDistinct(rng, shopCandidates, shopCount)) n.type = "shop";
 
   // 4. Encontros: o grupo fácil/difícil depende do andar, e um combate nunca repete o grupo do combate anterior no caminho.
   const unusedElites = act.elites.slice();

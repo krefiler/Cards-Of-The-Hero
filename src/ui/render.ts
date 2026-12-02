@@ -1,16 +1,18 @@
 // Desenho em canvas 480x270, sem suavização. Só lê o Game; nunca altera o estado do jogo.
 import {
-  STATUSES, availableRooms, campfireHealAmount, cardCostFor, currentRoom, upgradedId,
-  type CardDef, type CardInstance, type MapNode, type RoomType,
+  STATUSES, availableRooms, campfireHealAmount, cardCostFor, currentRoom, removalPrice, upgradedId,
+  type CardDef, type CardInstance, type MapNode, type PotionDef, type RelicDef, type RoomType,
 } from "../engine";
 import { ROOM_NAMES, type App } from "./app";
 import type { Game } from "./game";
 import {
   CARD_H, CARD_W, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EXHAUST_PILE, H, HERO, PLAY_ZONE, W,
-  CAMP_REST, CAMP_UPGRADE, GRID, MAP_POTION, REWARD_POTION, REWARD_SCALE, REWARD_SKIP, nodeCenter, nodeRect, potionChipRect,
+  CAMP_REST, CAMP_UPGRADE, GRID, MAP_POTION, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
+  nodeCenter, nodeRect, potionChipRect, relicBarRect, relicCombatRect, potionSlotRect, shopCardRect, shopPotionRect, shopRelicRect,
   enemyRect, entityRect, gridRect, handRects, maxScrollRows, rewardCardRect, type Rect,
 } from "./layout";
 import { SpriteStore } from "./sprites";
+import { POTION_KEYS } from "./game";
 import { cardSummary, intentInfo, statusAbbr } from "./text";
 import type { FxColor, ViewEntity } from "./view";
 
@@ -27,10 +29,12 @@ const TYPE_COLOR: Record<CardDef["type"], string> = { attack: C.red, skill: C.bl
 const TYPE_LABEL: Record<CardDef["type"], string> = { attack: "ATQ", skill: "HAB", power: "PDR", status: "EST" };
 const ENEMY_COLORS = [C.red, C.green, C.coral, C.plum, C.teal];
 const FX_COLOR: Record<FxColor, string> = {
-  damage: C.rose, block: C.ice, poison: C.lime, buff: C.gold, debuff: C.coral,
+  damage: C.rose, block: C.ice, poison: C.lime, buff: C.gold, debuff: C.coral, heal: C.lime,
 };
-const ROOM_COLOR: Record<RoomType, string> = { combat: C.red, elite: C.coral, rest: C.green, boss: C.plum };
-const ROOM_LETTER: Record<RoomType, string> = { combat: "C", elite: "E", rest: "F", boss: "B" };
+const ROOM_COLOR: Record<RoomType, string> = { combat: C.red, elite: C.coral, rest: C.green, shop: C.blue, boss: C.plum };
+const ROOM_LETTER: Record<RoomType, string> = { combat: "C", elite: "E", rest: "F", shop: "$", boss: "B" };
+const RELIC_COLOR: Record<RelicDef["rarity"], string> = { starter: C.coral, common: C.mist, uncommon: C.sky, rare: C.gold };
+const POTION_COLOR: Record<PotionDef["target"], string> = { self: C.teal, enemy: C.red, allEnemies: C.coral };
 const INTENT_COLOR = { attack: C.rose, defend: C.ice, buff: C.gold, debuff: C.coral } as const;
 
 interface Pt { x: number; y: number }
@@ -61,6 +65,7 @@ export class Renderer {
     const app = this.app;
     if (app.screen === "reward") return this.rewardScreen();
     if (app.screen === "campfire") return this.campfireScreen();
+    if (app.screen === "shop") return this.shopScreen();
     if (app.screen === "map" || app.screen === "won") return this.mapScreen();
     const g = this.game;
     if (g !== this.lastGame) { this.lastGame = g; this.reset(); this.lastTime = g.time; }
@@ -165,7 +170,38 @@ export class Renderer {
     const { ctx, game } = this;
     text(ctx, `Turno ${game.view.turn}`, 6, 3, { size: 8, color: C.gold });
     text(ctx, `Semente ${game.seed}`, W - 6, 3, { size: 7, align: "right", color: C.mist });
-    text(ctx, `Ouro ${this.app.run.gold}   Baralho ${this.app.run.deck.length}   Poções ${this.app.run.potions.length}/${this.app.content.run.potionSlots}`, W / 2, 3, { size: 7, align: "center", color: C.gold });
+    text(ctx, `Ouro ${this.app.run.gold}   Baralho ${this.app.run.deck.length}`, W / 2, 3, { size: 7, align: "center", color: C.gold });
+    // Relíquias (esquerda) e espaços de poção (direita)
+    game.state.relics.forEach((id, i) => this.relicChip(relicCombatRect(i), this.app.content.relics[id]!, game.hoverRelic === i));
+    const slots = this.app.content.run.potionSlots;
+    for (let i = 0; i < slots; i++) {
+      const r = potionSlotRect(i, slots);
+      const id = game.view.potions[i];
+      if (!id) {
+        strokeRect(ctx, r.x, r.y, r.w, r.h, C.slate);
+        continue;
+      }
+      const def = this.app.content.potions[id]!;
+      const active = game.hoverPotion === i || game.selectedPotion === i;
+      outlined(ctx, r.x, r.y, r.w, r.h, active ? C.gold : POTION_COLOR[def.target]);
+      text(ctx, def.name.charAt(0), r.x + r.w / 2, r.y + 2, { size: 8, bold: true, align: "center", color: active ? C.ink : C.snow });
+      text(ctx, POTION_KEYS[i]!.toUpperCase(), r.x + r.w / 2, r.y + r.h + 1, { size: 5, align: "center", color: C.mist });
+    }
+  }
+
+  /** Ícone de relíquia: quadrado na cor da raridade com a inicial (ou o sprite, se existir). */
+  private relicChip(r: Rect, def: RelicDef, hover: boolean): void {
+    const { ctx } = this;
+    outlined(ctx, r.x, r.y, r.w, r.h, RELIC_COLOR[def.rarity]);
+    const img = this.sprites.get(def.sprite);
+    if (img) ctx.drawImage(img, r.x, r.y, r.w, r.h);
+    else text(ctx, def.name.charAt(0), r.x + r.w / 2, r.y + 2, { size: 7, bold: true, align: "center", color: C.ink });
+    if (hover) strokeRect(ctx, r.x - 2, r.y - 2, r.w + 4, r.h + 4, C.ice);
+  }
+
+  private relicBar(): void {
+    const { app } = this;
+    app.run.relics.forEach((id, i) => this.relicChip(relicBarRect(i), app.content.relics[id]!, app.hoverRelic === i));
   }
 
   private entities(): void {
@@ -423,6 +459,7 @@ export class Renderer {
     text(ctx, `PV ${run.hp}/${run.maxHp}`, 6, 4, { size: 7, color: C.lime });
     text(ctx, `Ouro ${run.gold}   Poções ${run.potions.length}/${content.run.potionSlots}`, W / 2, 4, { size: 7, align: "center", color: C.gold });
     text(ctx, `Baralho ${run.deck.length}`, W - 6, 4, { size: 7, align: "right", color: C.snow });
+    this.relicBar();
   }
 
   private button(r: Rect, label: string, state: "normal" | "hover" | "off" | "active"): void {
@@ -434,7 +471,7 @@ export class Renderer {
   }
 
   /** Botão para pegar a poção oferecida e as poções que o herói já carrega. */
-  private potionUi(screen: "reward" | "campfire"): void {
+  private potionUi(screen: "reward" | "campfire" | "shop"): void {
     const { ctx, app } = this;
     const content = app.content;
     const offered = app.run.reward?.potion;
@@ -465,6 +502,12 @@ export class Renderer {
       text(ctx, `${i + 1}`, r.x + r.w / 2, r.y + r.h + 5, { size: 7, align: "center", color: C.mist });
     });
     this.button(REWARD_SKIP, "Pular (S)", app.hoverButton === "skip" ? "hover" : "normal");
+    if (reward.relic) {
+      const def = app.content.relics[reward.relic]!;
+      text(ctx, "RELÍQUIA!", REWARD_RELIC.x + REWARD_RELIC.w / 2, REWARD_RELIC.y, { size: 7, bold: true, align: "center", color: C.gold });
+      this.relicChip({ x: REWARD_RELIC.x + REWARD_RELIC.w / 2 - 6, y: REWARD_RELIC.y + 11, w: 12, h: 12 }, def, app.hoverButton === "relic");
+      text(ctx, def.name, REWARD_RELIC.x + REWARD_RELIC.w / 2, REWARD_RELIC.y + 27, { size: 6, align: "center", color: C.snow, maxW: REWARD_RELIC.w });
+    }
     this.potionUi("reward");
     this.infoAt(250, W / 2);
   }
@@ -505,7 +548,7 @@ export class Renderer {
       for (const node of floor) this.mapNode(node, sizes[node.floor - 1]!, visited, here, reachable);
     }
     // Legenda
-    (["combat", "elite", "rest", "boss"] as const).forEach((t, i) => {
+    (["combat", "elite", "rest", "shop", "boss"] as const).forEach((t, i) => {
       outlined(ctx, 8, 196 + i * 12, 9, 9, ROOM_COLOR[t]);
       text(ctx, ROOM_LETTER[t], 12.5, 197 + i * 12, { size: 6, align: "center", color: C.snow });
       text(ctx, ROOM_NAMES[t], 22, 197 + i * 12, { size: 6, color: C.mist });
@@ -569,6 +612,95 @@ export class Renderer {
       text(ctx, `linhas ${app.scroll + 1}-${app.scroll + GRID.rows} de ${Math.ceil(run.deck.length / GRID.cols)} (rolar)`, W / 2, 262, { size: 6, align: "center", color: C.mist });
     }
     this.infoAt(max > 0 ? 244 : 252, W / 2);
+  }
+
+  private shopScreen(): void {
+    const { ctx, app } = this;
+    const { run, content } = app;
+    const shop = run.shop!;
+    this.plainBackground();
+    text(ctx, "LOJA", 6, 21, { size: 7, bold: true, color: C.gold });
+    text(ctx, `Ouro ${run.gold}`, 60, 21, { size: 7, color: C.gold });
+
+    const price = (r: Rect, label: string, price: number, sold: boolean, align: "left" | "right" = "left", y = r.y + r.h + 3) => {
+      const poor = !sold && price > run.gold;
+      text(ctx, sold ? "VENDIDO" : label, align === "left" ? r.x + r.w / 2 : r.x + r.w - 3, y, {
+        size: 7, align: align === "left" ? "center" : "right", color: sold ? C.slate : poor ? C.rose : C.gold,
+      });
+    };
+
+    shop.cards.forEach((item, i) => {
+      const r = shopCardRect(i);
+      const hover = app.hoverShop?.kind === "card" && app.hoverShop.index === i;
+      const poor = item.price > run.gold;
+      this.card(content.cards[item.id]!, r.x, hover && !item.sold ? r.y - 3 : r.y, { dim: item.sold || poor, selected: hover && !item.sold });
+      price(r, `${item.price}`, item.price, item.sold);
+      text(ctx, `${i + 1}`, r.x + 3, r.y + r.h + 12, { size: 5, color: C.mist });
+    });
+    text(ctx, "CARTAS", 12, 32, { size: 6, color: C.mist });
+
+    text(ctx, "RELÍQUIAS", 292, 32, { size: 6, color: C.mist });
+    shop.relics.forEach((item, i) => {
+      const r = shopRelicRect(i);
+      const def = content.relics[item.id]!;
+      const hover = app.hoverShop?.kind === "relic" && app.hoverShop.index === i;
+      this.shopRow(r, hover, item.sold);
+      this.relicChip({ x: r.x + 4, y: r.y + 6, w: 12, h: 12 }, def, false);
+      text(ctx, def.name, r.x + 22, r.y + 8, { size: 7, color: item.sold ? C.slate : C.snow, maxW: 100 });
+      price(r, `${item.price}`, item.price, item.sold, "right", r.y + 8);
+      text(ctx, `${shop.cards.length + i + 1}`, r.x + r.w - 3, r.y + 16, { size: 5, align: "right", color: C.mist });
+    });
+    text(ctx, "POÇÕES", 292, 96, { size: 6, color: C.mist });
+    shop.potions.forEach((item, i) => {
+      const r = shopPotionRect(i);
+      const def = content.potions[item.id]!;
+      const hover = app.hoverShop?.kind === "potion" && app.hoverShop.index === i;
+      const full = run.potions.length >= content.run.potionSlots && !item.sold;
+      this.shopRow(r, hover, item.sold);
+      outlined(ctx, r.x + 5, r.y + 5, 10, 14, POTION_COLOR[def.target]);
+      text(ctx, def.name, r.x + 22, r.y + 8, { size: 7, color: item.sold ? C.slate : full ? C.slate : C.snow, maxW: 100 });
+      price(r, `${item.price}`, item.price, item.sold, "right", r.y + 8);
+      text(ctx, `${shop.cards.length + shop.relics.length + i + 1}`, r.x + r.w - 3, r.y + 16, { size: 5, align: "right", color: C.mist });
+    });
+
+    const rm = removalPrice(content, run);
+    this.button(SHOP_REMOVE, `Remover carta (${rm}) (R)`, app.removing ? "active" : run.gold < rm ? "off" : app.hoverShop?.kind === "remove" ? "hover" : "normal");
+    this.button(SHOP_LEAVE, "Sair (Esc)", app.hoverShop?.kind === "leave" ? "hover" : "normal");
+
+    if (run.potions.length > 0) text(ctx, "Suas poções (clique para descartar)", 12, 168, { size: 6, color: C.mist });
+    run.potions.forEach((id, i) => {
+      const r = potionChipRect(i, "shop");
+      outlined(ctx, r.x, r.y, r.w, r.h, app.hoverPotion === i ? C.coral : C.teal);
+      text(ctx, content.potions[id]!.name, r.x + 2, r.y + 1, { size: 6, color: C.snow, maxW: r.w - 4 });
+    });
+
+    if (app.removing) this.removeOverlay();
+    this.infoAt(252, W / 2);
+  }
+
+  private shopRow(r: Rect, hover: boolean, sold: boolean): void {
+    outlined(this.ctx, r.x, r.y, r.w, r.h, hover && !sold ? C.dusk : C.night);
+    if (hover && !sold) strokeRect(this.ctx, r.x, r.y, r.w, r.h, C.gold);
+  }
+
+  /** Grade do baralho para escolher a carta a remover. */
+  private removeOverlay(): void {
+    const { ctx, app } = this;
+    rect(ctx, 0, 16, W, H - 16, C.sky1);
+    text(ctx, `REMOVER CARTA (${removalPrice(app.content, app.run)} de ouro)`, 6, 21, { size: 7, bold: true, color: C.gold });
+    text(ctx, `Ouro ${app.run.gold}`, W - 6, 21, { size: 7, align: "right", color: C.gold });
+    const visible = GRID.cols * GRID.rows;
+    for (let slot = 0; slot < visible; slot++) {
+      const index = app.scroll * GRID.cols + slot;
+      const card = app.run.deck[index];
+      if (!card) break;
+      const r = gridRect(slot);
+      this.card(app.content.cards[card.id]!, r.x, r.y, { dim: false, selected: app.hoverCard === index });
+    }
+    const max = maxScrollRows(app.run.deck.length);
+    if (max > 0) {
+      text(ctx, `linhas ${app.scroll + 1}-${app.scroll + GRID.rows} de ${Math.ceil(app.run.deck.length / GRID.cols)} (rolar)`, W / 2, 262, { size: 6, align: "center", color: C.mist });
+    }
   }
 
   private wonOverlay(): void {

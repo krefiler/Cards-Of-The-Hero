@@ -1,29 +1,36 @@
 // Fluxo da run na tela: mapa → sala (luta ou fogueira) → recompensa → mapa → ... → chefe.
 // Cada decisão vira uma chamada às funções puras de `run.ts`; a tela só guarda a seleção.
 import {
-  EngineError, availableRooms, campfireHealAmount, claimCard, claimPotion, createRun, discardPotion, enterRoom,
-  finishCombat, restCampfire, skipCard, upgradeCard, upgradedId, combatOptions, currentRoom,
+  EngineError, availableRooms, buyCard, buyPotion, buyRelic, buyRemoval, campfireHealAmount, claimCard, claimPotion,
+  createRun, discardPotion, enterRoom, finishCombat, leaveShop, removalPrice, restCampfire, skipCard, upgradeCard,
+  upgradedId, combatOptions, currentRoom,
   type Content, type RunState,
 } from "../engine";
 import { Game } from "./game";
 import {
-  CAMP_REST, CAMP_UPGRADE, MAP_POTION, REWARD_POTION, REWARD_SKIP, gridIndexAt, inside, mapNodeAt, maxScrollRows,
-  potionChipAt, rewardIndexAt,
+  CAMP_REST, CAMP_UPGRADE, MAP_POTION, REWARD_POTION, REWARD_RELIC, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, gridIndexAt,
+  inside, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
 import { cardSummary } from "./text";
 
-export type Screen = "map" | "combat" | "reward" | "campfire" | "won";
-export type Button = "skip" | "rest" | "upgrade" | "potion" | null;
+export type Screen = "map" | "combat" | "reward" | "campfire" | "shop" | "won";
+export type Button = "skip" | "rest" | "upgrade" | "potion" | "relic" | null;
 
-export const ROOM_NAMES = { combat: "Combate", elite: "Elite", rest: "Fogueira", boss: "Chefe" } as const;
+export const ROOM_NAMES = { combat: "Combate", elite: "Elite", rest: "Fogueira", shop: "Loja", boss: "Chefe" } as const;
 
 export class App {
   run: RunState;
   game!: Game;
   /** No acampamento: escolhendo a carta a melhorar. */
   upgrading = false;
-  /** Primeira linha visível do baralho na fogueira. */
+  /** Na loja: escolhendo a carta a remover. */
+  removing = false;
+  /** Primeira linha visível do baralho na fogueira (e na escolha de remoção da loja). */
   scroll = 0;
+  /** Item da loja (ou botão) sob o mouse. */
+  hoverShop: ShopHit | null = null;
+  /** Relíquia sob o mouse nas telas fora do combate, ou -1. */
+  hoverRelic = -1;
   hoverCard = -1;
   hoverButton: Button = null;
   /** Poção carregada sob o mouse (para descartar), ou -1. */
@@ -58,6 +65,7 @@ export class App {
     this.opts = { ...this.opts, seed: this.nextSeed() };
     this.run = createRun(this.content, this.opts);
     this.upgrading = false;
+    this.removing = false;
     this.notice = "";
   }
 
@@ -67,8 +75,10 @@ export class App {
       this.game = new Game(this.content, combatOptions(this.content, this.run));
     }
     this.upgrading = false;
+    this.removing = false;
     this.scroll = 0;
     this.hoverCard = -1;
+    this.hoverShop = null;
   }
 
   private attempt(fn: () => RunState): boolean {
@@ -112,6 +122,7 @@ export class App {
   // ---------- Entrada ----------
 
   pointerMove(x: number, y: number): void {
+    this.hoverRelic = this.screen === "combat" ? -1 : relicIndexAt(this.run.relics.length, relicBarRect, x, y);
     switch (this.screen) {
       case "combat":
         this.game.pointerMove(x, y);
@@ -126,8 +137,17 @@ export class App {
       case "reward":
         this.hoverCard = rewardIndexAt(this.run.reward!.cards.length, x, y);
         this.hoverPotion = potionChipAt(this.run.potions.length, "reward", x, y);
-        this.hoverButton = inside(REWARD_SKIP, x, y) ? "skip" : inside(REWARD_POTION, x, y) && this.potionOffered ? "potion" : null;
+        this.hoverButton = inside(REWARD_SKIP, x, y) ? "skip"
+          : inside(REWARD_POTION, x, y) && this.potionOffered ? "potion"
+          : inside(REWARD_RELIC, x, y) && this.run.reward!.relic ? "relic" : null;
         break;
+      case "shop": {
+        const shop = this.run.shop!;
+        this.hoverShop = this.removing ? null : shopHitAt({ cards: shop.cards.length, relics: shop.relics.length, potions: shop.potions.length }, x, y);
+        this.hoverCard = this.removing ? gridIndexAt(this.run.deck.length, this.scroll, x, y) : -1;
+        this.hoverPotion = potionChipAt(this.run.potions.length, "shop", x, y);
+        break;
+      }
       case "campfire":
         this.hoverCard = gridIndexAt(this.run.deck.length, this.scroll, x, y);
         this.hoverPotion = potionChipAt(this.run.potions.length, "campfire", x, y);
@@ -167,6 +187,27 @@ export class App {
         else if (inside(REWARD_SKIP, x, y)) this.attempt(() => skipCard(this.run));
         else if (inside(REWARD_POTION, x, y)) this.takePotion();
         else if (chip >= 0) this.dropPotion(chip);
+        return;
+      }
+      case "shop": {
+        if (button !== 0) {
+          this.removing = false;
+          return;
+        }
+        if (this.removing) {
+          const i = gridIndexAt(this.run.deck.length, this.scroll, x, y);
+          if (i >= 0) this.attempt(() => buyRemoval(this.content, this.run, this.run.deck[i]!.uid));
+          this.removing = false; // com a compra feita ou recusada (o aviso aparece na loja), volta ao estoque
+          return;
+        }
+        const chip = potionChipAt(this.run.potions.length, "shop", x, y);
+        if (chip >= 0) {
+          this.dropPotion(chip);
+          return;
+        }
+        const shop = this.run.shop!;
+        const hit = shopHitAt({ cards: shop.cards.length, relics: shop.relics.length, potions: shop.potions.length }, x, y);
+        if (hit) this.shopAction(hit);
         return;
       }
       case "campfire": {
@@ -214,6 +255,9 @@ export class App {
         else if (k === "s" || key === "Escape") this.attempt(() => skipCard(this.run));
         else if (k === "p") this.takePotion();
         return;
+      case "shop":
+        this.shopKey(key);
+        return;
       case "campfire":
         if (k === "r") this.rest();
         else if (k === "u") this.upgrading = !this.upgrading;
@@ -226,7 +270,7 @@ export class App {
 
   /** Rola o baralho (em linhas) na fogueira. */
   wheel(rows: number): void {
-    if (this.screen !== "campfire") return;
+    if (this.screen !== "campfire" && !(this.screen === "shop" && this.removing)) return;
     this.scroll = Math.min(maxScrollRows(this.run.deck.length), Math.max(0, this.scroll + Math.sign(rows)));
   }
 
@@ -234,7 +278,41 @@ export class App {
 
   private visit(floor: number, index: number): void {
     const room = availableRooms(this.run).find((n) => n.floor === floor && n.index === index);
-    if (room) this.attempt(() => enterRoom(this.run, index));
+    if (room) this.attempt(() => enterRoom(this.content, this.run, index));
+  }
+
+  private shopAction(hit: ShopHit): void {
+    switch (hit.kind) {
+      case "card": this.attempt(() => buyCard(this.run, hit.index)); break;
+      case "relic": this.attempt(() => buyRelic(this.run, hit.index)); break;
+      case "potion": this.attempt(() => buyPotion(this.content, this.run, hit.index)); break;
+      case "remove":
+        this.removing = true;
+        this.scroll = 0;
+        this.notice = "";
+        break;
+      case "leave": this.attempt(() => leaveShop(this.run)); break;
+    }
+  }
+
+  /** Teclas da loja: 1-5 cartas, 6-7 relíquias, 8-9 poções, R remover, Esc/L sair. */
+  private shopKey(key: string): void {
+    const shop = this.run.shop!;
+    const k = key.toLowerCase();
+    if (this.removing) {
+      if (key === "Escape") this.removing = false;
+      else if (key === "ArrowDown" || key === "PageDown") this.wheel(1);
+      else if (key === "ArrowUp" || key === "PageUp") this.wheel(-1);
+      return;
+    }
+    if (/^[1-9]$/.test(key)) {
+      const n = Number(key) - 1;
+      const cards = shop.cards.length, relics = shop.relics.length;
+      if (n < cards) this.shopAction({ kind: "card", index: n });
+      else if (n < cards + relics) this.shopAction({ kind: "relic", index: n - cards });
+      else if (n < cards + relics + shop.potions.length) this.shopAction({ kind: "potion", index: n - cards - relics });
+    } else if (k === "r") this.shopAction({ kind: "remove" });
+    else if (k === "l" || key === "Escape") this.shopAction({ kind: "leave" });
   }
 
   private rest(): void {
@@ -261,10 +339,20 @@ export class App {
     if (this.screen === "combat") return this.game.infoLines();
     const { content, run } = this;
     if (this.notice) return [this.notice];
+    const relicId = run.relics[this.hoverRelic];
+    if (relicId) {
+      const r = content.relics[relicId]!;
+      return [r.name, r.description ?? ""];
+    }
+    if (this.screen === "shop") return this.shopInfo();
     const held = run.potions[this.hoverPotion];
     if (held && (this.screen === "reward" || this.screen === "campfire")) {
       const p = content.potions[held]!;
       return [`${p.name}: ${p.description ?? ""}`, "Clique para descartar"];
+    }
+    if (this.hoverButton === "relic" && run.reward?.relic) {
+      const r = content.relics[run.reward.relic]!;
+      return [`Relíquia nova: ${r.name}`, r.description ?? ""];
     }
     if (this.hoverButton === "potion" && run.reward?.potion) {
       const p = content.potions[run.reward.potion]!;
@@ -292,6 +380,39 @@ export class App {
     }
     if (this.upgrading) return ["Escolha a carta a melhorar (Esc cancela)"];
     return ["Fogueira: descanse OU melhore uma carta"];
+  }
+
+  private shopInfo(): string[] {
+    const { content, run } = this;
+    const shop = run.shop!;
+    const cost = (price: number, sold: boolean) => (sold ? "vendido" : `${price} de ouro${price > run.gold ? " (ouro insuficiente)" : ""}`);
+    if (this.removing) {
+      const def = run.deck[this.hoverCard] ? content.cards[run.deck[this.hoverCard]!.id] : undefined;
+      if (def) return [`Remover ${def.name} por ${removalPrice(content, run)} de ouro`, def.description ?? cardSummary(def).join(", ")];
+      return [`Escolha a carta a remover (${removalPrice(content, run)} de ouro; Esc cancela)`];
+    }
+    const held = run.potions[this.hoverPotion];
+    if (held) return [`${content.potions[held]!.name}: ${content.potions[held]!.description ?? ""}`, "Clique para descartar"];
+    const hit = this.hoverShop;
+    if (hit?.kind === "card") {
+      const item = shop.cards[hit.index]!;
+      const def = content.cards[item.id]!;
+      return [`${def.name} (custo ${def.cost}): ${cost(item.price, item.sold)}`, def.description ?? cardSummary(def).join(", ")];
+    }
+    if (hit?.kind === "relic") {
+      const item = shop.relics[hit.index]!;
+      const def = content.relics[item.id]!;
+      return [`${def.name}: ${cost(item.price, item.sold)}`, def.description ?? ""];
+    }
+    if (hit?.kind === "potion") {
+      const item = shop.potions[hit.index]!;
+      const def = content.potions[item.id]!;
+      const full = run.potions.length >= content.run.potionSlots && !item.sold;
+      return [`${def.name}: ${cost(item.price, item.sold)}`, full ? "Espaços de poção cheios" : def.description ?? ""];
+    }
+    if (hit?.kind === "remove") return [`Remover uma carta: ${removalPrice(content, run)} de ouro`, "Cada remoção deixa a próxima 25 mais cara"];
+    if (hit?.kind === "leave") return ["Sair da loja (Esc)"];
+    return ["Loja: clique num item para comprar (teclas 1-9)"];
   }
 
   private mapInfo(): string[] {

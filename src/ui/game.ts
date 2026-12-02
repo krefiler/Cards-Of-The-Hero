@@ -6,6 +6,7 @@ import {
 } from "../engine";
 import {
   DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EXHAUST_PILE, HERO, enemyRect, handIndexAt, inside, insideCircle,
+  potionSlotAt, relicCombatRect, relicIndexAt,
 } from "./layout";
 import { KEYWORD_NAMES, cardSummary, intentInfo, statusName } from "./text";
 import {
@@ -15,6 +16,9 @@ import {
 export interface FxEntry { seq: number; t: number; fx: Fx }
 
 type Pending = { kind: "event"; ev: CombatEvent } | { kind: "batchEnd" };
+
+/** Teclas dos espaços de poção (1º, 2º, 3º). */
+export const POTION_KEYS = ["z", "x", "c"];
 
 export type PileName = "draw" | "discard" | "exhaust";
 
@@ -32,6 +36,11 @@ export class Game {
   hoverEnd = false;
   hoverPile: PileName | null = null;
   hoverEnergy = false;
+  /** Relíquia e poção sob o mouse (-1 se nenhuma). */
+  hoverRelic = -1;
+  hoverPotion = -1;
+  /** Poção escolhida que espera um alvo (poções de inimigo único com mais de um inimigo vivo). */
+  selectedPotion: number | null = null;
   result: "won" | "lost" | null = null;
   /** Muda a cada combate novo; a tela usa para descartar efeitos do combate anterior. */
   epoch = 0;
@@ -75,10 +84,11 @@ export class Game {
     this.epoch++;
     const first = createCombat(this.content, opts);
     this.state = first.state;
-    this.view = initialView(first.state);
+    this.view = initialView(first.state, first.events);
     this.pending = [];
     this.fx = [];
     this.selected = null;
+    this.selectedPotion = null;
     this.result = null;
     this.wait = 0;
     this.enqueue(first.events);
@@ -124,6 +134,7 @@ export class Game {
       const result = applyAction(this.content, this.state, action);
       this.state = result.state;
       this.selected = null;
+      this.selectedPotion = null;
       this.wait = 0;
       this.enqueue(result.events);
     } catch (e) {
@@ -136,9 +147,25 @@ export class Game {
     this.dispatch({ type: "endTurn" });
   }
 
+  /** Usa a poção do espaço `slot`: sem custo; se precisa de um alvo e há mais de um inimigo, espera a escolha. */
+  usePotionSlot(slot: number): void {
+    if (this.busy || this.state.phase !== "player") return;
+    const id = this.state.potions[slot];
+    if (!id) return;
+    this.selected = null;
+    if (this.content.potions[id]!.target !== "enemy") {
+      this.dispatch({ type: "usePotion", slot });
+      return;
+    }
+    const alive = this.livingEnemies();
+    if (alive.length === 1) this.dispatch({ type: "usePotion", slot, targetIndex: alive[0]! });
+    else this.selectedPotion = this.selectedPotion === slot ? null : slot;
+  }
+
   private selectCard(index: number): void {
     const card = this.state.hand[index];
     if (!card) return;
+    this.selectedPotion = null;
     const def = this.content.cards[card.id]!;
     if (def.keywords?.includes("unplayable")) return;
     if (cardCost(this.content, this.state, card) > this.state.player.energy) return;
@@ -157,7 +184,7 @@ export class Game {
 
   /** Inimigos que podem ser alvo agora (para destacar na tela). */
   isTargetable(enemyIndex: number): boolean {
-    return this.selected !== null && this.state.enemies[enemyIndex]!.hp > 0;
+    return (this.selected !== null || this.selectedPotion !== null) && this.state.enemies[enemyIndex]!.hp > 0;
   }
 
   // ---------- Entrada ----------
@@ -172,6 +199,8 @@ export class Game {
     this.hoverHero = inside(HERO, x, y);
     this.hoverEnd = inside(END_TURN, x, y);
     this.hoverEnergy = insideCircle(ENERGY_ORB, x, y);
+    this.hoverRelic = relicIndexAt(this.state.relics.length, relicCombatRect, x, y);
+    this.hoverPotion = potionSlotAt(this.content.run.potionSlots, this.view.potions.length, x, y);
     this.hoverPile = inside(DRAW_PILE, x, y) ? "draw"
       : inside(DISCARD_PILE, x, y) ? "discard"
       : inside(EXHAUST_PILE, x, y) ? "exhaust" : null;
@@ -185,10 +214,16 @@ export class Game {
     if (this.busy) return;
     if (button !== 0) {
       this.selected = null;
+      this.selectedPotion = null;
       return;
     }
     if (inside(END_TURN, x, y)) {
       this.endTurn();
+      return;
+    }
+    const potion = potionSlotAt(this.content.run.potionSlots, this.view.potions.length, x, y);
+    if (potion >= 0) {
+      this.usePotionSlot(potion);
       return;
     }
     const card = handIndexAt(this.view.hand.length, x, y, this.hoverCard);
@@ -201,7 +236,12 @@ export class Game {
       this.dispatch({ type: "playCard", handIndex: this.selected, targetIndex: enemy });
       return;
     }
+    if (this.selectedPotion !== null && enemy >= 0) {
+      this.dispatch({ type: "usePotion", slot: this.selectedPotion, targetIndex: enemy });
+      return;
+    }
     this.selected = null;
+    this.selectedPotion = null;
   }
 
   keyDown(key: string): void {
@@ -210,8 +250,11 @@ export class Game {
       return;
     }
     if (this.busy) return;
-    if (key === "Escape") this.selected = null;
-    else if (key === "Enter" || key.toLowerCase() === "e") this.endTurn();
+    if (key === "Escape") {
+      this.selected = null;
+      this.selectedPotion = null;
+    } else if (key === "Enter" || key.toLowerCase() === "e") this.endTurn();
+    else if (POTION_KEYS.includes(key.toLowerCase())) this.usePotionSlot(POTION_KEYS.indexOf(key.toLowerCase()));
     else if (/^[0-9]$/.test(key)) this.selectCard(key === "0" ? 9 : Number(key) - 1);
   }
 
@@ -220,7 +263,16 @@ export class Game {
   infoLines(): string[] {
     const { state, content } = this;
     if (this.result) return [];
-    if (this.selected !== null) return ["Escolha um alvo (clique direito ou Esc cancela)"];
+    if (this.selected !== null || this.selectedPotion !== null) return ["Escolha um alvo (clique direito ou Esc cancela)"];
+
+    if (this.hoverPotion >= 0) {
+      const p = content.potions[this.view.potions[this.hoverPotion]!];
+      if (p) return [`${p.name} (${POTION_KEYS[this.hoverPotion]!.toUpperCase()}): uso único, sem custo`, p.description ?? ""];
+    }
+    if (this.hoverRelic >= 0) {
+      const r = content.relics[state.relics[this.hoverRelic]!];
+      if (r) return [r.name, r.description ?? ""];
+    }
 
     if (this.hoverCard >= 0) {
       const card = this.view.hand[this.hoverCard];

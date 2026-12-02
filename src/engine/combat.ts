@@ -1,4 +1,4 @@
-import { chooseNextAction, drain, effectsToActions, findEnemyAction, hasKeyword } from "./actions";
+import { chooseNextAction, drain, effectsToActions, findEnemyAction, hasKeyword, relicHooks } from "./actions";
 import { cardCostFor } from "./conditions";
 import { EngineError, cardPlayedHooks, cloneCtx, enqueue, entity, type Ctx } from "./context";
 import { createRng, shuffle } from "./rng";
@@ -16,6 +16,10 @@ export interface CombatOptions {
   /** Vida com que o herói entra na luta; padrão: a vida máxima. */
   hp?: number;
   maxHp?: number;
+  /** Relíquias do herói (a run passa as que ele tem). */
+  relics?: string[];
+  /** Poções carregadas (a run passa as que ele tem). */
+  potions?: string[];
 }
 
 export function createCombat(content: Content, opts: CombatOptions): StepResult {
@@ -35,7 +39,10 @@ export function createCombat(content: Content, opts: CombatOptions): StepResult 
       energy: 0, maxEnergy: character.maxEnergy, handSize: character.handSize,
     },
     drawPile: [], hand: [], discardPile: [], exhaustPile: [], powerPile: [], enemies: [],
+    relics: [...(opts.relics ?? [])], relicUsed: [], potions: [...(opts.potions ?? [])], goldGained: 0,
   };
+  for (const id of state.relics) if (!content.relics[id]) throw new EngineError(`Relíquia desconhecida: ${id}`);
+  for (const id of state.potions) if (!content.potions[id]) throw new EngineError(`Poção desconhecida: ${id}`);
   const ctx: Ctx = {
     content, state, queue: [], events: [{ type: "combatStart", seed: opts.seed }],
   };
@@ -109,11 +116,40 @@ export function playCard(
   // Ganchos de "carta jogada" rodam antes dos efeitos; a carta só vai para a pilha no fim.
   enqueue(ctx, [
     ...cardPlayedHooks(ctx, card),
+    ...relicHooks(ctx, "cardPlayed", { targets, cardType: def.type }),
     ...effectsToActions(ctx, def.effects, "player", targets),
     { type: "cardResolved", card },
   ]);
   drain(ctx);
   return { state: s, events: ctx.events };
+}
+
+/**
+ * Usa a poção do espaço `slot`: sem custo de energia, uma vez só. Os efeitos passam pela mesma
+ * fila das cartas. Não altera o estado recebido.
+ */
+export function usePotion(content: Content, state: CombatState, slot: number, targetIndex?: number): StepResult {
+  assertPlayerTurn(state);
+  const id = state.potions[slot];
+  if (!id) throw new EngineError(`Não há poção no espaço ${slot}`);
+  const def = content.potions[id]!;
+  if (def.target === "enemy") {
+    const t = targetIndex === undefined ? undefined : state.enemies[targetIndex];
+    if (!t) throw new EngineError(`${def.name} precisa de um alvo válido`);
+    if (t.hp <= 0) throw new EngineError(`O alvo ${t.name} já está morto`);
+  }
+  const ctx = cloneCtx(content, state);
+  ctx.state.potions.splice(slot, 1);
+  ctx.events.push(
+    def.target === "enemy" ? { type: "potion", slot, potion: id, targetIndex } : { type: "potion", slot, potion: id },
+  );
+  const targets: EntityRef[] =
+    def.target === "enemy" ? [targetIndex!]
+    : def.target === "allEnemies" ? ctx.state.enemies.flatMap((e, i) => (e.hp > 0 ? [i] : []))
+    : ["player"];
+  enqueue(ctx, effectsToActions(ctx, def.effects, "player", targets));
+  drain(ctx);
+  return { state: ctx.state, events: ctx.events };
 }
 
 /** Encerra o turno do jogador, executa os inimigos e abre o turno seguinte. */
@@ -130,12 +166,12 @@ export function endTurn(content: Content, state: CombatState): StepResult {
 }
 
 export function applyAction(content: Content, state: CombatState, action: Action): StepResult {
-  return action.type === "endTurn"
-    ? endTurn(content, state)
-    : playCard(content, state, action.handIndex, action.targetIndex);
+  if (action.type === "endTurn") return endTurn(content, state);
+  if (action.type === "usePotion") return usePotion(content, state, action.slot, action.targetIndex);
+  return playCard(content, state, action.handIndex, action.targetIndex);
 }
 
-/** Todas as ações válidas agora (cada carta × cada alvo possível, mais encerrar o turno). */
+/** Todas as ações válidas agora (cada carta e cada poção × cada alvo possível, mais encerrar o turno). */
 export function legalActions(content: Content, state: CombatState): Action[] {
   if (state.phase !== "player") return [];
   const actions: Action[] = [];
@@ -149,6 +185,15 @@ export function legalActions(content: Content, state: CombatState): Action[] {
       });
     } else {
       actions.push({ type: "playCard", handIndex });
+    }
+  });
+  state.potions.forEach((id, slot) => {
+    if (content.potions[id]!.target === "enemy") {
+      state.enemies.forEach((e, targetIndex) => {
+        if (e.hp > 0) actions.push({ type: "usePotion", slot, targetIndex });
+      });
+    } else {
+      actions.push({ type: "usePotion", slot });
     }
   });
   actions.push({ type: "endTurn" });

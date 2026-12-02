@@ -178,9 +178,9 @@ describe("mapa: regras de distribuição das salas", () => {
     }
   });
 
-  it("só existem os quatro tipos de sala, e o chefe é único", () => {
+  it("só existem os cinco tipos de sala, e o chefe é único", () => {
     for (const m of maps) {
-      for (const n of nodes(m)) expect(["combat", "elite", "rest", "boss"]).toContain(n.type);
+      for (const n of nodes(m)) expect(["combat", "elite", "rest", "shop", "boss"]).toContain(n.type);
       expect(nodes(m).filter((n) => n.type === "boss")).toHaveLength(1);
     }
   });

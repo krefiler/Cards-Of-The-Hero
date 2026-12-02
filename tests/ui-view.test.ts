@@ -22,6 +22,7 @@ function expectSame(view: View, s: CombatState): void {
     [s.drawPile.length, s.discardPile.length, s.exhaustPile.length, s.powerPile.length],
   );
   expect(view.limbo).toEqual([]);
+  expect(view.potions).toEqual(s.potions);
   s.enemies.forEach((e, i) => {
     const v = view.enemies[i]!;
     expect(v.hp).toBe(e.hp);
@@ -212,5 +213,51 @@ describe("eventos novos do Ato 1 no modelo de visão", () => {
     expect(info.kind).toBe("debuff");
     expect(info.label).toContain("+2");
     expect(info.description).toContain("2 Queimadura na pilha de compra");
+  });
+
+  it("relíquias e poções: combates do Ato 1 com todas as relíquias e 3 poções, evento a evento", () => {
+    const relics = Object.keys(real.relics);
+    const potions = ["pocao-de-cura", "frasco-de-fogo", "pocao-de-fraqueza"];
+    const seen = new Set<string>();
+    let checked = 0;
+    for (const encounter of [...real.act.easy, ...real.act.hard, ...real.act.elites, real.act.boss]) {
+      for (let seed = 1; seed <= 3; seed++) {
+        const first = createCombat(real, { seed, character: "guerreiro", encounter, relics, potions, hp: 30, maxHp: 75 });
+        let state = first.state;
+        const view = initialView(state, first.events);
+        play(view, first.events, real);
+        first.events.forEach((e) => seen.add(e.type));
+        expectSame(view, state);
+        for (let guard = 0; state.phase === "player" && guard < 600; guard++) {
+          const r = applyAction(real, state, chooseAction(real, state));
+          r.events.forEach((e) => seen.add(e.type));
+          play(view, r.events, real);
+          state = r.state;
+          if (state.phase !== "player") break;
+          expectSame(view, state);
+          checked++;
+        }
+        snapView(view, state);
+        expectSame(view, state);
+      }
+    }
+    expect(checked).toBeGreaterThan(300);
+    for (const type of ["heal", "relic", "potion", "gold"]) expect(seen.has(type), type).toBe(true);
+  });
+
+  it("cura, ouro, relíquia e poção têm efeito na tela e tempo próprios", () => {
+    const s = createCombat(real, { seed: 1, character: "guerreiro", encounter: "slime-verde", potions: ["pocao-de-escudo", "pocao-de-cura"] }).state;
+    const view = initialView(s);
+    snapView(view, s);
+    view.player.hp = 10;
+    const heal = applyEvent(view, { type: "heal", target: "player", amount: 6, hp: 16 }, real);
+    expect(view.player.hp).toBe(16);
+    expect(heal.fx).toContainEqual({ type: "float", target: "player", text: "+6", color: "heal" });
+    expect(applyEvent(view, { type: "gold", amount: 5, total: 5 }, real).fx).toContainEqual({ type: "float", target: "player", text: "+5 ouro", color: "buff" });
+    expect(applyEvent(view, { type: "relic", relic: "ampulheta" }, real).fx).toContainEqual({ type: "float", target: "player", text: "Ampulheta", color: "buff" });
+    const potion = applyEvent(view, { type: "potion", slot: 0, potion: "pocao-de-escudo" }, real);
+    expect(view.potions).toEqual(["pocao-de-cura"]);
+    expect(potion.fx[0]).toMatchObject({ type: "banner", text: "Poção de Escudo" });
+    expect(potion.delay).toBeGreaterThan(0);
   });
 });

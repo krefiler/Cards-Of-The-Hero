@@ -5,7 +5,9 @@ import {
 } from "./context";
 import { nextFloat, nextInt, shuffle } from "./rng";
 import { calcDamage } from "./statuses";
-import type { CardInstance, Effect, EnemyActionDef, EnemyBehavior, EntityRef, GameAction, Keyword } from "./types";
+import type {
+  CardDef, CardInstance, Effect, EnemyActionDef, EnemyBehavior, EntityRef, GameAction, Keyword, RelicHook,
+} from "./types";
 
 const MAX_STEPS = 10_000;
 
@@ -55,9 +57,66 @@ export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, 
       case "addCard":
         out.push({ type: "addCard", card: e.card, count: e.count, to: e.to });
         break;
+      case "heal":
+        out.push({
+          type: "heal", target: actor,
+          ...(e.amount !== undefined ? { amount: e.amount } : {}),
+          ...(e.percent !== undefined ? { percent: e.percent } : {}),
+        });
+        break;
+      case "gainGold":
+        out.push({ type: "gainGold", amount: e.amount });
+        break;
     }
   }
   return out;
+}
+
+/** Cura de um efeito `heal`: o valor fixo ou a porcentagem da vida máxima, arredondada para baixo. */
+export function healAmount(e: { amount?: number; percent?: number }, maxHp: number): number {
+  return e.amount ?? Math.floor((maxHp * (e.percent ?? 0)) / 100);
+}
+
+/**
+ * Ações das relíquias que disparam neste gancho. Cada relíquia é só dados: o gatilho filtra
+ * (turno, tipo de carta, uma vez por combate) e os efeitos viram ações como as de uma carta.
+ * `targets` são os alvos de efeitos de dano (o alvo da carta jogada).
+ */
+export function relicHooks(
+  ctx: Ctx, on: RelicHook, info: { targets?: EntityRef[]; cardType?: CardDef["type"] } = {},
+): GameAction[] {
+  const out: GameAction[] = [];
+  for (const id of ctx.state.relics) {
+    const relic = ctx.content.relics[id];
+    if (!relic) continue;
+    relic.triggers.forEach((t, i) => {
+      if (t.on !== on) return;
+      if (t.turn !== undefined && ctx.state.turn !== t.turn) return;
+      if (t.cardType !== undefined && t.cardType !== info.cardType) return;
+      const key = `${id}:${i}`;
+      if (t.once === "combat") {
+        if (ctx.state.relicUsed.includes(key)) return;
+        ctx.state.relicUsed.push(key);
+      }
+      const actions = effectsToActions(ctx, t.effects, "player", info.targets ?? ["player"]);
+      if (actions.length === 0) return;
+      ctx.events.push({ type: "relic", relic: id });
+      out.push(...actions);
+    });
+  }
+  return out;
+}
+
+/** Executa já (sem passar pela fila): para ganchos que precisam valer mesmo quando o combate acaba. */
+function runNow(ctx: Ctx, actions: GameAction[]): void {
+  const saved = ctx.queue;
+  ctx.queue = actions.slice();
+  let steps = 0;
+  while (ctx.queue.length > 0) {
+    if (++steps > MAX_STEPS) throw new EngineError("A fila de ações não terminou (loop entre ganchos?)");
+    execute(ctx, ctx.queue.shift()!);
+  }
+  ctx.queue = saved;
 }
 
 /** Executa a fila até esvaziar ou até o combate terminar. */
@@ -79,6 +138,8 @@ export function checkEnd(ctx: Ctx): void {
     state.phase = "lost";
     ctx.events.push({ type: "combatEnd", result: "lost" });
   } else if (state.enemies.every((e) => e.hp <= 0)) {
+    // Relíquias de "fim do combate" valem antes de fechar o combate (ex.: curar).
+    runNow(ctx, relicHooks(ctx, "combatEnd"));
     state.phase = "won";
     ctx.events.push({ type: "combatEnd", result: "won" });
   }
@@ -108,7 +169,7 @@ function execute(ctx: Ctx, a: GameAction): void {
       target.block -= blocked;
       target.hp = Math.max(0, target.hp - hpLost);
       ctx.events.push({ type: "damage", target: a.target, amount, blocked, hpLost, hp: target.hp });
-      if (target.hp === 0) ctx.events.push({ type: "death", target: a.target });
+      if (target.hp === 0) onDeath(ctx, a.target);
       checkPhase(ctx, a.target);
       enqueue(ctx, [
         ...(a.raw ? [] : damageTakenHooks(ctx, a.target, { source: a.source, amount, blocked, hpLost })),
@@ -121,11 +182,25 @@ function execute(ctx: Ctx, a: GameAction): void {
       const target = entity(state, a.target);
       target.hp = Math.max(0, target.hp - a.amount);
       ctx.events.push({ type: "hpLoss", target: a.target, amount: a.amount, hp: target.hp });
-      if (target.hp === 0) ctx.events.push({ type: "death", target: a.target });
+      if (target.hp === 0) onDeath(ctx, a.target);
       checkPhase(ctx, a.target);
       enqueue(ctx, hpLostHooks(ctx, a.target, a.amount));
       return;
     }
+    case "heal": {
+      if (!isAlive(state, a.target)) return;
+      const target = entity(state, a.target);
+      const maxHp = a.target === "player" ? state.player.maxHp : state.enemies[a.target]!.maxHp;
+      const gain = Math.min(maxHp - target.hp, healAmount(a, maxHp));
+      if (gain <= 0) return;
+      target.hp += gain;
+      ctx.events.push({ type: "heal", target: a.target, amount: gain, hp: target.hp });
+      return;
+    }
+    case "gainGold":
+      state.goldGained += a.amount;
+      ctx.events.push({ type: "gold", amount: a.amount, total: state.goldGained });
+      return;
     case "gainBlock": {
       if (!isAlive(state, a.target)) return;
       const target = entity(state, a.target);
@@ -185,7 +260,13 @@ function execute(ctx: Ctx, a: GameAction): void {
         // Cartas inatas sempre entram na mão inicial, mesmo passando do tamanho dela.
         count = Math.max(count, state.drawPile.filter((c) => hasKeyword(ctx, c, "innate")).length);
       }
-      enqueue(ctx, [{ type: "draw", amount: count }, ...turnStartHooks(ctx, "player")]);
+      enqueue(ctx, [
+        // Relíquias de início de combate entram depois de o bloqueio zerar e antes da compra.
+        ...(state.turn === 1 ? relicHooks(ctx, "combatStart") : []),
+        { type: "draw", amount: count },
+        ...turnStartHooks(ctx, "player"),
+        ...relicHooks(ctx, "turnStart"),
+      ]);
       return;
     }
     case "endPlayerTurn": {
@@ -246,6 +327,12 @@ function execute(ctx: Ctx, a: GameAction): void {
   }
 }
 
+/** Morte: o evento, e para inimigos o gancho "ao derrotar um inimigo" (vale mesmo se for o último). */
+function onDeath(ctx: Ctx, ref: EntityRef): void {
+  ctx.events.push({ type: "death", target: ref });
+  if (ref !== "player") runNow(ctx, relicHooks(ctx, "enemyDefeated"));
+}
+
 export function findEnemyAction(ctx: Ctx, index: number): EnemyActionDef {
   const enemy = ctx.state.enemies[index]!;
   const action = ctx.content.enemies[enemy.defId]!.actions.find((x) => x.id === enemy.nextAction);
@@ -261,6 +348,7 @@ export function drawCards(ctx: Ctx, count: number): void {
       state.drawPile = shuffle(state.rng, state.discardPile);
       state.discardPile = [];
       ctx.events.push({ type: "shuffle" });
+      enqueue(ctx, relicHooks(ctx, "shuffle"));
     }
     const card = state.drawPile.pop()!;
     if (state.hand.length >= HAND_LIMIT) {

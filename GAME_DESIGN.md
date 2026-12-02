@@ -423,6 +423,53 @@ Proposta inicial para o primeiro ato, com inimigos originais. Vida e dano são p
 
 **Status novos.** O motor precisa de Ritual (ganha Força por turno) e da carta de status Queimadura (injogável, causa 2 de dano se ficar na mão ao fim do turno).
 
+## Relíquias, poções e loja (etapa 6)
+
+Lista inicial com itens originais. Os números são ponto de partida.
+
+**Relíquias (8)**
+
+| # | Relíquia | Raridade | Gatilho | Efeito |
+| --- | --- | --- | --- | --- |
+| 1 | Medalha de Ferro | Inicial (Guerreiro) | Fim do combate | Cura 6 de vida |
+| 2 | Pedra de Amolar | Comum | Primeiro ataque do combate | Causa 4 de dano a mais |
+| 3 | Amuleto de Bronze | Comum | Início do combate | Ganha 6 de bloqueio |
+| 4 | Lanterna do Viajante | Comum | Primeiro turno do combate | Compre 1 carta extra |
+| 5 | Botas de Couro | Comum | Descansar na fogueira | Cura 5 de vida a mais |
+| 6 | Dente de Ogro | Incomum | Derrotar um inimigo | Ganha 5 de ouro |
+| 7 | Ampulheta | Incomum | Embaralhar o descarte | Ganha 3 de bloqueio |
+| 8 | Núcleo Instável | Rara | Início de cada turno | Ganha 1 energia, mas começa cada combate com 1 carta de Queimadura na pilha de compra |
+
+Origem das relíquias: elites (pelo menos 1), loja e eventos futuros. A relíquia inicial não aparece como recompensa.
+
+**Poções (6).** Máximo de 3 espaços. Uso único, dentro do combate, sem custo de energia.
+
+| # | Poção | Efeito |
+| --- | --- | --- |
+| 1 | Poção de Cura | Cura 15% da vida máxima |
+| 2 | Elixir de Força | Ganha 2 de Força neste combate |
+| 3 | Poção de Escudo | Ganha 12 de bloqueio |
+| 4 | Poção de Energia | Ganha 2 de energia |
+| 5 | Frasco de Fogo | Causa 15 de dano a um inimigo |
+| 6 | Poção de Fraqueza | Aplica 3 Fraco a todos os inimigos |
+
+**Loja.** Estoque sorteado com a semente da run: 5 cartas (2 comuns, 2 incomuns, 1 rara), 2 relíquias e 2 poções. Remover uma carta do baralho é sempre oferecido.
+
+| Item | Preço |
+| --- | --- |
+| Carta comum | 45 a 55 |
+| Carta incomum | 70 a 85 |
+| Carta rara | 140 a 170 |
+| Relíquia comum | 140 a 160 |
+| Relíquia incomum | 190 a 220 |
+| Relíquia rara | 260 a 300 |
+| Poção | 50 a 75 |
+| Remover carta | 75, e +25 a cada remoção na run |
+
+O jogador começa a run com 99 de ouro. Os preços variam um pouco ao acaso, dentro das faixas, para a loja não ficar previsível. A loja entra no mapa como novo tipo de sala, a partir do andar 3, com no máximo 2 por mapa.
+
+**Para o motor.** Cada relíquia é um objeto com gatilho (um dos ganchos da etapa 2) e efeitos feitos das mesmas peças das cartas. Uma relíquia nova não deve exigir código novo. Peças que faltam: efeito "cura", gancho "ao descansar", gancho "ao derrotar um inimigo" e gancho "ao embaralhar".
+
 ## Fontes e pontos a confirmar
 
 Este resumo vem de guias e notícias sobre o acesso antecipado (lançado em 5 de março de 2026), que ainda recebe patches. Números podem mudar.

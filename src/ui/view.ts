@@ -34,9 +34,11 @@ export interface View {
   powerCount: number;
   /** Cartas jogadas cuja resolução ainda não terminou. */
   limbo: CardInstance[];
+  /** Poções nos espaços (a tela tira a poção no instante em que o evento chega). */
+  potions: string[];
 }
 
-export type FxColor = "damage" | "block" | "poison" | "buff" | "debuff";
+export type FxColor = "damage" | "block" | "poison" | "buff" | "debuff" | "heal";
 
 export type Fx =
   | { type: "float"; target: EntityRef; text: string; color: FxColor }
@@ -54,15 +56,22 @@ export interface Step {
 
 const copy = (s: Statuses): Statuses => ({ ...s });
 
-/** Estado visual do instante anterior ao primeiro evento: mão vazia, tudo no baralho. */
-export function initialView(state: CombatState): View {
+/**
+ * Estado visual do instante anterior ao primeiro evento: mão vazia, tudo no baralho.
+ * `opening` são os eventos da abertura: cartas que eles adicionam (ex.: Queimadura do Núcleo Instável)
+ * ainda não existem nesse instante, e o evento `addCard` as conta quando chegar.
+ */
+export function initialView(state: CombatState, opening: CombatEvent[] = []): View {
+  const added = opening.filter((e) => e.type === "addCard").length;
   const total =
-    state.drawPile.length + state.hand.length + state.discardPile.length + state.exhaustPile.length;
+    state.drawPile.length + state.hand.length + state.discardPile.length + state.exhaustPile.length - added;
   return {
     turn: 0,
     energy: 0,
     maxEnergy: state.player.maxEnergy,
-    player: { hp: state.player.maxHp, maxHp: state.player.maxHp, block: 0, statuses: {} },
+    // Nada tira nem dá vida na abertura do combate, então a vida de agora é a de antes do primeiro evento
+    // (importa porque a run entra na luta ferida).
+    player: { hp: state.player.hp, maxHp: state.player.maxHp, block: 0, statuses: {} },
     enemies: state.enemies.map((e) => ({
       uid: e.uid, defId: e.defId, name: e.name,
       hp: e.maxHp, maxHp: e.maxHp, block: 0, statuses: {}, dead: false, intentHidden: false,
@@ -73,6 +82,7 @@ export function initialView(state: CombatState): View {
     exhaustCount: 0,
     powerCount: 0,
     limbo: [],
+    potions: [...state.potions],
   };
 }
 
@@ -93,6 +103,7 @@ export function snapView(view: View, state: CombatState): void {
   view.exhaustCount = state.exhaustPile.length;
   view.powerCount = state.powerPile.length;
   view.limbo = [];
+  view.potions = [...state.potions];
 }
 
 function entity(view: View, ref: EntityRef): ViewEntity {
@@ -200,6 +211,20 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content): Step 
       const name = content.cards[ev.card.id]?.name ?? ev.card.id;
       return { delay: 120, fx: [{ type: "float", target: "player", text: `+${name}`, color: "debuff" }] };
     }
+
+    case "heal":
+      entity(view, ev.target).hp = ev.hp;
+      return { delay: 200, fx: [{ type: "float", target: ev.target, text: `+${ev.amount}`, color: "heal" }] };
+
+    case "gold":
+      return { delay: 120, fx: [{ type: "float", target: "player", text: `+${ev.amount} ouro`, color: "buff" }] };
+
+    case "relic":
+      return { delay: 100, fx: [{ type: "float", target: "player", text: content.relics[ev.relic]?.name ?? ev.relic, color: "buff" }] };
+
+    case "potion":
+      view.potions.splice(ev.slot, 1);
+      return { delay: 200, fx: [{ type: "banner", text: content.potions[ev.potion]?.name ?? ev.potion }] };
 
     case "flee": {
       const e = view.enemies[ev.enemy]!;

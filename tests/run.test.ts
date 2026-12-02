@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   EngineError, availableRooms, buildContent, campfireHealAmount, claimCard, claimPotion, combatOptions, createCombat,
-  createRun, currentRoom, discardPotion, enterRoom, finishCombat, removeCard, restCampfire, skipCard, upgradeCard,
+  createRun, currentRoom, discardPotion, enterRoom, finishCombat, leaveShop, removeCard, restCampfire, skipCard, upgradeCard,
   upgradedId, type CombatState, type MapNode, type RunState,
 } from "../src/engine";
 import { content, rawContent } from "../src/data";
@@ -55,7 +55,7 @@ describe("navegação no mapa", () => {
   it("o primeiro passo é uma das salas do andar 1; depois só as ligações da sala atual", () => {
     const run = newRun(3);
     expect(availableRooms(run)).toEqual(run.map.floors[0]);
-    const next = enterRoom(run, 1);
+    const next = enterRoom(content, run, 1);
     expect(next.position).toEqual({ floor: 1, index: 1 });
     expect(next.path).toEqual([{ floor: 1, index: 1 }]);
     expect(next.phase).toBe("combat");
@@ -68,16 +68,16 @@ describe("navegação no mapa", () => {
 
   it("recusa sala fora de alcance e escolha fora da fase do mapa", () => {
     const run = newRun(3);
-    expect(() => enterRoom(run, 9)).toThrow(/não é alcançável/);
-    expect(() => enterRoom(enterRoom(run, 0), 0)).toThrow(/fase/);
+    expect(() => enterRoom(content, run, 9)).toThrow(/não é alcançável/);
+    expect(() => enterRoom(content, enterRoom(content, run, 0), 0)).toThrow(/fase/);
   });
 
   it("não dá para pular andares: a sala seguinte tem de estar ligada à atual", () => {
-    let run = skipCard(won(enterRoom(newRun(3), 0)));
+    let run = skipCard(won(enterRoom(content, newRun(3), 0)));
     const here = currentRoom(run)!;
     const unreachable = run.map.floors[here.floor]!.find((n) => !here.next.includes(n.index));
-    if (unreachable) expect(() => enterRoom(run, unreachable.index)).toThrow(/não é alcançável/);
-    run = enterRoom(run, here.next[0]!);
+    if (unreachable) expect(() => enterRoom(content, run, unreachable.index)).toThrow(/não é alcançável/);
+    run = enterRoom(content, run, here.next[0]!);
     expect(run.position!.floor).toBe(2);
   });
 
@@ -90,7 +90,7 @@ describe("navegação no mapa", () => {
   });
 
   it("a luta usa o encontro da sala, a vida e o baralho atuais, e a semente muda a cada luta", () => {
-    const run = { ...enterRoom(newRun(7), 0), hp: 33 };
+    const run = { ...enterRoom(content, newRun(7), 0), hp: 33 };
     const room = currentRoom(run)!;
     const opts = combatOptions(content, run);
     expect(opts).toMatchObject({ encounter: room.encounter, hp: 33, maxHp: 75, character: "guerreiro" });
@@ -116,7 +116,7 @@ describe("fim da luta", () => {
     expect(run.phase).toBe("dead");
     expect(run.reward).toBeNull();
     expect(run.gold).toBe(99);
-    expect(() => enterRoom(run, 0)).toThrow(/fase/);
+    expect(() => enterRoom(content, run, 0)).toThrow(/fase/);
     expect(() => combatOptions(content, run)).toThrow(/fase/);
   });
 
@@ -229,7 +229,7 @@ describe("escolher ou pular a carta", () => {
 
   it("escolher a carta e entrar na sala seguinte descarta a recompensa antiga", () => {
     const run = skipCard(atReward());
-    const next = enterRoom(run, availableRooms(run)[0]!.index);
+    const next = enterRoom(content, run, availableRooms(run)[0]!.index);
     expect(next.reward).toBeNull();
   });
 });
@@ -321,7 +321,7 @@ describe("chefe e fim da run", () => {
     const done = claimCard(run, 0);
     expect(done.phase).toBe("won");
     expect(skipCard(bossReward()).phase).toBe("won");
-    expect(() => enterRoom(done, 0)).toThrow(/fase/);
+    expect(() => enterRoom(content, done, 0)).toThrow(/fase/);
   });
 
   it("derrota para o chefe termina a run em derrota", () => {
@@ -337,12 +337,13 @@ describe("chefe e fim da run", () => {
       const room = availableRooms(run)[0]!;
       expect(room.floor).toBe(floor + 1);
       floor = room.floor;
-      run = enterRoom(run, room.index);
-      run = room.type === "rest" ? restCampfire(content, run) : skipCard(won(run));
+      run = enterRoom(content, run, room.index);
+      run = room.type === "rest" ? restCampfire(content, run) : room.type === "shop" ? leaveShop(run) : skipCard(won(run));
     }
     expect(floor).toBe(12);
     expect(run.path.map((p) => p.floor)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-    expect(run.fights).toBe(run.path.filter((p) => run.map.floors[p.floor - 1]![p.index]!.type !== "rest").length);
+    const fought = (type: string) => type !== "rest" && type !== "shop";
+    expect(run.fights).toBe(run.path.filter((p) => fought(run.map.floors[p.floor - 1]![p.index]!.type)).length);
   });
 });
 
@@ -418,7 +419,7 @@ describe("poção na recompensa", () => {
     const run = withPotion();
     const after = claimPotion(content, skipCard(run));
     expect(after.potions).toHaveLength(1);
-    const left = enterRoom(skipCard(run), availableRooms(skipCard(run))[0]!.index);
+    const left = enterRoom(content, skipCard(run), availableRooms(skipCard(run))[0]!.index);
     expect(() => claimPotion(content, left)).toThrow(/não tem poção|fase/);
     expect(left.potions).toEqual([]);
   });
@@ -442,7 +443,7 @@ describe("poção na recompensa", () => {
 
   it("as poções persistem de uma sala para a outra", () => {
     const run = skipCard(claimPotion(content, withPotion()));
-    const next = enterRoom(run, availableRooms(run)[0]!.index);
+    const next = enterRoom(content, run, availableRooms(run)[0]!.index);
     expect(next.potions).toHaveLength(1);
     expect(JSON.parse(JSON.stringify(next))).toEqual(next);
   });

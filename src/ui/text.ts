@@ -27,6 +27,8 @@ export function cardSummary(def: CardDef): string[] {
     else if (e.type === "gainEnergy") lines.push(`+${e.amount} energia${mark}`);
     else if (e.type === "loseHp") lines.push(`-${e.amount} vida${mark}`);
     else if (e.type === "addCard") lines.push(`+${e.count} ${cardNameOf(e.card)}`);
+    else if (e.type === "heal") lines.push(e.percent !== undefined ? `cura ${e.percent}%${mark}` : `cura ${e.amount}${mark}`);
+    else if (e.type === "gainGold") lines.push(`+${e.amount} ouro`);
     else lines.push(`${statusName(e.status)} ${e.amount}${mark}`);
   }
   for (const k of def.keywords ?? []) lines.push(KEYWORD_NAMES[k]);

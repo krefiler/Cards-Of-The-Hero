@@ -40,6 +40,10 @@ export type Effect = Conditional &
     | { type: "applyStatus"; status: string; amount: number; to?: "target" | "self" }
     /** Cria `count` cópias da carta (ex.: Queimadura) no jogador. `drawPile` embaralha na pilha de compra. */
     | { type: "addCard"; card: string; count: number; to: "drawPile" | "discardPile" | "hand" }
+    /** Cura quem age: `amount` fixo ou `percent` da vida máxima (arredondado para baixo). Nunca passa do máximo. */
+    | { type: "heal"; amount?: number; percent?: number }
+    /** Ouro ganho (só relíquias): vai para a run quando a luta termina. */
+    | { type: "gainGold"; amount: number }
   );
 
 export type Keyword = "exhaust" | "ethereal" | "innate" | "retain" | "unplayable";
@@ -119,6 +123,39 @@ export interface CharacterDef {
   maxEnergy: number;
   handSize: number;
   starterDeck: string[];
+  /** Relíquia com que o personagem começa a run. */
+  startingRelic?: string;
+  sprite?: string;
+}
+
+/** Quando a relíquia dispara: os ganchos do combate, mais `rest` (descansar na fogueira, na run). */
+export type RelicHook =
+  | "combatStart" | "combatEnd" | "turnStart" | "cardPlayed" | "enemyDefeated" | "shuffle" | "rest";
+
+export interface RelicTrigger {
+  on: RelicHook;
+  /** Só dispara neste turno do combate (1 = o primeiro). Vale para `turnStart`. */
+  turn?: number;
+  /** Só dispara ao jogar uma carta deste tipo. Vale para `cardPlayed`. */
+  cardType?: CardDef["type"];
+  /** `combat`: no máximo uma vez por combate. */
+  once?: "combat";
+  /**
+   * Efeitos sobre o herói (`cardPlayed`: o dano vai para o alvo da carta).
+   * `rest` só aceita `heal` e `gainGold`.
+   */
+  effects: Effect[];
+}
+
+export type RelicRarity = "starter" | "common" | "uncommon" | "rare";
+
+/** Relíquia: passiva, só dados. Uma relíquia nova não exige código novo. */
+export interface RelicDef {
+  id: string;
+  name: string;
+  rarity: RelicRarity;
+  triggers: RelicTrigger[];
+  description?: string;
   sprite?: string;
 }
 
@@ -126,7 +163,7 @@ export interface PotionDef {
   id: string;
   name: string;
   rarity: PoolRarity;
-  /** Como as cartas: quem recebe os efeitos quando a poção for usada (uso em combate: etapa 6). */
+  /** Como as cartas: quem recebe os efeitos quando a poção é usada em combate (sem custo de energia). */
   target: CardTarget;
   effects: Effect[];
   description?: string;
@@ -160,6 +197,8 @@ export interface ActConfig {
   boss: string;
   /** Fração da vida máxima recuperada ao descansar. */
   campfireHeal: number;
+  /** Lojas do mapa: a partir de `fromFloor`, entre `min` e `max` por mapa. */
+  shops: { fromFloor: number; min: number; max: number };
 }
 
 export type PoolRarity = "common" | "uncommon" | "rare";
@@ -176,6 +215,22 @@ export interface RunConfig {
   /** Chance (0 a 1) de a luta soltar uma poção. */
   potionChance: Record<EncounterKind, number>;
   potionRarityWeights: Record<PoolRarity, number>;
+  /** Pesos de raridade das relíquias sorteadas (elite e loja). */
+  relicRarityWeights: { elite: Record<PoolRarity, number>; shop: Record<PoolRarity, number> };
+  shop: ShopConfig;
+}
+
+/** Estoque e preços da loja. Os preços são sorteados dentro das faixas [mín, máx]. */
+export interface ShopConfig {
+  cards: Record<PoolRarity, number>;
+  cardPrice: Record<PoolRarity, [number, number]>;
+  relics: number;
+  relicPrice: Record<PoolRarity, [number, number]>;
+  potions: number;
+  potionPrice: [number, number];
+  /** Preço de remover uma carta e quanto ele sobe a cada remoção na run. */
+  removeBase: number;
+  removeStep: number;
 }
 
 export interface Content {
@@ -184,6 +239,7 @@ export interface Content {
   characters: Record<string, CharacterDef>;
   encounters: Record<string, EncounterDef>;
   potions: Record<string, PotionDef>;
+  relics: Record<string, RelicDef>;
   act: ActConfig;
   run: RunConfig;
 }
@@ -239,6 +295,14 @@ export interface CombatState {
   /** Poderes já jogados nesta luta. */
   powerPile: CardInstance[];
   enemies: CombatEnemy[];
+  /** Relíquias do herói, em ordem de aquisição. */
+  relics: string[];
+  /** Gatilhos `once: "combat"` já disparados, como `<relíquia>:<índice do gatilho>`. */
+  relicUsed: string[];
+  /** Poções carregadas (uso único); o que sobra volta para a run. */
+  potions: string[];
+  /** Ouro ganho por relíquias nesta luta; a run soma ao terminar. */
+  goldGained: number;
 }
 
 /** "player" ou o índice do inimigo em `state.enemies`. */
@@ -259,6 +323,12 @@ export type CombatEvent =
   | { type: "exhaust"; card: CardInstance; reason: "played" | "ethereal" }
   | { type: "power"; card: CardInstance }
   | { type: "addCard"; card: CardInstance; pile: "drawPile" | "discardPile" | "hand" }
+  | { type: "heal"; target: EntityRef; amount: number; hp: number }
+  | { type: "gold"; amount: number; total: number }
+  /** Uma relíquia disparou. */
+  | { type: "relic"; relic: string }
+  /** Uma poção foi usada; `slot` é o espaço de onde saiu. */
+  | { type: "potion"; slot: number; potion: string; targetIndex?: number }
   | { type: "flee"; enemy: number }
   | { type: "phase"; enemy: number; phase: number }
   | { type: "death"; target: EntityRef }
@@ -285,6 +355,8 @@ export type GameAction =
   | { type: "gainEnergy"; amount: number }
   | { type: "applyStatus"; target: EntityRef; status: string; amount: number }
   | { type: "addCard"; card: string; count: number; to: "drawPile" | "discardPile" | "hand" }
+  | { type: "heal"; target: EntityRef; amount?: number; percent?: number }
+  | { type: "gainGold"; amount: number }
   | { type: "cardResolved"; card: CardInstance }
   | { type: "startPlayerTurn" }
   | { type: "endPlayerTurn" }
@@ -294,6 +366,7 @@ export type GameAction =
 
 export type Action =
   | { type: "playCard"; handIndex: number; targetIndex?: number }
+  | { type: "usePotion"; slot: number; targetIndex?: number }
   | { type: "endTurn" };
 
 export interface StepResult {

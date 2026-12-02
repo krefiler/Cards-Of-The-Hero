@@ -1,0 +1,152 @@
+[
+  {
+    "id": "medalha-de-ferro",
+    "name": "Medalha de Ferro",
+    "rarity": "starter",
+    "description": "Ao fim do combate, cura 6 de vida.",
+    "triggers": [
+      {
+        "on": "combatEnd",
+        "effects": [
+          {
+            "type": "heal",
+            "amount": 6
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pedra-de-amolar",
+    "name": "Pedra de Amolar",
+    "rarity": "common",
+    "description": "O primeiro ataque de cada combate causa 4 de dano a mais.",
+    "triggers": [
+      {
+        "on": "cardPlayed",
+        "cardType": "attack",
+        "once": "combat",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "amuleto-de-bronze",
+    "name": "Amuleto de Bronze",
+    "rarity": "common",
+    "description": "No início do combate, ganha 6 de bloqueio.",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "block",
+            "amount": 6
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lanterna-do-viajante",
+    "name": "Lanterna do Viajante",
+    "rarity": "common",
+    "description": "No primeiro turno de cada combate, compra 1 carta extra.",
+    "triggers": [
+      {
+        "on": "turnStart",
+        "turn": 1,
+        "effects": [
+          {
+            "type": "draw",
+            "amount": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "botas-de-couro",
+    "name": "Botas de Couro",
+    "rarity": "common",
+    "description": "Ao descansar na fogueira, cura 5 de vida a mais.",
+    "triggers": [
+      {
+        "on": "rest",
+        "effects": [
+          {
+            "type": "heal",
+            "amount": 5
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dente-de-ogro",
+    "name": "Dente de Ogro",
+    "rarity": "uncommon",
+    "description": "Ao derrotar um inimigo, ganha 5 de ouro.",
+    "triggers": [
+      {
+        "on": "enemyDefeated",
+        "effects": [
+          {
+            "type": "gainGold",
+            "amount": 5
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ampulheta",
+    "name": "Ampulheta",
+    "rarity": "uncommon",
+    "description": "Ao embaralhar o descarte, ganha 3 de bloqueio.",
+    "triggers": [
+      {
+        "on": "shuffle",
+        "effects": [
+          {
+            "type": "block",
+            "amount": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "nucleo-instavel",
+    "name": "Núcleo Instável",
+    "rarity": "rare",
+    "description": "No início de cada turno, ganha 1 de energia. Começa cada combate com 1 Queimadura na pilha de compra.",
+    "triggers": [
+      {
+        "on": "turnStart",
+        "effects": [
+          {
+            "type": "gainEnergy",
+            "amount": 1
+          }
+        ]
+      },
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "addCard",
+            "card": "queimadura",
+            "count": 1,
+            "to": "drawPile"
+          }
+        ]
+      }
+    ]
+  }
+]

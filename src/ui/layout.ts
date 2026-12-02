@@ -125,14 +125,16 @@ export const REWARD_POTION: Rect = { x: 300, y: 230, w: 170, h: 18 };
 /** Botão para pegar a poção que sobrou da recompensa, já no mapa. */
 export const MAP_POTION: Rect = { x: 396, y: 244, w: 78, h: 16 };
 
-/** Poções carregadas: coluna à esquerda na recompensa e fileira sob os botões na fogueira. */
-export function potionChipRect(index: number, screen: "reward" | "campfire"): Rect {
-  return screen === "reward"
-    ? { x: 6, y: 76 + index * 11, w: 74, h: 9 }
-    : { x: 6 + index * 104, y: 41, w: 100, h: 8 };
+export type PotionScreen = "reward" | "campfire" | "shop";
+
+/** Poções carregadas: coluna à esquerda na recompensa, fileira sob os botões na fogueira e na loja. */
+export function potionChipRect(index: number, screen: PotionScreen): Rect {
+  if (screen === "reward") return { x: 6, y: 76 + index * 11, w: 74, h: 9 };
+  if (screen === "campfire") return { x: 6 + index * 104, y: 41, w: 100, h: 8 };
+  return { x: 12 + index * 104, y: 178, w: 100, h: 9 };
 }
 
-export function potionChipAt(count: number, screen: "reward" | "campfire", x: number, y: number): number {
+export function potionChipAt(count: number, screen: PotionScreen, x: number, y: number): number {
   for (let i = 0; i < count; i++) if (inside(potionChipRect(i, screen), x, y)) return i;
   return -1;
 }
@@ -159,5 +161,70 @@ export function mapNodeAt(floorSizes: number[], x: number, y: number): { floor: 
       if (inside({ x: r.x - 2, y: r.y - 2, w: r.w + 4, h: r.h + 4 }, x, y)) return { floor: f, index: i };
     }
   }
+  return null;
+}
+
+// ---------- Relíquias e poções (ícones) ----------
+
+export const RELIC_SIZE = 11;
+
+/** Relíquias na barra superior das telas fora do combate. */
+export function relicBarRect(index: number): Rect {
+  return { x: 56 + index * 13, y: 3, w: RELIC_SIZE, h: RELIC_SIZE };
+}
+
+/** Relíquias no combate: fileira sob a barra do topo, à esquerda. */
+export function relicCombatRect(index: number): Rect {
+  return { x: 6 + index * 13, y: 15, w: RELIC_SIZE, h: RELIC_SIZE };
+}
+
+export function relicIndexAt(count: number, rectOf: (i: number) => Rect, x: number, y: number): number {
+  for (let i = 0; i < count; i++) if (inside(rectOf(i), x, y)) return i;
+  return -1;
+}
+
+/** Espaços de poção no combate: canto superior direito, sob a barra do topo. */
+export function potionSlotRect(index: number, slots: number): Rect {
+  const w = 16, gap = 3;
+  const x0 = W - 6 - (slots * w + (slots - 1) * gap);
+  return { x: x0 + index * (w + gap), y: 14, w, h: 16 };
+}
+
+export function potionSlotAt(slots: number, held: number, x: number, y: number): number {
+  for (let i = 0; i < held; i++) if (inside(potionSlotRect(i, slots), x, y)) return i;
+  return -1;
+}
+
+/** Relíquia que a elite deu, na tela de recompensa. */
+export const REWARD_RELIC: Rect = { x: 408, y: 80, w: 66, h: 40 };
+
+// ---------- Loja ----------
+
+export const SHOP_REMOVE: Rect = { x: 12, y: 128, w: 150, h: 18 };
+export const SHOP_LEAVE: Rect = { x: 376, y: 230, w: 98, h: 18 };
+
+export function shopCardRect(index: number): Rect {
+  return { x: 12 + index * 54, y: 40, w: CARD_W, h: CARD_H };
+}
+
+export function shopRelicRect(index: number): Rect {
+  return { x: 292, y: 40 + index * 28, w: 182, h: 24 };
+}
+
+export function shopPotionRect(index: number): Rect {
+  return { x: 292, y: 104 + index * 28, w: 182, h: 24 };
+}
+
+export type ShopHit =
+  | { kind: "card" | "relic" | "potion"; index: number }
+  | { kind: "remove" | "leave" };
+
+/** O que está sob o ponto na loja (ou null). `n` são as quantidades de cada tipo à venda. */
+export function shopHitAt(n: { cards: number; relics: number; potions: number }, x: number, y: number): ShopHit | null {
+  for (let i = 0; i < n.cards; i++) if (inside(shopCardRect(i), x, y)) return { kind: "card", index: i };
+  for (let i = 0; i < n.relics; i++) if (inside(shopRelicRect(i), x, y)) return { kind: "relic", index: i };
+  for (let i = 0; i < n.potions; i++) if (inside(shopPotionRect(i), x, y)) return { kind: "potion", index: i };
+  if (inside(SHOP_REMOVE, x, y)) return { kind: "remove" };
+  if (inside(SHOP_LEAVE, x, y)) return { kind: "leave" };
   return null;
 }

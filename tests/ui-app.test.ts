@@ -4,8 +4,9 @@ import { content } from "../src/data";
 import { chooseAction } from "../src/tools/bot";
 import { App } from "../src/ui/app";
 import {
-  CAMP_REST, CAMP_UPGRADE, GRID, MAP_POTION, REWARD_POTION, REWARD_SKIP, gridRect, maxScrollRows, mapNodeAt,
-  nodeCenter, nodeRect, potionChipRect, rewardCardRect,
+  CAMP_REST, CAMP_UPGRADE, GRID, MAP_POTION, REWARD_POTION, REWARD_RELIC, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, gridRect,
+  maxScrollRows, mapNodeAt, nodeCenter, nodeRect, potionChipRect, relicBarRect, rewardCardRect, shopCardRect, shopPotionRect,
+  shopRelicRect,
 } from "../src/ui/layout";
 
 const at = (r: { x: number; y: number }) => [r.x + 4, r.y + 4] as const;
@@ -430,5 +431,222 @@ describe("layout do mapa", () => {
       expect(mapNodeAt(sizes, c.x, c.y)).toEqual({ floor: f, index: i });
     }
     expect(mapNodeAt(sizes, 2, 100)).toBeNull();
+  });
+});
+
+// ---------- loja ----------
+
+/** Põe a run no andar anterior à primeira loja do mapa e clica nela: a tela da loja abre. */
+function toShop(app: App, mutate: (r: RunState) => RunState = (r) => r): void {
+  const run = app.run;
+  const shop = run.map.floors.flat().find((n) => n.type === "shop")!;
+  const parent = run.map.floors[shop.floor - 2]!.find((p) => p.next.includes(shop.index))!;
+  const pos = { floor: parent.floor, index: parent.index };
+  app.run = mutate({ ...run, position: pos, path: [pos], gold: 500 });
+  clickRoom(app, shop.floor, shop.index);
+  expect(app.screen).toBe("shop");
+}
+
+describe("tela da loja", () => {
+  it("clicar numa sala de loja do mapa abre a loja, e o mapa mostra o tipo", () => {
+    const app = newApp(3);
+    const shop = app.run.map.floors.flat().find((n) => n.type === "shop")!;
+    const c = nodeCenter(shop.floor, shop.index, app.run.map.floors[shop.floor - 1]!.length);
+    app.pointerMove(c.x, c.y);
+    expect(app.infoLines()[0]).toBe(`Andar ${shop.floor}: Loja`);
+    toShop(app);
+    expect(app.run.shop!.cards).toHaveLength(5);
+    expect(app.infoLines()[0]).toContain("Loja");
+  });
+
+  it("clicar numa carta compra: ouro desce, a carta entra no baralho, e o item fica vendido", () => {
+    const app = newApp(3);
+    toShop(app);
+    const item = app.run.shop!.cards[2]!;
+    app.pointerDown(...at(shopCardRect(2)));
+    expect(app.run.gold).toBe(500 - item.price);
+    expect(app.run.deck).toHaveLength(11);
+    expect(app.run.deck.at(-1)!.id).toBe(item.id);
+    app.pointerDown(...at(shopCardRect(2)));
+    expect(app.infoLines()).toEqual(["Este item já foi vendido"]);
+    expect(app.run.deck).toHaveLength(11);
+  });
+
+  it("passar o mouse mostra nome, preço e efeito; sem ouro avisa", () => {
+    const app = newApp(3);
+    toShop(app, (r) => r);
+    const item = app.run.shop!.cards[0]!;
+    app.pointerMove(...at(shopCardRect(0)));
+    expect(app.infoLines()[0]).toContain(`${item.price} de ouro`);
+    app.run.gold = 1;
+    expect(app.infoLines()[0]).toContain("ouro insuficiente");
+    const relic = app.run.shop!.relics[0]!;
+    app.pointerMove(...at(shopRelicRect(0)));
+    expect(app.infoLines()[0]).toContain(content.relics[relic.id]!.name);
+    expect(app.infoLines()[1]).toBe(content.relics[relic.id]!.description);
+  });
+
+  it("ouro insuficiente: o aviso vem do motor e nada muda", () => {
+    const app = newApp(3);
+    toShop(app);
+    app.run.gold = 20;
+    app.pointerDown(...at(shopCardRect(0)));
+    expect(app.infoLines()[0]).toMatch(/Ouro insuficiente/);
+    expect(app.run.gold).toBe(20);
+    expect(app.run.deck).toHaveLength(10);
+    app.pointerDown(...at(shopRelicRect(1)));
+    expect(app.infoLines()[0]).toMatch(/Ouro insuficiente/);
+  });
+
+  it("relíquia comprada aparece na barra e mostra o efeito ao passar o mouse", () => {
+    const app = newApp(3);
+    toShop(app);
+    const item = app.run.shop!.relics[0]!;
+    app.pointerDown(...at(shopRelicRect(0)));
+    expect(app.run.relics).toEqual(["medalha-de-ferro", item.id]);
+    app.pointerMove(...at(relicBarRect(1)));
+    expect(app.infoLines()).toEqual([content.relics[item.id]!.name, content.relics[item.id]!.description]);
+    app.pointerMove(...at(relicBarRect(0)));
+    expect(app.infoLines()[0]).toBe("Medalha de Ferro");
+  });
+
+  it("poção: compra com espaço livre; com os 3 espaços cheios, o motor recusa e o ouro fica", () => {
+    const app = newApp(3);
+    toShop(app);
+    app.pointerDown(...at(shopPotionRect(0)));
+    expect(app.run.potions).toHaveLength(1);
+    app.run.potions = ["pocao-de-cura", "pocao-de-escudo", "frasco-de-fogo"];
+    const gold = app.run.gold;
+    app.pointerDown(...at(shopPotionRect(1)));
+    expect(app.infoLines()).toEqual(["Espaços de poção cheios"]);
+    expect(app.run.gold).toBe(gold);
+    // descartar libera espaço
+    app.pointerMove(...at(potionChipRect(0, "shop")));
+    app.pointerDown(...at(potionChipRect(0, "shop")));
+    expect(app.run.potions).toHaveLength(2);
+    app.pointerDown(...at(shopPotionRect(1)));
+    expect(app.run.potions).toHaveLength(3);
+  });
+
+  it("remover: botão → escolher a carta → paga 75, e a próxima remoção custa 100", () => {
+    const app = newApp(3);
+    toShop(app);
+    app.pointerMove(...at(SHOP_REMOVE));
+    expect(app.infoLines()[0]).toContain("75 de ouro");
+    app.pointerDown(...at(SHOP_REMOVE));
+    expect(app.removing).toBe(true);
+    app.pointerMove(...at(gridRect(0)));
+    expect(app.infoLines()[0]).toContain("Remover Golpe por 75");
+    const uid = app.run.deck[0]!.uid;
+    app.pointerDown(...at(gridRect(0)));
+    expect(app.removing).toBe(false);
+    expect(app.run.deck).toHaveLength(9);
+    expect(app.run.deck.some((c) => c.uid === uid)).toBe(false);
+    expect(app.run.gold).toBe(425);
+    app.keyDown("r");
+    expect(app.infoLines()[0]).toContain("100 de ouro");
+  });
+
+  it("remover sem ouro: avisa; Esc e clique direito cancelam a escolha", () => {
+    const app = newApp(3);
+    toShop(app);
+    app.run.gold = 74;
+    app.keyDown("r");
+    app.pointerDown(...at(gridRect(1)));
+    expect(app.infoLines()[0]).toMatch(/Ouro insuficiente \(custa 75/);
+    expect(app.run.deck).toHaveLength(10);
+    app.keyDown("r");
+    app.keyDown("Escape");
+    expect(app.removing).toBe(false);
+    expect(app.screen).toBe("shop"); // o Esc só fecha a escolha; sair é outro Esc
+    app.keyDown("r");
+    app.pointerDown(5, 5, 2);
+    expect(app.removing).toBe(false);
+  });
+
+  it("sair: botão, Esc ou L voltam ao mapa, com a posição da loja", () => {
+    for (const how of ["click", "esc", "l"]) {
+      const app = newApp(3);
+      toShop(app);
+      const pos = app.run.position;
+      if (how === "click") app.pointerDown(...at(SHOP_LEAVE));
+      else app.keyDown(how === "esc" ? "Escape" : "l");
+      expect(app.screen).toBe("map");
+      expect(app.run.shop).toBeNull();
+      expect(app.run.position).toEqual(pos);
+      expect(availableRooms(app.run).every((n) => n.floor === pos!.floor + 1)).toBe(true);
+    }
+  });
+
+  it("teclas 1-5 compram cartas, 6-7 relíquias, 8-9 poções", () => {
+    const app = newApp(3);
+    toShop(app);
+    app.keyDown("1");
+    app.keyDown("6");
+    app.keyDown("8");
+    const s = app.run.shop!;
+    expect([s.cards[0]!.sold, s.relics[0]!.sold, s.potions[0]!.sold]).toEqual([true, true, true]);
+    expect(app.run.deck).toHaveLength(11);
+    expect(app.run.relics).toHaveLength(2);
+    expect(app.run.potions).toHaveLength(1);
+  });
+
+  it("o estoque é o mesmo da run (mesma semente, mesma loja), mesmo saindo e entrando pelo mapa", () => {
+    const a = newApp(8), b = newApp(8);
+    toShop(a);
+    toShop(b);
+    expect(a.run.shop).toEqual(b.run.shop);
+  });
+});
+
+describe("recompensa de elite na tela", () => {
+  it("a elite mostra a relíquia nova, com o efeito ao passar o mouse, e ela já está na barra", () => {
+    const app = newApp(3);
+    const elite = app.run.map.floors.flat().find((n) => n.type === "elite")!;
+    const parent = app.run.map.floors[elite.floor - 2]!.find((p) => p.next.includes(elite.index))!;
+    const pos = { floor: parent.floor, index: parent.index };
+    app.run = { ...app.run, position: pos, path: [pos] };
+    clickRoom(app, elite.floor, elite.index);
+    expect(app.screen).toBe("combat");
+    winFight(app);
+    app.pointerDown(5, 5);
+    expect(app.screen).toBe("reward");
+    const id = app.run.reward!.relic!;
+    expect(id).toBeTruthy();
+    expect(app.run.relics).toContain(id);
+    app.pointerMove(...at(REWARD_RELIC));
+    expect(app.hoverButton).toBe("relic");
+    expect(app.infoLines()[0]).toBe(`Relíquia nova: ${content.relics[id]!.name}`);
+    app.keyDown("s");
+    expect(app.screen).toBe("map");
+    expect(app.run.relics).toContain(id);
+  });
+});
+
+describe("combate com poções e relíquias da run", () => {
+  it("o combate recebe as relíquias e poções da run, e a poção usada some da run ao vencer", () => {
+    const app = newApp(3);
+    app.run = { ...app.run, potions: ["pocao-de-escudo", "pocao-de-energia"], relics: ["medalha-de-ferro", "amuleto-de-bronze"] };
+    enter(app, "combat");
+    expect(app.game.state.relics).toEqual(["medalha-de-ferro", "amuleto-de-bronze"]);
+    expect(app.game.state.player.block).toBe(6);
+    app.update(100_000); // termina a animação de abertura
+    app.keyDown("z");
+    app.update(100_000);
+    expect(app.game.state.potions).toEqual(["pocao-de-energia"]);
+    winFight(app);
+    app.pointerDown(5, 5);
+    expect(app.run.potions).toEqual(["pocao-de-energia"]);
+  });
+
+  it("a Medalha de Ferro cura 6 ao vencer, e a run guarda a vida", () => {
+    const app = newApp(3);
+    app.run = { ...app.run, hp: 40 };
+    enter(app, "combat");
+    winFight(app);
+    const hp = app.game.state.player.hp;
+    app.pointerDown(5, 5);
+    expect(app.run.hp).toBe(hp);
+    expect(hp).toBeGreaterThanOrEqual(46 - 20); // 40 menos o dano da luta, mais 6 (nunca passa de 75)
   });
 });

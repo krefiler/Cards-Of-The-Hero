@@ -1,7 +1,8 @@
 import { MAX_LINKS } from "./map";
 import { STATUSES } from "./statuses";
 import type {
-  ActConfig, CardDef, EnemyBehavior, CharacterDef, Condition, Content, PotionDef, EncounterDef, Effect, EnemyDef, RunConfig,
+  ActConfig, CardDef, EnemyBehavior, CharacterDef, Condition, Content, PotionDef, EncounterDef, Effect, EnemyDef, RelicDef,
+  RunConfig,
 } from "./types";
 
 function fail(msg: string): never {
@@ -11,6 +12,7 @@ function check(cond: unknown, msg: string): asserts cond {
   if (!cond) fail(msg);
 }
 const isInt = (n: unknown): n is number => Number.isInteger(n);
+const RELIC_HOOKS = ["combatStart", "combatEnd", "turnStart", "cardPlayed", "enemyDefeated", "shuffle", "rest"];
 
 function validateCondition(c: Condition, where: string): void {
   check(["hpBelowHalf", "hasStatus", "intendsAttack"].includes(c.type), `${where}: condição desconhecida "${c.type}"`);
@@ -24,6 +26,21 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
   if (e.type === "addCard") {
     check(isInt(e.count) && e.count > 0, `${where}: count deve ser inteiro > 0`);
     check(["drawPile", "discardPile", "hand"].includes(e.to), `${where}: "to" inválido`);
+    if (e.if) validateCondition(e.if, where);
+    return;
+  }
+  if (e.type === "heal") {
+    check(side === "card", `${where}: inimigos não curam`);
+    const hasAmount = e.amount !== undefined, hasPercent = e.percent !== undefined;
+    check(hasAmount !== hasPercent, `${where}: heal precisa de amount ou de percent (só um)`);
+    check(!hasAmount || (isInt(e.amount) && e.amount > 0), `${where}: heal.amount deve ser inteiro > 0`);
+    check(!hasPercent || (isInt(e.percent) && e.percent! > 0 && e.percent! <= 100), `${where}: heal.percent deve ser inteiro de 1 a 100`);
+    if (e.if) validateCondition(e.if, where);
+    return;
+  }
+  if (e.type === "gainGold") {
+    check(side === "card", `${where}: inimigos não ganham ouro`);
+    check(isInt(e.amount) && e.amount > 0, `${where}: gainGold.amount deve ser inteiro > 0`);
     if (e.if) validateCondition(e.if, where);
     return;
   }
@@ -76,6 +93,7 @@ export interface RawContent {
   characters: CharacterDef[];
   encounters: EncounterDef[];
   potions: PotionDef[];
+  relics: RelicDef[];
   act: ActConfig;
   run: RunConfig;
 }
@@ -88,6 +106,7 @@ export function buildContent(raw: RawContent): Content {
     characters: indexById(raw.characters, "personagem"),
     encounters: indexById(raw.encounters, "encontro"),
     potions: indexById(raw.potions, "poção"),
+    relics: indexById(raw.relics, "relíquia"),
     act: raw.act,
     run: raw.run,
   };
@@ -125,6 +144,7 @@ export function buildContent(raw: RawContent): Content {
     for (const e of c.onTurnEndInHand ?? []) validateEffect(e, `carta ${c.id} (fim do turno na mão)`, "card");
     for (const e of c.effects) {
       validateEffect(e, `carta ${c.id}`, "card");
+      check(e.type !== "gainGold", `carta ${c.id}: gainGold só vale em relíquias`);
       if (e.type === "damage") {
         check(c.target !== "self", `carta ${c.id}: dano exige target enemy ou allEnemies`);
       }
@@ -150,6 +170,10 @@ export function buildContent(raw: RawContent): Content {
     check(ch.starterDeck.length > 0, `personagem ${ch.id}: baralho vazio`);
     check(isInt(ch.handSize) && ch.handSize > 0, `personagem ${ch.id}: handSize inválido`);
     for (const id of ch.starterDeck) check(id in content.cards, `personagem ${ch.id}: carta "${id}" não existe`);
+    if (ch.startingRelic !== undefined) {
+      check(ch.startingRelic in content.relics, `personagem ${ch.id}: relíquia "${ch.startingRelic}" não existe`);
+      check(content.relics[ch.startingRelic]!.rarity === "starter", `personagem ${ch.id}: a relíquia inicial deve ser "starter"`);
+    }
   }
 
   for (const enc of Object.values(content.encounters)) {
@@ -163,8 +187,33 @@ export function buildContent(raw: RawContent): Content {
     check(p.effects.length > 0, `poção ${p.id}: sem efeitos`);
     for (const e of p.effects) {
       validateEffect(e, `poção ${p.id}`, "card");
+      check(e.type !== "gainGold", `poção ${p.id}: gainGold só vale em relíquias`);
       if (e.type === "damage") check(p.target !== "self", `poção ${p.id}: dano exige target enemy ou allEnemies`);
     }
+  }
+
+  for (const r of Object.values(content.relics)) {
+    check(["starter", "common", "uncommon", "rare"].includes(r.rarity), `relíquia ${r.id}: raridade inválida`);
+    check(r.triggers.length > 0, `relíquia ${r.id}: sem gatilhos`);
+    r.triggers.forEach((t, i) => {
+      const where = `relíquia ${r.id} (gatilho ${i + 1})`;
+      check(RELIC_HOOKS.includes(t.on), `${where}: gancho "${t.on}" desconhecido`);
+      check(t.effects.length > 0, `${where}: sem efeitos`);
+      if (t.turn !== undefined) {
+        check(isInt(t.turn) && t.turn > 0, `${where}: turn deve ser inteiro > 0`);
+        check(t.on === "turnStart", `${where}: turn só vale em turnStart`);
+      }
+      if (t.cardType !== undefined) {
+        check(["attack", "skill", "power", "status"].includes(t.cardType), `${where}: cardType inválido`);
+        check(t.on === "cardPlayed", `${where}: cardType só vale em cardPlayed`);
+      }
+      check(t.once === undefined || t.once === "combat", `${where}: once inválido`);
+      for (const e of t.effects) {
+        validateEffect(e, where, "card");
+        if (t.on === "rest") check(e.type === "heal" || e.type === "gainGold", `${where}: descansar só aceita heal e gainGold`);
+        if (e.type === "damage") check(t.on === "cardPlayed", `${where}: dano só vale em cardPlayed (o alvo é o da carta)`);
+      }
+    });
   }
 
   // addCard precisa de cartas que existam.
@@ -172,6 +221,7 @@ export function buildContent(raw: RawContent): Content {
     ...Object.values(content.cards).flatMap((c) => [c.effects, c.onTurnEndInHand ?? []]),
     ...Object.values(content.enemies).flatMap((en) => en.actions.map((a) => a.effects)),
     ...Object.values(content.potions).map((p) => p.effects),
+    ...Object.values(content.relics).flatMap((r) => r.triggers.map((t) => t.effects)),
   ];
   for (const e of effectLists.flat()) {
     if (e.type === "addCard") check(e.card in content.cards, `addCard: carta "${e.card}" não existe`);
@@ -208,6 +258,9 @@ function validateAct(content: Content): void {
   check(rLo >= 2 && rHi < a.restFloor && rLo <= rHi, "ato: restFloors inválido");
   check(a.easyFloors[0] === 1 && a.easyFloors[1] < a.hardFloors[0] && a.hardFloors[1] < a.restFloor, "ato: faixas easy/hard inválidas");
   check(a.campfireHeal > 0 && a.campfireHeal <= 1, "ato: campfireHeal inválido");
+  const sh = a.shops;
+  check(isInt(sh.min) && isInt(sh.max) && sh.min >= 0 && sh.min <= sh.max, "ato: shops.min/max inválidos");
+  check(isInt(sh.fromFloor) && sh.fromFloor >= 2 && sh.fromFloor < a.restFloor, "ato: shops.fromFloor fora do intervalo");
   // Uma sala tem até MAX_LINKS pais: o grupo precisa de uma opção a mais para nunca repetir o do combate anterior.
   const need = MAX_LINKS + 1;
   for (const [name, pool] of [["easy", a.easy], ["hard", a.hard]] as const) {
@@ -236,6 +289,21 @@ function validateRun(content: Content): void {
   }
   const pw = r.potionRarityWeights;
   check(pw.common >= 0 && pw.uncommon >= 0 && pw.rare >= 0 && pw.common + pw.uncommon + pw.rare > 0, "run: pesos de poção inválidos");
+  for (const kind of ["elite", "shop"] as const) {
+    const w = r.relicRarityWeights[kind];
+    check(w.common >= 0 && w.uncommon >= 0 && w.rare >= 0 && w.common + w.uncommon + w.rare > 0, `run: pesos de relíquia inválidos (${kind})`);
+  }
+  const sh = r.shop;
+  const range = (x: [number, number], what: string) =>
+    check(isInt(x[0]) && isInt(x[1]) && x[0] >= 0 && x[0] <= x[1], `run: faixa de preço inválida (${what})`);
+  for (const rar of ["common", "uncommon", "rare"] as const) {
+    check(isInt(sh.cards[rar]) && sh.cards[rar] >= 0, `run: shop.cards.${rar} inválido`);
+    range(sh.cardPrice[rar], `carta ${rar}`);
+    range(sh.relicPrice[rar], `relíquia ${rar}`);
+  }
+  range(sh.potionPrice, "poção");
+  check(isInt(sh.relics) && sh.relics >= 0 && isInt(sh.potions) && sh.potions >= 0, "run: shop.relics/potions inválidos");
+  check(isInt(sh.removeBase) && sh.removeBase >= 0 && isInt(sh.removeStep) && sh.removeStep >= 0, "run: preço de remoção inválido");
   for (const c of Object.values(content.cards)) {
     check(!c.character || c.character in content.characters, `carta ${c.id}: personagem "${c.character}" não existe`);
   }

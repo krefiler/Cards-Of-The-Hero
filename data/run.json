@@ -42,5 +42,60 @@
     "common": 65,
     "uncommon": 25,
     "rare": 10
+  },
+  "relicRarityWeights": {
+    "elite": {
+      "common": 50,
+      "uncommon": 35,
+      "rare": 15
+    },
+    "shop": {
+      "common": 55,
+      "uncommon": 33,
+      "rare": 12
+    }
+  },
+  "shop": {
+    "cards": {
+      "common": 2,
+      "uncommon": 2,
+      "rare": 1
+    },
+    "cardPrice": {
+      "common": [
+        45,
+        55
+      ],
+      "uncommon": [
+        70,
+        85
+      ],
+      "rare": [
+        140,
+        170
+      ]
+    },
+    "relics": 2,
+    "relicPrice": {
+      "common": [
+        140,
+        160
+      ],
+      "uncommon": [
+        190,
+        220
+      ],
+      "rare": [
+        260,
+        300
+      ]
+    },
+    "potions": 2,
+    "potionPrice": [
+      50,
+      75
+    ],
+    "removeBase": 75,
+    "removeStep": 25
   }
 }

@@ -1,6 +1,7 @@
 // Jogador robô simples. Serve para testar o motor e, depois, balancear o jogo.
 import {
-  availableRooms, claimCard, combatOptions, createRun, enterRoom, finishCombat, restCampfire, skipCard, upgradeCard, upgradedId, type RunState,
+  availableRooms, buyPotion, buyRelic, buyRemoval, claimCard, combatOptions, createRun, enterRoom, finishCombat, leaveShop,
+  removalPrice, restCampfire, skipCard, upgradeCard, upgradedId, type RunState,
   applyAction, cardCost, createCombat, getIntent, legalActions,
   type Action, type CombatEvent, type CombatOptions, type CombatState, type Content,
 } from "../engine";
@@ -37,8 +38,24 @@ function cardValue(content: Content, state: CombatState, action: Action): number
   return score / (cardCost(content, state, state.hand[action.handIndex]!) + 1);
 }
 
+/** Poção que vale usar agora: vida baixa ou luta pesada (elite/chefe). Uma por vez, a mais útil primeiro. */
+function choosePotion(content: Content, state: CombatState, actions: Action[]): Action | null {
+  const hurt = state.player.hp < state.player.maxHp * 0.5;
+  const heavy = state.enemies.reduce((sum, e) => sum + e.maxHp, 0) >= 48;
+  if (!hurt && !heavy) return null;
+  const fits = (a: Action) => {
+    if (a.type !== "usePotion") return false;
+    const target = content.potions[state.potions[a.slot]!]!.target;
+    // Poções de dano só no inimigo mais fraco entre os vivos (o primeiro alvo legal).
+    return target !== "enemy" || a.targetIndex === state.enemies.findIndex((e) => e.hp > 0);
+  };
+  return actions.find((a) => fits(a) && (hurt || state.turn >= 2)) ?? null;
+}
+
 export function chooseAction(content: Content, state: CombatState): Action {
   const actions = legalActions(content, state);
+  const potion = choosePotion(content, state, actions);
+  if (potion) return potion;
   let best: Action = { type: "endTurn" };
   let bestScore = 0;
   for (const a of actions) {
@@ -99,7 +116,7 @@ export function runBotRun(content: Content, seed: number, character = "guerreiro
           rooms.find((n) => n.type === "elite" && hpRatio(run) >= 0.85) ??
           rooms.find((n) => n.type === "combat") ??
           rooms[0]!;
-        run = enterRoom(run, pick.index);
+        run = enterRoom(content, run, pick.index);
         break;
       }
       case "combat": {
@@ -110,6 +127,22 @@ export function runBotRun(content: Content, seed: number, character = "guerreiro
       case "reward":
         run = run.deck.length < 18 ? claimCard(run, 0) : skipCard(run);
         break;
+      case "shop": {
+        // Relíquias primeiro (as mais caras que couberem), depois poções em espaço livre, depois uma remoção.
+        const shop = run.shop!;
+        const buyable = shop.relics.map((r, i) => ({ r, i })).filter(({ r }) => !r.sold && r.price <= run.gold)
+          .sort((a, b) => b.r.price - a.r.price)[0];
+        const potion = shop.potions.findIndex((p) => !p.sold && p.price <= run.gold);
+        if (buyable) run = buyRelic(run, buyable.i);
+        else if (potion >= 0 && run.potions.length < content.run.potionSlots) run = buyPotion(content, run, potion);
+        else {
+          const strike = run.deck.find((c) => c.id === "golpe");
+          run = strike && run.gold >= removalPrice(content, run) && run.deck.filter((c) => c.id === "golpe").length >= 3
+            ? buyRemoval(content, run, strike.uid)
+            : leaveShop(run);
+        }
+        break;
+      }
       case "campfire": {
         const target = run.deck.find((c) => upgradedId(content, c.id));
         run = hpRatio(run) < 0.7 || !target ? restCampfire(content, run) : upgradeCard(content, run, target.uid);
