@@ -18,5 +18,25 @@
       "provocacao"
     ],
     "startingRelic": "medalha-de-ferro"
+  },
+  {
+    "id": "mago",
+    "name": "Mago",
+    "maxHp": 65,
+    "maxEnergy": 3,
+    "handSize": 5,
+    "starterDeck": [
+      "centelha",
+      "centelha",
+      "centelha",
+      "centelha",
+      "barreira-arcana",
+      "barreira-arcana",
+      "barreira-arcana",
+      "barreira-arcana",
+      "chama",
+      "brisa-gelida"
+    ],
+    "startingRelic": "cristal-arcano"
   }
 ]

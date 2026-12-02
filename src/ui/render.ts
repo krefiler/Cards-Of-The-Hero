@@ -1,29 +1,35 @@
-// Desenho em canvas 480x270, sem suavização. Só lê o Game; nunca altera o estado do jogo.
+// Desenho em canvas, sem suavização. Só lê o Game; nunca altera o estado do jogo.
+//
+// O canvas tem 960x540 pixels internos, e todo o desenho usa a grade de 480x270 "unidades" (1 unidade = 2 pixels
+// internos): `frame()` aplica a transformação que leva a grade ao canvas, qualquer que seja a escala de exibição.
+// Texto: fonte pixelada, só nos tamanhos de `typography.ts` (mínimo 16 px internos), sempre com sombra escura de
+// 1 pixel interno e em posições de pixel interno inteiro.
 import {
   STATUSES, availableRooms, campfireHealAmount, cardCostFor, currentRoom, eventOptionBlocked, removalPrice, upgradedId,
   type CardDef, type CardInstance, type MapNode, type PotionDef, type RelicDef, type RoomType,
 } from "../engine";
 import { ROOM_NAMES, type App } from "./app";
-import type { Game } from "./game";
+import { POTION_KEYS, type Game } from "./game";
 import {
-  CARD_H, CARD_W, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EXHAUST_PILE, H, HERO, PLAY_ZONE, W,
-  CAMP_REST, CAMP_UPGRADE, EVENT_CONTINUE, GRID, MAP_POTION, TREASURE_BUTTON, TREASURE_CHEST, eventOptionRect, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
-  nodeCenter, nodeRect, potionChipRect, relicBarRect, relicCombatRect, potionSlotRect, shopCardRect, shopPotionRect, shopRelicRect,
-  enemyRect, entityRect, gridRect, handRects, maxScrollRows, rewardCardRect, type Rect,
+  CARD_H, CARD_W, CAMP_REST, CAMP_UPGRADE, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EVENT_CONTINUE, EXHAUST_PILE, GRID,
+  H, HERO, MAP_POTION, PLAY_ZONE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
+  TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
+  characterPanelRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
+  shopPotionRect, shopRelicRect, type Rect,
 } from "./layout";
 import { SpriteStore } from "./sprites";
-import { POTION_KEYS } from "./game";
 import { cardSummary, intentInfo, statusAbbr } from "./text";
+import { FONT_FAMILY, ellipsize, fitLine, snapPos, snapSize, wrapLines, type Measure } from "./typography";
 import type { FxColor, ViewEntity } from "./view";
 
 // Paleta de 22 cores; o contorno é um azul quase preto, não preto puro.
+// Texto: só tons claros (snow, mist, gold, ice...) sobre fundo escuro; `slate` fica para molduras e peças apagadas.
 const C = {
-  ink: "#1a1c2c", night: "#29366f", dusk: "#333c57", slate: "#566c86", mist: "#94b0c2", snow: "#f4f4f4",
+  ink: "#1a1c2c", night: "#29366f", dusk: "#333c57", slate: "#566c86", mist: "#b4cddc", snow: "#f4f4f4",
   red: "#b13e53", coral: "#ef7d57", gold: "#ffcd75", lime: "#a7f070", green: "#38b764", teal: "#257179",
   blue: "#3b5dc9", sky: "#41a6f6", ice: "#73eff7", plum: "#5d275d", rose: "#ff6b81", floor: "#3a3358",
   sky1: "#1d2146", sky2: "#232a5c", sky3: "#2c3a7a",
 };
-const FONT = '"Courier New", Courier, monospace';
 const RARITY: Record<CardDef["rarity"], string> = { basic: C.mist, common: C.snow, uncommon: C.sky, rare: C.gold };
 const TYPE_COLOR: Record<CardDef["type"], string> = { attack: C.red, skill: C.blue, power: C.plum, status: C.slate, curse: C.night };
 const TYPE_LABEL: Record<CardDef["type"], string> = { attack: "ATQ", skill: "HAB", power: "PDR", status: "EST", curse: "MLD" };
@@ -55,8 +61,11 @@ export class Renderer {
 
   private lastGame: Game | null = null;
 
-  constructor(private ctx: CanvasRenderingContext2D, private app: App) {
-    ctx.imageSmoothingEnabled = false;
+  /** `scale`: pixels físicos por pixel interno (o canvas tem 960x540 vezes isso). */
+  constructor(private ctx: CanvasRenderingContext2D, private app: App, private scale = 1) {}
+
+  setScale(scale: number): void {
+    this.scale = Math.max(1, Math.floor(scale));
   }
 
   private get game(): Game {
@@ -64,7 +73,14 @@ export class Renderer {
   }
 
   frame(): void {
+    const { ctx } = this;
+    // O contexto perde a configuração quando o canvas muda de tamanho: refaz tudo a cada quadro.
+    ctx.setTransform(this.scale * UNIT, 0, 0, this.scale * UNIT, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.imageSmoothingEnabled = false;
+    if ("fontKerning" in ctx) (ctx as unknown as { fontKerning: string }).fontKerning = "none";
     const app = this.app;
+    if (app.screen === "select") return this.selectScreen();
     if (app.screen === "reward") return this.rewardScreen();
     if (app.screen === "campfire") return this.campfireScreen();
     if (app.screen === "shop") return this.shopScreen();
@@ -88,7 +104,17 @@ export class Renderer {
     this.hand(dt);
     this.drawFlying();
     this.drawBanner();
+    this.discardPrompt();
     this.resultOverlay();
+  }
+
+  /** Enquanto o jogo espera um descarte, um aviso fixo no alto da cena. */
+  private discardPrompt(): void {
+    const { ctx, game } = this;
+    if (game.discardPending === 0 || game.busy) return;
+    const n = game.discardPending;
+    rect(ctx, 0, 40, W, 18, "rgba(26,28,44,0.75)");
+    text(ctx, `Descarte ${n} carta${n > 1 ? "s" : ""}`, W / 2, 44, { size: 12, bold: true, align: "center", color: C.gold });
   }
 
   private reset(): void {
@@ -124,7 +150,7 @@ export class Renderer {
         case "float": {
           const r = entityRect(fx.target);
           const n = this.floats.filter((f) => g.time - f.t0 < 300 && Math.abs(f.x - (r.x + r.w / 2)) < 4).length;
-          this.floats.push({ x: r.x + r.w / 2, y: r.y - 6 - n * 9, text: fx.text, color: FX_COLOR[fx.color], t0: entry.t });
+          this.floats.push({ x: r.x + r.w / 2, y: r.y - 22 - n * 10, text: fx.text, color: FX_COLOR[fx.color], t0: entry.t });
           break;
         }
         case "shake": this.shakes.set(this.key(fx.target), entry.t + 260); break;
@@ -161,20 +187,20 @@ export class Renderer {
 
   private background(): void {
     const { ctx } = this;
-    rect(ctx, 0, 0, W, 40, C.sky1);
-    rect(ctx, 0, 40, W, 40, C.sky2);
-    rect(ctx, 0, 80, W, 54, C.sky3);
-    rect(ctx, 0, 134, W, 64, C.floor);
-    rect(ctx, 0, 134, W, 1, C.slate);
-    rect(ctx, 0, 198, W, 72, C.dusk);
-    rect(ctx, 0, 198, W, 1, C.ink);
+    rect(ctx, 0, 0, W, 36, C.sky1);
+    rect(ctx, 0, 36, W, 36, C.sky2);
+    rect(ctx, 0, 72, W, 46, C.sky3);
+    rect(ctx, 0, 118, W, 70, C.floor);
+    rect(ctx, 0, 118, W, 1, C.slate);
+    rect(ctx, 0, 188, W, 82, C.dusk);
+    rect(ctx, 0, 188, W, 1, C.ink);
   }
 
   private topBar(): void {
     const { ctx, game } = this;
-    text(ctx, `Turno ${game.view.turn}`, 6, 3, { size: 8, color: C.gold });
-    text(ctx, `Semente ${game.seed}`, W - 6, 3, { size: 7, align: "right", color: C.mist });
-    text(ctx, `Ouro ${this.app.run.gold}   Baralho ${this.app.run.deck.length}`, W / 2, 3, { size: 7, align: "center", color: C.gold });
+    text(ctx, `Turno ${game.view.turn}`, 6, 4, { color: C.gold });
+    text(ctx, `Semente ${game.seed}`, W - 6, 4, { align: "right", color: C.mist });
+    text(ctx, `Ouro ${this.app.run.gold}   Baralho ${this.app.run.deck.length}`, W / 2, 4, { align: "center", color: C.gold });
     // Relíquias (esquerda) e espaços de poção (direita)
     game.state.relics.forEach((id, i) => this.relicChip(relicCombatRect(i), this.app.content.relics[id]!, game.hoverRelic === i));
     const slots = this.app.content.run.potionSlots;
@@ -182,14 +208,14 @@ export class Renderer {
       const r = potionSlotRect(i, slots);
       const id = game.view.potions[i];
       if (!id) {
-        strokeRect(ctx, r.x, r.y, r.w, r.h, C.slate);
+        strokeRect(ctx, r.x, r.y, r.w, r.h, C.mist);
         continue;
       }
       const def = this.app.content.potions[id]!;
       const active = game.hoverPotion === i || game.selectedPotion === i;
       outlined(ctx, r.x, r.y, r.w, r.h, active ? C.gold : POTION_COLOR[def.target]);
-      text(ctx, def.name.charAt(0), r.x + r.w / 2, r.y + 2, { size: 8, bold: true, align: "center", color: active ? C.ink : C.snow });
-      text(ctx, POTION_KEYS[i]!.toUpperCase(), r.x + r.w / 2, r.y + r.h + 1, { size: 5, align: "center", color: C.mist });
+      text(ctx, def.name.charAt(0), r.x + r.w / 2, r.y + 5, { bold: true, align: "center", color: active ? C.ink : C.snow, shadow: !active });
+      text(ctx, POTION_KEYS[i]!.toUpperCase(), r.x + r.w / 2, r.y + r.h + 2, { align: "center", color: C.mist });
     }
   }
 
@@ -199,7 +225,7 @@ export class Renderer {
     outlined(ctx, r.x, r.y, r.w, r.h, RELIC_COLOR[def.rarity]);
     const img = this.sprites.get(def.sprite);
     if (img) ctx.drawImage(img, r.x, r.y, r.w, r.h);
-    else text(ctx, def.name.charAt(0), r.x + r.w / 2, r.y + 2, { size: 7, bold: true, align: "center", color: C.ink });
+    else text(ctx, def.name.charAt(0), r.x + r.w / 2, r.y + Math.floor((r.h - 8) / 2), { bold: true, align: "center", color: C.ink, shadow: false });
     if (hover) strokeRect(ctx, r.x - 2, r.y - 2, r.w + 4, r.h + 4, C.ice);
   }
 
@@ -256,7 +282,9 @@ export class Renderer {
       ctx.drawImage(img, r.x + Math.floor((r.w - img.naturalWidth) / 2), r.y + r.h - img.naturalHeight);
     } else {
       outlined(ctx, r.x, r.y, r.w, r.h - 2, color);
-      centeredName(ctx, name, r.x + r.w / 2, r.y + 14, r.w - 4, C.snow);
+      const lines = wrapLines(measurer(ctx, 8, false), name, r.w - 4, 4);
+      const top = r.y + Math.floor((r.h - 2 - lines.length * 9) / 2);
+      lines.forEach((l, i) => text(ctx, l, r.x + r.w / 2, top + i * 9, { align: "center", color: C.snow }));
     }
     if (targetable) {
       const pulse = Math.floor(this.game.time / 200) % 2;
@@ -267,35 +295,35 @@ export class Renderer {
   private bars(r: Rect, e: ViewEntity, enemy: boolean): void {
     const { ctx } = this;
     const cx = r.x + r.w / 2;
-    const bw = 38;
-    const y = r.y + r.h + 6;
-    rect(ctx, cx - bw / 2 - 1, y - 1, bw + 2, 8, e.block > 0 ? C.ice : C.ink);
-    rect(ctx, cx - bw / 2, y, bw, 6, C.plum);
-    rect(ctx, cx - bw / 2, y, Math.round((bw * Math.max(0, e.hp)) / e.maxHp), 6, enemy ? C.red : C.green);
-    text(ctx, `${e.hp}/${e.maxHp}`, cx, y + 8, { size: 7, align: "center", color: C.snow, shadow: true });
+    const bw = r.w - 4;
+    const y = r.y + r.h + 4;
+    rect(ctx, cx - bw / 2 - 1, y - 1, bw + 2, 9, e.block > 0 ? C.ice : C.ink);
+    rect(ctx, cx - bw / 2, y, bw, 7, C.plum);
+    rect(ctx, cx - bw / 2, y, Math.round((bw * Math.max(0, e.hp)) / e.maxHp), 7, enemy ? C.red : C.green);
+    text(ctx, `${e.hp}/${e.maxHp}`, cx, y + 10, { align: "center", color: C.snow });
     if (e.block > 0) {
-      outlined(ctx, r.x - 6, r.y + r.h - 16, 13, 11, C.blue);
-      text(ctx, `${e.block}`, r.x + 0.5, r.y + r.h - 14, { size: 7, align: "center", color: C.snow });
+      outlined(ctx, r.x - 8, r.y + r.h - 18, 20, 12, C.blue);
+      text(ctx, `${e.block}`, r.x + 2, r.y + r.h - 16, { align: "center", color: C.snow });
     }
     // Status: fichas com sigla e contador, em linhas centralizadas
-    ctx.font = `7px ${FONT}`;
+    const measure = measurer(ctx, 8, false);
     const chips = Object.entries(e.statuses).map(([id, n]) => {
       const label = `${statusAbbr(id)}${n}`;
-      return { id, label, w: Math.ceil(ctx.measureText(label).width) + 4 };
+      return { id, label, w: Math.ceil(measure(label)) + 4 };
     });
     const rows: (typeof chips)[] = [[]];
     let used = 0;
     for (const chip of chips) {
-      if (used + chip.w > 66 && rows[rows.length - 1]!.length > 0) { rows.push([]); used = 0; }
+      if (used + chip.w > 58 && rows[rows.length - 1]!.length > 0) { rows.push([]); used = 0; }
       rows[rows.length - 1]!.push(chip);
       used += chip.w + 2;
     }
     rows.forEach((row, ri) => {
       let x = Math.round(cx - (row.reduce((sum, c) => sum + c.w + 2, 0) - 2) / 2);
       for (const chip of row) {
-        const cy = y + 18 + ri * 11;
-        outlined(ctx, x, cy, chip.w, 9, STATUSES[chip.id]?.debuff ? C.plum : C.teal);
-        text(ctx, chip.label, x + 2, cy + 1, { size: 7, color: C.snow });
+        const cy = y + 22 + ri * 12;
+        outlined(ctx, x, cy, chip.w, 11, STATUSES[chip.id]?.debuff ? C.plum : C.teal);
+        text(ctx, chip.label, x + 2, cy + 2, { color: C.snow, shadow: false });
         x += chip.w + 2;
       }
     });
@@ -305,11 +333,10 @@ export class Renderer {
     const { ctx } = this;
     const color = INTENT_COLOR[info.kind];
     const cx = r.x + r.w / 2;
-    ctx.font = `bold 7px ${FONT}`;
-    const tw = Math.ceil(ctx.measureText(info.label).width);
+    const tw = Math.ceil(measurer(ctx, 8, true)(info.label));
     const total = 9 + tw;
     const x = Math.round(cx - total / 2);
-    const y = r.y - 14;
+    const y = r.y - 12;
     // Ícone 7x7 em pixels: espada, escudo, seta para cima, seta para baixo.
     const icon = {
       attack: ["0000011", "0000110", "0001100", "1011000", "0110000", "1111000", "1001100"],
@@ -317,8 +344,8 @@ export class Renderer {
       buff: ["0001000", "0011100", "0111110", "1011101", "0001000", "0001000", "0001000"],
       debuff: ["0001000", "0001000", "0001000", "1011101", "0111110", "0011100", "0001000"],
     }[info.kind];
-    icon.forEach((row, ry) => [...row].forEach((c, rx) => { if (c === "1") rect(ctx, x + rx, y + ry, 1, 1, color); }));
-    text(ctx, info.label, x + 9, y, { size: 7, bold: true, color, shadow: true });
+    icon.forEach((row, ry) => [...row].forEach((c, rx) => { if (c === "1") rect(ctx, x + rx, y + 1 + ry, 1, 1, color); }));
+    text(ctx, info.label, x + 9, y, { bold: true, color });
   }
 
   private drawFloats(): void {
@@ -327,7 +354,7 @@ export class Renderer {
     for (const f of this.floats) {
       const t = (game.time - f.t0) / 900;
       ctx.globalAlpha = t > 0.6 ? 1 - (t - 0.6) / 0.4 : 1;
-      text(ctx, f.text, f.x, Math.round(f.y - t * 18), { size: 9, bold: true, align: "center", color: f.color, shadow: true });
+      text(ctx, f.text, f.x, Math.round(f.y - t * 18), { bold: true, align: "center", color: f.color });
     }
     ctx.globalAlpha = 1;
   }
@@ -342,10 +369,10 @@ export class Renderer {
 
   private pile(r: Rect, label: string, count: number, color: string): void {
     const { ctx } = this;
-    ctx.globalAlpha = count > 0 ? 1 : 0.45;
+    ctx.globalAlpha = count > 0 ? 1 : 0.55;
     outlined(ctx, r.x, r.y, r.w, r.h, color);
-    text(ctx, label, r.x + r.w / 2, r.y + 4, { size: 6, align: "center", color: C.snow, maxW: r.w - 2 });
-    text(ctx, `${count}`, r.x + r.w / 2, r.y + 17, { size: 11, bold: true, align: "center", color: C.snow, shadow: true });
+    text(ctx, label, r.x + r.w / 2, r.y + 4, { align: "center", color: C.snow, maxW: r.w - 2 });
+    text(ctx, `${count}`, r.x + r.w / 2, r.y + 20, { size: 12, bold: true, align: "center", color: C.snow });
     ctx.globalAlpha = 1;
   }
 
@@ -355,24 +382,24 @@ export class Renderer {
     disc(ctx, cx, cy, r + 1, C.ink);
     disc(ctx, cx, cy, r, C.gold);
     disc(ctx, cx, cy, r - 3, C.coral);
-    text(ctx, `${game.view.energy}/${game.view.maxEnergy}`, cx, cy - 4, { size: 8, bold: true, align: "center", color: C.ink });
+    text(ctx, `${game.view.energy}/${game.view.maxEnergy}`, cx, cy - 4, { bold: true, align: "center", color: C.ink, shadow: false });
   }
 
   private endButton(): void {
     const { ctx, game } = this;
     const off = game.busy || game.result !== null;
     outlined(ctx, END_TURN.x, END_TURN.y, END_TURN.w, END_TURN.h, off ? C.slate : game.hoverEnd ? C.green : C.teal);
-    text(ctx, "Encerrar turno", END_TURN.x + END_TURN.w / 2, END_TURN.y + 5, { size: 7, align: "center", color: C.snow });
+    text(ctx, "Encerrar turno", END_TURN.x + END_TURN.w / 2, END_TURN.y + 6, { align: "center", color: C.snow });
   }
 
   private info(): void {
-    this.infoAt(175, 220);
+    this.infoAt(165, 215);
   }
 
   private infoAt(y: number, cx: number): void {
     const lines = this.app.infoLines();
     lines.slice(0, 2).forEach((l, i) => {
-      text(this.ctx, l, cx, y + i * 9, { size: 7, align: "center", color: i === 0 ? C.gold : C.snow, shadow: true });
+      text(this.ctx, l, cx, y + i * 9, { align: "center", color: i === 0 ? C.gold : C.snow, maxW: W - 12 });
     });
   }
 
@@ -396,8 +423,11 @@ export class Renderer {
       const p = this.cardPos.get(card.uid)!;
       const def = game.content.cards[card.id]!;
       const cost = cardCostFor(def, game.view.player);
+      const discarding = game.discardPending > 0 && !game.busy;
       const playable = !game.busy && cost <= game.view.energy && !def.keywords?.includes("unplayable");
-      this.card(def, Math.round(p.x), Math.round(p.y), { dim: !playable, selected: game.selected === i, index: i, cost });
+      this.card(def, Math.round(p.x), Math.round(p.y), {
+        dim: !playable && !discarding, selected: game.selected === i || (discarding && game.hoverCard === i), index: i, cost,
+      });
     }
     // Cartas jogadas, paradas na zona de jogo
     for (const { card, from, t0 } of this.inPlay.values()) {
@@ -415,7 +445,7 @@ export class Renderer {
     }
   }
 
-  /** Desenha a carta ampliada por um fator inteiro (pixels continuam quadrados). */
+  /** Desenha a carta ampliada (1,5x: cada pixel dela vira 3 pixels internos, ainda inteiros). */
   private bigCard(def: CardDef, x: number, y: number, scale: number, o: { dim: boolean; selected: boolean }): void {
     const { ctx } = this;
     ctx.save();
@@ -432,25 +462,28 @@ export class Renderer {
     rect(ctx, x, y, CARD_W, CARD_H, border);
     rect(ctx, x + 1, y + 1, CARD_W - 2, CARD_H - 2, TYPE_COLOR[def.type]);
     // Arte: usa o sprite se existir, senão um retângulo com o nome
-    const art = { x: x + 4, y: y + 13, w: CARD_W - 8, h: 24 };
+    const art = { x: x + 2, y: y + 14, w: CARD_W - 4, h: 20 };
     rect(ctx, art.x, art.y, art.w, art.h, C.ink);
     const img = this.sprites.get(def.sprite);
     if (img) ctx.drawImage(img, art.x, art.y, art.w, art.h);
     else {
       rect(ctx, art.x + 1, art.y + 1, art.w - 2, art.h - 2, C.dusk);
-      centeredName(ctx, def.name, x + CARD_W / 2, art.y + 3, art.w - 2, C.snow, art.h - 4);
+      const lines = wrapLines(measurer(ctx, 8, false), def.name, art.w - 2, 2);
+      const top = art.y + Math.floor((art.h - lines.length * 9) / 2) + 1;
+      lines.forEach((l, i) => text(ctx, l, x + CARD_W / 2, top + i * 9, { align: "center", color: C.snow }));
     }
-    // Custo
+    // Custo e tipo
     disc(ctx, x + 8, y + 7, 6, C.ink);
     disc(ctx, x + 8, y + 7, 5, C.gold);
-    text(ctx, `${o.cost ?? def.cost}`, x + 8, y + 3, { size: 8, bold: true, align: "center", color: C.ink });
-    text(ctx, TYPE_LABEL[def.type], x + CARD_W - 5, y + 3, { size: 6, align: "right", color: C.snow });
+    text(ctx, `${o.cost ?? def.cost}`, x + 8, y + 3, { bold: true, align: "center", color: C.ink, shadow: false });
+    text(ctx, TYPE_LABEL[def.type], x + CARD_W - 4, y + 3, { align: "right", color: C.snow });
     // Resumo dos efeitos
-    cardSummary(def).slice(0, 3).forEach((l, i) => {
-      text(ctx, l, x + CARD_W / 2, y + 40 + i * 9, { size: 7, align: "center", color: C.snow, shadow: true, maxW: CARD_W - 4 });
+    const fit = measurer(ctx, 8, false);
+    cardSummary(def).slice(0, 4).forEach((l, i) => {
+      text(ctx, fitLine(fit, l, CARD_W - 4), x + CARD_W / 2, y + 37 + i * 9, { align: "center", color: C.snow, maxW: CARD_W - 4 });
     });
     if (o.dim) rect(ctx, x, y, CARD_W, CARD_H, "rgba(26,28,44,0.55)");
-    if (o.index !== undefined && o.index < 9) text(ctx, `${o.index + 1}`, x + 3, y + CARD_H - 9, { size: 6, color: C.mist });
+    if (o.index !== undefined && o.index < 9) text(ctx, `${o.index + 1}`, x + 3, y + CARD_H - 10, { color: C.mist });
   }
 
   // ---------- Mapa, recompensa e fogueira ----------
@@ -460,17 +493,17 @@ export class Renderer {
     rect(ctx, 0, 0, W, H, C.sky1);
     rect(ctx, 0, 0, W, 16, C.ink);
     const { run, content } = this.app;
-    text(ctx, `PV ${run.hp}/${run.maxHp}`, 6, 4, { size: 7, color: C.lime });
-    text(ctx, `Ouro ${run.gold}   Poções ${run.potions.length}/${content.run.potionSlots}`, W / 2, 4, { size: 7, align: "center", color: C.gold });
-    text(ctx, `Ato ${run.act}   Baralho ${run.deck.length}`, W - 6, 4, { size: 7, align: "right", color: C.snow });
+    text(ctx, `PV ${run.hp}/${run.maxHp}`, 6, 4, { color: C.lime });
+    text(ctx, `Ouro ${run.gold}   Poções ${run.potions.length}/${content.run.potionSlots}`, W / 2, 4, { align: "center", color: C.gold });
+    text(ctx, `Ato ${run.act}   Baralho ${run.deck.length}`, W - 6, 4, { align: "right", color: C.snow });
     this.relicBar();
   }
 
   private button(r: Rect, label: string, state: "normal" | "hover" | "off" | "active"): void {
     const fill = state === "off" ? C.slate : state === "active" ? C.gold : state === "hover" ? C.green : C.teal;
     outlined(this.ctx, r.x, r.y, r.w, r.h, fill);
-    text(this.ctx, label, r.x + r.w / 2, r.y + Math.floor((r.h - 7) / 2), {
-      size: 7, align: "center", color: state === "active" ? C.ink : C.snow, maxW: r.w - 4,
+    text(this.ctx, label, r.x + r.w / 2, r.y + Math.floor((r.h - 8) / 2), {
+      align: "center", color: state === "active" ? C.ink : C.snow, maxW: r.w - 4, shadow: state !== "active",
     });
   }
 
@@ -487,8 +520,38 @@ export class Renderer {
     app.run.potions.forEach((id, i) => {
       const r = potionChipRect(i, screen);
       outlined(ctx, r.x, r.y, r.w, r.h, app.hoverPotion === i ? C.coral : C.teal);
-      text(ctx, content.potions[id]!.name, r.x + 2, r.y + 1, { size: 6, color: C.snow, maxW: r.w - 4 });
+      text(ctx, content.potions[id]!.name, r.x + 2, r.y + 2, { color: C.snow, maxW: r.w - 4, shadow: false });
     });
+  }
+
+  /** Escolha do personagem: um painel por herói, com vida, relíquia inicial e o baralho com que ele começa. */
+  private selectScreen(): void {
+    const { ctx, app } = this;
+    const { content } = app;
+    rect(ctx, 0, 0, W, H, C.sky1);
+    text(ctx, "ESCOLHA SEU HERÓI", W / 2, 14, { size: 16, bold: true, align: "center", color: C.gold });
+    const chars = app.characters;
+    chars.forEach((ch, i) => {
+      const r = characterPanelRect(i, chars.length);
+      const hover = app.hoverCharacter === i;
+      outlined(ctx, r.x, r.y, r.w, r.h, hover ? C.dusk : C.night);
+      if (hover) strokeRect(ctx, r.x, r.y, r.w, r.h, C.gold);
+      text(ctx, `${i + 1}. ${ch.name}`, r.x + 10, r.y + 8, { size: 12, bold: true, color: C.gold });
+      text(ctx, `PV ${ch.maxHp}   Energia ${ch.maxEnergy}`, r.x + 10, r.y + 26, { color: C.lime });
+      const relic = ch.startingRelic ? content.relics[ch.startingRelic] : undefined;
+      if (relic) {
+        this.relicChip({ x: r.x + 10, y: r.y + 42, w: 14, h: 14 }, relic, false);
+        text(ctx, relic.name, r.x + 30, r.y + 45, { color: C.snow, maxW: r.w - 40 });
+        wrapLines(measurer(ctx, 8, false), relic.description ?? "", r.w - 20, 4).forEach((l, k) =>
+          text(ctx, l, r.x + 10, r.y + 62 + k * 9, { color: C.mist }));
+      }
+      text(ctx, `Baralho (${ch.starterDeck.length} cartas)`, r.x + 10, r.y + 108, { color: C.gold });
+      const counts = new Map<string, number>();
+      for (const id of ch.starterDeck) counts.set(id, (counts.get(id) ?? 0) + 1);
+      [...counts].forEach(([id, n], k) =>
+        text(ctx, `${n}x ${content.cards[id]!.name}`, r.x + 10, r.y + 120 + k * 10, { color: C.snow, maxW: r.w - 20 }));
+    });
+    this.infoAt(248, W / 2);
   }
 
   private rewardScreen(): void {
@@ -496,24 +559,26 @@ export class Renderer {
     const reward = app.run.reward!;
     const boss = currentRoom(app.run)?.type === "boss";
     this.plainBackground();
-    text(ctx, boss ? "REI OGRO DERROTADO!" : "VITÓRIA!", W / 2, 24, { size: 16, bold: true, align: "center", color: C.gold, shadow: true });
-    text(ctx, `+${reward.gold} de ouro`, W / 2, 46, { size: 8, align: "center", color: C.gold });
-    text(ctx, "Escolha uma carta", W / 2, 58, { size: 8, align: "center", color: C.mist });
+    text(ctx, boss ? "CHEFE DERROTADO!" : "VITÓRIA!", W / 2, 20, { size: 16, bold: true, align: "center", color: C.gold });
+    text(ctx, `+${reward.gold} de ouro`, W / 2, 40, { align: "center", color: C.gold });
+    text(ctx, "Escolha uma carta", W / 2, 50, { align: "center", color: C.mist });
     reward.cards.forEach((id, i) => {
       const r = rewardCardRect(i, reward.cards.length);
       const hover = app.hoverCard === i;
       this.bigCard(app.content.cards[id]!, r.x, hover ? r.y - 4 : r.y, REWARD_SCALE, { dim: false, selected: hover });
-      text(ctx, `${i + 1}`, r.x + r.w / 2, r.y + r.h + 5, { size: 7, align: "center", color: C.mist });
+      text(ctx, `${i + 1}`, r.x + r.w / 2, r.y + r.h + 5, { align: "center", color: C.mist });
     });
     this.button(REWARD_SKIP, "Pular (S)", app.hoverButton === "skip" ? "hover" : "normal");
     if (reward.relic) {
       const def = app.content.relics[reward.relic]!;
-      text(ctx, "RELÍQUIA!", REWARD_RELIC.x + REWARD_RELIC.w / 2, REWARD_RELIC.y, { size: 7, bold: true, align: "center", color: C.gold });
-      this.relicChip({ x: REWARD_RELIC.x + REWARD_RELIC.w / 2 - 6, y: REWARD_RELIC.y + 11, w: 12, h: 12 }, def, app.hoverButton === "relic");
-      text(ctx, def.name, REWARD_RELIC.x + REWARD_RELIC.w / 2, REWARD_RELIC.y + 27, { size: 6, align: "center", color: C.snow, maxW: REWARD_RELIC.w });
+      const cx = REWARD_RELIC.x + REWARD_RELIC.w / 2;
+      text(ctx, "RELÍQUIA!", cx, REWARD_RELIC.y, { bold: true, align: "center", color: C.gold });
+      this.relicChip({ x: cx - 8, y: REWARD_RELIC.y + 12, w: 16, h: 16 }, def, app.hoverButton === "relic");
+      wrapLines(measurer(ctx, 8, false), def.name, REWARD_RELIC.w, 3).forEach((l, i) =>
+        text(ctx, l, cx, REWARD_RELIC.y + 34 + i * 9, { align: "center", color: C.snow }));
     }
     this.potionUi("reward");
-    this.infoAt(250, W / 2);
+    this.infoAt(232, W / 2);
   }
 
   /** Linha reta em pixels entre dois pontos. */
@@ -543,24 +608,34 @@ export class Renderer {
           const to = nodeCenter(node.floor + 1, j, sizes[node.floor]!, sizes.length);
           const walked = visited.has(`${node.floor}:${node.index}`) && visited.has(`${node.floor + 1}:${j}`);
           const open = reachable.has(`${node.floor + 1}:${j}`) && (here ? here.floor === node.floor && here.index === node.index : false);
-          this.line(from.x, from.y, to.x, to.y, walked ? C.gold : open ? C.mist : C.slate);
+          this.line(from.x, from.y, to.x, to.y, walked ? C.gold : open ? C.snow : C.slate);
         }
       }
     }
     for (const floor of map.floors) {
-      text(ctx, `${floor[0]!.floor}`, 14, nodeCenter(floor[0]!.floor, 0, 1, sizes.length).y - 3, { size: 6, align: "center", color: C.slate });
+      text(ctx, `${floor[0]!.floor}`, 100, nodeCenter(floor[0]!.floor, 0, 1, sizes.length).y - 4, { align: "right", color: C.mist });
       for (const node of floor) this.mapNode(node, sizes[node.floor - 1]!, visited, here, reachable);
     }
     // Legenda
+    wrapLines(measurer(ctx, 8, false), `Ato ${run.act}: ${app.content.acts[run.act - 1]!.name}`, 90, 3).forEach((l, i) =>
+      text(ctx, l, 6, 22 + i * 9, { color: C.gold }));
     (["combat", "elite", "rest", "shop", "event", "treasure", "boss"] as const).forEach((t, i) => {
-      outlined(ctx, 8, 192 + i * 10, 8, 8, ROOM_COLOR[t]);
-      text(ctx, ROOM_LETTER[t], 12, 192 + i * 10, { size: 6, align: "center", color: t === "treasure" ? C.ink : C.snow });
-      text(ctx, ROOM_NAMES[t], 21, 192 + i * 10, { size: 6, color: C.mist });
+      const y = 189 + i * 11;
+      outlined(ctx, 8, y, 9, 9, ROOM_COLOR[t]);
+      text(ctx, ROOM_LETTER[t], 12.5, y + 1, { align: "center", color: t === "treasure" ? C.ink : C.snow, shadow: t !== "treasure" });
+      text(ctx, ROOM_NAMES[t], 22, y + 1, { color: C.snow });
     });
-    text(ctx, `Ato ${run.act}: ${app.content.acts[run.act - 1]!.name}`, 6, 178, { size: 7, color: C.gold });
     if (app.potionOffered) this.button(MAP_POTION, "Pegar poção (P)", app.hoverButton === "potion" ? "hover" : "normal");
-    const lines = app.infoLines();
-    lines.slice(0, 2).forEach((l, i) => text(ctx, l, W - 6, 22 + i * 9, { size: 7, align: "right", color: i === 0 ? C.gold : C.snow, shadow: true, maxW: 190 }));
+    // Painel de informação: coluna à direita, fora do alcance das salas
+    const measure = measurer(ctx, 8, false);
+    let y = 22;
+    app.infoLines().slice(0, 2).forEach((l, i) => {
+      for (const part of wrapLines(measure, l, 98, 5)) {
+        text(ctx, part, 376, y, { color: i === 0 ? C.gold : C.snow });
+        y += 9;
+      }
+      y += 3;
+    });
     if (run.phase === "won") this.wonOverlay();
   }
 
@@ -573,9 +648,11 @@ export class Renderer {
     const isHere = here?.floor === node.floor && here.index === node.index;
     const done = visited.has(key) && !isHere;
     const open = reachable.has(key);
-    ctx.globalAlpha = done ? 0.45 : open || isHere ? 1 : 0.7;
+    ctx.globalAlpha = done ? 0.5 : open || isHere ? 1 : 0.8;
     outlined(ctx, r.x, r.y, r.w, r.h, ROOM_COLOR[node.type]);
-    text(ctx, ROOM_LETTER[node.type], r.x + r.w / 2, r.y + 3, { size: 8, bold: true, align: "center", color: node.type === "treasure" ? C.ink : C.snow });
+    text(ctx, ROOM_LETTER[node.type], r.x + r.w / 2, r.y + Math.floor((r.h - 8) / 2), {
+      bold: true, align: "center", color: node.type === "treasure" ? C.ink : C.snow, shadow: node.type !== "treasure",
+    });
     ctx.globalAlpha = 1;
     if (node.type === "boss") strokeRect(ctx, r.x - 2, r.y - 2, r.w + 4, r.h + 4, C.gold);
     if (isHere) strokeRect(ctx, r.x - 2, r.y - 2, r.w + 4, r.h + 4, C.snow);
@@ -591,7 +668,7 @@ export class Renderer {
     const { ctx, app } = this;
     const run = app.run;
     this.plainBackground();
-    text(ctx, "FOGUEIRA", 6, 21, { size: 7, bold: true, color: C.gold });
+    text(ctx, "FOGUEIRA", 6, 25, { size: 12, bold: true, color: C.gold });
     const heal = campfireHealAmount(app.content, run);
     this.button(CAMP_REST, `Descansar +${heal} PV (R)`, app.hoverButton === "rest" ? "hover" : "normal");
     this.button(CAMP_UPGRADE, "Melhorar (U)", app.upgrading ? "active" : app.hoverButton === "upgrade" ? "hover" : "normal");
@@ -612,11 +689,15 @@ export class Renderer {
       const hover = app.hoverCard === index;
       this.card(def, r.x, r.y, { dim: blocked, selected: hover && app.upgrading && !blocked });
     }
-    const max = maxScrollRows(run.deck.length);
-    if (max > 0) {
-      text(ctx, `linhas ${app.scroll + 1}-${app.scroll + GRID.rows} de ${Math.ceil(run.deck.length / GRID.cols)} (rolar)`, W / 2, 262, { size: 6, align: "center", color: C.mist });
-    }
-    this.infoAt(max > 0 ? 244 : 252, W / 2);
+    this.scrollHint(run.deck.length);
+    this.infoAt(248, W / 2);
+  }
+
+  /** Aviso de rolagem do baralho (só quando o baralho não cabe na grade). */
+  private scrollHint(deckSize: number): void {
+    if (maxScrollRows(deckSize) <= 0) return;
+    const { app } = this;
+    text(this.ctx, `linhas ${app.scroll + 1}-${app.scroll + GRID.rows} de ${Math.ceil(deckSize / GRID.cols)} (rolar)`, W - 6, 48, { align: "right", color: C.mist });
   }
 
   private shopScreen(): void {
@@ -624,14 +705,20 @@ export class Renderer {
     const { run, content } = app;
     const shop = run.shop!;
     this.plainBackground();
-    text(ctx, "LOJA", 6, 21, { size: 7, bold: true, color: C.gold });
-    text(ctx, `Ouro ${run.gold}`, 60, 21, { size: 7, color: C.gold });
+    text(ctx, "LOJA", 6, 20, { size: 12, bold: true, color: C.gold });
+    text(ctx, `Ouro ${run.gold}`, 70, 24, { color: C.gold });
 
-    const price = (r: Rect, label: string, price: number, sold: boolean, align: "left" | "right" = "left", y = r.y + r.h + 3) => {
-      const poor = !sold && price > run.gold;
-      text(ctx, sold ? "VENDIDO" : label, align === "left" ? r.x + r.w / 2 : r.x + r.w - 3, y, {
-        size: 7, align: align === "left" ? "center" : "right", color: sold ? C.slate : poor ? C.rose : C.gold,
-      });
+    const price = (r: Rect, n: number, value: number, sold: boolean, where: "below" | "row") => {
+      const poor = !sold && value > run.gold;
+      const color = sold ? C.mist : poor ? C.rose : C.gold;
+      const label = sold ? "VENDIDO" : `${value}`;
+      if (where === "below") {
+        text(ctx, label, r.x + r.w / 2, r.y + r.h + 3, { align: "center", color });
+        text(ctx, `${n}`, r.x + 2, r.y + r.h + 3, { color: C.mist });
+      } else {
+        text(ctx, label, r.x + r.w - 4, r.y + 8, { align: "right", color });
+        text(ctx, `${n}`, r.x + r.w - 4, r.y - 1, { align: "right", color: C.mist, shadow: false });
+      }
     };
 
     shop.cards.forEach((item, i) => {
@@ -639,23 +726,20 @@ export class Renderer {
       const hover = app.hoverShop?.kind === "card" && app.hoverShop.index === i;
       const poor = item.price > run.gold;
       this.card(content.cards[item.id]!, r.x, hover && !item.sold ? r.y - 3 : r.y, { dim: item.sold || poor, selected: hover && !item.sold });
-      price(r, `${item.price}`, item.price, item.sold);
-      text(ctx, `${i + 1}`, r.x + 3, r.y + r.h + 12, { size: 5, color: C.mist });
+      price(r, i + 1, item.price, item.sold, "below");
     });
-    text(ctx, "CARTAS", 12, 32, { size: 6, color: C.mist });
 
-    text(ctx, "RELÍQUIAS", 292, 32, { size: 6, color: C.mist });
+    text(ctx, "RELÍQUIAS", 8, 138, { color: C.mist });
     shop.relics.forEach((item, i) => {
       const r = shopRelicRect(i);
       const def = content.relics[item.id]!;
       const hover = app.hoverShop?.kind === "relic" && app.hoverShop.index === i;
       this.shopRow(r, hover, item.sold);
       this.relicChip({ x: r.x + 4, y: r.y + 6, w: 12, h: 12 }, def, false);
-      text(ctx, def.name, r.x + 22, r.y + 8, { size: 7, color: item.sold ? C.slate : C.snow, maxW: 100 });
-      price(r, `${item.price}`, item.price, item.sold, "right", r.y + 8);
-      text(ctx, `${shop.cards.length + i + 1}`, r.x + r.w - 3, r.y + 16, { size: 5, align: "right", color: C.mist });
+      text(ctx, def.name, r.x + 22, r.y + 8, { color: item.sold ? C.mist : C.snow, maxW: 134 });
+      price(r, shop.cards.length + i + 1, item.price, item.sold, "row");
     });
-    text(ctx, "POÇÕES", 292, 96, { size: 6, color: C.mist });
+    text(ctx, "POÇÕES", 8, 178, { color: C.mist });
     shop.potions.forEach((item, i) => {
       const r = shopPotionRect(i);
       const def = content.potions[item.id]!;
@@ -663,24 +747,23 @@ export class Renderer {
       const full = run.potions.length >= content.run.potionSlots && !item.sold;
       this.shopRow(r, hover, item.sold);
       outlined(ctx, r.x + 5, r.y + 5, 10, 14, POTION_COLOR[def.target]);
-      text(ctx, def.name, r.x + 22, r.y + 8, { size: 7, color: item.sold ? C.slate : full ? C.slate : C.snow, maxW: 100 });
-      price(r, `${item.price}`, item.price, item.sold, "right", r.y + 8);
-      text(ctx, `${shop.cards.length + shop.relics.length + i + 1}`, r.x + r.w - 3, r.y + 16, { size: 5, align: "right", color: C.mist });
+      text(ctx, def.name, r.x + 22, r.y + 8, { color: item.sold || full ? C.mist : C.snow, maxW: 134 });
+      price(r, shop.cards.length + shop.relics.length + i + 1, item.price, item.sold, "row");
     });
 
     const rm = removalPrice(content, run);
-    this.button(SHOP_REMOVE, `Remover carta (${rm}) (R)`, app.removing ? "active" : run.gold < rm ? "off" : app.hoverShop?.kind === "remove" ? "hover" : "normal");
+    this.button(SHOP_REMOVE, `Remover (${rm}) (R)`, app.removing ? "active" : run.gold < rm ? "off" : app.hoverShop?.kind === "remove" ? "hover" : "normal");
     this.button(SHOP_LEAVE, "Sair (Esc)", app.hoverShop?.kind === "leave" ? "hover" : "normal");
 
-    if (run.potions.length > 0) text(ctx, "Suas poções (clique para descartar)", 12, 168, { size: 6, color: C.mist });
+    if (run.potions.length > 0) text(ctx, "Suas poções (clique para descartar)", 12, 221, { color: C.mist });
     run.potions.forEach((id, i) => {
       const r = potionChipRect(i, "shop");
       outlined(ctx, r.x, r.y, r.w, r.h, app.hoverPotion === i ? C.coral : C.teal);
-      text(ctx, content.potions[id]!.name, r.x + 2, r.y + 1, { size: 6, color: C.snow, maxW: r.w - 4 });
+      text(ctx, content.potions[id]!.name, r.x + 2, r.y + 2, { color: C.snow, maxW: r.w - 4, shadow: false });
     });
 
     if (app.removing) this.removeOverlay();
-    this.infoAt(252, W / 2);
+    this.infoAt(248, W / 2);
   }
 
   private shopRow(r: Rect, hover: boolean, sold: boolean): void {
@@ -692,14 +775,14 @@ export class Renderer {
   private removeOverlay(): void {
     const { app } = this;
     this.deckPicker(`REMOVER CARTA (${removalPrice(app.content, app.run)} de ouro)`, () => true);
-    text(this.ctx, `Ouro ${app.run.gold}`, W - 6, 21, { size: 7, align: "right", color: C.gold });
+    text(this.ctx, `Ouro ${app.run.gold}`, W - 6, 24, { align: "right", color: C.gold });
   }
 
   /** Grade do baralho para escolher uma carta; as que `pickable` recusa ficam apagadas. */
   private deckPicker(title: string, pickable: (id: string) => boolean): void {
     const { ctx, app } = this;
     rect(ctx, 0, 16, W, H - 16, C.sky1);
-    text(ctx, title, 6, 21, { size: 7, bold: true, color: C.gold });
+    text(ctx, title, 6, 24, { size: 12, bold: true, color: C.gold });
     const visible = GRID.cols * GRID.rows;
     for (let slot = 0; slot < visible; slot++) {
       const index = app.scroll * GRID.cols + slot;
@@ -709,23 +792,13 @@ export class Renderer {
       const ok = pickable(card.id);
       this.card(app.content.cards[card.id]!, r.x, r.y, { dim: !ok, selected: ok && app.hoverCard === index });
     }
-    const max = maxScrollRows(app.run.deck.length);
-    if (max > 0) {
-      text(ctx, `linhas ${app.scroll + 1}-${app.scroll + GRID.rows} de ${Math.ceil(app.run.deck.length / GRID.cols)} (rolar)`, W / 2, 262, { size: 6, align: "center", color: C.mist });
-    }
+    this.scrollHint(app.run.deck.length);
   }
 
   /** Quebra o texto em linhas que cabem em `maxW` e desenha; devolve quantas linhas saíram. */
-  private paragraph(s: string, cx: number, y: number, maxW: number, o: { size: number; color: string }): number {
-    const { ctx } = this;
-    ctx.font = `${o.size}px ${FONT}`;
-    const lines: string[] = [];
-    for (const word of s.split(" ")) {
-      const last = lines[lines.length - 1];
-      if (last !== undefined && ctx.measureText(`${last} ${word}`).width <= maxW) lines[lines.length - 1] = `${last} ${word}`;
-      else lines.push(word);
-    }
-    lines.forEach((l, i) => text(ctx, l, cx, y + i * (o.size + 3), { size: o.size, align: "center", color: o.color }));
+  private paragraph(s: string, cx: number, y: number, maxW: number, color: string): number {
+    const lines = wrapLines(measurer(this.ctx, 8, false), s, maxW);
+    lines.forEach((l, i) => text(this.ctx, l, cx, y + i * 11, { align: "center", color }));
     return lines.length;
   }
 
@@ -735,36 +808,36 @@ export class Renderer {
     const ev = run.event!;
     const def = content.events[ev.id]!;
     this.plainBackground();
-    text(ctx, def.name.toUpperCase(), W / 2, 26, { size: 14, bold: true, align: "center", color: C.gold, shadow: true });
-    const lines = this.paragraph(def.text, W / 2, 52, 380, { size: 8, color: C.mist });
+    text(ctx, def.name.toUpperCase(), W / 2, 22, { size: 12, bold: true, align: "center", color: C.gold });
     const prompt = ev.prompt;
 
     if (ev.chosen === null) {
+      this.paragraph(def.text, W / 2, 42, 400, C.mist);
       def.options.forEach((o, i) => {
         const r = eventOptionRect(i);
         const blocked = eventOptionBlocked(content, run, o);
         const hover = app.hoverOption === i && !blocked;
         outlined(ctx, r.x, r.y, r.w, r.h, blocked ? C.slate : hover ? C.green : C.teal);
-        text(ctx, `${i + 1}. ${o.text}`, r.x + 6, r.y + 4, { size: 8, bold: true, color: blocked ? C.mist : C.snow });
-        text(ctx, blocked ?? o.description, r.x + 6, r.y + 16, { size: 6, color: blocked ? C.coral : C.ice, maxW: r.w - 12 });
+        text(ctx, `${i + 1}. ${o.text}`, r.x + 6, r.y + 4, { bold: true, color: blocked ? C.mist : C.snow });
+        text(ctx, blocked ?? o.description, r.x + 6, r.y + 17, { color: blocked ? C.coral : C.ice, maxW: r.w - 12 });
       });
     } else if (prompt?.type === "pickCard") {
-      text(ctx, "Escolha 1 carta", W / 2, 52 + lines * 11 + 4, { size: 8, align: "center", color: C.gold });
+      text(ctx, "Escolha 1 carta", W / 2, 42, { align: "center", color: C.mist });
       prompt.cards.forEach((id, i) => {
         const r = rewardCardRect(i, prompt.cards.length);
         const hover = app.hoverCard === i;
         this.bigCard(content.cards[id]!, r.x, hover ? r.y - 4 : r.y, REWARD_SCALE, { dim: false, selected: hover });
-        text(ctx, `${i + 1}`, r.x + r.w / 2, r.y + r.h + 5, { size: 7, align: "center", color: C.mist });
+        text(ctx, `${i + 1}`, r.x + r.w / 2, r.y + r.h + 5, { align: "center", color: C.mist });
       });
     } else if (prompt) {
       const left = prompt.type === "removeCard" && prompt.left > 1 ? ` (${prompt.left} cartas)` : "";
       const upgradable = prompt.type === "upgradeCard";
       this.deckPicker(upgradable ? "ESCOLHA A CARTA A MELHORAR" : `ESCOLHA A CARTA A REMOVER${left}`, (id) => !upgradable || !!upgradedId(content, id));
     } else {
-      ev.log.forEach((l, i) => text(ctx, l, W / 2, 110 + i * 12, { size: 8, align: "center", color: C.snow, shadow: true }));
+      ev.log.forEach((l, i) => text(ctx, l, W / 2, 70 + i * 13, { align: "center", color: C.snow }));
       this.button(EVENT_CONTINUE, "Continuar (Enter)", app.hoverButton === "skip" ? "hover" : "normal");
     }
-    this.infoAt(252, W / 2);
+    this.infoAt(248, W / 2);
   }
 
   private treasureScreen(): void {
@@ -772,7 +845,7 @@ export class Renderer {
     const { run, content } = app;
     const t = run.treasure!;
     this.plainBackground();
-    text(ctx, "TESOURO", W / 2, 26, { size: 14, bold: true, align: "center", color: C.gold, shadow: true });
+    text(ctx, "TESOURO", W / 2, 22, { size: 12, bold: true, align: "center", color: C.gold });
     const c = TREASURE_CHEST;
     // Baú em pixels: corpo, tampa (levantada se aberto), faixa e fecho
     rect(ctx, c.x, c.y + 20, c.w, c.h - 20, C.ink);
@@ -788,21 +861,21 @@ export class Renderer {
       this.button(TREASURE_BUTTON, "Abrir (Enter)", app.hoverButton === "skip" ? "hover" : "normal");
     } else {
       const msg = t.relic ? `Relíquia: ${content.relics[t.relic]!.name}!` : `+${t.gold} de ouro!`;
-      text(ctx, msg, W / 2, 158, { size: 10, bold: true, align: "center", color: C.gold, shadow: true });
-      if (t.relic) text(ctx, content.relics[t.relic]!.description ?? "", W / 2, 174, { size: 7, align: "center", color: C.snow, maxW: 420 });
+      text(ctx, msg, W / 2, 132, { size: 12, bold: true, align: "center", color: C.gold });
+      if (t.relic) this.paragraph(content.relics[t.relic]!.description ?? "", W / 2, 150, 420, C.snow);
       this.button(TREASURE_BUTTON, "Continuar (Enter)", app.hoverButton === "skip" ? "hover" : "normal");
     }
-    this.infoAt(252, W / 2);
+    this.infoAt(248, W / 2);
   }
 
   private wonOverlay(): void {
     const { ctx, app } = this;
     const run = app.run;
-    rect(ctx, 0, 0, W, H, "rgba(26,28,44,0.78)");
-    text(ctx, "VITÓRIA!", W / 2, 90, { size: 24, bold: true, align: "center", color: C.gold, shadow: true });
-    text(ctx, "O Dragão do Cume caiu e a run terminou.", W / 2, 124, { size: 8, align: "center", color: C.snow });
-    text(ctx, `${run.fights} combates, ${run.gold} de ouro, baralho de ${run.deck.length} cartas, ${run.hp}/${run.maxHp} PV`, W / 2, 138, { size: 7, align: "center", color: C.mist });
-    text(ctx, "Clique ou aperte Enter para uma nova run", W / 2, 158, { size: 8, align: "center", color: C.mist });
+    rect(ctx, 0, 0, W, H, "rgba(26,28,44,0.85)");
+    text(ctx, "VITÓRIA!", W / 2, 80, { size: 24, bold: true, align: "center", color: C.gold });
+    text(ctx, "O Dragão do Cume caiu e a run terminou.", W / 2, 120, { align: "center", color: C.snow });
+    text(ctx, `${run.fights} combates, ${run.gold} de ouro, baralho de ${run.deck.length} cartas, ${run.hp}/${run.maxHp} PV`, W / 2, 136, { align: "center", color: C.mist, maxW: W - 12 });
+    text(ctx, "Clique ou aperte Enter para uma nova run", W / 2, 160, { align: "center", color: C.gold });
   }
 
   // ---------- Sobreposições ----------
@@ -813,22 +886,20 @@ export class Renderer {
     const t = (game.time - this.banner.t0) / 900;
     if (t >= 1) { this.banner = null; return; }
     ctx.globalAlpha = t < 0.15 ? t / 0.15 : t > 0.65 ? 1 - (t - 0.65) / 0.35 : 1;
-    text(ctx, this.banner.text, W / 2, 30, { size: 16, bold: true, align: "center", color: C.gold, shadow: true });
+    text(ctx, this.banner.text, W / 2, 40, { size: 16, bold: true, align: "center", color: C.gold });
     ctx.globalAlpha = 1;
   }
 
   private resultOverlay(): void {
     const { ctx, game } = this;
     if (!game.result || game.busy) return;
-    rect(ctx, 0, 0, W, H, "rgba(26,28,44,0.7)");
+    rect(ctx, 0, 0, W, H, "rgba(26,28,44,0.8)");
     const won = game.result === "won";
-    text(ctx, won ? "VITÓRIA!" : "DERROTA", W / 2, 100, { size: 24, bold: true, align: "center", color: won ? C.gold : C.rose, shadow: true });
-    text(ctx, `${game.state.player.hp}/${game.state.player.maxHp} PV, ${game.state.turn} turnos`, W / 2, 132, { size: 8, align: "center", color: C.snow });
-    text(ctx, `${this.app.resultHint} (ou Enter)`, W / 2, 150, { size: 8, align: "center", color: C.mist });
+    text(ctx, won ? "VITÓRIA!" : "DERROTA", W / 2, 80, { size: 24, bold: true, align: "center", color: won ? C.gold : C.rose });
+    text(ctx, `${game.state.player.hp}/${game.state.player.maxHp} PV, ${game.state.turn} turnos`, W / 2, 124, { align: "center", color: C.snow });
+    text(ctx, `${this.app.resultHint} (ou Enter)`, W / 2, 144, { align: "center", color: C.gold, maxW: W - 12 });
   }
 }
-
-// ---------- Telas fora do combate (métodos injetados abaixo) ----------
 
 // ---------- Primitivas ----------
 
@@ -859,45 +930,36 @@ function disc(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, 
   }
 }
 
+const fontFor = (size: number, bold: boolean) => `${bold ? "bold " : ""}${snapSize(size)}px ${FONT_FAMILY}`;
+
+/** Medidor de largura de texto no tamanho e peso dados. */
+function measurer(ctx: CanvasRenderingContext2D, size: number, bold: boolean): Measure {
+  return (s) => {
+    ctx.font = fontFor(size, bold);
+    return ctx.measureText(s).width;
+  };
+}
+
+/**
+ * Texto nítido: fonte pixelada num dos tamanhos permitidos (8, 12, 16 ou 24 unidades = 16, 24, 32 ou 48 px internos),
+ * posição em pixel interno inteiro e sombra escura de 1 pixel interno (meia unidade), salvo `shadow: false`
+ * (texto escuro sobre peça clara). Se `maxW` não couber, o texto é cortado com "." em vez de encolher.
+ */
 function text(
   ctx: CanvasRenderingContext2D, s: string, x: number, y: number,
   o: { size?: number; color?: string; align?: CanvasTextAlign; bold?: boolean; shadow?: boolean; maxW?: number },
 ): void {
   if (!s) return;
-  let size = o.size ?? 8;
-  const face = (n: number) => `${o.bold ? "bold " : ""}${n}px ${FONT}`;
-  ctx.font = face(size);
-  // Reduz a fonte (até 5px) quando o texto não cabe na largura pedida.
-  while (o.maxW !== undefined && size > 5 && ctx.measureText(s).width > o.maxW) ctx.font = face(--size);
+  const size = o.size ?? 8;
+  ctx.font = fontFor(size, o.bold ?? false);
+  const str = o.maxW !== undefined ? ellipsize((t) => ctx.measureText(t).width, s, o.maxW) : s;
   ctx.textAlign = o.align ?? "left";
   ctx.textBaseline = "top";
-  const px = Math.round(x), py = Math.round(y);
-  if (o.shadow) {
+  const px = snapPos(x), py = snapPos(y);
+  if (o.shadow !== false) {
     ctx.fillStyle = C.ink;
-    ctx.fillText(s, px + 1, py + 1);
+    ctx.fillText(str, px + 0.5, py + 0.5);
   }
   ctx.fillStyle = o.color ?? C.snow;
-  ctx.fillText(s, px, py);
-}
-
-/** Quebra o nome em linhas (guloso, por largura) e reduz a fonte até caber em `maxW` x `maxH`. */
-function centeredName(
-  ctx: CanvasRenderingContext2D, name: string, cx: number, y: number, maxW: number, color: string, maxH = 40,
-): void {
-  for (let size = 8; size >= 5; size--) {
-    ctx.font = `${size}px ${FONT}`;
-    const lines: string[] = [];
-    let ok = true;
-    for (const word of name.split(" ")) {
-      if (ctx.measureText(word).width > maxW) { ok = false; break; }
-      const last = lines[lines.length - 1];
-      if (last !== undefined && ctx.measureText(`${last} ${word}`).width <= maxW) lines[lines.length - 1] = `${last} ${word}`;
-      else lines.push(word);
-    }
-    if (ok && lines.length * (size + 1) <= maxH) {
-      lines.forEach((l, i) => text(ctx, l, cx, y + i * (size + 1), { size, align: "center", color }));
-      return;
-    }
-  }
-  text(ctx, name, cx, y, { size: 5, align: "center", color, maxW });
+  ctx.fillText(str, px, py);
 }

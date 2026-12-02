@@ -1,11 +1,11 @@
 import { evalCondition } from "./conditions";
 import {
-  EngineError, HAND_LIMIT, MAX_ENEMIES, damageTakenHooks, enqueue, entity, hpLostHooks, isAlive, keepsBlock, turnEndHooks,
+  EngineError, HAND_LIMIT, MAX_ENEMIES, appliedBonus, damageTakenHooks, reactionHooks, reactionMult, statusAppliedHooks, enqueue, entity, hpLostHooks, isAlive, keepsBlock, turnEndHooks,
   turnStartHooks, type Ctx,
 } from "./context";
 import { nextFloat, nextInt, shuffle } from "./rng";
 import { scaleDown, spawnEnemy } from "./scaling";
-import { calcDamage } from "./statuses";
+import { STATUSES, calcDamage } from "./statuses";
 import type {
   CardDef, CardInstance, Effect, EnemyActionDef, EnemyBehavior, EntityRef, GameAction, Keyword, RelicHook,
 } from "./types";
@@ -28,6 +28,14 @@ export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, 
     if (e.if && !evalCondition(content, state, e.if, actor, targets[0])) continue;
     switch (e.type) {
       case "damage":
+        if (e.random) {
+          // Um golpe por vez, cada um para um inimigo sorteado na hora de executar.
+          out.push({
+            type: "damage", source: actor, target: targets[0] ?? 0, amount: scaleDown(e.amount, actor === "player" ? 1 : state.enemies[actor]!.dmgScale),
+            random: true, ...(e.hits && e.hits > 1 ? { hits: e.hits } : {}), ...(e.raw ? { raw: true } : {}),
+          });
+          break;
+        }
         for (const target of targets) {
           const bonus = e.bonus && evalCondition(content, state, e.bonus.if, actor, target) ? e.bonus.amount : 0;
           const scale = actor === "player" ? 1 : state.enemies[actor]!.dmgScale;
@@ -35,6 +43,7 @@ export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, 
             type: "damage", source: actor, target, amount: scaleDown(e.amount + bonus, scale),
             ...(e.hits && e.hits > 1 ? { hits: e.hits } : {}),
             ...(e.scaleBlock ? { scaleBlock: e.scaleBlock } : {}),
+            ...(e.scaleTargetStatus ? { scaleTargetStatus: e.scaleTargetStatus } : {}),
             ...(e.raw ? { raw: true } : {}),
           });
         }
@@ -51,10 +60,21 @@ export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, 
       case "gainEnergy":
         out.push({ type: "gainEnergy", amount: e.amount });
         break;
-      case "applyStatus":
-        for (const target of e.to === "self" ? [actor] : targets) {
-          out.push({ type: "applyStatus", target, status: e.status, amount: e.amount });
-        }
+      case "applyStatus": {
+        const to: EntityRef[] = e.to === "self" ? [actor]
+          : e.to === "allEnemies" ? state.enemies.flatMap((x, i) => (x.hp > 0 ? [i] : []))
+          : targets;
+        for (const target of to) out.push({ type: "applyStatus", target, status: e.status, amount: e.amount, source: actor });
+        break;
+      }
+      case "removeStatus":
+        for (const target of e.to === "target" ? targets : [actor]) out.push({ type: "removeStatus", target, statuses: e.statuses });
+        break;
+      case "doubleStatus":
+        for (const target of targets) out.push({ type: "applyStatus", target, status: e.status, amount: 0, double: true, source: actor });
+        break;
+      case "discard":
+        out.push({ type: "discard", count: e.count });
         break;
       case "addCard":
         out.push({ type: "addCard", card: e.card, count: e.count, to: e.to });
@@ -159,26 +179,37 @@ function execute(ctx: Ctx, a: GameAction): void {
         const single: GameAction = {
           type: "damage", source: a.source, target: a.target, amount: a.amount,
           ...(a.scaleBlock ? { scaleBlock: a.scaleBlock } : {}),
+          ...(a.scaleTargetStatus ? { scaleTargetStatus: a.scaleTargetStatus } : {}),
+          ...(a.random ? { random: true } : {}),
           ...(a.raw ? { raw: true } : {}),
         };
         enqueue(ctx, Array.from({ length: a.hits! }, () => single));
         return;
       }
-      if (!isAlive(state, a.target) || !isAlive(state, a.source)) return;
-      const target = entity(state, a.target);
+      let targetRef = a.target;
+      if (a.random) {
+        const living = state.enemies.flatMap((e, i) => (e.hp > 0 ? [i] : []));
+        if (living.length === 0) return;
+        targetRef = living[nextInt(state.rng, living.length)]!;
+      }
+      if (!isAlive(state, targetRef) || !isAlive(state, a.source)) return;
+      const target = entity(state, targetRef);
       const source = entity(state, a.source);
-      const base = a.amount + (a.scaleBlock ? Math.floor(source.block * a.scaleBlock) : 0);
-      const amount = a.raw ? base : calcDamage(base, source.statuses, target.statuses);
+      const base = a.amount
+        + (a.scaleBlock ? Math.floor(source.block * a.scaleBlock) : 0)
+        + (a.scaleTargetStatus ? Math.floor((target.statuses[a.scaleTargetStatus.status] ?? 0) * a.scaleTargetStatus.mult) : 0);
+      let amount = a.raw ? base : calcDamage(base, source.statuses, target.statuses);
+      if (!a.raw && a.source === "player") amount += consumeDamageBonus(ctx, targetRef);
       const blocked = Math.min(target.block, amount);
       const hpLost = amount - blocked;
       target.block -= blocked;
       target.hp = Math.max(0, target.hp - hpLost);
-      ctx.events.push({ type: "damage", target: a.target, amount, blocked, hpLost, hp: target.hp });
-      if (target.hp === 0) onDeath(ctx, a.target);
-      checkPhase(ctx, a.target);
+      ctx.events.push({ type: "damage", target: targetRef, amount, blocked, hpLost, hp: target.hp });
+      if (target.hp === 0) onDeath(ctx, targetRef);
+      checkPhase(ctx, targetRef);
       enqueue(ctx, [
-        ...(a.raw ? [] : damageTakenHooks(ctx, a.target, { source: a.source, amount, blocked, hpLost })),
-        ...hpLostHooks(ctx, a.target, hpLost),
+        ...(a.raw ? [] : damageTakenHooks(ctx, targetRef, { source: a.source, amount, blocked, hpLost })),
+        ...hpLostHooks(ctx, targetRef, hpLost),
       ]);
       return;
     }
@@ -244,10 +275,45 @@ function execute(ctx: Ctx, a: GameAction): void {
     case "applyStatus": {
       if (!isAlive(state, a.target)) return;
       const statuses = entity(state, a.target).statuses;
-      const total = (statuses[a.status] ?? 0) + a.amount;
+      let amount = a.double ? statuses[a.status] ?? 0 : a.amount;
+      if (amount === 0) return;
+      // Quem aplica pode somar a mais (ex.: Aura Flamejante).
+      if (a.source !== undefined && amount > 0) amount += appliedBonus(ctx, a.source, a.status);
+      const total = (statuses[a.status] ?? 0) + amount;
       if (total === 0) delete statuses[a.status];
       else statuses[a.status] = total;
-      ctx.events.push({ type: "status", target: a.target, status: a.status, amount: a.amount, total });
+      ctx.events.push({ type: "status", target: a.target, status: a.status, amount, total });
+      if (amount > 0) enqueue(ctx, statusAppliedHooks(ctx, a.target, a.status, amount, a.source));
+      return;
+    }
+    case "removeStatus": {
+      if (!isAlive(state, a.target)) return;
+      const statuses = entity(state, a.target).statuses;
+      for (const id of a.statuses) {
+        const had = statuses[id] ?? 0;
+        if (had === 0) continue;
+        delete statuses[id];
+        ctx.events.push({ type: "status", target: a.target, status: id, amount: -had, total: 0 });
+      }
+      return;
+    }
+    case "reaction":
+      runReaction(ctx, a.target, a.elements, a.source);
+      return;
+    case "discard": {
+      const n = Math.min(a.count, state.hand.length);
+      if (n === 0) return;
+      if (n >= state.hand.length) {
+        // Não há o que escolher: descarta a mão toda.
+        for (const card of state.hand.splice(0)) {
+          state.discardPile.push(card);
+          ctx.events.push({ type: "discard", card });
+        }
+        return;
+      }
+      // Pausa: o que faltava resolver fica guardado no estado até o jogador escolher.
+      state.pending = { type: "discard", count: n, then: ctx.queue.splice(0) };
+      ctx.events.push({ type: "choice", kind: "discard", count: n });
       return;
     }
     case "addCard": {
@@ -350,6 +416,46 @@ function execute(ctx: Ctx, a: GameAction): void {
       return;
     }
   }
+}
+
+/** Choque e afins: soma o dano extra de ataques do jogador no alvo e consome o status. */
+function consumeDamageBonus(ctx: Ctx, target: EntityRef): number {
+  const statuses = entity(ctx.state, target).statuses;
+  let extra = 0;
+  for (const id of Object.keys(statuses)) {
+    const bonus = STATUSES[id]?.damageTakenBonus?.(statuses[id]!);
+    if (bonus === undefined) continue;
+    extra += bonus;
+    const had = statuses[id]!;
+    delete statuses[id];
+    ctx.events.push({ type: "status", target, status: id, amount: -had, total: 0 });
+  }
+  return extra;
+}
+
+/** Reação elemental: consome os dois status e aplica os efeitos do dado (com o bônus de quem a causou). */
+function runReaction(ctx: Ctx, target: EntityRef, elements: [string, string], source: EntityRef): void {
+  const { state, content } = ctx;
+  if (!isAlive(state, target)) return;
+  const statuses = entity(state, target).statuses;
+  const [x, y] = elements;
+  if ((statuses[x] ?? 0) <= 0 || (statuses[y] ?? 0) <= 0) return;
+  const reaction = Object.values(content.reactions).find((r) => r.elements.includes(x) && r.elements.includes(y));
+  if (!reaction) return;
+  for (const id of [x, y]) {
+    const had = statuses[id]!;
+    delete statuses[id];
+    ctx.events.push({ type: "status", target, status: id, amount: -had, total: 0 });
+  }
+  ctx.events.push({ type: "reaction", id: reaction.id, name: reaction.name, target });
+  const mult = reactionMult(ctx, source);
+  const effects = reaction.effects.map((e) => (e.type === "damage" ? { ...e, amount: scaleDown(e.amount, mult) } : e));
+  const targets: EntityRef[] = reaction.target === "allEnemies" ? state.enemies.flatMap((e, i) => (e.hp > 0 ? [i] : [])) : [target];
+  enqueue(ctx, [
+    ...effectsToActions(ctx, effects, source, targets),
+    ...relicHooks(ctx, "reaction"),
+    ...reactionHooks(ctx, source, reaction.id),
+  ]);
 }
 
 /** Morte: o evento, e para inimigos o gancho "ao derrotar um inimigo" (vale mesmo se for o último). */

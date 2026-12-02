@@ -538,6 +538,65 @@ Conteúdo original para a etapa 7. Os números são ponto de partida.
 
 **Para o motor.** Sala de evento com escolhas em dados (texto, custo, efeito), e as peças de efeito "perder vida", "remover carta", "ganhar carta aleatória por raridade", "ganhar relíquia" e "sorteio com chance". Cartas de maldição como tipo de carta. Invocação de inimigos durante o combate, para Necromante e Senhor da Cripta. Cada ato é um conjunto de dados (inimigos, elites, chefe, eventos).
 
+## Segundo personagem: Mago (30 cartas, etapa 8)
+
+O Mago tem 65 de vida e a mecânica própria **Elementos**: cartas de Fogo, Gelo e Raio aplicam um status elemental no alvo, e combinar dois elementos dispara uma **reação**. Divisão das cartas: 4 iniciais, 6 neutras, 6 de Fogo, 6 de Gelo, 6 de Raio e 2 raras de reação.
+
+**Status elementais (novos)**
+
+| Status | Efeito |
+| --- | --- |
+| Queimar N | No fim do turno do inimigo, ele sofre N de dano e N diminui em 1 |
+| Gelado N | Os ataques do inimigo causam N a menos de dano. N diminui em 1 a cada turno |
+| Choque N | O próximo dano de carta que o alvo receber causa N a mais, e o Choque some |
+
+**Reações.** Quando um elemento é aplicado a um alvo que já tem outro, a reação dispara e consome os dois status.
+
+| Combinação | Reação | Efeito |
+| --- | --- | --- |
+| Queimar + Gelado | Vapor | Causa 8 de dano ao alvo |
+| Queimar + Choque | Explosão | Causa 10 de dano a todos os inimigos |
+| Gelado + Choque | Estilhaço | Causa 8 de dano ao alvo e aplica 2 Vulnerável |
+
+**Relíquia inicial: Cristal Arcano.** A primeira reação de cada combate faz você comprar 2 cartas. **Baralho inicial (10 cartas):** 4 Centelha, 4 Barreira Arcana, 1 Chama e 1 Brisa Gélida.
+
+| # | Carta | Custo | Tipo | Raridade | Efeito | Melhorada |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Centelha | 1 | Ataque | Inicial | Causa 5 de dano | 8 de dano |
+| 2 | Barreira Arcana | 1 | Habilidade | Inicial | Ganha 5 de bloqueio | 8 de bloqueio |
+| 3 | Chama | 1 | Ataque | Inicial | Causa 3 de dano e aplica 3 Queimar | 4 de dano e 4 Queimar |
+| 4 | Brisa Gélida | 1 | Ataque | Inicial | Causa 3 de dano e aplica 2 Gelado | 4 de dano e 3 Gelado |
+| 5 | Pulso Arcano | 1 | Ataque | Comum | Causa 8 de dano | 11 de dano |
+| 6 | Escudo de Mana | 1 | Habilidade | Comum | Ganha 7 de bloqueio | 10 de bloqueio |
+| 7 | Concentração | 0 | Habilidade | Comum | Compre 2 cartas e descarte 1 | Compre 3 |
+| 8 | Meditar | 1 | Habilidade | Incomum | Ganha 6 de bloqueio e 1 energia no próximo turno | 8 de bloqueio |
+| 9 | Dissipar | 1 | Habilidade | Incomum | Remove seus debuffs (Fraco e Vulnerável) e ganha 6 de bloqueio | 9 de bloqueio |
+| 10 | Explosão de Mana | 2 | Ataque | Incomum | Causa 12 de dano a todos os inimigos | 16 de dano |
+| 11 | Bola de Fogo | 2 | Ataque | Comum | Causa 10 de dano e aplica 4 Queimar | 14 de dano e 6 Queimar |
+| 12 | Labareda | 1 | Ataque | Comum | Causa 6 de dano a todos e aplica 2 Queimar a todos | 8 de dano e 3 Queimar |
+| 13 | Sopro Ardente | 1 | Habilidade | Comum | Aplica 6 Queimar a um inimigo | 9 Queimar |
+| 14 | Combustão | 1 | Ataque | Incomum | Causa dano igual a 2 vezes o Queimar do alvo e remove o Queimar | 3 vezes |
+| 15 | Aura Flamejante | 1 | Poder | Incomum | Sempre que aplicar Queimar, aplica 1 a mais | Custa 0 |
+| 16 | Inferno | 3 | Ataque | Rara | Causa 7 de dano 3 vezes a todos e aplica 2 Queimar a todos. Exaurir | 9 de dano |
+| 17 | Lança de Gelo | 1 | Ataque | Comum | Causa 7 de dano e aplica 2 Gelado | 10 de dano e 3 Gelado |
+| 18 | Armadura de Gelo | 1 | Habilidade | Comum | Ganha 8 de bloqueio e aplica 2 Gelado a todos | 11 de bloqueio |
+| 19 | Nevasca | 2 | Ataque | Comum | Causa 5 de dano a todos e aplica 2 Gelado a todos | 8 de dano e 3 Gelado |
+| 20 | Geada Profunda | 1 | Habilidade | Incomum | Dobra o Gelado do alvo | Custa 0 |
+| 21 | Muro de Gelo | 2 | Habilidade | Incomum | Ganha 14 de bloqueio. Reter | 18 de bloqueio |
+| 22 | Era Glacial | 3 | Habilidade | Rara | Aplica 4 Gelado a todos e ganha 15 de bloqueio. Exaurir | Custa 2 |
+| 23 | Faísca | 0 | Ataque | Comum | Causa 3 de dano e aplica 1 Choque | 5 de dano e 2 Choque |
+| 24 | Cadeia de Raios | 1 | Ataque | Comum | Causa 6 de dano a um inimigo aleatório, 2 vezes | 8 de dano |
+| 25 | Carga Estática | 1 | Habilidade | Comum | Aplica 4 Choque a um inimigo | 6 Choque |
+| 26 | Trovão | 2 | Ataque | Incomum | Causa 14 de dano e aplica 3 Choque | 18 de dano |
+| 27 | Sobrecarga | 1 | Poder | Incomum | No início do seu turno, aplica 1 Choque a todos os inimigos | Custa 0 |
+| 28 | Tempestade | 3 | Ataque | Rara | Causa 10 de dano a todos 2 vezes | 14 de dano |
+| 29 | Ressonância | 1 | Habilidade | Rara | Aplica 2 Queimar, 2 Gelado e 2 Choque ao alvo, o que dispara as reações. Exaurir | Custa 0 |
+| 30 | Mestre dos Elementos | 2 | Poder | Rara | Suas reações causam 50% a mais de dano e fazem você comprar 1 carta | Custa 1 |
+
+**Como o Mago joga.** Fogo acumula dano ao longo do tempo (Combustão transforma isso em dano imediato), Gelo reduz o dano que chega ao jogador, e Raio prepara o alvo para o golpe seguinte. As reações são o ponto alto: aplicar dois elementos diferentes no mesmo alvo vale mais do que repetir o mesmo.
+
+**Para o motor.** Os três status novos, a reação ao aplicar um elemento (gancho "ao aplicar status"), o efeito "dano a um inimigo aleatório", "descartar" como escolha do jogador, e seleção de personagem no início da run, com baralho, vida e relíquia próprios. O pool de recompensas passa a ser por personagem: o Mago só vê as cartas dele (mais as neutras compartilhadas, se houver).
+
 ## Fontes e pontos a confirmar
 
 Este resumo vem de guias e notícias sobre o acesso antecipado (lançado em 5 de março de 2026), que ainda recebe patches. Números podem mudar.

@@ -2,7 +2,7 @@ import { MAX_LINKS } from "./map";
 import { STATUSES } from "./statuses";
 import type {
   ActConfig, CardDef, EnemyBehavior, CharacterDef, Condition, Content, PotionDef, EncounterDef, Effect, EnemyDef, EventDef,
-  EventEffect, RelicDef, RoomRule, RunConfig,
+  EventEffect, ReactionDef, RelicDef, RoomRule, RunConfig,
 } from "./types";
 
 function fail(msg: string): never {
@@ -12,7 +12,7 @@ function check(cond: unknown, msg: string): asserts cond {
   if (!cond) fail(msg);
 }
 const isInt = (n: unknown): n is number => Number.isInteger(n);
-const RELIC_HOOKS = ["combatStart", "combatEnd", "turnStart", "cardPlayed", "enemyDefeated", "shuffle", "rest"];
+const RELIC_HOOKS = ["combatStart", "combatEnd", "turnStart", "cardPlayed", "enemyDefeated", "shuffle", "rest", "reaction"];
 
 function validateCondition(c: Condition, where: string): void {
   check(["hpBelowHalf", "hasStatus", "intendsAttack"].includes(c.type), `${where}: condição desconhecida "${c.type}"`);
@@ -36,6 +36,24 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
     check(typeof e.enemy === "string" && e.enemy.length > 0, `${where}: summon sem inimigo`);
     return;
   }
+  if (e.type === "removeStatus") {
+    check(side === "card", `${where}: inimigos não removem status`);
+    check(e.statuses.length > 0 && e.statuses.every((id) => id in STATUSES), `${where}: removeStatus com status inexistente`);
+    check(e.to === undefined || e.to === "target" || e.to === "self", `${where}: "to" inválido`);
+    if (e.if) validateCondition(e.if, where);
+    return;
+  }
+  if (e.type === "doubleStatus") {
+    check(side === "card", `${where}: inimigos não dobram status`);
+    check(e.status in STATUSES, `${where}: status "${e.status}" não existe`);
+    if (e.if) validateCondition(e.if, where);
+    return;
+  }
+  if (e.type === "discard") {
+    check(side === "card", `${where}: inimigos não descartam`);
+    check(isInt(e.count) && e.count > 0, `${where}: discard.count deve ser inteiro > 0`);
+    return;
+  }
   if (e.type === "heal") {
     check(side === "card", `${where}: inimigos não curam`);
     const hasAmount = e.amount !== undefined, hasPercent = e.percent !== undefined;
@@ -51,12 +69,17 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
     if (e.if) validateCondition(e.if, where);
     return;
   }
-  const scaled = e.type === "damage" && (e.scaleBlock ?? 0) > 0;
+  const scaled = e.type === "damage" && ((e.scaleBlock ?? 0) > 0 || e.scaleTargetStatus !== undefined);
   check(isInt(e.amount) && (e.amount > 0 || (scaled && e.amount === 0)), `${where}: amount deve ser inteiro > 0`);
   if (e.if) validateCondition(e.if, where);
   if (e.type === "damage") {
     if (e.hits !== undefined) check(isInt(e.hits) && e.hits > 0, `${where}: hits deve ser inteiro > 0`);
     if (e.scaleBlock !== undefined) check(e.scaleBlock > 0, `${where}: scaleBlock deve ser > 0`);
+    if (e.scaleTargetStatus) {
+      check(e.scaleTargetStatus.status in STATUSES, `${where}: scaleTargetStatus com status inexistente`);
+      check(e.scaleTargetStatus.mult > 0, `${where}: scaleTargetStatus.mult deve ser > 0`);
+    }
+    if (e.random) check(side === "card", `${where}: inimigos não sorteiam alvo`);
     if (e.bonus) {
       check(isInt(e.bonus.amount) && e.bonus.amount > 0, `${where}: bonus deve ser inteiro > 0`);
       validateCondition(e.bonus.if, where);
@@ -80,7 +103,7 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
   }
   if (e.type === "applyStatus") {
     check(e.status in STATUSES, `${where}: status "${e.status}" não existe`);
-    check(e.to === undefined || e.to === "target" || e.to === "self", `${where}: "to" inválido`);
+    check(e.to === undefined || e.to === "target" || e.to === "self" || (e.to === "allEnemies" && side === "card"), `${where}: "to" inválido`);
   }
 }
 
@@ -102,6 +125,7 @@ export interface RawContent {
   potions: PotionDef[];
   relics: RelicDef[];
   events: EventDef[];
+  reactions: ReactionDef[];
   /** Atos em ordem (o primeiro é o ato 1). */
   acts: ActConfig[];
   run: RunConfig;
@@ -117,6 +141,7 @@ export function buildContent(raw: RawContent): Content {
     potions: indexById(raw.potions, "poção"),
     relics: indexById(raw.relics, "relíquia"),
     events: indexById(raw.events, "evento"),
+    reactions: indexById(raw.reactions, "reação"),
     acts: raw.acts,
     run: raw.run,
   };
@@ -180,7 +205,11 @@ export function buildContent(raw: RawContent): Content {
   for (const ch of Object.values(content.characters)) {
     check(ch.starterDeck.length > 0, `personagem ${ch.id}: baralho vazio`);
     check(isInt(ch.handSize) && ch.handSize > 0, `personagem ${ch.id}: handSize inválido`);
-    for (const id of ch.starterDeck) check(id in content.cards, `personagem ${ch.id}: carta "${id}" não existe`);
+    for (const id of ch.starterDeck) {
+      check(id in content.cards, `personagem ${ch.id}: carta "${id}" não existe`);
+      const owner = content.cards[id]!.character;
+      check(!owner || owner === ch.id, `personagem ${ch.id}: a carta inicial "${id}" é de outro personagem (${owner})`);
+    }
     if (ch.startingRelic !== undefined) {
       check(ch.startingRelic in content.relics, `personagem ${ch.id}: relíquia "${ch.startingRelic}" não existe`);
       check(content.relics[ch.startingRelic]!.rarity === "starter", `personagem ${ch.id}: a relíquia inicial deve ser "starter"`);
@@ -200,6 +229,21 @@ export function buildContent(raw: RawContent): Content {
       validateEffect(e, `poção ${p.id}`, "card");
       check(e.type !== "gainGold", `poção ${p.id}: gainGold só vale em relíquias`);
       if (e.type === "damage") check(p.target !== "self", `poção ${p.id}: dano exige target enemy ou allEnemies`);
+    }
+  }
+
+  const pairs = new Set<string>();
+  for (const r of Object.values(content.reactions)) {
+    const [x, y] = r.elements;
+    check(x !== y && STATUSES[x]?.element === true && STATUSES[y]?.element === true, `reação ${r.id}: os dois elementos devem ser status elementais diferentes`);
+    const key = [x, y].sort().join("+");
+    check(!pairs.has(key), `reação ${r.id}: já existe reação para ${key}`);
+    pairs.add(key);
+    check(r.target === "target" || r.target === "allEnemies", `reação ${r.id}: target inválido`);
+    check(r.effects.length > 0, `reação ${r.id}: sem efeitos`);
+    for (const e of r.effects) {
+      validateEffect(e, `reação ${r.id}`, "card");
+      check(["damage", "applyStatus", "block", "draw"].includes(e.type), `reação ${r.id}: efeito "${e.type}" não vale em reações`);
     }
   }
 

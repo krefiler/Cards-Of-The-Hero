@@ -450,9 +450,12 @@ describe("ato 1 inteiro jogado pela tela, de sala em sala", () => {
 
 describe("rolagem do baralho na fogueira", () => {
   it("rola por linhas, sem passar dos limites", () => {
-    expect(maxScrollRows(30)).toBe(1);
+    // Grade de 7 colunas x 2 linhas (14 cartas à vista): 30 cartas ocupam 5 linhas, então 3 de rolagem.
+    expect(GRID.cols * GRID.rows).toBe(14);
+    expect(maxScrollRows(30)).toBe(3);
+    expect(maxScrollRows(14)).toBe(0);
+    expect(maxScrollRows(15)).toBe(1);
     expect(maxScrollRows(10)).toBe(0);
-    expect(GRID.cols * GRID.rows).toBe(24);
   });
 });
 
@@ -820,9 +823,11 @@ describe("tela de evento", () => {
     toRoom(app, "event", "fonte-misteriosa", (r) => ({ ...r, deck: [...r.deck, ...r.deck, ...r.deck] }));
     app.keyDown("2");
     app.wheel(1);
+    expect(app.scroll).toBe(1);
+    for (let i = 0; i < 10; i++) app.wheel(1);
     expect(app.scroll).toBe(maxScrollRows(30));
     app.keyDown("ArrowUp");
-    expect(app.scroll).toBe(0);
+    expect(app.scroll).toBe(maxScrollRows(30) - 1);
   });
 });
 

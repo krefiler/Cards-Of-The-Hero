@@ -17,6 +17,24 @@
     ]
   },
   {
+    "id": "cristal-arcano",
+    "name": "Cristal Arcano",
+    "rarity": "starter",
+    "description": "A primeira reação de cada combate faz você comprar 2 cartas.",
+    "triggers": [
+      {
+        "on": "reaction",
+        "once": "combat",
+        "effects": [
+          {
+            "type": "draw",
+            "amount": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "pedra-de-amolar",
     "name": "Pedra de Amolar",
     "rarity": "common",

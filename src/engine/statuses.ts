@@ -21,6 +21,14 @@ export interface StatusDef {
   decaysAtTurnEnd?: boolean;
   /** O bloqueio do dono não some no início do turno dele. */
   keepsBlock?: boolean;
+  /** Status elemental: aplicado num alvo que já tem outro elemento, dispara uma reação (veja `onApplied`). */
+  element?: boolean;
+  /** Dano extra de um ataque do jogador no dono; o status some depois do primeiro (ex.: Choque). */
+  damageTakenBonus?(stacks: number): number;
+  /** Bônus ao aplicar outro status: o dono é quem aplica (ex.: Aura Flamejante soma 1 ao Queimar aplicado). */
+  appliedBonus?(h: { status: string; stacks: number }): number;
+  /** Multiplicador do dano das reações que o dono causa. */
+  reactionMult?(stacks: number): number;
 
   // Modificadores da fórmula de dano: floor((base + Σadd) × Πdealt × Πtaken)
   damageDealtAdd?(stacks: number): number;
@@ -34,6 +42,13 @@ export interface StatusDef {
   onCardPlayed?(h: HookBase & { card: CardInstance; def: CardDef }): GameAction[];
   /** Dispara no dono sempre que ele perde vida (por ataque que passou do bloqueio ou perda direta). */
   onHpLost?(h: HookBase & { amount: number }): GameAction[];
+  /**
+   * Gancho "ao aplicar status": dispara no status que acaba de ser aplicado (contador já somado).
+   * `source` é quem aplicou, se houver.
+   */
+  onApplied?(h: HookBase & { amount: number; source: EntityRef | undefined }): GameAction[];
+  /** Dispara no dono quando uma reação que ele causou acontece. */
+  onReaction?(h: HookBase & { reaction: string }): GameAction[];
   /** Dispara no dono quando ele é atingido por um ataque (mesmo se o bloqueio absorver tudo). */
   onDamageTaken?(
     h: HookBase & { source: EntityRef; amount: number; blocked: number; hpLost: number },
@@ -110,6 +125,75 @@ registerStatus({
     { type: "applyStatus", target: owner, status: "strength", amount: stacks },
     { type: "loseHp", target: owner, amount: stacks },
   ],
+});
+
+// ---------- Elementos (Mago) ----------
+
+/** Dono do status (jogador ou inimigo). */
+function holder(h: HookBase) {
+  return h.owner === "player" ? h.state.player : h.state.enemies[h.owner]!;
+}
+
+/** Aplicar um elemento a um alvo que já tem outro dispara a reação entre os dois. */
+function elementReaction(h: HookBase & { amount: number; source: EntityRef | undefined }, self: string): GameAction[] {
+  const statuses = holder(h).statuses;
+  const other = Object.keys(statuses).find((id) => id !== self && (statuses[id] ?? 0) > 0 && STATUSES[id]?.element);
+  if (!other || !Object.values(h.content.reactions).some((r) => r.elements.includes(self) && r.elements.includes(other))) return [];
+  return [{ type: "reaction", target: h.owner, elements: [self, other], source: h.source ?? "player" }];
+}
+
+registerStatus({
+  id: "burn", name: "Queimar", debuff: true, element: true,
+  description: "No fim do turno, sofre dano igual ao contador (ignora Força e Vulnerável); o contador cai 1.",
+  onTurnEnd: ({ owner, stacks }) => [
+    { type: "damage", source: owner, target: owner, amount: stacks, raw: true },
+    { type: "applyStatus", target: owner, status: "burn", amount: -1 },
+  ],
+  onApplied: (h) => elementReaction(h, "burn"),
+});
+
+registerStatus({
+  id: "chill", name: "Gelado", debuff: true, element: true, decaysAtTurnEnd: true,
+  description: "Os ataques causam essa quantidade a menos de dano; o contador cai 1 por turno.",
+  damageDealtAdd: (n) => -n,
+  onApplied: (h) => elementReaction(h, "chill"),
+});
+
+registerStatus({
+  id: "shock", name: "Choque", debuff: true, element: true,
+  description: "O próximo dano de carta que receber causa essa quantidade a mais, e o Choque some.",
+  damageTakenBonus: (n) => n,
+  onApplied: (h) => elementReaction(h, "shock"),
+});
+
+registerStatus({
+  id: "surge", name: "Impulso", debuff: false,
+  description: "No início do próximo turno, ganha essa energia a mais (uma vez).",
+  onTurnStart: ({ stacks }) => [
+    { type: "gainEnergy", amount: stacks },
+    { type: "applyStatus", target: "player", status: "surge", amount: -stacks },
+  ],
+});
+
+registerStatus({
+  id: "flameAura", name: "Aura Flamejante", debuff: false,
+  description: "Sempre que aplicar Queimar, aplica esta quantidade a mais.",
+  appliedBonus: ({ status, stacks }) => (status === "burn" ? stacks : 0),
+});
+
+registerStatus({
+  id: "overload", name: "Sobrecarga", debuff: false,
+  description: "No início do seu turno, aplica Choque a todos os inimigos.",
+  onTurnStart: ({ state, owner, stacks }) =>
+    state.enemies.flatMap((e, i): GameAction[] =>
+      e.hp > 0 ? [{ type: "applyStatus", target: i, status: "shock", amount: stacks, source: owner }] : []),
+});
+
+registerStatus({
+  id: "elementalist", name: "Mestre dos Elementos", debuff: false,
+  description: "Suas reações causam 50% a mais de dano e fazem você comprar 1 carta.",
+  reactionMult: (n) => 1 + 0.5 * n,
+  onReaction: ({ stacks }) => [{ type: "draw", amount: stacks }],
 });
 
 /** Algum dos status mantém o bloqueio do dono no início do turno dele? */

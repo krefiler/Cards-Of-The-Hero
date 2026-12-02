@@ -1,28 +1,38 @@
-// Geometria da tela em pixels internos (480x270). Funções puras, sem DOM.
+// Geometria da tela. Funções puras, sem DOM.
+//
+// Duas medidas convivem: o canvas tem resolução interna de 960x540 pixels (INTERNAL_W x INTERNAL_H), e o
+// desenho e os cliques usam uma grade de 480x270 "unidades de tela" (W x H), em que 1 unidade = 2 pixels
+// internos. Texto, sombras e posições são arredondados para meia unidade, ou seja, para pixels internos inteiros.
 
-export const W = 480;
-export const H = 270;
+/** Resolução interna do canvas (16:9). */
+export const INTERNAL_W = 960;
+export const INTERNAL_H = 540;
+/** Pixels internos por unidade de tela. */
+export const UNIT = 2;
+
+export const W = INTERNAL_W / UNIT;
+export const H = INTERNAL_H / UNIT;
 
 export interface Rect { x: number; y: number; w: number; h: number }
 
-export const CARD_W = 48;
-export const CARD_H = 68;
-export const HAND_Y = 198;
-export const HAND_HOVER_Y = 190;
-export const HAND_CENTER_X = 220;
-export const HAND_MAX_W = 360;
+export const CARD_W = 60;
+export const CARD_H = 82;
+export const HAND_Y = 188;
+export const HAND_HOVER_Y = 182;
+export const HAND_CENTER_X = 215;
+export const HAND_MAX_W = 320;
 
-export const HERO: Rect = { x: 52, y: 82, w: 40, h: 48 };
-export const END_TURN: Rect = { x: 404, y: 176, w: 68, h: 18 };
-export const DRAW_PILE: Rect = { x: 6, y: 228, w: 28, h: 36 };
-export const DISCARD_PILE: Rect = { x: 446, y: 228, w: 28, h: 36 };
-export const EXHAUST_PILE: Rect = { x: 414, y: 228, w: 28, h: 36 };
-export const ENERGY_ORB = { cx: 20, cy: 204, r: 13 };
+export const HERO: Rect = { x: 40, y: 66, w: 56, h: 52 };
+export const END_TURN: Rect = { x: 384, y: 166, w: 90, h: 20 };
+export const DRAW_PILE: Rect = { x: 4, y: 226, w: 50, h: 40 };
+export const DISCARD_PILE: Rect = { x: 426, y: 226, w: 50, h: 40 };
+export const EXHAUST_PILE: Rect = { x: 374, y: 226, w: 50, h: 40 };
+export const ENERGY_ORB = { cx: 24, cy: 202, r: 16 };
 /** Onde a carta jogada fica enquanto os efeitos resolvem. */
-export const PLAY_ZONE: Rect = { x: 196, y: 108, w: CARD_W, h: CARD_H };
+export const PLAY_ZONE: Rect = { x: 186, y: 84, w: CARD_W, h: CARD_H };
 
 export function enemyRect(index: number): Rect {
-  return { x: 176 + index * 62, y: 82, w: 40, h: 48 };
+  return { x: 150 + index * 62, y: 66, w: 56, h: 52 };
 }
 
 export function entityRect(ref: "player" | number): Rect {
@@ -59,9 +69,33 @@ export function handIndexAt(count: number, x: number, y: number, hover = -1): nu
   return -1;
 }
 
-/** Maior escala inteira em que a tela interna cabe na janela (mínimo 1). */
+/** Maior escala inteira em que a grade de 480x270 unidades cabe na janela (mínimo 1). */
 export function integerScale(windowW: number, windowH: number): number {
   return Math.max(1, Math.floor(Math.min(windowW / W, windowH / H)));
+}
+
+export interface DisplayMetrics {
+  /** Pixels físicos por pixel interno (inteiro, mínimo 1). */
+  scale: number;
+  /** Tamanho do canvas em pixels físicos: sempre 960x540 vezes `scale`. */
+  width: number;
+  height: number;
+  /** Tamanho exibido em pixels CSS (o canvas físico dividido pelo devicePixelRatio). */
+  cssWidth: number;
+  cssHeight: number;
+}
+
+/**
+ * Como exibir a tela de 960x540: a escala é inteira e medida em pixels *físicos* (janela × devicePixelRatio),
+ * o canvas tem exatamente esse tamanho físico e o CSS o reduz de volta ao tamanho da janela. Sobra de espaço
+ * vira barra nas bordas (o fundo da página), sem esticar a imagem. A proporção 16:9 é sempre mantida.
+ */
+export function displayMetrics(windowW: number, windowH: number, dpr = 1): DisplayMetrics {
+  const ratio = dpr > 0 ? dpr : 1;
+  const scale = Math.max(1, Math.floor(Math.min((windowW * ratio) / INTERNAL_W, (windowH * ratio) / INTERNAL_H)));
+  const width = INTERNAL_W * scale;
+  const height = INTERNAL_H * scale;
+  return { scale, width, height, cssWidth: width / ratio, cssHeight: height / ratio };
 }
 
 /** Converte coordenadas da janela em pixels internos. */
@@ -73,16 +107,17 @@ export function toGameCoords(
 
 // ---------- Telas fora do combate ----------
 
-export const REWARD_SCALE = 2;
+/** A carta da recompensa é desenhada 1,5x maior (cada pixel dela vira 3 pixels internos, ainda inteiros). */
+export const REWARD_SCALE = 1.5;
 export const REWARD_CARD_W = CARD_W * REWARD_SCALE;
 export const REWARD_CARD_H = CARD_H * REWARD_SCALE;
-export const REWARD_SKIP: Rect = { x: 190, y: 230, w: 100, h: 18 };
+export const REWARD_SKIP: Rect = { x: 150, y: 204, w: 100, h: 20 };
 
 /** Cartas da recompensa, lado a lado e centralizadas (em tamanho 2x). */
 export function rewardCardRect(index: number, count: number): Rect {
-  const gap = 14;
+  const gap = 12;
   const total = count * REWARD_CARD_W + (count - 1) * gap;
-  return { x: Math.round((W - total) / 2) + index * (REWARD_CARD_W + gap), y: 76, w: REWARD_CARD_W, h: REWARD_CARD_H };
+  return { x: Math.round((W - total) / 2) + index * (REWARD_CARD_W + gap), y: 62, w: REWARD_CARD_W, h: REWARD_CARD_H };
 }
 
 export function rewardIndexAt(count: number, x: number, y: number): number {
@@ -90,10 +125,10 @@ export function rewardIndexAt(count: number, x: number, y: number): number {
   return -1;
 }
 
-export const CAMP_REST: Rect = { x: 60, y: 22, w: 150, h: 18 };
-export const CAMP_UPGRADE: Rect = { x: 220, y: 22, w: 110, h: 18 };
+export const CAMP_REST: Rect = { x: 90, y: 22, w: 160, h: 20 };
+export const CAMP_UPGRADE: Rect = { x: 258, y: 22, w: 120, h: 20 };
 
-export const GRID = { cols: 8, rows: 3, x0: 27, y0: 50, dx: 54, dy: 72 };
+export const GRID = { cols: 7, rows: 2, x0: 12, y0: 62, dx: 66, dy: 92 };
 
 /** Quadro da `slot`-ésima carta visível do baralho (0 = canto superior esquerdo). */
 export function gridRect(slot: number): Rect {
@@ -121,17 +156,17 @@ export function maxScrollRows(deckSize: number): number {
 
 // ---------- Poções ----------
 
-export const REWARD_POTION: Rect = { x: 300, y: 230, w: 170, h: 18 };
+export const REWARD_POTION: Rect = { x: 258, y: 204, w: 216, h: 20 };
 /** Botão para pegar a poção que sobrou da recompensa, já no mapa. */
-export const MAP_POTION: Rect = { x: 396, y: 244, w: 78, h: 16 };
+export const MAP_POTION: Rect = { x: 376, y: 240, w: 98, h: 20 };
 
 export type PotionScreen = "reward" | "campfire" | "shop";
 
 /** Poções carregadas: coluna à esquerda na recompensa, fileira sob os botões na fogueira e na loja. */
 export function potionChipRect(index: number, screen: PotionScreen): Rect {
-  if (screen === "reward") return { x: 6, y: 76 + index * 11, w: 74, h: 9 };
-  if (screen === "campfire") return { x: 6 + index * 104, y: 41, w: 100, h: 8 };
-  return { x: 12 + index * 104, y: 178, w: 100, h: 9 };
+  if (screen === "reward") return { x: 6 + index * 104, y: 254, w: 100, h: 11 };
+  if (screen === "campfire") return { x: 6 + index * 104, y: 46, w: 100, h: 11 };
+  return { x: 12 + index * 104, y: 232, w: 100, h: 11 };
 }
 
 export function potionChipAt(count: number, screen: PotionScreen, x: number, y: number): number {
@@ -141,20 +176,28 @@ export function potionChipAt(count: number, screen: PotionScreen, x: number, y: 
 
 // ---------- Mapa ----------
 
-export const NODE_SIZE = 14;
+/** Espaço vertical entre andares: até 22, menos em atos com mais andares. */
+export function floorStep(floors: number): number {
+  return Math.min(22, Math.floor(232 / (floors - 1)));
+}
 
-/** Centro da sala no mapa: o andar 1 fica embaixo e o chefe em cima (o espaçamento encolhe em atos com mais andares). */
+/** Lado do ícone de sala: o maior que cabe entre dois andares (de 12 a 18). */
+export function nodeSize(floors = 12): number {
+  return Math.max(12, Math.min(18, floorStep(floors) - 2));
+}
+
+/** Centro da sala no mapa: o andar 1 fica embaixo e o chefe em cima, tudo centralizado na tela. */
 export function nodeCenter(floor: number, index: number, count: number, floors = 12): { x: number; y: number } {
-  const step = Math.min(20, Math.floor(224 / (floors - 1)));
-  return { x: Math.round(240 + (index - (count - 1) / 2) * 70), y: 250 - (floor - 1) * step };
+  return { x: Math.round(W / 2 + (index - (count - 1) / 2) * 80), y: 256 - (floor - 1) * floorStep(floors) };
 }
 
 export function nodeRect(floor: number, index: number, count: number, floors = 12): Rect {
   const c = nodeCenter(floor, index, count, floors);
-  return { x: c.x - NODE_SIZE / 2, y: c.y - NODE_SIZE / 2, w: NODE_SIZE, h: NODE_SIZE };
+  const size = nodeSize(floors);
+  return { x: c.x - size / 2, y: c.y - size / 2, w: size, h: size };
 }
 
-/** Sala sob o ponto (com uma folga de 2 px), ou null. `floorSizes[f-1]` é o número de salas do andar f. */
+/** Sala sob o ponto (com uma folga de 2 unidades), ou null. `floorSizes[f-1]` é o número de salas do andar f. */
 export function mapNodeAt(floorSizes: number[], x: number, y: number): { floor: number; index: number } | null {
   for (let f = 1; f <= floorSizes.length; f++) {
     for (let i = 0; i < floorSizes[f - 1]!; i++) {
@@ -167,16 +210,16 @@ export function mapNodeAt(floorSizes: number[], x: number, y: number): { floor: 
 
 // ---------- Relíquias e poções (ícones) ----------
 
-export const RELIC_SIZE = 11;
+export const RELIC_SIZE = 12;
 
 /** Relíquias na barra superior das telas fora do combate. */
 export function relicBarRect(index: number): Rect {
-  return { x: 56 + index * 13, y: 3, w: RELIC_SIZE, h: RELIC_SIZE };
+  return { x: 60 + index * 15, y: 2, w: RELIC_SIZE, h: RELIC_SIZE };
 }
 
 /** Relíquias no combate: fileira sob a barra do topo, à esquerda. */
 export function relicCombatRect(index: number): Rect {
-  return { x: 6 + index * 13, y: 15, w: RELIC_SIZE, h: RELIC_SIZE };
+  return { x: 6 + index * 15, y: 17, w: RELIC_SIZE, h: RELIC_SIZE };
 }
 
 export function relicIndexAt(count: number, rectOf: (i: number) => Rect, x: number, y: number): number {
@@ -186,9 +229,9 @@ export function relicIndexAt(count: number, rectOf: (i: number) => Rect, x: numb
 
 /** Espaços de poção no combate: canto superior direito, sob a barra do topo. */
 export function potionSlotRect(index: number, slots: number): Rect {
-  const w = 16, gap = 3;
+  const w = 18, gap = 4;
   const x0 = W - 6 - (slots * w + (slots - 1) * gap);
-  return { x: x0 + index * (w + gap), y: 14, w, h: 16 };
+  return { x: x0 + index * (w + gap), y: 17, w, h: 18 };
 }
 
 export function potionSlotAt(slots: number, held: number, x: number, y: number): number {
@@ -197,23 +240,24 @@ export function potionSlotAt(slots: number, held: number, x: number, y: number):
 }
 
 /** Relíquia que a elite deu, na tela de recompensa. */
-export const REWARD_RELIC: Rect = { x: 408, y: 80, w: 66, h: 40 };
+export const REWARD_RELIC: Rect = { x: 396, y: 62, w: 78, h: 70 };
 
 // ---------- Loja ----------
 
-export const SHOP_REMOVE: Rect = { x: 12, y: 128, w: 150, h: 18 };
-export const SHOP_LEAVE: Rect = { x: 376, y: 230, w: 98, h: 18 };
+export const SHOP_REMOVE: Rect = { x: 346, y: 38, w: 128, h: 24 };
+export const SHOP_LEAVE: Rect = { x: 346, y: 70, w: 128, h: 24 };
 
 export function shopCardRect(index: number): Rect {
-  return { x: 12 + index * 54, y: 40, w: CARD_W, h: CARD_H };
+  return { x: 8 + index * 66, y: 34, w: CARD_W, h: CARD_H };
 }
 
+/** Relíquias e poções à venda: duas por linha, abaixo das cartas. */
 export function shopRelicRect(index: number): Rect {
-  return { x: 292, y: 40 + index * 28, w: 182, h: 24 };
+  return { x: 8 + (index % 2) * 236, y: 148 + Math.floor(index / 2) * 28, w: 232, h: 24 };
 }
 
 export function shopPotionRect(index: number): Rect {
-  return { x: 292, y: 104 + index * 28, w: 182, h: 24 };
+  return { x: 8 + (index % 2) * 236, y: 188 + Math.floor(index / 2) * 28, w: 232, h: 24 };
 }
 
 export type ShopHit =
@@ -234,7 +278,7 @@ export function shopHitAt(n: { cards: number; relics: number; potions: number },
 
 /** Botão da escolha `index` do evento (até 3, empilhados). */
 export function eventOptionRect(index: number): Rect {
-  return { x: 40, y: 132 + index * 32, w: 400, h: 28 };
+  return { x: 40, y: 104 + index * 34, w: 400, h: 30 };
 }
 
 export function eventOptionAt(count: number, x: number, y: number): number {
@@ -242,6 +286,20 @@ export function eventOptionAt(count: number, x: number, y: number): number {
   return -1;
 }
 
-export const EVENT_CONTINUE: Rect = { x: 190, y: 232, w: 100, h: 18 };
-export const TREASURE_CHEST: Rect = { x: 200, y: 90, w: 80, h: 56 };
-export const TREASURE_BUTTON: Rect = { x: 190, y: 190, w: 100, h: 18 };
+export const EVENT_CONTINUE: Rect = { x: 170, y: 222, w: 140, h: 20 };
+export const TREASURE_CHEST: Rect = { x: 200, y: 60, w: 80, h: 56 };
+export const TREASURE_BUTTON: Rect = { x: 170, y: 176, w: 140, h: 20 };
+
+// ---------- Escolha de personagem ----------
+
+/** Painel do personagem `index` (de `count`), lado a lado e centralizados. */
+export function characterPanelRect(index: number, count: number): Rect {
+  const w = 220, gap = 20;
+  const total = count * w + (count - 1) * gap;
+  return { x: Math.round((W - total) / 2) + index * (w + gap), y: 38, w, h: 196 };
+}
+
+export function characterPanelAt(count: number, x: number, y: number): number {
+  for (let i = 0; i < count; i++) if (inside(characterPanelRect(i, count), x, y)) return i;
+  return -1;
+}

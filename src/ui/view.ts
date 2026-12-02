@@ -36,6 +36,8 @@ export interface View {
   limbo: CardInstance[];
   /** Poções nos espaços (a tela tira a poção no instante em que o evento chega). */
   potions: string[];
+  /** Descartes que o jogo ainda espera do jogador (a carta jogada fica em `limbo` até lá). */
+  pendingDiscards: number;
 }
 
 export type FxColor = "damage" | "block" | "poison" | "buff" | "debuff" | "heal";
@@ -83,6 +85,7 @@ export function initialView(state: CombatState, opening: CombatEvent[] = []): Vi
     powerCount: 0,
     limbo: [],
     potions: [...state.potions],
+    pendingDiscards: 0,
   };
 }
 
@@ -104,6 +107,7 @@ export function snapView(view: View, state: CombatState): void {
   view.powerCount = state.powerPile.length;
   view.limbo = [];
   view.potions = [...state.potions];
+  view.pendingDiscards = state.pending?.count ?? 0;
 }
 
 function entity(view: View, ref: EntityRef): ViewEntity {
@@ -212,6 +216,19 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content): Step 
       return { delay: 120, fx: [{ type: "float", target: "player", text: `+${name}`, color: "debuff" }] };
     }
 
+    case "reaction":
+      return { delay: 520, fx: [{ type: "banner", text: `${ev.name}!` }] };
+
+    case "discard":
+      view.hand = view.hand.filter((c) => c.uid !== ev.card.uid);
+      view.discardCount += 1;
+      view.pendingDiscards = Math.max(0, view.pendingDiscards - 1);
+      return { delay: 200, fx: [{ type: "cardGone", card: ev.card, to: "discard" }] };
+
+    case "choice":
+      view.pendingDiscards = ev.count;
+      return none;
+
     case "heal":
       entity(view, ev.target).hp = ev.hp;
       return { delay: 200, fx: [{ type: "float", target: ev.target, text: `+${ev.amount}`, color: "heal" }] };
@@ -268,6 +285,8 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content): Step 
 
 /** Fecha o lote de eventos de uma ação: as cartas jogadas que sobraram vão ao descarte. */
 export function finishBatch(view: View): Step {
+  // Com um descarte pendente a carta jogada ainda não terminou de resolver: continua parada na zona de jogo.
+  if (view.pendingDiscards > 0) return none;
   const fx: Fx[] = view.limbo.map((card) => ({ type: "cardGone" as const, card, to: "discard" as const }));
   view.discardCount += view.limbo.length;
   view.limbo = [];

@@ -149,7 +149,7 @@ export class Game {
 
   /** Usa a poção do espaço `slot`: sem custo; se precisa de um alvo e há mais de um inimigo, espera a escolha. */
   usePotionSlot(slot: number): void {
-    if (this.busy || this.state.phase !== "player") return;
+    if (this.busy || this.state.phase !== "player" || this.state.pending) return;
     const id = this.state.potions[slot];
     if (!id) return;
     this.selected = null;
@@ -162,9 +162,18 @@ export class Game {
     else this.selectedPotion = this.selectedPotion === slot ? null : slot;
   }
 
+  /** O jogo pediu um descarte: clicar numa carta da mão a descarta. */
+  get discardPending(): number {
+    return this.state.pending?.count ?? 0;
+  }
+
   private selectCard(index: number): void {
     const card = this.state.hand[index];
     if (!card) return;
+    if (this.state.pending) {
+      this.dispatch({ type: "discard", handIndex: index });
+      return;
+    }
     this.selectedPotion = null;
     const def = this.content.cards[card.id]!;
     if (def.keywords?.includes("unplayable")) return;
@@ -263,6 +272,12 @@ export class Game {
   infoLines(): string[] {
     const { state, content } = this;
     if (this.result) return [];
+    if (this.state.pending) {
+      const n = this.state.pending.count;
+      const hovered = this.view.hand[this.hoverCard];
+      const def = hovered && content.cards[hovered.id];
+      return [`Descarte ${n} carta${n > 1 ? "s" : ""}: clique na que sai da mão`, def ? `${def.name}: ${def.description ?? cardSummary(def).join(", ")}` : ""];
+    }
     if (this.selected !== null || this.selectedPotion !== null) return ["Escolha um alvo (clique direito ou Esc cancela)"];
 
     if (this.hoverPotion >= 0) {

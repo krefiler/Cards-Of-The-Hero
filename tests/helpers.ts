@@ -60,6 +60,7 @@ export const testRaw: RawContent = {
     { id: "p-str", name: "P Str", rarity: "rare", target: "self", effects: [{ type: "applyStatus", status: "strength", amount: 2, to: "self" }] },
   ],
   relics: [],
+  reactions: [],
   run: {
     startingGold: 99, choices: 3,
     potionSlots: 3,

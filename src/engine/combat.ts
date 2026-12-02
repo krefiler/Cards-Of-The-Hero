@@ -43,7 +43,7 @@ export function createCombat(content: Content, opts: CombatOptions): StepResult 
       energy: 0, maxEnergy: character.maxEnergy, handSize: character.handSize,
     },
     drawPile: [], hand: [], discardPile: [], exhaustPile: [], powerPile: [], enemies: [],
-    relics: [...(opts.relics ?? [])], relicUsed: [], potions: [...(opts.potions ?? [])], goldGained: 0,
+    relics: [...(opts.relics ?? [])], relicUsed: [], potions: [...(opts.potions ?? [])], goldGained: 0, pending: null,
   };
   for (const id of state.relics) if (!content.relics[id]) throw new EngineError(`Relíquia desconhecida: ${id}`);
   for (const id of state.potions) if (!content.potions[id]) throw new EngineError(`Poção desconhecida: ${id}`);
@@ -82,6 +82,7 @@ export function playCard(
   content: Content, state: CombatState, handIndex: number, targetIndex?: number,
 ): StepResult {
   assertPlayerTurn(state);
+  assertNoPending(state);
   const card = state.hand[handIndex];
   if (!card) throw new EngineError(`Não há carta na posição ${handIndex} da mão`);
   const def = content.cards[card.id]!;
@@ -129,6 +130,7 @@ export function playCard(
  */
 export function usePotion(content: Content, state: CombatState, slot: number, targetIndex?: number): StepResult {
   assertPlayerTurn(state);
+  assertNoPending(state);
   const id = state.potions[slot];
   if (!id) throw new EngineError(`Não há poção no espaço ${slot}`);
   const def = content.potions[id]!;
@@ -154,6 +156,7 @@ export function usePotion(content: Content, state: CombatState, slot: number, ta
 /** Encerra o turno do jogador, executa os inimigos e abre o turno seguinte. */
 export function endTurn(content: Content, state: CombatState): StepResult {
   assertPlayerTurn(state);
+  assertNoPending(state);
   const ctx = cloneCtx(content, state);
   enqueue(ctx, [
     { type: "endPlayerTurn" },
@@ -164,7 +167,34 @@ export function endTurn(content: Content, state: CombatState): StepResult {
   return { state: ctx.state, events: ctx.events };
 }
 
+/**
+ * Escolhe a carta `handIndex` da mão para descartar, quando o jogo pediu um descarte. Quando as escolhas
+ * acabam, volta a resolver o que estava parado.
+ */
+export function chooseDiscard(content: Content, state: CombatState, handIndex: number): StepResult {
+  assertPlayerTurn(state);
+  const pending = state.pending;
+  if (!pending) throw new EngineError("Não há descarte para escolher agora");
+  const card = state.hand[handIndex];
+  if (!card) throw new EngineError(`Não há carta na posição ${handIndex} da mão`);
+  const ctx = cloneCtx(content, state);
+  const s = ctx.state;
+  s.hand.splice(handIndex, 1);
+  s.discardPile.push(card);
+  ctx.events.push({ type: "discard", card });
+  const left = pending.count - 1;
+  if (left > 0 && s.hand.length > 0) {
+    s.pending = { ...pending, count: Math.min(left, s.hand.length), then: pending.then };
+    return { state: s, events: ctx.events };
+  }
+  s.pending = null;
+  enqueue(ctx, pending.then);
+  drain(ctx);
+  return { state: s, events: ctx.events };
+}
+
 export function applyAction(content: Content, state: CombatState, action: Action): StepResult {
+  if (action.type === "discard") return chooseDiscard(content, state, action.handIndex);
   if (action.type === "endTurn") return endTurn(content, state);
   if (action.type === "usePotion") return usePotion(content, state, action.slot, action.targetIndex);
   return playCard(content, state, action.handIndex, action.targetIndex);
@@ -173,6 +203,8 @@ export function applyAction(content: Content, state: CombatState, action: Action
 /** Todas as ações válidas agora (cada carta e cada poção × cada alvo possível, mais encerrar o turno). */
 export function legalActions(content: Content, state: CombatState): Action[] {
   if (state.phase !== "player") return [];
+  // Com um descarte pendente, a única jogada é escolher a carta.
+  if (state.pending) return state.hand.map((_, handIndex) => ({ type: "discard" as const, handIndex }));
   const actions: Action[] = [];
   state.hand.forEach((card, handIndex) => {
     const def = content.cards[card.id]!;
@@ -225,6 +257,10 @@ export function getIntent(content: Content, state: CombatState, enemyIndex: numb
     if (e.type === "block") block += e.amount;
   }
   return { action: action.id, kind: action.intent, damage, hits, block };
+}
+
+function assertNoPending(state: CombatState): void {
+  if (state.pending) throw new EngineError("Escolha primeiro as cartas a descartar");
 }
 
 function assertPlayerTurn(state: CombatState): void {

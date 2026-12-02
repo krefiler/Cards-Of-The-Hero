@@ -101,3 +101,39 @@ export function damageTakenHooks(
 ): GameAction[] {
   return collect(ctx, [target], (d, h) => d.onDamageTaken?.({ ...h, ...info }));
 }
+
+/** Gancho "ao aplicar status": o status acabou de ser aplicado em `target` (contador já somado). */
+export function statusAppliedHooks(
+  ctx: Ctx, target: EntityRef, status: string, amount: number, source: EntityRef | undefined,
+): GameAction[] {
+  const def = STATUSES[status];
+  if (!def?.onApplied || !isAlive(ctx.state, target)) return [];
+  const stacks = entity(ctx.state, target).statuses[status] ?? 0;
+  if (stacks <= 0) return [];
+  return def.onApplied({ state: ctx.state, content: ctx.content, owner: target, stacks, amount, source }) ?? [];
+}
+
+/** Quanto os status de quem aplica somam a um status que ele aplica (ex.: Aura Flamejante). */
+export function appliedBonus(ctx: Ctx, source: EntityRef, status: string): number {
+  if (!isAlive(ctx.state, source)) return 0;
+  let bonus = 0;
+  for (const [id, stacks] of Object.entries(entity(ctx.state, source).statuses)) {
+    bonus += STATUSES[id]?.appliedBonus?.({ status, stacks }) ?? 0;
+  }
+  return bonus;
+}
+
+/** Multiplicador do dano das reações causadas por `source`. */
+export function reactionMult(ctx: Ctx, source: EntityRef): number {
+  if (!isAlive(ctx.state, source)) return 1;
+  let mult = 1;
+  for (const [id, stacks] of Object.entries(entity(ctx.state, source).statuses)) {
+    mult *= STATUSES[id]?.reactionMult?.(stacks) ?? 1;
+  }
+  return mult;
+}
+
+/** Ganchos dos status de quem causou uma reação. */
+export function reactionHooks(ctx: Ctx, source: EntityRef, reaction: string): GameAction[] {
+  return collect(ctx, [source], (d, h) => d.onReaction?.({ ...h, reaction }));
+}

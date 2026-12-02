@@ -21,7 +21,8 @@
         }
       ],
       "description": "Causa 9 de dano."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "defesa",
@@ -45,7 +46,8 @@
         }
       ],
       "description": "Ganha 8 de bloqueio."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "provocacao",
@@ -71,7 +73,8 @@
         }
       ],
       "description": "Aplica 3 de Vulnerável."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "estocada",
@@ -95,7 +98,8 @@
         }
       ],
       "description": "Causa 6 de dano."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "golpe-duplo",
@@ -121,7 +125,8 @@
         }
       ],
       "description": "Causa 5 de dano 2 vezes."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "postura-firme",
@@ -148,7 +153,8 @@
         }
       ],
       "description": "Ganha 10 de bloqueio. Reter."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "respirar",
@@ -170,7 +176,8 @@
     "upgrade": {
       "keywords": [],
       "description": "Compra 2 cartas."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "pancada",
@@ -194,7 +201,8 @@
         }
       ],
       "description": "Causa 18 de dano."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "desarmar",
@@ -228,7 +236,8 @@
         }
       ],
       "description": "Causa 9 de dano. Aplica 3 de Fraco."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "adrenalina",
@@ -259,7 +268,8 @@
         }
       ],
       "description": "Ganha 1 de energia. Compra 1 carta. Exaurir."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "foco-tatico",
@@ -280,7 +290,8 @@
     "upgrade": {
       "cost": 0,
       "description": "Custa 0. No início de cada turno, compra 1 carta."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "escudada",
@@ -310,7 +321,8 @@
         }
       ],
       "description": "Ganha 4 de bloqueio. Causa dano igual ao seu bloqueio atual."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "muralha-de-ferro",
@@ -334,7 +346,8 @@
         }
       ],
       "description": "Ganha 16 de bloqueio."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "aparar",
@@ -366,7 +379,8 @@
         }
       ],
       "description": "Ganha 9 de bloqueio. Compra 1 carta."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "escudo-vivo",
@@ -392,7 +406,8 @@
         }
       ],
       "description": "Ganha 3 de bloqueio por carta na sua mão."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "retaliar",
@@ -430,7 +445,8 @@
         }
       ],
       "description": "Causa 11 de dano. Se o alvo pretende atacar, ganha 6 de bloqueio."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "couraca-de-espinhos",
@@ -458,7 +474,8 @@
         }
       ],
       "description": "Ganha 4 de Espinhos."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "dobrar-defesa",
@@ -481,7 +498,8 @@
     "upgrade": {
       "cost": 1,
       "description": "Custa 1. Dobra o seu bloqueio atual. Exaurir."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "baluarte",
@@ -502,7 +520,8 @@
     "upgrade": {
       "cost": 1,
       "description": "Custa 1. Seu bloqueio não desaparece no início do turno."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "esmagar-bastiao",
@@ -525,7 +544,8 @@
     "upgrade": {
       "cost": 2,
       "description": "Custa 2. Causa dano igual ao dobro do seu bloqueio atual. Exaurir."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "rugido",
@@ -556,7 +576,8 @@
         }
       ],
       "description": "Ganha 2 de Força. Exaurir."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "frenesi",
@@ -598,7 +619,8 @@
         }
       ],
       "description": "Causa 5 de dano. Se você tem Força, compra 1 carta."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "machadada",
@@ -630,7 +652,8 @@
         }
       ],
       "description": "Causa 12 de dano. Perde 2 de vida."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "sede-de-sangue",
@@ -670,7 +693,8 @@
         }
       ],
       "description": "Causa 9 de dano. Se o alvo tem Vulnerável, causa 5 a mais."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "ira",
@@ -696,7 +720,8 @@
         }
       ],
       "description": "Causa 7 de dano 3 vezes."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "dor-fortalece",
@@ -717,7 +742,8 @@
     "upgrade": {
       "cost": 0,
       "description": "Custa 0. Sempre que você perde vida, ganha 1 de Força."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "berserker",
@@ -752,7 +778,8 @@
         }
       ],
       "description": "Perde 2 de vida. Ganha 2 de energia. Exaurir."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "massacre",
@@ -786,7 +813,8 @@
         }
       ],
       "description": "Causa 9 de dano a todos os inimigos. Aplica 1 de Vulnerável a todos."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "furia-final",
@@ -816,7 +844,8 @@
         }
       ],
       "description": "Causa 24 de dano. Custa 0 se sua vida está abaixo da metade."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "lamina-sedenta",
@@ -837,7 +866,8 @@
     "upgrade": {
       "cost": 1,
       "description": "Custa 1. No início do seu turno, ganha 1 de Força e perde 1 de vida."
-    }
+    },
+    "character": "guerreiro"
   },
   {
     "id": "queimadura",
@@ -911,5 +941,930 @@
       }
     ],
     "description": "Maldição. Injogável. Ao ser comprada, você recebe 1 de Fraco."
+  },
+  {
+    "id": "centelha",
+    "name": "Centelha",
+    "type": "attack",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 5
+      }
+    ],
+    "character": "mago",
+    "description": "Causa 5 de dano.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 8
+        }
+      ],
+      "description": "Causa 8 de dano."
+    }
+  },
+  {
+    "id": "barreira-arcana",
+    "name": "Barreira Arcana",
+    "type": "skill",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 5
+      }
+    ],
+    "character": "mago",
+    "description": "Ganha 5 de bloqueio.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 8
+        }
+      ],
+      "description": "Ganha 8 de bloqueio."
+    }
+  },
+  {
+    "id": "chama",
+    "name": "Chama",
+    "type": "attack",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 3
+      },
+      {
+        "type": "applyStatus",
+        "status": "burn",
+        "amount": 3
+      }
+    ],
+    "character": "mago",
+    "description": "Causa 3 de dano e aplica 3 Queimar.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 4
+        },
+        {
+          "type": "applyStatus",
+          "status": "burn",
+          "amount": 4
+        }
+      ],
+      "description": "Causa 4 de dano e aplica 4 Queimar."
+    }
+  },
+  {
+    "id": "brisa-gelida",
+    "name": "Brisa Gélida",
+    "type": "attack",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 3
+      },
+      {
+        "type": "applyStatus",
+        "status": "chill",
+        "amount": 2
+      }
+    ],
+    "character": "mago",
+    "description": "Causa 3 de dano e aplica 2 Gelado.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 4
+        },
+        {
+          "type": "applyStatus",
+          "status": "chill",
+          "amount": 3
+        }
+      ],
+      "description": "Causa 4 de dano e aplica 3 Gelado."
+    }
+  },
+  {
+    "id": "pulso-arcano",
+    "name": "Pulso Arcano",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 8
+      }
+    ],
+    "character": "mago",
+    "description": "Causa 8 de dano.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 11
+        }
+      ],
+      "description": "Causa 11 de dano."
+    }
+  },
+  {
+    "id": "escudo-de-mana",
+    "name": "Escudo de Mana",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 7
+      }
+    ],
+    "character": "mago",
+    "description": "Ganha 7 de bloqueio.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 10
+        }
+      ],
+      "description": "Ganha 10 de bloqueio."
+    }
+  },
+  {
+    "id": "concentracao",
+    "name": "Concentração",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 0,
+    "target": "self",
+    "effects": [
+      {
+        "type": "draw",
+        "amount": 2
+      },
+      {
+        "type": "discard",
+        "count": 1
+      }
+    ],
+    "character": "mago",
+    "description": "Compre 2 cartas e descarte 1.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "draw",
+          "amount": 3
+        },
+        {
+          "type": "discard",
+          "count": 1
+        }
+      ],
+      "description": "Compre 3 cartas e descarte 1."
+    }
+  },
+  {
+    "id": "meditar",
+    "name": "Meditar",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 6
+      },
+      {
+        "type": "applyStatus",
+        "status": "surge",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "mago",
+    "description": "Ganha 6 de bloqueio e 1 energia no próximo turno.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 8
+        },
+        {
+          "type": "applyStatus",
+          "status": "surge",
+          "amount": 1,
+          "to": "self"
+        }
+      ],
+      "description": "Ganha 8 de bloqueio e 1 energia no próximo turno."
+    }
+  },
+  {
+    "id": "dissipar",
+    "name": "Dissipar",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "removeStatus",
+        "statuses": [
+          "weak",
+          "vulnerable"
+        ]
+      },
+      {
+        "type": "block",
+        "amount": 6
+      }
+    ],
+    "character": "mago",
+    "description": "Remove seus Fraco e Vulnerável e ganha 6 de bloqueio.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "removeStatus",
+          "statuses": [
+            "weak",
+            "vulnerable"
+          ]
+        },
+        {
+          "type": "block",
+          "amount": 9
+        }
+      ],
+      "description": "Remove seus Fraco e Vulnerável e ganha 9 de bloqueio."
+    }
+  },
+  {
+    "id": "explosao-de-mana",
+    "name": "Explosão de Mana",
+    "type": "attack",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 12
+      }
+    ],
+    "character": "mago",
+    "description": "Causa 12 de dano a todos os inimigos.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 16
+        }
+      ],
+      "description": "Causa 16 de dano a todos os inimigos."
+    }
+  },
+  {
+    "id": "bola-de-fogo",
+    "name": "Bola de Fogo",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 2,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 10
+      },
+      {
+        "type": "applyStatus",
+        "status": "burn",
+        "amount": 4
+      }
+    ],
+    "character": "mago",
+    "description": "Causa 10 de dano e aplica 4 Queimar.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 14
+        },
+        {
+          "type": "applyStatus",
+          "status": "burn",
+          "amount": 6
+        }
+      ],
+      "description": "Causa 14 de dano e aplica 6 Queimar."
+    }
+  },
+  {
+    "id": "labareda",
+    "name": "Labareda",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 6
+      },
+      {
+        "type": "applyStatus",
+        "status": "burn",
+        "amount": 2
+      }
+    ],
+    "character": "mago",
+    "description": "Causa 6 de dano a todos e aplica 2 Queimar a todos.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 8
+        },
+        {
+          "type": "applyStatus",
+          "status": "burn",
+          "amount": 3
+        }
+      ],
+      "description": "Causa 8 de dano a todos e aplica 3 Queimar a todos."
+    }
+  },
+  {
+    "id": "sopro-ardente",
+    "name": "Sopro Ardente",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "burn",
+        "amount": 6
+      }
+    ],
+    "character": "mago",
+    "description": "Aplica 6 Queimar a um inimigo.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "burn",
+          "amount": 9
+        }
+      ],
+      "description": "Aplica 9 Queimar a um inimigo."
+    }
+  },
+  {
+    "id": "combustao",
+    "name": "Combustão",
+    "type": "attack",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 0,
+        "scaleTargetStatus": {
+          "status": "burn",
+          "mult": 2
+        }
+      },
+      {
+        "type": "removeStatus",
+        "statuses": [
+          "burn"
+        ],
+        "to": "target"
+      }
+    ],
+    "character": "mago",
+    "description": "Causa dano igual a 2 vezes o Queimar do alvo e remove o Queimar.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 0,
+          "scaleTargetStatus": {
+            "status": "burn",
+            "mult": 3
+          }
+        },
+        {
+          "type": "removeStatus",
+          "statuses": [
+            "burn"
+          ],
+          "to": "target"
+        }
+      ],
+      "description": "Causa dano igual a 3 vezes o Queimar do alvo e remove o Queimar."
+    }
+  },
+  {
+    "id": "aura-flamejante",
+    "name": "Aura Flamejante",
+    "type": "power",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "flameAura",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "mago",
+    "description": "Sempre que aplicar Queimar, aplica 1 a mais.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Custa 0. Sempre que aplicar Queimar, aplica 1 a mais."
+    }
+  },
+  {
+    "id": "inferno",
+    "name": "Inferno",
+    "type": "attack",
+    "rarity": "rare",
+    "cost": 3,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 7,
+        "hits": 3
+      },
+      {
+        "type": "applyStatus",
+        "status": "burn",
+        "amount": 2
+      }
+    ],
+    "character": "mago",
+    "keywords": [
+      "exhaust"
+    ],
+    "description": "Causa 7 de dano 3 vezes a todos e aplica 2 Queimar a todos. Exaurir.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 9,
+          "hits": 3
+        },
+        {
+          "type": "applyStatus",
+          "status": "burn",
+          "amount": 2
+        }
+      ],
+      "description": "Causa 9 de dano 3 vezes a todos e aplica 2 Queimar a todos. Exaurir."
+    }
+  },
+  {
+    "id": "lanca-de-gelo",
+    "name": "Lança de Gelo",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 7
+      },
+      {
+        "type": "applyStatus",
+        "status": "chill",
+        "amount": 2
+      }
+    ],
+    "character": "mago",
+    "description": "Causa 7 de dano e aplica 2 Gelado.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 10
+        },
+        {
+          "type": "applyStatus",
+          "status": "chill",
+          "amount": 3
+        }
+      ],
+      "description": "Causa 10 de dano e aplica 3 Gelado."
+    }
+  },
+  {
+    "id": "armadura-de-gelo",
+    "name": "Armadura de Gelo",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 8
+      },
+      {
+        "type": "applyStatus",
+        "status": "chill",
+        "amount": 2,
+        "to": "allEnemies"
+      }
+    ],
+    "character": "mago",
+    "description": "Ganha 8 de bloqueio e aplica 2 Gelado a todos.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 11
+        },
+        {
+          "type": "applyStatus",
+          "status": "chill",
+          "amount": 2,
+          "to": "allEnemies"
+        }
+      ],
+      "description": "Ganha 11 de bloqueio e aplica 2 Gelado a todos."
+    }
+  },
+  {
+    "id": "nevasca",
+    "name": "Nevasca",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 2,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 5
+      },
+      {
+        "type": "applyStatus",
+        "status": "chill",
+        "amount": 2
+      }
+    ],
+    "character": "mago",
+    "description": "Causa 5 de dano a todos e aplica 2 Gelado a todos.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 8
+        },
+        {
+          "type": "applyStatus",
+          "status": "chill",
+          "amount": 3
+        }
+      ],
+      "description": "Causa 8 de dano a todos e aplica 3 Gelado a todos."
+    }
+  },
+  {
+    "id": "geada-profunda",
+    "name": "Geada Profunda",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "doubleStatus",
+        "status": "chill"
+      }
+    ],
+    "character": "mago",
+    "description": "Dobra o Gelado do alvo.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Custa 0. Dobra o Gelado do alvo."
+    }
+  },
+  {
+    "id": "muro-de-gelo",
+    "name": "Muro de Gelo",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 14
+      }
+    ],
+    "character": "mago",
+    "keywords": [
+      "retain"
+    ],
+    "description": "Ganha 14 de bloqueio. Reter.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 18
+        }
+      ],
+      "description": "Ganha 18 de bloqueio. Reter."
+    }
+  },
+  {
+    "id": "era-glacial",
+    "name": "Era Glacial",
+    "type": "skill",
+    "rarity": "rare",
+    "cost": 3,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "chill",
+        "amount": 4,
+        "to": "allEnemies"
+      },
+      {
+        "type": "block",
+        "amount": 15
+      }
+    ],
+    "character": "mago",
+    "keywords": [
+      "exhaust"
+    ],
+    "description": "Aplica 4 Gelado a todos e ganha 15 de bloqueio. Exaurir.",
+    "upgrade": {
+      "cost": 2,
+      "description": "Custa 2. Aplica 4 Gelado a todos e ganha 15 de bloqueio. Exaurir."
+    }
+  },
+  {
+    "id": "faisca",
+    "name": "Faísca",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 0,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 3
+      },
+      {
+        "type": "applyStatus",
+        "status": "shock",
+        "amount": 1
+      }
+    ],
+    "character": "mago",
+    "description": "Causa 3 de dano e aplica 1 Choque.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 5
+        },
+        {
+          "type": "applyStatus",
+          "status": "shock",
+          "amount": 2
+        }
+      ],
+      "description": "Causa 5 de dano e aplica 2 Choque."
+    }
+  },
+  {
+    "id": "cadeia-de-raios",
+    "name": "Cadeia de Raios",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 6,
+        "hits": 2,
+        "random": true
+      }
+    ],
+    "character": "mago",
+    "description": "Causa 6 de dano a um inimigo aleatório, 2 vezes.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 8,
+          "hits": 2,
+          "random": true
+        }
+      ],
+      "description": "Causa 8 de dano a um inimigo aleatório, 2 vezes."
+    }
+  },
+  {
+    "id": "carga-estatica",
+    "name": "Carga Estática",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "shock",
+        "amount": 4
+      }
+    ],
+    "character": "mago",
+    "description": "Aplica 4 Choque a um inimigo.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "shock",
+          "amount": 6
+        }
+      ],
+      "description": "Aplica 6 Choque a um inimigo."
+    }
+  },
+  {
+    "id": "trovao",
+    "name": "Trovão",
+    "type": "attack",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 14
+      },
+      {
+        "type": "applyStatus",
+        "status": "shock",
+        "amount": 3
+      }
+    ],
+    "character": "mago",
+    "description": "Causa 14 de dano e aplica 3 Choque.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 18
+        },
+        {
+          "type": "applyStatus",
+          "status": "shock",
+          "amount": 3
+        }
+      ],
+      "description": "Causa 18 de dano e aplica 3 Choque."
+    }
+  },
+  {
+    "id": "sobrecarga",
+    "name": "Sobrecarga",
+    "type": "power",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "overload",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "mago",
+    "description": "No início do seu turno, aplica 1 Choque a todos os inimigos.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Custa 0. No início do seu turno, aplica 1 Choque a todos os inimigos."
+    }
+  },
+  {
+    "id": "tempestade",
+    "name": "Tempestade",
+    "type": "attack",
+    "rarity": "rare",
+    "cost": 3,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 10,
+        "hits": 2
+      }
+    ],
+    "character": "mago",
+    "description": "Causa 10 de dano a todos 2 vezes.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 14,
+          "hits": 2
+        }
+      ],
+      "description": "Causa 14 de dano a todos 2 vezes."
+    }
+  },
+  {
+    "id": "ressonancia",
+    "name": "Ressonância",
+    "type": "skill",
+    "rarity": "rare",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "burn",
+        "amount": 2
+      },
+      {
+        "type": "applyStatus",
+        "status": "chill",
+        "amount": 2
+      },
+      {
+        "type": "applyStatus",
+        "status": "shock",
+        "amount": 2
+      }
+    ],
+    "character": "mago",
+    "keywords": [
+      "exhaust"
+    ],
+    "description": "Aplica 2 Queimar, 2 Gelado e 2 Choque ao alvo, o que dispara as reações. Exaurir.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Custa 0. Aplica 2 Queimar, 2 Gelado e 2 Choque ao alvo, o que dispara as reações. Exaurir."
+    }
+  },
+  {
+    "id": "mestre-dos-elementos",
+    "name": "Mestre dos Elementos",
+    "type": "power",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "elementalist",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "mago",
+    "description": "Suas reações causam 50% a mais de dano e fazem você comprar 1 carta.",
+    "upgrade": {
+      "cost": 1,
+      "description": "Custa 1. Suas reações causam 50% a mais de dano e fazem você comprar 1 carta."
+    }
   }
 ]

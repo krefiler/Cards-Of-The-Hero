@@ -32,7 +32,11 @@ function cardValue(content: Content, state: CombatState, action: Action): number
     }
     if (e.type === "draw") score += e.amount * 3;
     if (e.type === "gainEnergy") score += e.amount * 4;
-    if (e.type === "applyStatus") score += e.amount * 3;
+    if (e.type === "applyStatus") score += e.amount * 3 * (e.to === "allEnemies" ? alive : 1);
+    if (e.type === "damage" && e.scaleTargetStatus && def.target === "enemy") {
+      const stacks = state.enemies[(action as { targetIndex?: number }).targetIndex ?? 0]?.statuses[e.scaleTargetStatus.status] ?? 0;
+      score += stacks * e.scaleTargetStatus.mult;
+    }
     if (e.type === "loseHp") score -= e.amount * 1.5;
   }
   if (def.type === "power") score += 6; // poderes rendem a luta toda
@@ -53,7 +57,21 @@ function choosePotion(content: Content, state: CombatState, actions: Action[]): 
   return actions.find((a) => fits(a) && (hurt || state.turn >= 2)) ?? null;
 }
 
+/** Descarte pedido pelo jogo: some primeiro o que não presta (maldição, estado), senão a carta de menor valor. */
+function chooseDiscard(content: Content, state: CombatState): Action {
+  let best = 0;
+  let bestScore = Infinity;
+  state.hand.forEach((card, handIndex) => {
+    const def = content.cards[card.id]!;
+    const dead = def.type === "curse" || def.type === "status" || def.keywords?.includes("unplayable");
+    const score = dead ? -1000 : cardValue(content, state, { type: "playCard", handIndex, targetIndex: 0 });
+    if (score < bestScore) { best = handIndex; bestScore = score; }
+  });
+  return { type: "discard", handIndex: best };
+}
+
 export function chooseAction(content: Content, state: CombatState): Action {
+  if (state.pending) return chooseDiscard(content, state);
   const actions = legalActions(content, state);
   const potion = choosePotion(content, state, actions);
   if (potion) return potion;

@@ -24,6 +24,10 @@ export type Effect = Conditional &
         raw?: boolean;
         /** Soma `mult` × o bloqueio atual de quem ataca, medido na hora de causar o dano. */
         scaleBlock?: number;
+        /** Soma `mult` × o contador do status no alvo, medido na hora de causar o dano (ex.: Combustão). */
+        scaleTargetStatus?: { status: string; mult: number };
+        /** Cada golpe vai para um inimigo vivo sorteado (com o aleatório da luta). */
+        random?: boolean;
         /** Dano extra quando a condição é verdadeira para o alvo. */
         bonus?: { amount: number; if: Condition };
       }
@@ -35,9 +39,15 @@ export type Effect = Conditional &
     | { type: "loseHp"; amount: number }
     /**
      * `to: "target"` (padrão) aplica no alvo da carta (ou no jogador, se o ator for um inimigo);
-     * `to: "self"` aplica em quem está agindo.
+     * `to: "self"` aplica em quem está agindo; `to: "allEnemies"` em todos os inimigos vivos (só cartas e poções).
      */
-    | { type: "applyStatus"; status: string; amount: number; to?: "target" | "self" }
+    | { type: "applyStatus"; status: string; amount: number; to?: "target" | "self" | "allEnemies" }
+    /** Remove por completo os status citados de quem age (ou do alvo, com `to: "target"`). */
+    | { type: "removeStatus"; statuses: string[]; to?: "target" | "self" }
+    /** Soma ao alvo o contador que ele já tem do status (dobra). */
+    | { type: "doubleStatus"; status: string }
+    /** O jogador escolhe `count` cartas da mão para descartar (todas, se tiver menos que isso). */
+    | { type: "discard"; count: number }
     /** Cria `count` cópias da carta (ex.: Queimadura) no jogador. `drawPile` embaralha na pilha de compra. */
     | { type: "addCard"; card: string; count: number; to: "drawPile" | "discardPile" | "hand" }
     /** Cura quem age: `amount` fixo ou `percent` da vida máxima (arredondado para baixo). Nunca passa do máximo. */
@@ -142,7 +152,7 @@ export interface CharacterDef {
 
 /** Quando a relíquia dispara: os ganchos do combate, mais `rest` (descansar na fogueira, na run). */
 export type RelicHook =
-  | "combatStart" | "combatEnd" | "turnStart" | "cardPlayed" | "enemyDefeated" | "shuffle" | "rest";
+  | "combatStart" | "combatEnd" | "turnStart" | "cardPlayed" | "enemyDefeated" | "shuffle" | "rest" | "reaction";
 
 export interface RelicTrigger {
   on: RelicHook;
@@ -272,6 +282,19 @@ export interface EventDef {
   options: EventOption[];
 }
 
+/**
+ * Reação elemental: quando um status de elemento é aplicado a um alvo que já tem outro, os dois somem e os
+ * `effects` acontecem (sobre o alvo, ou sobre todos os inimigos). O dano das reações costuma ser direto (`raw`).
+ */
+export interface ReactionDef {
+  id: string;
+  name: string;
+  /** Os dois elementos que reagem (em qualquer ordem). */
+  elements: [string, string];
+  target: "target" | "allEnemies";
+  effects: Effect[];
+}
+
 export type PoolRarity = "common" | "uncommon" | "rare";
 
 export interface RunConfig {
@@ -314,6 +337,7 @@ export interface Content {
   potions: Record<string, PotionDef>;
   relics: Record<string, RelicDef>;
   events: Record<string, EventDef>;
+  reactions: Record<string, ReactionDef>;
   /** Atos em ordem: `acts[0]` é o ato 1. */
   acts: ActConfig[];
   run: RunConfig;
@@ -386,6 +410,18 @@ export interface CombatState {
   potions: string[];
   /** Ouro ganho por relíquias nesta luta; a run soma ao terminar. */
   goldGained: number;
+  /** Decisão do jogador que interrompeu a resolução (null quando nada espera). */
+  pending: PendingChoice | null;
+}
+
+/**
+ * Descarte à escolha do jogador: enquanto existir, só se aceita a escolha de cartas da mão.
+ * `then` guarda o que ainda faltava resolver; volta à fila quando a escolha termina.
+ */
+export interface PendingChoice {
+  type: "discard";
+  count: number;
+  then: GameAction[];
 }
 
 /** "player" ou o índice do inimigo em `state.enemies`. */
@@ -412,6 +448,12 @@ export type CombatEvent =
   | { type: "relic"; relic: string }
   /** Uma poção foi usada; `slot` é o espaço de onde saiu. */
   | { type: "potion"; slot: number; potion: string; targetIndex?: number }
+  /** Uma reação elemental disparou em `target`. */
+  | { type: "reaction"; id: string; name: string; target: EntityRef }
+  /** O jogador descartou esta carta da mão (por escolha). */
+  | { type: "discard"; card: CardInstance }
+  /** A resolução parou à espera de uma escolha do jogador. */
+  | { type: "choice"; kind: "discard"; count: number }
   | { type: "flee"; enemy: number }
   /** Um inimigo entrou na luta, no espaço `index` (novo ou no lugar de um invocado morto). */
   | { type: "summon"; index: number; enemy: { uid: number; defId: string; name: string; hp: number; maxHp: number } }
@@ -433,12 +475,25 @@ export type GameAction =
       scaleBlock?: number;
       /** Dano direto (ex.: Espinhos): ignora Força/Fraco/Vulnerável e não dispara "dano recebido". */
       raw?: boolean;
+      /** Soma `mult` × o contador do status no alvo, na hora da execução. */
+      scaleTargetStatus?: { status: string; mult: number };
+      /** O alvo é sorteado entre os inimigos vivos na hora da execução (`target` é ignorado). */
+      random?: boolean;
     }
   | { type: "loseHp"; target: EntityRef; amount: number }
   | { type: "gainBlock"; target: EntityRef; amount: number; per?: "hand" | "block" }
   | { type: "draw"; amount: number }
   | { type: "gainEnergy"; amount: number }
-  | { type: "applyStatus"; target: EntityRef; status: string; amount: number }
+  | {
+      type: "applyStatus"; target: EntityRef; status: string; amount: number;
+      /** Quem aplicou (para bônus do aplicador e para a reação). */
+      source?: EntityRef;
+      /** Aplica o contador que o alvo já tem (dobra). */
+      double?: boolean;
+    }
+  | { type: "removeStatus"; target: EntityRef; statuses: string[] }
+  | { type: "discard"; count: number }
+  | { type: "reaction"; target: EntityRef; elements: [string, string]; source: EntityRef }
   | { type: "addCard"; card: string; count: number; to: "drawPile" | "discardPile" | "hand" }
   | { type: "heal"; target: EntityRef; amount?: number; percent?: number }
   | { type: "gainGold"; amount: number }
@@ -453,6 +508,8 @@ export type GameAction =
 export type Action =
   | { type: "playCard"; handIndex: number; targetIndex?: number }
   | { type: "usePotion"; slot: number; targetIndex?: number }
+  /** Escolhe a carta da mão (`handIndex`) a descartar, quando o jogo pede um descarte. */
+  | { type: "discard"; handIndex: number }
   | { type: "endTurn" };
 
 export interface StepResult {

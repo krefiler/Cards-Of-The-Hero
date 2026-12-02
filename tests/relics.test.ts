@@ -265,8 +265,8 @@ describe("relíquia com dois gatilhos (Núcleo Instável, dados reais)", () => {
 describe("relíquias: dados e validação", () => {
   const by = (id: string) => real.relics[id]!;
 
-  it("as 8 relíquias do documento, com raridade e gatilho", () => {
-    expect(Object.keys(real.relics)).toHaveLength(8);
+  it("as 8 relíquias do documento (mais o Cristal Arcano, do Mago), com raridade e gatilho", () => {
+    expect(Object.keys(real.relics)).toHaveLength(9);
     expect(by("medalha-de-ferro").rarity).toBe("starter");
     expect(by("medalha-de-ferro").triggers).toEqual([{ on: "combatEnd", effects: [{ type: "heal", amount: 6 }] }]);
     expect(by("pedra-de-amolar").triggers[0]).toMatchObject({ on: "cardPlayed", cardType: "attack", once: "combat", effects: [{ type: "damage", amount: 4 }] });

@@ -1,0 +1,55 @@
+[
+  {
+    "id": "vapor",
+    "name": "Vapor",
+    "elements": [
+      "burn",
+      "chill"
+    ],
+    "target": "target",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 8,
+        "raw": true
+      }
+    ]
+  },
+  {
+    "id": "explosao",
+    "name": "Explosão",
+    "elements": [
+      "burn",
+      "shock"
+    ],
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 10,
+        "raw": true
+      }
+    ]
+  },
+  {
+    "id": "estilhaco",
+    "name": "Estilhaço",
+    "elements": [
+      "chill",
+      "shock"
+    ],
+    "target": "target",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 8,
+        "raw": true
+      },
+      {
+        "type": "applyStatus",
+        "status": "vulnerable",
+        "amount": 2
+      }
+    ]
+  }
+]

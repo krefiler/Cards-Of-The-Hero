@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
-  CARD_W, H, HAND_Y, W, enemyRect, handIndexAt, handRects, inside, integerScale, toGameCoords, HERO, DRAW_PILE,
+  CARD_W, H, HAND_Y, INTERNAL_H, INTERNAL_W, UNIT, W, displayMetrics, enemyRect, handIndexAt, handRects, inside, integerScale, toGameCoords, HERO, DRAW_PILE,
   DISCARD_PILE, EXHAUST_PILE, END_TURN,
 } from "../src/ui/layout";
 
 describe("resolução e escala", () => {
-  it("a resolução interna é 480x270", () => {
-    expect([W, H]).toEqual([480, 270]);
+  it("a resolução interna é 960x540 (16:9), e a grade de desenho tem 480x270 unidades de 2 pixels", () => {
+    expect([INTERNAL_W, INTERNAL_H]).toEqual([960, 540]);
+    expect(INTERNAL_W / INTERNAL_H).toBeCloseTo(16 / 9);
+    expect([W, H, UNIT]).toEqual([480, 270, 2]);
+    expect([W * UNIT, H * UNIT]).toEqual([INTERNAL_W, INTERNAL_H]);
   });
 
   it("a escala é sempre inteira e cabe na janela", () => {
@@ -32,6 +35,51 @@ describe("resolução e escala", () => {
   });
 });
 
+describe("exibição: escala inteira, proporção 16:9 e devicePixelRatio", () => {
+  it("a escala é inteira e medida em pixels físicos; o canvas é 960x540 vezes ela", () => {
+    expect(displayMetrics(1920, 1080, 1)).toEqual({ scale: 2, width: 1920, height: 1080, cssWidth: 1920, cssHeight: 1080 });
+    expect(displayMetrics(1440, 900, 1).scale).toBe(1);
+    expect(displayMetrics(2880, 1800, 1).scale).toBe(3);
+    expect(displayMetrics(3840, 2160, 1).scale).toBe(4);
+    expect(displayMetrics(1919, 1079, 1).scale).toBe(1); // 1,99 → 1, nunca 1,99
+  });
+
+  it("com devicePixelRatio 2 o canvas tem o dobro de pixels físicos e o CSS o devolve ao tamanho da janela", () => {
+    const m = displayMetrics(1440, 900, 2);
+    expect(m).toEqual({ scale: 3, width: 2880, height: 1620, cssWidth: 1440, cssHeight: 810 });
+    const retina = displayMetrics(1920, 1080, 2);
+    expect(retina.scale).toBe(4);
+    expect([retina.width, retina.height]).toEqual([3840, 2160]);
+    expect([retina.cssWidth, retina.cssHeight]).toEqual([1920, 1080]);
+  });
+
+  it("devicePixelRatio fracionário: o canvas continua em múltiplo inteiro, só o CSS fica fracionário", () => {
+    const m = displayMetrics(1536, 864, 1.25); // 1920x1080 físicos
+    expect(m.scale).toBe(2);
+    expect([m.width, m.height]).toEqual([1920, 1080]);
+    expect(m.cssWidth).toBeCloseTo(1536);
+    expect(m.cssHeight).toBeCloseTo(864);
+  });
+
+  it("a proporção é sempre 16:9, a escala é sempre inteira e o canvas nunca passa da janela (salvo o mínimo 1)", () => {
+    for (let w = 300; w < 4200; w += 173) for (let h = 200; h < 2400; h += 111) for (const dpr of [1, 1.25, 1.5, 2, 3]) {
+      const m = displayMetrics(w, h, dpr);
+      expect(Number.isInteger(m.scale)).toBe(true);
+      expect(m.scale).toBeGreaterThanOrEqual(1);
+      expect(m.width / m.height).toBeCloseTo(16 / 9);
+      expect(m.width).toBe(INTERNAL_W * m.scale);
+      if (w * dpr >= INTERNAL_W && h * dpr >= INTERNAL_H) {
+        expect(m.cssWidth).toBeLessThanOrEqual(w + 1e-6);
+        expect(m.cssHeight).toBeLessThanOrEqual(h + 1e-6);
+      }
+    }
+  });
+
+  it("janela menor que a tela interna usa escala 1", () => {
+    expect(displayMetrics(500, 300, 1).scale).toBe(1);
+  });
+});
+
 describe("mão de cartas", () => {
   it("fica dentro da tela e centralizada, de 1 a 10 cartas", () => {
     for (let n = 1; n <= 10; n++) {
@@ -44,9 +92,11 @@ describe("mão de cartas", () => {
     }
   });
 
-  it("até 7 cartas não se sobrepõem; com 10 se sobrepõem mas todas continuam à mostra", () => {
-    const seven = handRects(7);
-    for (let i = 1; i < 7; i++) expect(seven[i]!.x).toBeGreaterThanOrEqual(seven[i - 1]!.x + CARD_W);
+  it("até 5 cartas (a mão inicial) não se sobrepõem; com 10 se sobrepõem mas todas continuam à mostra", () => {
+    const five = handRects(5);
+    for (let i = 1; i < 5; i++) expect(five[i]!.x).toBeGreaterThanOrEqual(five[i - 1]!.x + CARD_W);
+    const six = handRects(6);
+    expect(six[1]!.x).toBeLessThan(six[0]!.x + CARD_W);
     const ten = handRects(10);
     for (let i = 1; i < 10; i++) expect(ten[i]!.x).toBeGreaterThan(ten[i - 1]!.x + 20);
   });

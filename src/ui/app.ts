@@ -10,12 +10,12 @@ import {
 import { Game } from "./game";
 import {
   CAMP_REST, CAMP_UPGRADE, EVENT_CONTINUE, MAP_POTION, REWARD_POTION, REWARD_RELIC, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
-  TREASURE_BUTTON, TREASURE_CHEST, eventOptionAt, gridIndexAt,
+  TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, eventOptionAt, gridIndexAt,
   inside, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
 import { cardSummary } from "./text";
 
-export type Screen = "map" | "combat" | "reward" | "campfire" | "shop" | "event" | "treasure" | "won";
+export type Screen = "select" | "map" | "combat" | "reward" | "campfire" | "shop" | "event" | "treasure" | "won";
 export type Button = "skip" | "rest" | "upgrade" | "potion" | "relic" | null;
 
 export const ROOM_NAMES = {
@@ -46,15 +46,31 @@ export class App {
   /** Aviso curto vindo do motor (ex.: "Espaços de poção cheios"). */
   notice = "";
 
+  /** Na tela de escolha do personagem (antes de a run começar). */
+  selecting: boolean;
+  /** Personagem sob o mouse na escolha, ou -1. */
+  hoverCharacter = -1;
+
+  /**
+   * `chooseCharacter`: começa (e recomeça, depois de vitória ou derrota) pela tela de escolha do personagem.
+   * Sem ele, a run já começa com `character`.
+   */
   constructor(
     readonly content: Content,
-    private opts: { seed: number; character: string },
+    private opts: { seed: number; character: string; chooseCharacter?: boolean },
     private nextSeed: () => number = () => Date.now() >>> 0,
   ) {
     this.run = createRun(content, opts);
+    this.selecting = opts.chooseCharacter ?? false;
+  }
+
+  /** Os personagens da escolha, na ordem dos dados. */
+  get characters() {
+    return Object.values(this.content.characters);
   }
 
   get screen(): Screen {
+    if (this.selecting) return "select";
     const phase = this.run.phase;
     return phase === "dead" ? "combat" : phase;
   }
@@ -72,6 +88,18 @@ export class App {
     this.run = createRun(this.content, this.opts);
     this.upgrading = false;
     this.removing = false;
+    this.notice = "";
+    this.selecting = this.opts.chooseCharacter ?? false;
+  }
+
+  /** Escolhe o personagem `index` e começa a run com a vida, o baralho e a relíquia dele. */
+  pickCharacter(index: number): void {
+    const ch = this.characters[index];
+    if (!ch || !this.selecting) return;
+    this.opts = { ...this.opts, character: ch.id };
+    this.run = createRun(this.content, this.opts);
+    this.selecting = false;
+    this.hoverCharacter = -1;
     this.notice = "";
   }
 
@@ -128,6 +156,10 @@ export class App {
   // ---------- Entrada ----------
 
   pointerMove(x: number, y: number): void {
+    if (this.selecting) {
+      this.hoverCharacter = characterPanelAt(this.characters.length, x, y);
+      return;
+    }
     this.hoverRelic = this.screen === "combat" ? -1 : relicIndexAt(this.run.relics.length, relicBarRect, x, y);
     switch (this.screen) {
       case "combat":
@@ -175,6 +207,11 @@ export class App {
   }
 
   pointerDown(x: number, y: number, button = 0): void {
+    if (this.selecting) {
+      const i = characterPanelAt(this.characters.length, x, y);
+      if (i >= 0 && button === 0) this.pickCharacter(i);
+      return;
+    }
     if (this.combatEnded) {
       this.leaveCombat();
       return;
@@ -253,6 +290,10 @@ export class App {
   }
 
   keyDown(key: string): void {
+    if (this.selecting) {
+      if (/^[1-9]$/.test(key)) this.pickCharacter(Number(key) - 1);
+      return;
+    }
     if (this.combatEnded) {
       if (key === "Enter" || key === " " || key.toLowerCase() === "r") this.leaveCombat();
       return;
@@ -412,6 +453,12 @@ export class App {
   // ---------- Textos ----------
 
   infoLines(): string[] {
+    if (this.selecting) {
+      const ch = this.characters[this.hoverCharacter];
+      if (!ch) return ["Escolha o seu herói (clique ou tecla 1-2)"];
+      const relic = ch.startingRelic ? this.content.relics[ch.startingRelic] : undefined;
+      return [`${ch.name}: ${ch.maxHp} PV, ${ch.starterDeck.length} cartas`, relic ? `${relic.name}: ${relic.description ?? ""}` : ""];
+    }
     if (this.screen === "combat") return this.game.infoLines();
     const { content, run } = this;
     if (this.notice) return [this.notice];

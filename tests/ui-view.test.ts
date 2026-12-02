@@ -21,7 +21,7 @@ function expectSame(view: View, s: CombatState): void {
   expect([view.drawCount, view.discardCount, view.exhaustCount, view.powerCount]).toEqual(
     [s.drawPile.length, s.discardPile.length, s.exhaustPile.length, s.powerPile.length],
   );
-  expect(view.limbo).toEqual([]);
+  if (!s.pending) expect(view.limbo).toEqual([]);
   expect(view.potions).toEqual(s.potions);
   s.enemies.forEach((e, i) => {
     const v = view.enemies[i]!;

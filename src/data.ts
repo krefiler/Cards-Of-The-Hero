@@ -8,13 +8,14 @@ import encounters from "../data/encounters.json";
 import enemies from "../data/enemies.json";
 import events from "../data/events.json";
 import potions from "../data/potions.json";
+import reactions from "../data/reactions.json";
 import relics from "../data/relics.json";
 import run from "../data/run.json";
 import { buildContent, type RawContent } from "./engine/content";
 
 /** Dados crus, antes de indexar e validar (útil para montar variações em testes e ferramentas). */
 export const rawContent = {
-  cards, enemies, characters, encounters, potions, relics, events, acts: [act1, act2, act3], run,
+  cards, enemies, characters, encounters, potions, relics, events, reactions, acts: [act1, act2, act3], run,
 } as unknown as RawContent;
 
 export const content = buildContent(rawContent);

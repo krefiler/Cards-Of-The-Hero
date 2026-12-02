@@ -34,7 +34,7 @@ const both = (id: string) => [id, `${id}+`];
 const hpOf = (s: CombatState, i = 0) => s.enemies[i]!.hp;
 
 describe("as 30 cartas do Guerreiro existem, com melhoria e custo conforme o documento", () => {
-  const bases = Object.values(C.cards).filter((c) => !c.upgradeOf && c.type !== "status" && c.type !== "curse");
+  const bases = Object.values(C.cards).filter((c) => !c.upgradeOf && c.character === "guerreiro");
   it("são 30 cartas: 3 iniciais, 27 de recompensa, 5 poderes", () => {
     expect(bases).toHaveLength(30);
     const count = (r: string) => bases.filter((c) => c.rarity === r).length;
