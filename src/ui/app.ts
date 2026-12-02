@@ -1,32 +1,36 @@
-// Fluxo da run na tela: combate → recompensa → intervalo → próximo combate.
+// Fluxo da run na tela: mapa → sala (luta ou fogueira) → recompensa → mapa → ... → chefe.
 // Cada decisão vira uma chamada às funções puras de `run.ts`; a tela só guarda a seleção.
 import {
-  EngineError, claimCard, claimPotion, combatOptions, continueRun, createRun, discardPotion, finishCombat, removeCard, skipCard,
-  upgradeCard, upgradedId, type Content, type RunState,
+  EngineError, availableRooms, campfireHealAmount, claimCard, claimPotion, createRun, discardPotion, enterRoom,
+  finishCombat, restCampfire, skipCard, upgradeCard, upgradedId, combatOptions, currentRoom,
+  type Content, type RunState,
 } from "../engine";
 import { Game } from "./game";
 import {
-  INTERLUDE_POTION, REWARD_POTION, REWARD_SKIP, SVC_CONTINUE, SVC_REMOVE, SVC_UPGRADE, gridIndexAt, inside,
-  maxScrollRows, potionChipAt, rewardIndexAt,
+  CAMP_REST, CAMP_UPGRADE, MAP_POTION, REWARD_POTION, REWARD_SKIP, gridIndexAt, inside, mapNodeAt, maxScrollRows,
+  potionChipAt, rewardIndexAt,
 } from "./layout";
 import { cardSummary } from "./text";
 
-export type Screen = "combat" | "reward" | "interlude";
-export type ServiceMode = "upgrade" | "remove" | null;
-export type Button = "skip" | "upgrade" | "remove" | "continue" | "potion" | null;
+export type Screen = "map" | "combat" | "reward" | "campfire" | "won";
+export type Button = "skip" | "rest" | "upgrade" | "potion" | null;
+
+export const ROOM_NAMES = { combat: "Combate", elite: "Elite", rest: "Fogueira", boss: "Chefe" } as const;
 
 export class App {
   run: RunState;
   game!: Game;
-  screen: Screen = "combat";
-  mode: ServiceMode = null;
-  /** Primeira linha visível do baralho no intervalo. */
+  /** No acampamento: escolhendo a carta a melhorar. */
+  upgrading = false;
+  /** Primeira linha visível do baralho na fogueira. */
   scroll = 0;
   hoverCard = -1;
   hoverButton: Button = null;
   /** Poção carregada sob o mouse (para descartar), ou -1. */
   hoverPotion = -1;
-  /** Aviso curto (ex.: "Essa carta não pode ser melhorada"). */
+  /** Sala do mapa sob o mouse. */
+  hoverRoom: { floor: number; index: number } | null = null;
+  /** Aviso curto vindo do motor (ex.: "Espaços de poção cheios"). */
   notice = "";
 
   constructor(
@@ -35,28 +39,59 @@ export class App {
     private nextSeed: () => number = () => Date.now() >>> 0,
   ) {
     this.run = createRun(content, opts);
-    this.startCombat();
   }
 
-  private startCombat(): void {
-    this.screen = "combat";
-    this.mode = null;
-    this.game = new Game(this.content, combatOptions(this.content, this.run));
+  get screen(): Screen {
+    const phase = this.run.phase;
+    return phase === "dead" ? "combat" : phase;
+  }
+
+  /** Relógio de animação da tela (ms), também fora do combate. */
+  time = 0;
+
+  update(dtMs: number): void {
+    this.time += dtMs;
+    if (this.screen === "combat") this.game.update(dtMs);
   }
 
   private newRun(): void {
     this.opts = { ...this.opts, seed: this.nextSeed() };
     this.run = createRun(this.content, this.opts);
-    this.startCombat();
+    this.upgrading = false;
+    this.notice = "";
   }
 
-  update(dtMs: number): void {
-    if (this.screen === "combat") this.game.update(dtMs);
+  /** Depois de qualquer mudança na run: se entrou numa luta, cria o combate. */
+  private afterChange(before: RunState["phase"]): void {
+    if (this.run.phase === "combat" && before !== "combat") {
+      this.game = new Game(this.content, combatOptions(this.content, this.run));
+    }
+    this.upgrading = false;
+    this.scroll = 0;
+    this.hoverCard = -1;
   }
+
+  private attempt(fn: () => RunState): boolean {
+    const before = this.run.phase;
+    try {
+      this.run = fn();
+      this.notice = "";
+    } catch (e) {
+      if (!(e instanceof EngineError)) throw e;
+      this.notice = e.message;
+      return false;
+    }
+    if (this.run.phase !== before) this.afterChange(before);
+    return true;
+  }
+
+  // ---------- Combate ----------
 
   /** O que o clique faz quando o combate já acabou e a animação terminou. */
   get resultHint(): string {
-    return this.game.result === "won" ? "Clique para ver a recompensa" : "Clique para uma nova run";
+    if (this.game.result === "lost") return "Clique para uma nova run";
+    return this.run.phase === "combat" && currentRoom(this.run)?.type === "boss"
+      ? "Clique para ver a recompensa do chefe" : "Clique para ver a recompensa";
   }
 
   private get combatEnded(): boolean {
@@ -64,35 +99,41 @@ export class App {
   }
 
   private leaveCombat(): void {
-    const next = finishCombat(this.content, this.run, this.game.state, this.game.encounter);
+    const next = finishCombat(this.content, this.run, this.game.state);
     if (next.phase === "dead") {
       this.newRun();
       return;
     }
+    const before = this.run.phase;
     this.run = next;
-    this.screen = "reward";
-    this.hoverCard = -1;
+    this.afterChange(before);
   }
 
   // ---------- Entrada ----------
 
   pointerMove(x: number, y: number): void {
-    if (this.screen === "combat") {
-      this.game.pointerMove(x, y);
-      return;
+    switch (this.screen) {
+      case "combat":
+        this.game.pointerMove(x, y);
+        break;
+      case "map":
+      case "won": {
+        const hit = mapNodeAt(this.run.map.floors.map((f) => f.length), x, y);
+        this.hoverRoom = hit;
+        this.hoverButton = inside(MAP_POTION, x, y) && this.potionOffered ? "potion" : null;
+        break;
+      }
+      case "reward":
+        this.hoverCard = rewardIndexAt(this.run.reward!.cards.length, x, y);
+        this.hoverPotion = potionChipAt(this.run.potions.length, "reward", x, y);
+        this.hoverButton = inside(REWARD_SKIP, x, y) ? "skip" : inside(REWARD_POTION, x, y) && this.potionOffered ? "potion" : null;
+        break;
+      case "campfire":
+        this.hoverCard = gridIndexAt(this.run.deck.length, this.scroll, x, y);
+        this.hoverPotion = potionChipAt(this.run.potions.length, "campfire", x, y);
+        this.hoverButton = inside(CAMP_REST, x, y) ? "rest" : inside(CAMP_UPGRADE, x, y) ? "upgrade" : null;
+        break;
     }
-    if (this.screen === "reward") {
-      this.hoverCard = rewardIndexAt(this.run.reward!.cards.length, x, y);
-      this.hoverPotion = potionChipAt(this.run.potions.length, "reward", x, y);
-      this.hoverButton = inside(REWARD_SKIP, x, y) ? "skip" : inside(REWARD_POTION, x, y) && this.potionOffered ? "potion" : null;
-      return;
-    }
-    this.hoverCard = gridIndexAt(this.run.deck.length, this.scroll, x, y);
-    this.hoverPotion = potionChipAt(this.run.potions.length, "interlude", x, y);
-    this.hoverButton = inside(INTERLUDE_POTION, x, y) && this.potionOffered ? "potion"
-      : inside(SVC_UPGRADE, x, y) ? "upgrade"
-      : inside(SVC_REMOVE, x, y) ? "remove"
-      : inside(SVC_CONTINUE, x, y) ? "continue" : null;
   }
 
   pointerDown(x: number, y: number, button = 0): void {
@@ -100,32 +141,49 @@ export class App {
       this.leaveCombat();
       return;
     }
-    if (this.screen === "combat") {
-      this.game.pointerDown(x, y, button);
-      return;
-    }
-    if (button !== 0) {
-      this.mode = null;
-      return;
-    }
-    if (this.screen === "reward") {
-      const i = rewardIndexAt(this.run.reward!.cards.length, x, y);
-      const chip = potionChipAt(this.run.potions.length, "reward", x, y);
-      if (i >= 0) this.claim(i);
-      else if (inside(REWARD_SKIP, x, y)) this.skip();
-      else if (inside(REWARD_POTION, x, y)) this.takePotion();
-      else if (chip >= 0) this.dropPotion(chip);
-      return;
-    }
-    const chip = potionChipAt(this.run.potions.length, "interlude", x, y);
-    if (chip >= 0) this.dropPotion(chip);
-    else if (inside(INTERLUDE_POTION, x, y)) this.takePotion();
-    else if (inside(SVC_CONTINUE, x, y)) this.proceed();
-    else if (inside(SVC_UPGRADE, x, y)) this.toggle("upgrade");
-    else if (inside(SVC_REMOVE, x, y)) this.toggle("remove");
-    else {
-      const i = gridIndexAt(this.run.deck.length, this.scroll, x, y);
-      if (i >= 0) this.applyService(i);
+    switch (this.screen) {
+      case "combat":
+        this.game.pointerDown(x, y, button);
+        return;
+      case "won":
+        if (inside(MAP_POTION, x, y) && this.potionOffered) this.takePotion();
+        else this.newRun();
+        return;
+      case "map": {
+        if (inside(MAP_POTION, x, y) && this.potionOffered) {
+          this.takePotion();
+          return;
+        }
+        const hit = mapNodeAt(this.run.map.floors.map((f) => f.length), x, y);
+        if (hit && button === 0) this.visit(hit.floor, hit.index);
+        return;
+      }
+      case "reward": {
+        if (button !== 0) return;
+        const count = this.run.reward!.cards.length;
+        const i = rewardIndexAt(count, x, y);
+        const chip = potionChipAt(this.run.potions.length, "reward", x, y);
+        if (i >= 0) this.attempt(() => claimCard(this.run, i));
+        else if (inside(REWARD_SKIP, x, y)) this.attempt(() => skipCard(this.run));
+        else if (inside(REWARD_POTION, x, y)) this.takePotion();
+        else if (chip >= 0) this.dropPotion(chip);
+        return;
+      }
+      case "campfire": {
+        if (button !== 0) {
+          this.upgrading = false;
+          return;
+        }
+        const chip = potionChipAt(this.run.potions.length, "campfire", x, y);
+        if (chip >= 0) this.dropPotion(chip);
+        else if (inside(CAMP_REST, x, y)) this.rest();
+        else if (inside(CAMP_UPGRADE, x, y)) this.upgrading = !this.upgrading;
+        else {
+          const i = gridIndexAt(this.run.deck.length, this.scroll, x, y);
+          if (i >= 0 && this.upgrading) this.attempt(() => upgradeCard(this.content, this.run, this.run.deck[i]!.uid));
+        }
+        return;
+      }
     }
   }
 
@@ -134,52 +192,53 @@ export class App {
       if (key === "Enter" || key === " " || key.toLowerCase() === "r") this.leaveCombat();
       return;
     }
-    if (this.screen === "combat") {
-      this.game.keyDown(key);
-      return;
-    }
     const k = key.toLowerCase();
-    if (this.screen === "reward") {
-      if (/^[1-9]$/.test(key) && Number(key) <= this.run.reward!.cards.length) this.claim(Number(key) - 1);
-      else if (k === "s" || key === "Escape") this.skip();
-      else if (k === "p") this.takePotion();
-      return;
+    switch (this.screen) {
+      case "combat":
+        this.game.keyDown(key);
+        return;
+      case "won":
+        if (k === "p") this.takePotion();
+        else if (key === "Enter" || key === " ") this.newRun();
+        return;
+      case "map": {
+        if (k === "p") this.takePotion();
+        else if (/^[1-9]$/.test(key)) {
+          const room = availableRooms(this.run)[Number(key) - 1];
+          if (room) this.visit(room.floor, room.index);
+        }
+        return;
+      }
+      case "reward":
+        if (/^[1-9]$/.test(key) && Number(key) <= this.run.reward!.cards.length) this.attempt(() => claimCard(this.run, Number(key) - 1));
+        else if (k === "s" || key === "Escape") this.attempt(() => skipCard(this.run));
+        else if (k === "p") this.takePotion();
+        return;
+      case "campfire":
+        if (k === "r") this.rest();
+        else if (k === "u") this.upgrading = !this.upgrading;
+        else if (key === "Escape") this.upgrading = false;
+        else if (key === "ArrowDown" || key === "PageDown") this.wheel(1);
+        else if (key === "ArrowUp" || key === "PageUp") this.wheel(-1);
+        return;
     }
-    if (k === "p") this.takePotion();
-    else if (k === "u") this.toggle("upgrade");
-    else if (k === "r") this.toggle("remove");
-    else if (key === "Escape") this.mode = null;
-    else if (key === "Enter") this.proceed();
-    else if (key === "ArrowDown" || key === "PageDown") this.wheel(1);
-    else if (key === "ArrowUp" || key === "PageUp") this.wheel(-1);
   }
 
-  /** Rola o baralho (em linhas) no intervalo. */
+  /** Rola o baralho (em linhas) na fogueira. */
   wheel(rows: number): void {
-    if (this.screen !== "interlude") return;
+    if (this.screen !== "campfire") return;
     this.scroll = Math.min(maxScrollRows(this.run.deck.length), Math.max(0, this.scroll + Math.sign(rows)));
   }
 
   // ---------- Decisões (todas passam pelo motor) ----------
 
-  private attempt(fn: () => RunState): boolean {
-    try {
-      this.run = fn();
-      this.notice = "";
-      return true;
-    } catch (e) {
-      if (!(e instanceof EngineError)) throw e;
-      this.notice = e.message;
-      return false;
-    }
+  private visit(floor: number, index: number): void {
+    const room = availableRooms(this.run).find((n) => n.floor === floor && n.index === index);
+    if (room) this.attempt(() => enterRoom(this.run, index));
   }
 
-  private claim(index: number): void {
-    if (this.attempt(() => claimCard(this.run, index))) this.enterInterlude();
-  }
-
-  private skip(): void {
-    if (this.attempt(() => skipCard(this.run))) this.enterInterlude();
+  private rest(): void {
+    this.attempt(() => restCampfire(this.content, this.run));
   }
 
   /** A luta soltou uma poção que ainda não foi pega. */
@@ -196,36 +255,6 @@ export class App {
     this.attempt(() => discardPotion(this.run, index));
   }
 
-  private enterInterlude(): void {
-    this.screen = "interlude";
-    this.mode = null;
-    this.scroll = 0;
-    this.hoverCard = -1;
-  }
-
-  private toggle(mode: "upgrade" | "remove"): void {
-    if (this.run.interludeUsed) return;
-    this.mode = this.mode === mode ? null : mode;
-    this.notice = "";
-  }
-
-  private applyService(index: number): void {
-    const card = this.run.deck[index];
-    if (!card || !this.mode || this.run.interludeUsed) return;
-    const uid = card.uid;
-    const ok = this.mode === "upgrade"
-      ? this.attempt(() => upgradeCard(this.content, this.run, uid))
-      : this.attempt(() => removeCard(this.run, uid));
-    if (ok) {
-      this.mode = null;
-      this.scroll = Math.min(this.scroll, maxScrollRows(this.run.deck.length));
-    }
-  }
-
-  private proceed(): void {
-    if (this.attempt(() => continueRun(this.run))) this.startCombat();
-  }
-
   // ---------- Textos ----------
 
   infoLines(): string[] {
@@ -233,7 +262,7 @@ export class App {
     const { content, run } = this;
     if (this.notice) return [this.notice];
     const held = run.potions[this.hoverPotion];
-    if (held) {
+    if (held && (this.screen === "reward" || this.screen === "campfire")) {
       const p = content.potions[held]!;
       return [`${p.name}: ${p.description ?? ""}`, "Clique para descartar"];
     }
@@ -241,25 +270,38 @@ export class App {
       const p = content.potions[run.reward.potion]!;
       return [`${p.name} (${run.potions.length}/${content.run.potionSlots} espaços)`, p.description ?? ""];
     }
+    if (this.screen === "map" || this.screen === "won") return this.mapInfo();
     if (this.screen === "reward") {
       const id = run.reward!.cards[this.hoverCard];
       const def = id ? content.cards[id] : undefined;
       if (def) return [`${def.name} (custo ${def.cost})`, def.description ?? cardSummary(def).join(", ")];
       return ["Escolha 1 carta para o baralho ou pule (um baralho menor costuma ser mais forte)"];
     }
+    // fogueira
     const card = run.deck[this.hoverCard];
     const def = card ? content.cards[card.id] : undefined;
-    if (def && this.mode === "upgrade") {
+    if (def && this.upgrading) {
       const up = upgradedId(content, def.id);
       if (!up) return [`${def.name}: não pode ser melhorada`];
       const to = content.cards[up]!;
       return [`${def.name} → ${to.name}`, to.description ?? cardSummary(to).join(", ")];
     }
-    if (def && this.mode === "remove") return [`Remover ${def.name} do baralho`, def.description ?? ""];
     if (def) return [`${def.name} (custo ${def.cost})`, def.description ?? cardSummary(def).join(", ")];
-    if (this.run.interludeUsed) return ["Intervalo usado. Continue para o próximo combate."];
-    if (this.mode === "upgrade") return ["Escolha a carta a melhorar (Esc cancela)"];
-    if (this.mode === "remove") return ["Escolha a carta a remover (Esc cancela)"];
-    return ["Intervalo: melhore OU remova uma carta (provisório, até a fogueira e a loja)"];
+    if (this.hoverButton === "rest") {
+      return [`Descansar: recupera ${campfireHealAmount(content, run)} de vida (${Math.round(content.act.campfireHeal * 100)}% do máximo)`];
+    }
+    if (this.upgrading) return ["Escolha a carta a melhorar (Esc cancela)"];
+    return ["Fogueira: descanse OU melhore uma carta"];
+  }
+
+  private mapInfo(): string[] {
+    const { run } = this;
+    if (run.phase === "won") return ["Rei Ogro derrotado! Clique para uma nova run"];
+    if (this.hoverRoom) {
+      const node = run.map.floors[this.hoverRoom.floor - 1]![this.hoverRoom.index]!;
+      const reachable = availableRooms(run).some((n) => n.floor === node.floor && n.index === node.index);
+      return [`Andar ${node.floor}: ${ROOM_NAMES[node.type]}`, reachable ? "Clique para entrar" : "Fora de alcance"];
+    }
+    return [run.position ? "Escolha a próxima sala (clique ou tecla 1-4)" : "Escolha a sala do andar 1 (clique ou tecla 1-4)"];
   }
 }

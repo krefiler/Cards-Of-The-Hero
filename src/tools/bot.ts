@@ -1,6 +1,6 @@
 // Jogador robô simples. Serve para testar o motor e, depois, balancear o jogo.
 import {
-  claimCard, combatOptions, continueRun, finishCombat, upgradeCard, upgradedId, createRun, type RunState,
+  availableRooms, claimCard, combatOptions, createRun, enterRoom, finishCombat, restCampfire, skipCard, upgradeCard, upgradedId, type RunState,
   applyAction, cardCost, createCombat, getIntent, legalActions,
   type Action, type CombatEvent, type CombatOptions, type CombatState, type Content,
 } from "../engine";
@@ -75,22 +75,47 @@ export function runBotCombat(content: Content, opts: CombatOptions, maxTurns = 1
 
 export interface BotRunResult {
   run: RunState;
-  /** Lutas vencidas. */
+  /** Combates vencidos. */
   fights: number;
 }
 
-/** Joga uma run: cada luta com o robô, leva a 1ª carta oferecida e melhora a 1ª carta possível. */
-export function runBotRun(content: Content, seed: number, maxFights: number, character = "guerreiro"): BotRunResult {
+function hpRatio(run: RunState): number {
+  return run.hp / run.maxHp;
+}
+
+/**
+ * Joga uma run inteira. Política simples: fogueira se a vida está baixa (senão melhora uma carta),
+ * elite só com vida alta, leva a 1ª carta oferecida enquanto o baralho tem menos de 18 cartas.
+ */
+export function runBotRun(content: Content, seed: number, character = "guerreiro", maxSteps = 200): BotRunResult {
   let run = createRun(content, { seed, character });
-  while (run.phase === "combat" && run.fights < maxFights) {
-    const opts = combatOptions(content, run);
-    const fight = runBotCombat(content, opts);
-    run = finishCombat(content, run, fight.state, opts.encounter);
-    if (run.phase !== "reward") break;
-    run = claimCard(run, 0);
-    const target = run.deck.find((c) => upgradedId(content, c.id));
-    if (target) run = upgradeCard(content, run, target.uid);
-    run = continueRun(run);
+  for (let step = 0; step < maxSteps && run.phase !== "won" && run.phase !== "dead"; step++) {
+    switch (run.phase) {
+      case "map": {
+        const rooms = availableRooms(run);
+        const pick =
+          (hpRatio(run) < 0.65 ? rooms.find((n) => n.type === "rest") : undefined) ??
+          (hpRatio(run) < 0.85 ? rooms.find((n) => n.type === "combat") : undefined) ??
+          rooms.find((n) => n.type === "elite" && hpRatio(run) >= 0.85) ??
+          rooms.find((n) => n.type === "combat") ??
+          rooms[0]!;
+        run = enterRoom(run, pick.index);
+        break;
+      }
+      case "combat": {
+        const opts = combatOptions(content, run);
+        run = finishCombat(content, run, runBotCombat(content, opts).state);
+        break;
+      }
+      case "reward":
+        run = run.deck.length < 18 ? claimCard(run, 0) : skipCard(run);
+        break;
+      case "campfire": {
+        const target = run.deck.find((c) => upgradedId(content, c.id));
+        run = hpRatio(run) < 0.7 || !target ? restCampfire(content, run) : upgradeCard(content, run, target.uid);
+        break;
+      }
+    }
   }
   return { run, fights: run.fights };
 }

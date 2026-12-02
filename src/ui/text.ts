@@ -2,7 +2,7 @@
 import { STATUSES, getIntent, type CardDef, type CombatState, type Content, type Keyword } from "../engine";
 
 export const KEYWORD_NAMES: Record<Keyword, string> = {
-  exhaust: "Exaurir", ethereal: "Etérea", innate: "Inata", retain: "Reter",
+  exhaust: "Exaurir", ethereal: "Etérea", innate: "Inata", retain: "Reter", unplayable: "Injogável",
 };
 
 export function statusName(id: string): string {
@@ -26,10 +26,16 @@ export function cardSummary(def: CardDef): string[] {
     } else if (e.type === "draw") lines.push(`+${e.amount} carta${e.amount > 1 ? "s" : ""}${mark}`);
     else if (e.type === "gainEnergy") lines.push(`+${e.amount} energia${mark}`);
     else if (e.type === "loseHp") lines.push(`-${e.amount} vida${mark}`);
+    else if (e.type === "addCard") lines.push(`+${e.count} ${cardNameOf(e.card)}`);
     else lines.push(`${statusName(e.status)} ${e.amount}${mark}`);
   }
   for (const k of def.keywords ?? []) lines.push(KEYWORD_NAMES[k]);
   return lines;
+}
+
+/** Nome curto de carta para textos (sem acesso ao conteúdo: usa o id como está). */
+function cardNameOf(id: string): string {
+  return id.charAt(0).toUpperCase() + id.slice(1);
 }
 
 export interface IntentInfo {
@@ -55,6 +61,12 @@ export function intentInfo(content: Content, state: CombatState, index: number):
     long.push(`ganha ${intent.block} de bloqueio`);
   }
   for (const e of action.effects) {
+    if (e.type === "addCard") {
+      const name = content.cards[e.card]?.name ?? e.card;
+      parts.push(`+${e.count} ${name.slice(0, 5)}`);
+      long.push(`coloca ${e.count} ${name} na ${e.to === "drawPile" ? "pilha de compra" : e.to === "hand" ? "sua mão" : "pilha de descarte"}`);
+      continue;
+    }
     if (e.type !== "applyStatus") continue;
     const self = e.to === "self";
     parts.push(`${statusAbbr(e.status)}${self ? "+" : ""}${e.amount}`);

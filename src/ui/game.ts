@@ -140,6 +140,7 @@ export class Game {
     const card = this.state.hand[index];
     if (!card) return;
     const def = this.content.cards[card.id]!;
+    if (def.keywords?.includes("unplayable")) return;
     if (cardCost(this.content, this.state, card) > this.state.player.energy) return;
     if (def.target !== "enemy") {
       this.dispatch({ type: "playCard", handIndex: index });

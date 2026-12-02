@@ -838,5 +838,25 @@
       "cost": 1,
       "description": "Custa 1. No início do seu turno, ganha 1 de Força e perde 1 de vida."
     }
+  },
+  {
+    "id": "queimadura",
+    "name": "Queimadura",
+    "type": "status",
+    "rarity": "basic",
+    "cost": 0,
+    "target": "self",
+    "effects": [],
+    "keywords": [
+      "unplayable"
+    ],
+    "onTurnEndInHand": [
+      {
+        "type": "damage",
+        "amount": 2,
+        "raw": true
+      }
+    ],
+    "description": "Injogável. Se ficar na mão ao fim do turno, causa 2 de dano."
   }
 ]

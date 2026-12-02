@@ -20,6 +20,8 @@ export type Effect = Conditional &
         type: "damage";
         amount: number;
         hits?: number;
+        /** Dano direto: ignora Força/Fraco/Vulnerável e não dispara "dano recebido" (o bloqueio ainda absorve). */
+        raw?: boolean;
         /** Soma `mult` × o bloqueio atual de quem ataca, medido na hora de causar o dano. */
         scaleBlock?: number;
         /** Dano extra quando a condição é verdadeira para o alvo. */
@@ -36,9 +38,11 @@ export type Effect = Conditional &
      * `to: "self"` aplica em quem está agindo.
      */
     | { type: "applyStatus"; status: string; amount: number; to?: "target" | "self" }
+    /** Cria `count` cópias da carta (ex.: Queimadura) no jogador. `drawPile` embaralha na pilha de compra. */
+    | { type: "addCard"; card: string; count: number; to: "drawPile" | "discardPile" | "hand" }
   );
 
-export type Keyword = "exhaust" | "ethereal" | "innate" | "retain";
+export type Keyword = "exhaust" | "ethereal" | "innate" | "retain" | "unplayable";
 
 export type CardTarget = "enemy" | "self" | "allEnemies";
 
@@ -54,14 +58,19 @@ export interface CardUpgrade {
 export interface CardDef {
   id: string;
   name: string;
-  /** Poder: efeito que dura a luta toda; depois de jogada a carta sai do jogo até a luta acabar. */
-  type: "attack" | "skill" | "power";
+  /**
+   * Poder: efeito que dura a luta toda; depois de jogada a carta sai do jogo até a luta acabar.
+   * Estado: carta ruim criada na luta (some no fim dela).
+   */
+  type: "attack" | "skill" | "power" | "status";
   rarity: "basic" | "common" | "uncommon" | "rare";
   cost: number;
   /** Custo alternativo quando a condição é verdadeira (só condições sobre o próprio herói). */
   costIf?: { if: Condition; cost: number };
   target: CardTarget;
   effects: Effect[];
+  /** Efeitos (sobre o próprio herói) se a carta ainda estiver na mão ao fim do turno. */
+  onTurnEndInHand?: Effect[];
   keywords?: Keyword[];
   description?: string;
   sprite?: string;
@@ -81,7 +90,8 @@ export interface EnemyActionDef {
 }
 
 export type EnemyBehavior =
-  | { type: "cycle"; order: string[] }
+  /** `intro` toca uma vez, no começo da luta (ou da fase), antes de `order` entrar em ciclo. */
+  | { type: "cycle"; order: string[]; intro?: string[] }
   | {
       type: "weighted";
       options: { action: string; weight: number }[];
@@ -95,6 +105,10 @@ export interface EnemyDef {
   maxHp: number;
   actions: EnemyActionDef[];
   behavior: EnemyBehavior;
+  /** Fases: quando a vida cai abaixo de `whenHpBelow` (fração), o comportamento troca e a nova intenção é anunciada. */
+  phases?: { whenHpBelow: number; behavior: EnemyBehavior }[];
+  /** Foge da luta se estiver sozinho e com vida abaixo desta fração. */
+  flee?: { hpBelow: number };
   sprite?: string;
 }
 
@@ -124,7 +138,28 @@ export type EncounterKind = "normal" | "elite" | "boss";
 export interface EncounterDef {
   id: string;
   enemies: string[];
-  kind?: EncounterKind;
+}
+
+/** Regras e conteúdo do mapa de um ato. */
+export interface ActConfig {
+  floors: number;
+  minRooms: number;
+  maxRooms: number;
+  /** Andar que é sempre fogueira (o anterior ao chefe). */
+  restFloor: number;
+  eliteFromFloor: number;
+  maxElites: number;
+  /** Fogueiras mínimas, além da anterior ao chefe, sorteadas entre os andares [de, até]. */
+  minRests: number;
+  restFloors: [number, number];
+  easyFloors: [number, number];
+  hardFloors: [number, number];
+  easy: string[];
+  hard: string[];
+  elites: string[];
+  boss: string;
+  /** Fração da vida máxima recuperada ao descansar. */
+  campfireHeal: number;
 }
 
 export type PoolRarity = "common" | "uncommon" | "rare";
@@ -141,8 +176,6 @@ export interface RunConfig {
   /** Chance (0 a 1) de a luta soltar uma poção. */
   potionChance: Record<EncounterKind, number>;
   potionRarityWeights: Record<PoolRarity, number>;
-  /** Sequência provisória de lutas, até existir o mapa. */
-  fightOrder: string[];
 }
 
 export interface Content {
@@ -151,6 +184,7 @@ export interface Content {
   characters: Record<string, CharacterDef>;
   encounters: Record<string, EncounterDef>;
   potions: Record<string, PotionDef>;
+  act: ActConfig;
   run: RunConfig;
 }
 
@@ -172,6 +206,9 @@ export interface CombatEnemy {
   maxHp: number;
   block: number;
   statuses: Statuses;
+  /** Fase atual (0 = a primeira) e quantas ações já tinham sido executadas quando ela começou. */
+  phase: number;
+  phaseStart: number;
   /** Ação anunciada para o próximo turno do inimigo. */
   nextAction: string;
   /** Ações já executadas, em ordem. */
@@ -221,6 +258,9 @@ export type CombatEvent =
   | { type: "status"; target: EntityRef; status: string; amount: number; total: number }
   | { type: "exhaust"; card: CardInstance; reason: "played" | "ethereal" }
   | { type: "power"; card: CardInstance }
+  | { type: "addCard"; card: CardInstance; pile: "drawPile" | "discardPile" | "hand" }
+  | { type: "flee"; enemy: number }
+  | { type: "phase"; enemy: number; phase: number }
   | { type: "death"; target: EntityRef }
   | { type: "discardHand"; count: number }
   | { type: "enemyAction"; enemy: number; action: string }
@@ -244,6 +284,7 @@ export type GameAction =
   | { type: "draw"; amount: number }
   | { type: "gainEnergy"; amount: number }
   | { type: "applyStatus"; target: EntityRef; status: string; amount: number }
+  | { type: "addCard"; card: string; count: number; to: "drawPile" | "discardPile" | "hand" }
   | { type: "cardResolved"; card: CardInstance }
   | { type: "startPlayerTurn" }
   | { type: "endPlayerTurn" }

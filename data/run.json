@@ -11,8 +11,8 @@
       35
     ],
     "boss": [
-      95,
-      105
+      60,
+      80
     ]
   },
   "rarityWeights": {
@@ -28,18 +28,14 @@
     },
     "boss": {
       "common": 0,
-      "uncommon": 60,
-      "rare": 40
+      "uncommon": 0,
+      "rare": 100
     }
   },
-  "fightOrder": [
-    "goblin-solo",
-    "duo-inicial"
-  ],
   "potionSlots": 3,
   "potionChance": {
-    "normal": 0.4,
-    "elite": 0.4,
+    "normal": 0.3,
+    "elite": 0.3,
     "boss": 0
   },
   "potionRarityWeights": {

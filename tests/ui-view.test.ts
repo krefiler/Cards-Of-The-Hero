@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyAction, createCombat, endTurn, type CombatEvent, type CombatState } from "../src/engine";
-import { content } from "../src/data";
+import { legacy as content } from "./fixtures/legacy";
+import { content as realContent } from "../src/data";
 import { chooseAction } from "../src/tools/bot";
 import { applyEvent, finishBatch, initialView, snapView, type View } from "../src/ui/view";
 import { cardSummary, intentInfo } from "../src/ui/text";
@@ -149,5 +150,67 @@ describe("textos derivados dos dados", () => {
     s.enemies[0] = { ...i, statuses: { strength: 2 } };
     const buffed = intentInfo(content, s, 0);
     expect(buffed.label).not.toBe(base.label);
+  });
+});
+
+
+describe("eventos novos do Ato 1 no modelo de visão", () => {
+  const real = realContent;
+  // Baralho com todas as cartas e todos os encontros do ato: cobre Queimadura, fuga e as duas fases do chefe.
+  const deck = [...Object.keys(real.cards).filter((id) => id !== "queimadura"), ...Object.keys(real.cards).filter((id) => id !== "queimadura")];
+  const encounters = Object.keys(real.encounters);
+
+  it("espelha o estado do motor em todos os combates do ato, ação por ação", () => {
+    const seen = new Set<string>();
+    let checked = 0;
+    for (const encounter of encounters) {
+      for (let seed = 1; seed <= 12; seed++) {
+        const first = createCombat(real, { seed, character: "guerreiro", encounter, deck, hp: 400, maxHp: 400 });
+        let state = first.state;
+        const view = initialView(state);
+        first.events.forEach((e) => seen.add(e.type));
+        play(view, first.events, real);
+        expectSame(view, state);
+        for (let guard = 0; state.phase === "player" && guard < 600; guard++) {
+          const r = applyAction(real, state, chooseAction(real, state));
+          r.events.forEach((e) => seen.add(e.type));
+          play(view, r.events, real);
+          state = r.state;
+          if (state.phase !== "player") break;
+          expectSame(view, state);
+          checked++;
+        }
+        snapView(view, state);
+        expectSame(view, state);
+      }
+    }
+    expect(checked).toBeGreaterThan(300);
+    for (const type of ["addCard", "flee", "phase"]) expect(seen.has(type), type).toBe(true);
+  });
+
+  it("carta adicionada, fuga e fase têm efeito e tempo próprios", () => {
+    const s = createCombat(real, { seed: 1, character: "guerreiro", encounter: "morcegos" }).state;
+    const view = initialView(s);
+    snapView(view, s);
+    const draw0 = view.drawCount;
+    const add = applyEvent(view, { type: "addCard", card: { uid: 99, id: "queimadura" }, pile: "drawPile" }, real);
+    expect(view.drawCount).toBe(draw0 + 1);
+    expect(add.fx).toContainEqual({ type: "float", target: "player", text: "+Queimadura", color: "debuff" });
+    const flee = applyEvent(view, { type: "flee", enemy: 1 }, real);
+    expect(view.enemies[1]!.dead).toBe(true);
+    expect(view.enemies[1]!.hp).toBe(0);
+    expect(flee.fx[0]).toMatchObject({ type: "banner" });
+    const phase = applyEvent(view, { type: "phase", enemy: 0, phase: 1 }, real);
+    expect(phase.delay).toBeGreaterThan(0);
+    expect(phase.fx[0]).toMatchObject({ type: "banner", text: expect.stringContaining("fase 2") });
+  });
+
+  it("a intenção mostra a carta que será adicionada", () => {
+    const s = createCombat(real, { seed: 1, character: "guerreiro", encounter: "mago-sombrio" }).state;
+    s.enemies[0]!.nextAction = "queimar";
+    const info = intentInfo(real, s, 0);
+    expect(info.kind).toBe("debuff");
+    expect(info.label).toContain("+2");
+    expect(info.description).toContain("2 Queimadura na pilha de compra");
   });
 });

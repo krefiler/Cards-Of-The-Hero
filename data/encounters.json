@@ -1,4 +1,77 @@
 [
-  { "id": "duo-inicial", "enemies": ["lodo-verde", "goblin-batedor"] },
-  { "id": "goblin-solo", "enemies": ["goblin-batedor"] }
+  {
+    "id": "slime-verde",
+    "enemies": [
+      "slime-verde"
+    ]
+  },
+  {
+    "id": "goblin",
+    "enemies": [
+      "goblin"
+    ]
+  },
+  {
+    "id": "morcegos",
+    "enemies": [
+      "morcego",
+      "morcego"
+    ]
+  },
+  {
+    "id": "slime-e-morcego",
+    "enemies": [
+      "slime-verde",
+      "morcego"
+    ]
+  },
+  {
+    "id": "esqueleto",
+    "enemies": [
+      "esqueleto"
+    ]
+  },
+  {
+    "id": "cultista",
+    "enemies": [
+      "cultista"
+    ]
+  },
+  {
+    "id": "dupla-de-goblins",
+    "enemies": [
+      "goblin-menor",
+      "goblin-menor"
+    ]
+  },
+  {
+    "id": "ogro",
+    "enemies": [
+      "ogro"
+    ]
+  },
+  {
+    "id": "capitao-esqueleto",
+    "enemies": [
+      "capitao-esqueleto"
+    ]
+  },
+  {
+    "id": "ogro-brutamontes",
+    "enemies": [
+      "ogro-brutamontes"
+    ]
+  },
+  {
+    "id": "mago-sombrio",
+    "enemies": [
+      "mago-sombrio"
+    ]
+  },
+  {
+    "id": "rei-ogro",
+    "enemies": [
+      "rei-ogro"
+    ]
+  }
 ]

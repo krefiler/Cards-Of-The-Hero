@@ -2,7 +2,7 @@
   {
     "id": "guerreiro",
     "name": "Guerreiro",
-    "maxHp": 80,
+    "maxHp": 75,
     "maxEnergy": 3,
     "handSize": 5,
     "starterDeck": [

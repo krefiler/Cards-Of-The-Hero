@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   cardCost, createCombat, endTurn, legalActions, playCard, type CombatEvent, type CombatState,
 } from "../src/engine";
-import { content as C } from "../src/data";
+import { legacy as C } from "./fixtures/legacy";
 
 /** Luta contra um Goblin de 100 PV com a mão escolhida (cartas do Guerreiro de verdade). */
 function setup(
@@ -34,7 +34,7 @@ const both = (id: string) => [id, `${id}+`];
 const hpOf = (s: CombatState, i = 0) => s.enemies[i]!.hp;
 
 describe("as 30 cartas do Guerreiro existem, com melhoria e custo conforme o documento", () => {
-  const bases = Object.values(C.cards).filter((c) => !c.upgradeOf);
+  const bases = Object.values(C.cards).filter((c) => !c.upgradeOf && c.type !== "status");
   it("são 30 cartas: 3 iniciais, 27 de recompensa, 5 poderes", () => {
     expect(bases).toHaveLength(30);
     const count = (r: string) => bases.filter((c) => c.rarity === r).length;

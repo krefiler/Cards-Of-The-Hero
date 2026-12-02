@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { content } from "../src/data";
+import { legacy as content } from "./fixtures/legacy";
 import { runBotCombat } from "../src/tools/bot";
 
 const run = (seed: number, encounter = "duo-inicial") =>

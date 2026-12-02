@@ -55,7 +55,7 @@ export function createCombat(content: Content, opts: CombatOptions): StepResult 
     const def = content.enemies[enemyId]!;
     const enemy: CombatEnemy = {
       uid: state.nextUid++, defId: def.id, name: def.name,
-      hp: def.maxHp, maxHp: def.maxHp, block: 0, statuses: {}, nextAction: "", history: [],
+      hp: def.maxHp, maxHp: def.maxHp, block: 0, statuses: {}, phase: 0, phaseStart: 0, nextAction: "", history: [],
     };
     state.enemies.push(enemy);
   }
@@ -79,6 +79,7 @@ export function playCard(
   const card = state.hand[handIndex];
   if (!card) throw new EngineError(`Não há carta na posição ${handIndex} da mão`);
   const def = content.cards[card.id]!;
+  if (hasKeyword({ content, state } as Ctx, card, "unplayable")) throw new EngineError(`${def.name} é injogável`);
   const cost = cardCostFor(def, state.player);
   if (cost > state.player.energy) {
     throw new EngineError(`Energia insuficiente para ${def.name} (custo ${cost}, tem ${state.player.energy})`);
@@ -140,6 +141,7 @@ export function legalActions(content: Content, state: CombatState): Action[] {
   const actions: Action[] = [];
   state.hand.forEach((card, handIndex) => {
     const def = content.cards[card.id]!;
+    if (def.keywords?.includes("unplayable")) return;
     if (cardCostFor(def, state.player) > state.player.energy) return;
     if (def.target === "enemy") {
       state.enemies.forEach((e, targetIndex) => {

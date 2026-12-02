@@ -90,9 +90,8 @@ export function rewardIndexAt(count: number, x: number, y: number): number {
   return -1;
 }
 
-export const SVC_UPGRADE: Rect = { x: 60, y: 22, w: 100, h: 18 };
-export const SVC_REMOVE: Rect = { x: 170, y: 22, w: 100, h: 18 };
-export const SVC_CONTINUE: Rect = { x: 380, y: 22, w: 94, h: 18 };
+export const CAMP_REST: Rect = { x: 60, y: 22, w: 150, h: 18 };
+export const CAMP_UPGRADE: Rect = { x: 220, y: 22, w: 110, h: 18 };
 
 export const GRID = { cols: 8, rows: 3, x0: 27, y0: 50, dx: 54, dy: 72 };
 
@@ -123,16 +122,42 @@ export function maxScrollRows(deckSize: number): number {
 // ---------- Poções ----------
 
 export const REWARD_POTION: Rect = { x: 300, y: 230, w: 170, h: 18 };
-export const INTERLUDE_POTION: Rect = { x: 280, y: 22, w: 94, h: 18 };
+/** Botão para pegar a poção que sobrou da recompensa, já no mapa. */
+export const MAP_POTION: Rect = { x: 396, y: 244, w: 78, h: 16 };
 
-/** Poções carregadas: coluna à esquerda na recompensa e fileira sob os botões no intervalo. */
-export function potionChipRect(index: number, screen: "reward" | "interlude"): Rect {
+/** Poções carregadas: coluna à esquerda na recompensa e fileira sob os botões na fogueira. */
+export function potionChipRect(index: number, screen: "reward" | "campfire"): Rect {
   return screen === "reward"
     ? { x: 6, y: 76 + index * 11, w: 74, h: 9 }
     : { x: 6 + index * 104, y: 41, w: 100, h: 8 };
 }
 
-export function potionChipAt(count: number, screen: "reward" | "interlude", x: number, y: number): number {
+export function potionChipAt(count: number, screen: "reward" | "campfire", x: number, y: number): number {
   for (let i = 0; i < count; i++) if (inside(potionChipRect(i, screen), x, y)) return i;
   return -1;
+}
+
+// ---------- Mapa ----------
+
+export const NODE_SIZE = 14;
+
+/** Centro da sala no mapa: o andar 1 fica embaixo e o chefe em cima. */
+export function nodeCenter(floor: number, index: number, count: number): { x: number; y: number } {
+  return { x: Math.round(240 + (index - (count - 1) / 2) * 70), y: 250 - (floor - 1) * 20 };
+}
+
+export function nodeRect(floor: number, index: number, count: number): Rect {
+  const c = nodeCenter(floor, index, count);
+  return { x: c.x - NODE_SIZE / 2, y: c.y - NODE_SIZE / 2, w: NODE_SIZE, h: NODE_SIZE };
+}
+
+/** Sala sob o ponto (com uma folga de 2 px), ou null. `floorSizes[f-1]` é o número de salas do andar f. */
+export function mapNodeAt(floorSizes: number[], x: number, y: number): { floor: number; index: number } | null {
+  for (let f = 1; f <= floorSizes.length; f++) {
+    for (let i = 0; i < floorSizes[f - 1]!; i++) {
+      const r = nodeRect(f, i, floorSizes[f - 1]!);
+      if (inside({ x: r.x - 2, y: r.y - 2, w: r.w + 4, h: r.h + 4 }, x, y)) return { floor: f, index: i };
+    }
+  }
+  return null;
 }

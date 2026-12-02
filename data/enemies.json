@@ -1,43 +1,27 @@
 [
   {
-    "id": "lodo-verde",
-    "name": "Lodo Verde",
-    "maxHp": 28,
+    "id": "slime-verde",
+    "name": "Slime Verde",
+    "maxHp": 12,
     "actions": [
+      {
+        "id": "golpe",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 5
+          }
+        ]
+      },
       {
         "id": "golpe-viscoso",
         "intent": "attack",
         "effects": [
           {
             "type": "damage",
-            "amount": 6
-          }
-        ]
-      },
-      {
-        "id": "engrossar",
-        "intent": "defend",
-        "effects": [
-          {
-            "type": "block",
             "amount": 5
-          }
-        ]
-      },
-      {
-        "id": "esmagar",
-        "intent": "attack",
-        "effects": [
-          {
-            "type": "damage",
-            "amount": 9
-          }
-        ]
-      },
-      {
-        "id": "gosma",
-        "intent": "debuff",
-        "effects": [
+          },
           {
             "type": "applyStatus",
             "status": "weak",
@@ -49,30 +33,88 @@
     "behavior": {
       "type": "cycle",
       "order": [
-        "golpe-viscoso",
-        "gosma",
-        "engrossar",
-        "esmagar"
+        "golpe",
+        "golpe-viscoso"
       ]
     }
   },
   {
-    "id": "goblin-batedor",
-    "name": "Goblin Batedor",
-    "maxHp": 20,
+    "id": "goblin",
+    "name": "Goblin",
+    "maxHp": 14,
     "actions": [
       {
-        "id": "facada",
+        "id": "golpe",
         "intent": "attack",
         "effects": [
           {
             "type": "damage",
-            "amount": 5
+            "amount": 6
           }
         ]
       },
       {
-        "id": "golpes-rapidos",
+        "id": "defender",
+        "intent": "defend",
+        "effects": [
+          {
+            "type": "block",
+            "amount": 5
+          }
+        ]
+      }
+    ],
+    "behavior": {
+      "type": "cycle",
+      "order": [
+        "golpe",
+        "golpe",
+        "defender"
+      ]
+    }
+  },
+  {
+    "id": "goblin-menor",
+    "name": "Goblin",
+    "maxHp": 10,
+    "actions": [
+      {
+        "id": "golpe",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 6
+          }
+        ]
+      },
+      {
+        "id": "defender",
+        "intent": "defend",
+        "effects": [
+          {
+            "type": "block",
+            "amount": 5
+          }
+        ]
+      }
+    ],
+    "behavior": {
+      "type": "cycle",
+      "order": [
+        "golpe",
+        "golpe",
+        "defender"
+      ]
+    }
+  },
+  {
+    "id": "morcego",
+    "name": "Morcego",
+    "maxHp": 10,
+    "actions": [
+      {
+        "id": "mordida",
         "intent": "attack",
         "effects": [
           {
@@ -81,51 +123,384 @@
             "hits": 2
           }
         ]
-      },
+      }
+    ],
+    "behavior": {
+      "type": "cycle",
+      "order": [
+        "mordida",
+        "mordida"
+      ]
+    },
+    "flee": {
+      "hpBelow": 0.5
+    }
+  },
+  {
+    "id": "esqueleto",
+    "name": "Esqueleto",
+    "maxHp": 20,
+    "actions": [
       {
-        "id": "escudo-improvisado",
-        "intent": "defend",
+        "id": "golpe",
+        "intent": "attack",
         "effects": [
           {
-            "type": "block",
-            "amount": 4
+            "type": "damage",
+            "amount": 7
           }
         ]
       },
       {
-        "id": "provocar",
+        "id": "fortalecer",
         "intent": "buff",
         "effects": [
           {
             "type": "applyStatus",
             "status": "strength",
+            "amount": 2,
+            "to": "self"
+          }
+        ]
+      },
+      {
+        "id": "golpe-forte",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 8
+          }
+        ]
+      }
+    ],
+    "behavior": {
+      "type": "cycle",
+      "order": [
+        "golpe",
+        "fortalecer",
+        "golpe-forte"
+      ]
+    }
+  },
+  {
+    "id": "cultista",
+    "name": "Cultista",
+    "maxHp": 24,
+    "actions": [
+      {
+        "id": "ritual",
+        "intent": "buff",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "ritual",
             "amount": 1,
+            "to": "self"
+          }
+        ]
+      },
+      {
+        "id": "golpe",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 5
+          }
+        ]
+      }
+    ],
+    "behavior": {
+      "type": "cycle",
+      "order": [
+        "golpe"
+      ],
+      "intro": [
+        "ritual"
+      ]
+    }
+  },
+  {
+    "id": "ogro",
+    "name": "Ogro",
+    "maxHp": 40,
+    "actions": [
+      {
+        "id": "pancada",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 12
+          }
+        ]
+      },
+      {
+        "id": "grito",
+        "intent": "buff",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "strength",
+            "amount": 2,
             "to": "self"
           }
         ]
       }
     ],
     "behavior": {
-      "type": "weighted",
-      "maxRepeat": 2,
-      "options": [
-        {
-          "action": "facada",
-          "weight": 3
-        },
-        {
-          "action": "golpes-rapidos",
-          "weight": 2
-        },
-        {
-          "action": "escudo-improvisado",
-          "weight": 1
-        },
-        {
-          "action": "provocar",
-          "weight": 1
-        }
+      "type": "cycle",
+      "order": [
+        "pancada",
+        "pancada",
+        "grito"
       ]
     }
+  },
+  {
+    "id": "capitao-esqueleto",
+    "name": "Capitão Esqueleto",
+    "maxHp": 48,
+    "actions": [
+      {
+        "id": "guarda",
+        "intent": "defend",
+        "effects": [
+          {
+            "type": "block",
+            "amount": 12
+          }
+        ]
+      },
+      {
+        "id": "golpe",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 10
+          }
+        ]
+      },
+      {
+        "id": "golpe-duplo",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 6,
+            "hits": 2
+          }
+        ]
+      }
+    ],
+    "behavior": {
+      "type": "cycle",
+      "order": [
+        "guarda",
+        "golpe",
+        "golpe-duplo"
+      ]
+    }
+  },
+  {
+    "id": "ogro-brutamontes",
+    "name": "Ogro Brutamontes",
+    "maxHp": 62,
+    "actions": [
+      {
+        "id": "golpe-brutal",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 16
+          }
+        ]
+      },
+      {
+        "id": "grito",
+        "intent": "buff",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "strength",
+            "amount": 3,
+            "to": "self"
+          }
+        ]
+      },
+      {
+        "id": "golpe-pesado",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 10
+          },
+          {
+            "type": "applyStatus",
+            "status": "vulnerable",
+            "amount": 2
+          }
+        ]
+      }
+    ],
+    "behavior": {
+      "type": "cycle",
+      "order": [
+        "golpe-brutal",
+        "grito",
+        "golpe-pesado"
+      ]
+    }
+  },
+  {
+    "id": "mago-sombrio",
+    "name": "Mago Sombrio",
+    "maxHp": 40,
+    "actions": [
+      {
+        "id": "enfraquecer",
+        "intent": "debuff",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "weak",
+            "amount": 2
+          }
+        ]
+      },
+      {
+        "id": "raio",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 8
+          }
+        ]
+      },
+      {
+        "id": "queimar",
+        "intent": "debuff",
+        "effects": [
+          {
+            "type": "addCard",
+            "card": "queimadura",
+            "count": 2,
+            "to": "drawPile"
+          }
+        ]
+      }
+    ],
+    "behavior": {
+      "type": "cycle",
+      "order": [
+        "enfraquecer",
+        "raio",
+        "queimar"
+      ]
+    }
+  },
+  {
+    "id": "rei-ogro",
+    "name": "Rei Ogro",
+    "maxHp": 120,
+    "actions": [
+      {
+        "id": "golpe",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 14
+          }
+        ]
+      },
+      {
+        "id": "guarda",
+        "intent": "defend",
+        "effects": [
+          {
+            "type": "block",
+            "amount": 8
+          }
+        ]
+      },
+      {
+        "id": "golpe-vulneravel",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 10
+          },
+          {
+            "type": "applyStatus",
+            "status": "vulnerable",
+            "amount": 1
+          }
+        ]
+      },
+      {
+        "id": "furia",
+        "intent": "buff",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "strength",
+            "amount": 3,
+            "to": "self"
+          }
+        ]
+      },
+      {
+        "id": "rajada",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 8,
+            "hits": 3
+          }
+        ]
+      },
+      {
+        "id": "golpe-demolidor",
+        "intent": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 20
+          }
+        ]
+      }
+    ],
+    "behavior": {
+      "type": "cycle",
+      "order": [
+        "golpe",
+        "guarda",
+        "golpe-vulneravel"
+      ]
+    },
+    "phases": [
+      {
+        "whenHpBelow": 0.5,
+        "behavior": {
+          "type": "cycle",
+          "order": [
+            "rajada",
+            "rajada",
+            "golpe-demolidor"
+          ],
+          "intro": [
+            "furia"
+          ]
+        }
+      }
+    ]
   }
 ]

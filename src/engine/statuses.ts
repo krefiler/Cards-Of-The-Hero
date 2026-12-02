@@ -74,6 +74,12 @@ registerStatus({
 });
 
 registerStatus({
+  id: "ritual", name: "Ritual", debuff: false,
+  description: "No fim do turno, ganha Força.",
+  onTurnEnd: ({ owner, stacks }) => [{ type: "applyStatus", target: owner, status: "strength", amount: stacks }],
+});
+
+registerStatus({
   id: "thorns", name: "Espinhos", debuff: false,
   description: "Quem ataca o dono recebe esse dano de volta.",
   onDamageTaken: ({ owner, source, stacks }) =>

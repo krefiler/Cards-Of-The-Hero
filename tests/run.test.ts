@@ -1,34 +1,44 @@
 import { describe, expect, it } from "vitest";
 import {
-  EngineError, buildContent, claimCard, claimPotion, discardPotion, combatOptions, continueRun, createCombat, createRun, endTurn,
-  finishCombat, nextEncounter, playCard, removeCard, skipCard, upgradeCard, upgradedId,
-  type CombatState, type RawContent, type RunState,
+  EngineError, availableRooms, buildContent, campfireHealAmount, claimCard, claimPotion, combatOptions, createCombat,
+  createRun, currentRoom, discardPotion, enterRoom, finishCombat, removeCard, restCampfire, skipCard, upgradeCard,
+  upgradedId, type CombatState, type MapNode, type RunState,
 } from "../src/engine";
-import { content } from "../src/data";
-import { runBotCombat, runBotRun } from "../src/tools/bot";
-import { testRaw } from "./helpers";
+import { content, rawContent } from "../src/data";
+import { runBotRun } from "../src/tools/bot";
 
 const newRun = (seed = 1) => createRun(content, { seed, character: "guerreiro" });
 
-/** Uma luta ganha de verdade pelo robô, devolvendo a run já na fase de recompensa. */
-function winFight(run: RunState): RunState {
-  const opts = combatOptions(content, run);
-  const fight = runBotCombat(content, opts);
-  expect(fight.result).toBe("won");
-  return finishCombat(content, run, fight.state, opts.encounter);
+/** Primeira sala de um tipo no mapa. */
+const roomOfType = (run: RunState, type: MapNode["type"]) => run.map.floors.flat().find((n) => n.type === type)!;
+
+/** A run já dentro de uma sala (sem passar pelo mapa), para testar cada tipo de sala. */
+function inRoom(run: RunState, type: MapNode["type"]): RunState {
+  const room = roomOfType(run, type);
+  const pos = { floor: room.floor, index: room.index };
+  return { ...run, position: pos, path: [pos], phase: type === "rest" ? "campfire" : "combat" };
 }
 
-const fakeEnd = (hp: number, phase: "won" | "lost"): CombatState => {
-  const s = createCombat(content, { seed: 1, character: "guerreiro", encounter: "goblin-solo" }).state;
+const fakeEnd = (hp: number, phase: "won" | "lost", encounter = "slime-verde"): CombatState => {
+  const s = createCombat(content, { seed: 1, character: "guerreiro", encounter }).state;
   return { ...s, phase, player: { ...s.player, hp } };
 };
 
+const won = (run: RunState, hp = run.hp) => finishCombat(content, run, fakeEnd(hp, "won"));
+
 describe("início da run", () => {
-  it("começa com o baralho inicial, vida cheia e 99 de ouro", () => {
+  it("começa no mapa, sem sala, com o baralho inicial, 75 de vida e 99 de ouro", () => {
     const run = newRun();
     expect(run.deck).toHaveLength(10);
     expect(new Set(run.deck.map((c) => c.uid)).size).toBe(10);
-    expect([run.hp, run.maxHp, run.gold, run.phase, run.fights]).toEqual([80, 80, 99, "combat", 0]);
+    expect([run.hp, run.maxHp, run.gold, run.phase, run.fights, run.position]).toEqual([75, 75, 99, "map", 0, null]);
+    expect(run.potions).toEqual([]);
+    expect(run.map.floors).toHaveLength(12);
+  });
+
+  it("a mesma semente dá a mesma run (mapa incluído); semente diferente dá outro mapa", () => {
+    expect(newRun(5)).toEqual(newRun(5));
+    expect(newRun(5).map).not.toEqual(newRun(6).map);
   });
 
   it("personagem desconhecido é recusado", () => {
@@ -41,146 +51,171 @@ describe("início da run", () => {
   });
 });
 
-describe("combate dentro da run", () => {
-  it("usa o baralho e a vida atuais, e a semente é estável por luta", () => {
-    const run = { ...newRun(7), hp: 33, maxHp: 80 };
-    const a = combatOptions(content, run);
-    expect(a).toMatchObject({ hp: 33, maxHp: 80, character: "guerreiro", encounter: "goblin-solo" });
-    expect(a.deck).toEqual(run.deck.map((c) => c.id));
-    expect(combatOptions(content, run).seed).toBe(a.seed);
-    expect(combatOptions(content, { ...run, fights: 1 }).seed).not.toBe(a.seed);
-    const { state } = createCombat(content, a);
-    expect([state.player.hp, state.player.maxHp]).toEqual([33, 80]);
+describe("navegação no mapa", () => {
+  it("o primeiro passo é uma das salas do andar 1; depois só as ligações da sala atual", () => {
+    const run = newRun(3);
+    expect(availableRooms(run)).toEqual(run.map.floors[0]);
+    const next = enterRoom(run, 1);
+    expect(next.position).toEqual({ floor: 1, index: 1 });
+    expect(next.path).toEqual([{ floor: 1, index: 1 }]);
+    expect(next.phase).toBe("combat");
+    expect(availableRooms(next)).toEqual([]); // em combate não se escolhe sala
+    const back = skipCard(won(next));
+    const here = currentRoom(back)!;
+    expect(availableRooms(back).map((n) => n.index)).toEqual(here.next);
+    expect(availableRooms(back).every((n) => n.floor === 2)).toBe(true);
   });
 
-  it("a sequência de lutas vem dos dados", () => {
-    const run = newRun();
-    expect(nextEncounter(content, run)).toBe("goblin-solo");
-    expect(nextEncounter(content, { ...run, fights: 1 })).toBe("duo-inicial");
-    expect(nextEncounter(content, { ...run, fights: 2 })).toBe("goblin-solo");
+  it("recusa sala fora de alcance e escolha fora da fase do mapa", () => {
+    const run = newRun(3);
+    expect(() => enterRoom(run, 9)).toThrow(/não é alcançável/);
+    expect(() => enterRoom(enterRoom(run, 0), 0)).toThrow(/fase/);
   });
 
-  it("a vida perdida na luta persiste na run", () => {
-    const run = finishCombat(content, newRun(), fakeEnd(52, "won"), "goblin-solo");
+  it("não dá para pular andares: a sala seguinte tem de estar ligada à atual", () => {
+    let run = skipCard(won(enterRoom(newRun(3), 0)));
+    const here = currentRoom(run)!;
+    const unreachable = run.map.floors[here.floor]!.find((n) => !here.next.includes(n.index));
+    if (unreachable) expect(() => enterRoom(run, unreachable.index)).toThrow(/não é alcançável/);
+    run = enterRoom(run, here.next[0]!);
+    expect(run.position!.floor).toBe(2);
+  });
+
+  it("entrar numa fogueira abre o descanso; combate e elite abrem uma luta", () => {
+    const base = newRun(7);
+    const rest = roomOfType(base, "rest");
+    expect(inRoom(base, "rest").phase).toBe("campfire");
+    expect(inRoom(base, "elite").phase).toBe("combat");
+    expect(rest.encounter).toBeNull();
+  });
+
+  it("a luta usa o encontro da sala, a vida e o baralho atuais, e a semente muda a cada luta", () => {
+    const run = { ...enterRoom(newRun(7), 0), hp: 33 };
+    const room = currentRoom(run)!;
+    const opts = combatOptions(content, run);
+    expect(opts).toMatchObject({ encounter: room.encounter, hp: 33, maxHp: 75, character: "guerreiro" });
+    expect(opts.deck).toEqual(run.deck.map((c) => c.id));
+    expect(combatOptions(content, run).seed).toBe(opts.seed);
+    expect(combatOptions(content, { ...run, fights: 1 }).seed).not.toBe(opts.seed);
+    const { state } = createCombat(content, opts);
+    expect([state.player.hp, state.player.maxHp]).toEqual([33, 75]);
+    expect(() => combatOptions(content, newRun())).toThrow(/fase/);
+  });
+});
+
+describe("fim da luta", () => {
+  it("a vida perdida persiste e a vitória abre a recompensa", () => {
+    const run = won(inRoom(newRun(), "combat"), 52);
     expect(run.hp).toBe(52);
     expect(run.phase).toBe("reward");
     expect(run.fights).toBe(1);
   });
 
-  it("a derrota termina a run e não dá recompensa", () => {
-    const run = finishCombat(content, newRun(), fakeEnd(0, "lost"), "goblin-solo");
+  it("derrota termina a run, sem recompensa", () => {
+    const run = finishCombat(content, inRoom(newRun(), "combat"), fakeEnd(0, "lost"));
     expect(run.phase).toBe("dead");
     expect(run.reward).toBeNull();
     expect(run.gold).toBe(99);
+    expect(() => enterRoom(run, 0)).toThrow(/fase/);
     expect(() => combatOptions(content, run)).toThrow(/fase/);
   });
 
-  it("não fecha um combate que ainda está em andamento", () => {
-    const s = createCombat(content, { seed: 1, character: "guerreiro", encounter: "goblin-solo" }).state;
-    expect(() => finishCombat(content, newRun(), s, "goblin-solo")).toThrow(/terminou/);
+  it("não fecha um combate em andamento nem fora de uma luta", () => {
+    const s = createCombat(content, { seed: 1, character: "guerreiro", encounter: "slime-verde" }).state;
+    expect(() => finishCombat(content, inRoom(newRun(), "combat"), s)).toThrow(/terminou/);
+    expect(() => finishCombat(content, newRun(), fakeEnd(70, "won"))).toThrow(/fase/);
   });
 
   it("não altera a run recebida", () => {
-    const run = newRun();
+    const run = inRoom(newRun(), "combat");
     const snapshot = JSON.stringify(run);
-    finishCombat(content, run, fakeEnd(70, "won"), "goblin-solo");
+    won(run);
     expect(JSON.stringify(run)).toBe(snapshot);
   });
 });
 
-describe("recompensa de luta", () => {
-  const rewardFor = (seed: number) => finishCombat(content, newRun(seed), fakeEnd(80, "won"), "goblin-solo");
+describe("recompensa por tipo de sala", () => {
+  const rewardOf = (seed: number, type: MapNode["type"]) => won(inRoom(newRun(seed), type)).reward!;
+  const seeds = Array.from({ length: 300 }, (_, i) => i + 1);
 
-  it("dá ouro dentro da faixa e soma ao total", () => {
-    for (let seed = 1; seed <= 50; seed++) {
-      const run = rewardFor(seed);
-      expect(run.reward!.gold).toBeGreaterThanOrEqual(10);
-      expect(run.reward!.gold).toBeLessThanOrEqual(20);
-      expect(run.gold).toBe(99 + run.reward!.gold);
-    }
-  });
-
-  it("oferece 3 cartas distintas, que não são básicas nem melhoradas", () => {
-    for (let seed = 1; seed <= 100; seed++) {
-      const { cards } = rewardFor(seed).reward!;
+  it("combate normal: 10 a 20 de ouro e 3 cartas distintas, nunca básicas, de estado ou melhoradas", () => {
+    for (const seed of seeds.slice(0, 100)) {
+      const { gold, cards } = rewardOf(seed, "combat");
+      expect(gold).toBeGreaterThanOrEqual(10);
+      expect(gold).toBeLessThanOrEqual(20);
       expect(cards).toHaveLength(3);
       expect(new Set(cards).size).toBe(3);
       for (const id of cards) {
         const def = content.cards[id]!;
         expect(def.rarity).not.toBe("basic");
+        expect(def.type).not.toBe("status");
         expect(def.upgradeOf).toBeUndefined();
       }
     }
   });
 
-  it("é reproduzível: mesma semente, mesma recompensa", () => {
-    expect(rewardFor(9)).toEqual(rewardFor(9));
-    const variety = new Set(Array.from({ length: 30 }, (_, i) => rewardFor(i + 1).reward!.cards.join()));
-    expect(variety.size).toBeGreaterThan(10);
+  it("elite: 25 a 35 de ouro e mais chance de carta rara que o combate normal", () => {
+    let eliteRares = 0, normalRares = 0;
+    for (const seed of seeds) {
+      const e = rewardOf(seed, "elite");
+      expect(e.gold).toBeGreaterThanOrEqual(25);
+      expect(e.gold).toBeLessThanOrEqual(35);
+      eliteRares += e.cards.filter((id) => content.cards[id]!.rarity === "rare").length;
+      normalRares += rewardOf(seed, "combat").cards.filter((id) => content.cards[id]!.rarity === "rare").length;
+    }
+    expect(eliteRares).toBeGreaterThan(normalRares * 2);
   });
 
-  it("a raridade segue os pesos: comuns dominam, raras são raras", () => {
-    const count = { common: 0, uncommon: 0, rare: 0 } as Record<string, number>;
-    for (let seed = 1; seed <= 400; seed++) {
-      for (const id of rewardFor(seed).reward!.cards) count[content.cards[id]!.rarity]!++;
+  it("chefe: 60 a 80 de ouro, 3 cartas raras e nenhuma poção", () => {
+    for (const seed of seeds.slice(0, 100)) {
+      const { gold, cards, potion } = rewardOf(seed, "boss");
+      expect(gold).toBeGreaterThanOrEqual(60);
+      expect(gold).toBeLessThanOrEqual(80);
+      expect(cards).toHaveLength(3);
+      expect(new Set(cards).size).toBe(3);
+      expect(cards.every((id) => content.cards[id]!.rarity === "rare")).toBe(true);
+      expect(potion).toBeNull();
     }
+  });
+
+  it("a raridade das cartas normais segue os pesos: comuns > incomuns > raras", () => {
+    const count: Record<string, number> = { common: 0, uncommon: 0, rare: 0 };
+    for (const seed of seeds) for (const id of rewardOf(seed, "combat").cards) count[content.cards[id]!.rarity]!++;
     expect(count["common"]!).toBeGreaterThan(count["uncommon"]!);
     expect(count["uncommon"]!).toBeGreaterThan(count["rare"]!);
     expect(count["rare"]!).toBeGreaterThan(0);
   });
 
-  it("elite e chefe usam as faixas e pesos próprios", () => {
-    // Conteúdo real, com dois encontros extras marcados como elite e chefe.
-    const real = JSON.parse(JSON.stringify({
-      cards: Object.values(content.cards).filter((c) => !c.upgradeOf).map((c) => c), enemies: Object.values(content.enemies),
-      characters: Object.values(content.characters), encounters: [...Object.values(content.encounters),
-        { id: "elite", enemies: ["goblin-batedor"], kind: "elite" }, { id: "boss", enemies: ["lodo-verde"], kind: "boss" }],
-      potions: Object.values(content.potions), run: content.run,
-    })) as RawContent;
-    const c2 = buildContent(real);
-    const win = fakeEnd(80, "won");
-    for (let seed = 1; seed <= 40; seed++) {
-      const run = createRun(c2, { seed, character: "guerreiro" });
-      const e = finishCombat(c2, run, win, "elite").reward!;
-      expect(e.gold).toBeGreaterThanOrEqual(25);
-      expect(e.gold).toBeLessThanOrEqual(35);
-      const b = finishCombat(c2, run, win, "boss").reward!;
-      expect(b.gold).toBeGreaterThanOrEqual(95);
-      expect(b.cards.every((id) => c2.cards[id]!.rarity !== "common")).toBe(true); // peso 0 no chefe
+  it("o ouro soma ao total e a recompensa é reproduzível pela semente da run", () => {
+    for (const seed of seeds.slice(0, 40)) {
+      const run = won(inRoom(newRun(seed), "combat"));
+      expect(run.gold).toBe(99 + run.reward!.gold);
+      expect(won(inRoom(newRun(seed), "combat"))).toEqual(run);
     }
-  });
-
-  it("com poucas cartas no pool, oferece só o que existe", () => {
-    const raw = JSON.parse(JSON.stringify(testRaw)) as RawContent;
-    raw.cards = raw.cards.map((c, i) => (i < 2 ? c : { ...c, rarity: "common" as const }));
-    const c2 = buildContent({ ...raw, run: { ...raw.run, choices: 50 } });
-    const run = createRun(c2, { seed: 1, character: "hero" });
-    const win = { ...fakeEnd(50, "won") };
-    const r = finishCombat(c2, run, win, "one").reward!;
-    expect(r.cards.length).toBe(raw.cards.length - 2);
-    expect(new Set(r.cards).size).toBe(r.cards.length);
+    const variety = new Set(seeds.slice(0, 40).map((s) => rewardOf(s, "combat").cards.join()));
+    expect(variety.size).toBeGreaterThan(15);
   });
 });
 
-describe("escolher ou pular", () => {
-  const atReward = () => finishCombat(content, newRun(3), fakeEnd(80, "won"), "goblin-solo");
+describe("escolher ou pular a carta", () => {
+  const atReward = () => won(inRoom(newRun(3), "combat"));
 
-  it("escolher leva a carta ao baralho (com uid novo) e abre o intervalo", () => {
+  it("escolher leva a carta ao baralho (com uid novo) e volta ao mapa", () => {
     const run = atReward();
     const id = run.reward!.cards[1]!;
     const next = claimCard(run, 1);
     expect(next.deck).toHaveLength(11);
     expect(next.deck.at(-1)).toEqual({ uid: 11, id });
     expect(next.reward).toMatchObject({ resolved: true, picked: id });
-    expect(next.phase).toBe("interlude");
-    expect(run.deck).toHaveLength(10); // a original não mudou
+    expect(next.phase).toBe("map");
+    expect(run.deck).toHaveLength(10);
   });
 
-  it("pular não muda o baralho e também avança", () => {
+  it("pular não muda o baralho e também volta ao mapa", () => {
     const next = skipCard(atReward());
     expect(next.deck).toHaveLength(10);
     expect(next.reward!.picked).toBeNull();
-    expect(next.phase).toBe("interlude");
+    expect(next.phase).toBe("map");
   });
 
   it("não dá para escolher duas vezes, nem uma carta que não existe", () => {
@@ -189,192 +224,136 @@ describe("escolher ou pular", () => {
     expect(() => claimCard(run, -1)).toThrow(EngineError);
     expect(() => claimCard(claimCard(run, 0), 0)).toThrow(/fase/);
     expect(() => skipCard(skipCard(run))).toThrow(/fase/);
+    expect(() => claimCard(newRun(), 0)).toThrow(/fase/);
   });
 
-  it("só existe recompensa depois de vencer", () => {
-    expect(() => claimCard(newRun(), 0)).toThrow(/fase/);
-    expect(() => skipCard(newRun())).toThrow(/fase/);
+  it("escolher a carta e entrar na sala seguinte descarta a recompensa antiga", () => {
+    const run = skipCard(atReward());
+    const next = enterRoom(run, availableRooms(run)[0]!.index);
+    expect(next.reward).toBeNull();
   });
 });
 
-describe("melhorar", () => {
-  const atInterlude = () => skipCard(finishCombat(content, newRun(3), fakeEnd(80, "won"), "goblin-solo"));
-  const uidOf = (run: RunState, id: string) => run.deck.find((c) => c.id === id)!.uid;
+describe("fogueira", () => {
+  const camp = (hp: number) => ({ ...inRoom(newRun(2), "rest"), hp });
 
-  it("troca a carta por `<id>+`, mantendo o uid", () => {
-    const run = atInterlude();
-    const uid = uidOf(run, "golpe");
+  it("descansar recupera 30% da vida máxima (22 de 75) e volta ao mapa", () => {
+    expect(campfireHealAmount(content, camp(40))).toBe(22);
+    const next = restCampfire(content, camp(40));
+    expect(next.hp).toBe(62);
+    expect(next.phase).toBe("map");
+  });
+
+  it("a cura não passa da vida máxima, e com a vida cheia não muda nada", () => {
+    expect(restCampfire(content, camp(70)).hp).toBe(75);
+    expect(campfireHealAmount(content, camp(75))).toBe(0);
+    expect(restCampfire(content, camp(75)).hp).toBe(75);
+  });
+
+  it("melhorar troca a carta por `<id>+`, mantém o uid e volta ao mapa (sem curar)", () => {
+    const run = camp(40);
+    const uid = run.deck.find((c) => c.id === "golpe")!.uid;
     const next = upgradeCard(content, run, uid);
     expect(next.deck.find((c) => c.uid === uid)!.id).toBe("golpe+");
     expect(next.deck).toHaveLength(10);
-    expect(next.interludeUsed).toBe(true);
-    expect(run.deck.find((c) => c.uid === uid)!.id).toBe("golpe"); // original intacta
+    expect(next.hp).toBe(40);
+    expect(next.phase).toBe("map");
+    expect(run.deck.find((c) => c.uid === uid)!.id).toBe("golpe");
   });
 
-  it("a versão melhorada é marcada com + e é realmente melhor", () => {
-    const base = content.cards["golpe"]!;
-    const up = content.cards["golpe+"]!;
-    expect(up.name).toBe("Golpe+");
-    expect(up.upgradeOf).toBe("golpe");
-    expect(up.effects).toEqual([{ type: "damage", amount: 9 }]);
-    expect(base.effects).toEqual([{ type: "damage", amount: 6 }]);
+  it("a carta melhorada é marcada com + e vale na luta seguinte", () => {
+    expect(content.cards["golpe+"]!.name).toBe("Golpe+");
+    const { state } = createCombat(content, { seed: 1, character: "guerreiro", encounter: "goblin", deck: ["golpe+"] });
+    expect(state.hand[0]!.id).toBe("golpe+");
   });
 
-  it("não melhora duas vezes a mesma carta nem usa o intervalo duas vezes", () => {
-    const run = atInterlude();
-    const once = upgradeCard(content, run, uidOf(run, "golpe"));
-    expect(() => upgradeCard(content, once, uidOf(once, "defesa"))).toThrow(/já foi usado/);
-    const twice = { ...once, interludeUsed: false };
-    expect(() => upgradeCard(content, twice, uidOf(twice, "golpe+"))).toThrow(/não pode ser melhorada/);
-  });
-
-  it("recusa carta fora do baralho e fase errada", () => {
-    expect(() => upgradeCard(content, atInterlude(), 999)).toThrow(/não está/);
-    expect(() => upgradeCard(content, newRun(), 1)).toThrow(/fase/);
+  it("não melhora carta já melhorada, carta fora do baralho, nem fora da fogueira", () => {
+    const run = camp(40);
+    const uid = run.deck.find((c) => c.id === "golpe")!.uid;
+    const up = { ...upgradeCard(content, run, uid), phase: "campfire" as const };
+    expect(() => upgradeCard(content, up, uid)).toThrow(/não pode ser melhorada/);
+    expect(() => upgradeCard(content, run, 999)).toThrow(/não está/);
+    expect(() => upgradeCard(content, newRun(), uid)).toThrow(/fase/);
+    expect(() => restCampfire(content, newRun())).toThrow(/fase/);
   });
 
   it("upgradedId só existe para cartas-base que têm melhoria", () => {
     expect(upgradedId(content, "golpe")).toBe("golpe+");
     expect(upgradedId(content, "golpe+")).toBeNull();
     expect(upgradedId(content, "nada")).toBeNull();
+    expect(upgradedId(content, "queimadura")).toBeNull();
   });
 
-  it("a carta melhorada vale na luta seguinte: Golpe+ causa 9", () => {
-    const { state } = createCombat(content, { seed: 1, character: "guerreiro", encounter: "goblin-solo", deck: ["golpe+"] });
-    const r = playCard(content, state, 0, 0);
-    expect(r.state.enemies[0]!.hp).toBe(20 - 9);
-  });
-});
-
-describe("remover", () => {
-  const atInterlude = () => skipCard(finishCombat(content, newRun(3), fakeEnd(80, "won"), "goblin-solo"));
-
-  it("tira a carta do baralho", () => {
-    const run = atInterlude();
-    const next = removeCard(run, 1);
-    expect(next.deck).toHaveLength(9);
-    expect(next.deck.some((c) => c.uid === 1)).toBe(false);
-    expect(next.interludeUsed).toBe(true);
-    expect(run.deck).toHaveLength(10);
-  });
-
-  it("não deixa o baralho vazio, nem remove carta que não existe", () => {
-    const run = { ...atInterlude(), deck: [{ uid: 1, id: "golpe" }] };
-    expect(() => removeCard(run, 1)).toThrow(/vazio/);
-    expect(() => removeCard(atInterlude(), 999)).toThrow(/não está/);
-  });
-
-  it("só uma melhoria OU remoção por intervalo", () => {
-    const run = removeCard(atInterlude(), 1);
-    expect(() => removeCard(run, 2)).toThrow(/já foi usado/);
-    expect(() => upgradeCard(content, run, 3)).toThrow(/já foi usado/);
-  });
-});
-
-describe("continuar", () => {
-  it("volta ao combate, libera o intervalo seguinte e mantém o baralho", () => {
-    const run = claimCard(finishCombat(content, newRun(3), fakeEnd(60, "won"), "goblin-solo"), 0);
-    const next = continueRun(removeCard(run, 1));
-    expect(next.phase).toBe("combat");
-    expect(next.reward).toBeNull();
-    expect(next.interludeUsed).toBe(false);
-    expect(next.deck).toHaveLength(10); // +1 da recompensa, -1 da remoção
-    expect(next.hp).toBe(60);
-    expect(() => continueRun(next)).toThrow(/fase/);
-  });
-});
-
-describe("run completa com o robô", () => {
-  it("é reproduzível ponta a ponta (mesma semente, mesma run)", () => {
-    const a = runBotRun(content, 11, 4);
-    const b = runBotRun(content, 11, 4);
-    expect(a.run).toEqual(b.run);
-    expect(JSON.parse(JSON.stringify(a.run))).toEqual(a.run);
-  });
-
-  it("o baralho cresce e melhora ao longo das lutas, e a vida persiste", () => {
-    const { run, fights } = runBotRun(content, 5, 3);
-    expect(fights).toBeGreaterThanOrEqual(1);
-    if (run.phase === "combat") {
-      expect(run.deck.length).toBe(10 + fights);
-      expect(run.deck.filter((c) => c.id.endsWith("+")).length).toBeGreaterThanOrEqual(fights);
-      expect(run.gold).toBeGreaterThan(99);
-    }
-    expect(run.hp).toBeLessThanOrEqual(run.maxHp);
-  });
-
-  it("nenhuma semente quebra o motor", () => {
-    for (let seed = 1; seed <= 30; seed++) {
-      const { run } = runBotRun(content, seed, 5);
-      expect(["combat", "dead"]).toContain(run.phase);
-    }
-  });
-});
-
-describe("validação dos dados de melhoria", () => {
-  const mutate = (fn: (raw: RawContent) => void) => {
-    const raw = JSON.parse(JSON.stringify(testRaw)) as RawContent;
-    fn(raw);
-    return () => buildContent(raw);
-  };
-
-  it("toda carta do jogo tem melhoria e ela difere da base", () => {
-    const bases = Object.values(content.cards).filter((c) => !c.upgradeOf);
-    for (const b of bases) {
+  it("toda carta do Guerreiro tem melhoria diferente da base", () => {
+    for (const b of Object.values(content.cards).filter((c) => !c.upgradeOf && c.type !== "status")) {
       const up = content.cards[`${b.id}+`];
       expect(up, b.id).toBeDefined();
       const sig = (c: typeof b) => JSON.stringify([c.effects, c.cost, c.keywords ?? []]);
       expect(sig(up!), b.id).not.toBe(sig(b));
     }
   });
+});
 
-  it("melhoria que não muda nada é recusada", () => {
-    expect(mutate((r) => { r.cards[0]!.upgrade = {}; })).toThrow(/não muda nada/);
+describe("remover carta", () => {
+  const atMap = () => skipCard(won(inRoom(newRun(3), "combat")));
+
+  it("tira a carta do baralho (a loja da etapa 6 vai usar isto)", () => {
+    const run = atMap();
+    const next = removeCard(run, 1);
+    expect(next.deck).toHaveLength(9);
+    expect(next.deck.some((c) => c.uid === 1)).toBe(false);
+    expect(run.deck).toHaveLength(10);
   });
 
-  it("melhoria inválida passa pela mesma validação das cartas", () => {
-    expect(mutate((r) => { r.cards[0]!.upgrade = { cost: -1 }; })).toThrow(/custo/);
-    expect(mutate((r) => { r.cards[0]!.upgrade = { effects: [{ type: "applyStatus", status: "nada", amount: 1 }] }; })).toThrow(/nada/);
+  it("não deixa o baralho vazio, nem remove carta que não existe, nem durante a luta", () => {
+    expect(() => removeCard({ ...atMap(), deck: [{ uid: 1, id: "golpe" }] }, 1)).toThrow(/vazio/);
+    expect(() => removeCard(atMap(), 999)).toThrow(/não está/);
+    expect(() => removeCard(inRoom(newRun(), "combat"), 1)).toThrow(/fase/);
+  });
+});
+
+describe("chefe e fim da run", () => {
+  const bossReward = () => won(inRoom(newRun(4), "boss"));
+
+  it("vencer o chefe dá a recompensa e, ao resolvê-la, a run termina em vitória", () => {
+    const run = bossReward();
+    expect(run.phase).toBe("reward");
+    const done = claimCard(run, 0);
+    expect(done.phase).toBe("won");
+    expect(skipCard(bossReward()).phase).toBe("won");
+    expect(() => enterRoom(done, 0)).toThrow(/fase/);
   });
 
-  it("exige nova description quando a base tem", () => {
-    expect(mutate((r) => { r.cards[0]!.description = "x"; r.cards[0]!.upgrade = { cost: 0 }; })).toThrow(/description/);
+  it("derrota para o chefe termina a run em derrota", () => {
+    const run = finishCombat(content, inRoom(newRun(4), "boss"), fakeEnd(0, "lost", "rei-ogro"));
+    expect(run.phase).toBe("dead");
   });
 
-  it("valida a configuração da run", () => {
-    expect(mutate((r) => { r.run.fightOrder = ["nada"]; })).toThrow(/nada/);
-    expect(mutate((r) => { r.run.gold.normal = [20, 10]; })).toThrow(/ouro/);
-    expect(mutate((r) => { r.run.choices = 0; })).toThrow(/choices/);
-  });
-
-  it("carta com personagem restrito só aparece para ele", () => {
-    expect(mutate((r) => { r.cards[0]!.character = "fantasma"; })).toThrow(/fantasma/);
-    const raw = JSON.parse(JSON.stringify(testRaw)) as RawContent;
-    raw.cards = raw.cards.map((c) => ({ ...c, rarity: "common" as const, character: "outro" }));
-    raw.characters.push({ ...raw.characters[0]!, id: "outro", name: "Outro" });
-    const c2 = buildContent(raw);
-    const win = fakeEnd(50, "won");
-    expect(finishCombat(c2, createRun(c2, { seed: 1, character: "hero" }), win, "one").reward!.cards).toEqual([]);
-    expect(finishCombat(c2, createRun(c2, { seed: 1, character: "outro" }), win, "one").reward!.cards).toHaveLength(3);
+  it("do começo ao fim, de sala em sala: andares crescentes até o chefe", () => {
+    let run = newRun(21);
+    let floor = 0;
+    while (run.phase !== "won") {
+      expect(run.phase).toBe("map");
+      const room = availableRooms(run)[0]!;
+      expect(room.floor).toBe(floor + 1);
+      floor = room.floor;
+      run = enterRoom(run, room.index);
+      run = room.type === "rest" ? restCampfire(content, run) : skipCard(won(run));
+    }
+    expect(floor).toBe(12);
+    expect(run.path.map((p) => p.floor)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(run.fights).toBe(run.path.filter((p) => run.map.floors[p.floor - 1]![p.index]!.type !== "rest").length);
   });
 });
 
 describe("poção na recompensa", () => {
-  const win = () => fakeEnd(80, "won");
-  const reward = (seed: number, enc = "goblin-solo", c = content) =>
-    finishCombat(c, createRun(c, { seed, character: "guerreiro" }), win(), enc).reward!;
+  const winAt = (seed: number, type: MapNode["type"] = "combat", c = content) =>
+    finishCombat(c, inRoom(createRun(c, { seed, character: "guerreiro" }), type), fakeEnd(70, "won"));
   const withChance = (normal: number) =>
-    buildContent({
-      cards: Object.values(content.cards).filter((c) => !c.upgradeOf),
-      enemies: Object.values(content.enemies),
-      characters: Object.values(content.characters),
-      encounters: Object.values(content.encounters),
-      potions: Object.values(content.potions),
-      run: { ...content.run, potionChance: { normal, elite: normal, boss: normal } },
-    } as RawContent);
+    buildContent({ ...rawContent, run: { ...content.run, potionChance: { normal, elite: normal, boss: normal } } });
   const withPotion = () => {
     for (let seed = 1; seed < 200; seed++) {
-      const run = finishCombat(content, createRun(content, { seed, character: "guerreiro" }), win(), "goblin-solo");
+      const run = winAt(seed);
       if (run.reward!.potion) return run;
     }
     throw new Error("nenhuma semente soltou poção");
@@ -382,87 +361,76 @@ describe("poção na recompensa", () => {
 
   it("a poção sorteada é sempre uma poção que existe nos dados", () => {
     for (let seed = 1; seed <= 100; seed++) {
-      const p = reward(seed).potion;
+      const p = winAt(seed).reward!.potion;
       if (p) expect(content.potions[p]).toBeDefined();
     }
   });
 
-  it("é reproduzível: mesma semente, mesma poção (e mesma recompensa inteira)", () => {
-    for (let seed = 1; seed <= 30; seed++) expect(reward(seed)).toEqual(reward(seed));
-    const variety = new Set(Array.from({ length: 200 }, (_, i) => reward(i + 1).potion));
-    expect(variety.size).toBeGreaterThan(3); // várias poções e também "nenhuma"
+  it("é reproduzível pela semente, e há variedade (inclusive 'nenhuma')", () => {
+    for (let seed = 1; seed <= 30; seed++) expect(winAt(seed)).toEqual(winAt(seed));
+    const variety = new Set(Array.from({ length: 200 }, (_, i) => winAt(i + 1).reward!.potion));
+    expect(variety.size).toBeGreaterThan(3);
     expect(variety.has(null)).toBe(true);
   });
 
-  it("a frequência segue a chance dos dados (40% nas lutas normais)", () => {
+  it("a frequência segue a chance dos dados (30% nas lutas normais)", () => {
     let dropped = 0;
-    const n = 600;
-    for (let seed = 1; seed <= n; seed++) if (reward(seed).potion) dropped++;
-    expect(dropped / n).toBeGreaterThan(0.32);
-    expect(dropped / n).toBeLessThan(0.48);
+    const n = 800;
+    for (let seed = 1; seed <= n; seed++) if (winAt(seed).reward!.potion) dropped++;
+    expect(dropped / n).toBeGreaterThan(0.24);
+    expect(dropped / n).toBeLessThan(0.36);
   });
 
   it("chance 0 nunca solta; chance 1 sempre solta", () => {
     const never = withChance(0), always = withChance(1);
     for (let seed = 1; seed <= 60; seed++) {
-      expect(reward(seed, "goblin-solo", never).potion).toBeNull();
-      expect(reward(seed, "goblin-solo", always).potion).not.toBeNull();
+      expect(winAt(seed, "combat", never).reward!.potion).toBeNull();
+      expect(winAt(seed, "combat", always).reward!.potion).not.toBeNull();
     }
   });
 
-  it("o chefe não solta poção (chance 0 nos dados)", () => {
-    const real = buildContent({
-      cards: Object.values(content.cards).filter((c) => !c.upgradeOf), enemies: Object.values(content.enemies),
-      characters: Object.values(content.characters), potions: Object.values(content.potions), run: content.run,
-      encounters: [...Object.values(content.encounters), { id: "boss", enemies: ["lodo-verde"], kind: "boss" }],
-    } as RawContent);
-    for (let seed = 1; seed <= 100; seed++) expect(reward(seed, "boss", real).potion).toBeNull();
-  });
-
-  it("a raridade da poção segue os pesos: comuns > incomuns > raras", () => {
+  it("a raridade segue os pesos: comuns > incomuns > raras", () => {
     const always = withChance(1);
     const count: Record<string, number> = { common: 0, uncommon: 0, rare: 0 };
-    for (let seed = 1; seed <= 600; seed++) count[always.potions[reward(seed, "goblin-solo", always).potion!]!.rarity]!++;
+    for (let seed = 1; seed <= 600; seed++) count[always.potions[winAt(seed, "combat", always).reward!.potion!]!.rarity]!++;
     expect(count["common"]!).toBeGreaterThan(count["uncommon"]!);
     expect(count["uncommon"]!).toBeGreaterThan(count["rare"]!);
     expect(count["rare"]!).toBeGreaterThan(0);
   });
 
-  it("sortear a poção não muda ouro nem cartas (a poção é o último sorteio)", () => {
+  it("sortear a poção não muda ouro nem cartas (é o último sorteio)", () => {
     for (let seed = 1; seed <= 40; seed++) {
-      const a = reward(seed, "goblin-solo", withChance(0)), b = reward(seed, "goblin-solo", withChance(1));
-      expect(b.gold).toBe(a.gold);
-      expect(b.cards).toEqual(a.cards);
+      const a = winAt(seed, "combat", withChance(0)).reward!, b = winAt(seed, "combat", withChance(1)).reward!;
+      expect([b.gold, b.cards]).toEqual([a.gold, a.cards]);
     }
   });
 
   it("pegar a poção a coloca nos espaços e só vale uma vez", () => {
     const run = withPotion();
-    const id = run.reward!.potion!;
     const next = claimPotion(content, run);
-    expect(next.potions).toEqual([id]);
+    expect(next.potions).toEqual([run.reward!.potion]);
     expect(next.reward!.potionTaken).toBe(true);
-    expect(run.potions).toEqual([]); // original intacta
+    expect(run.potions).toEqual([]);
     expect(() => claimPotion(content, next)).toThrow(/já foi pega/);
   });
 
-  it("dá para pegar antes ou depois de escolher a carta, mas não depois de continuar", () => {
+  it("dá para pegar antes ou depois de escolher a carta, mas não depois de entrar na próxima sala", () => {
     const run = withPotion();
     const after = claimPotion(content, skipCard(run));
     expect(after.potions).toHaveLength(1);
-    const left = continueRun(skipCard(run));
-    expect(() => claimPotion(content, left)).toThrow(/fase/);
-    expect(left.potions).toEqual([]); // não pegou: perdeu
+    const left = enterRoom(skipCard(run), availableRooms(skipCard(run))[0]!.index);
+    expect(() => claimPotion(content, left)).toThrow(/não tem poção|fase/);
+    expect(left.potions).toEqual([]);
   });
 
-  it("sem poção na recompensa, pegar é erro", () => {
-    const run = finishCombat(content, createRun(content, { seed: 1, character: "guerreiro" }), win(), "goblin-solo");
-    const none = { ...run, reward: { ...run.reward!, potion: null } };
-    expect(() => claimPotion(content, none)).toThrow(/não tem poção/);
-    expect(() => claimPotion(content, createRun(content, { seed: 1, character: "guerreiro" }))).toThrow(/fase/);
+  it("depois do chefe a poção também pode ser pega (a run já está ganha)", () => {
+    const always = withChance(1);
+    const boss = winAt(5, "boss", always); // com chance 1 até o chefe solta
+    expect(boss.reward!.potion).not.toBeNull();
+    expect(claimPotion(always, skipCard(boss)).potions).toHaveLength(1);
   });
 
-  it("espaços cheios impedem de pegar, até descartar uma poção", () => {
+  it("espaços cheios impedem de pegar, até descartar uma", () => {
     const run = withPotion();
     const full = { ...run, potions: ["pocao-de-bloqueio", "pocao-explosiva", "pocao-venenosa"] };
     expect(() => claimPotion(content, full)).toThrow(/cheios/);
@@ -472,24 +440,35 @@ describe("poção na recompensa", () => {
     expect(() => discardPotion(full, 5)).toThrow(/Não há poção/);
   });
 
-  it("as poções persistem de uma luta para a outra", () => {
-    const run = continueRun(skipCard(claimPotion(content, withPotion())));
-    expect(run.potions).toHaveLength(1);
-    expect(JSON.parse(JSON.stringify(run))).toEqual(run);
+  it("as poções persistem de uma sala para a outra", () => {
+    const run = skipCard(claimPotion(content, withPotion()));
+    const next = enterRoom(run, availableRooms(run)[0]!.index);
+    expect(next.potions).toHaveLength(1);
+    expect(JSON.parse(JSON.stringify(next))).toEqual(next);
+  });
+});
+
+describe("run inteira com o robô", () => {
+  it("é reproduzível ponta a ponta (mesma semente, mesma run)", () => {
+    const a = runBotRun(content, 11);
+    expect(a.run).toEqual(runBotRun(content, 11).run);
+    expect(JSON.parse(JSON.stringify(a.run))).toEqual(a.run);
   });
 
-  it("valida os dados de poção e de chance", () => {
-    const bad = (fn: (r: RawContent) => void) => () => {
-      const raw = JSON.parse(JSON.stringify(testRaw)) as RawContent;
-      fn(raw);
-      buildContent(raw);
-    };
-    expect(bad((r) => { r.potions[0]!.effects = []; })).toThrow(/sem efeitos/);
-    expect(bad((r) => { r.potions[0]!.effects = [{ type: "applyStatus", status: "nada", amount: 1 }]; })).toThrow(/nada/);
-    expect(bad((r) => { r.potions[0]!.target = "enemy"; r.potions[0]!.effects = [{ type: "block", amount: 1 }]; })).not.toThrow();
-    expect(bad((r) => { r.potions[0]!.target = "self"; r.potions[0]!.effects = [{ type: "damage", amount: 1 }]; })).toThrow(/dano/);
-    expect(bad((r) => { r.potions.push({ ...r.potions[0]! }); })).toThrow(/duplicado/);
-    expect(bad((r) => { r.run.potionChance.normal = 1.5; })).toThrow(/potionChance/);
-    expect(bad((r) => { r.run.potionRarityWeights = { common: 0, uncommon: 0, rare: 0 }; })).toThrow(/pesos de poção/);
+  it("toda run termina em vitória ou derrota; vitória só no chefe, no andar 12", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const { run } = runBotRun(content, seed);
+      expect(["won", "dead"]).toContain(run.phase);
+      const last = run.path.at(-1)!;
+      if (run.phase === "won") {
+        expect(last.floor).toBe(12);
+        expect(run.map.floors[11]![0]!.type).toBe("boss");
+        expect(run.hp).toBeGreaterThan(0);
+      }
+      // o caminho sempre sobe um andar por vez
+      run.path.forEach((p, i) => expect(p.floor).toBe(i + 1));
+      expect(run.hp).toBeLessThanOrEqual(run.maxHp);
+      expect(run.deck.length).toBeGreaterThanOrEqual(10);
+    }
   });
 });

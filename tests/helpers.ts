@@ -70,7 +70,12 @@ export const testRaw: RawContent = {
       elite: { common: 50, uncommon: 40, rare: 10 },
       boss: { common: 0, uncommon: 60, rare: 40 },
     },
-    fightOrder: ["one"],
+  },
+  act: {
+    floors: 12, minRooms: 2, maxRooms: 4, restFloor: 11, eliteFromFloor: 5, maxElites: 2,
+    minRests: 2, restFloors: [3, 9], easyFloors: [1, 3], hardFloors: [4, 10],
+    easy: ["one", "two", "rand", "caster"], hard: ["one", "two", "rand", "caster"],
+    elites: ["one", "caster"], boss: "two", campfireHeal: 0.3,
   },
   encounters: [
     { id: "one", enemies: ["dummy"] },

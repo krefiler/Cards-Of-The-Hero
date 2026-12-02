@@ -1,0 +1,40 @@
+{
+  "floors": 12,
+  "minRooms": 2,
+  "maxRooms": 4,
+  "restFloor": 11,
+  "eliteFromFloor": 5,
+  "maxElites": 2,
+  "minRests": 2,
+  "restFloors": [
+    3,
+    9
+  ],
+  "easyFloors": [
+    1,
+    3
+  ],
+  "hardFloors": [
+    4,
+    10
+  ],
+  "easy": [
+    "slime-verde",
+    "goblin",
+    "morcegos",
+    "slime-e-morcego"
+  ],
+  "hard": [
+    "esqueleto",
+    "cultista",
+    "dupla-de-goblins",
+    "ogro"
+  ],
+  "elites": [
+    "capitao-esqueleto",
+    "ogro-brutamontes",
+    "mago-sombrio"
+  ],
+  "boss": "rei-ogro",
+  "campfireHeal": 0.3
+}

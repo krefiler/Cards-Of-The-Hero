@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { content } from "../src/data";
+import { legacy as content } from "./fixtures/legacy";
 import { Game } from "../src/ui/game";
 import { END_TURN, enemyRect, handRects, HAND_Y } from "../src/ui/layout";
 

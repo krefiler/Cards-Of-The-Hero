@@ -1,7 +1,8 @@
-// A run: o que persiste entre lutas (vida, ouro, baralho) e as regras de recompensa,
-// melhoria e remoção de cartas. Tudo é função pura sobre um objeto JSON, como o combate.
+// A run de um ato: mapa, posição, e o que persiste entre salas (vida, ouro, baralho, poções).
+// Todas as regras de recompensa, fogueira e fim da run vivem aqui, como funções puras sobre JSON.
 import type { CombatOptions } from "./combat";
 import { EngineError } from "./context";
+import { generateMap, nextRooms, nodeAt, type ActMap, type MapNode, type Position, type RoomType } from "./map";
 import { createRng, nextFloat, nextInt, type RngState } from "./rng";
 import type { CombatState, Content, EncounterKind, PoolRarity } from "./types";
 
@@ -22,38 +23,50 @@ export interface RewardState {
   potionTaken: boolean;
 }
 
-export type RunPhase = "combat" | "reward" | "interlude" | "dead";
+/**
+ * - `map`: escolher a próxima sala.
+ * - `combat`: luta (combate, elite ou chefe) em andamento.
+ * - `reward`: escolher a carta (ou pular) depois de vencer.
+ * - `campfire`: descansar ou melhorar uma carta.
+ * - `won`: o chefe caiu e o ato terminou.
+ * - `dead`: o herói morreu.
+ */
+export type RunPhase = "map" | "combat" | "reward" | "campfire" | "won" | "dead";
 
 export interface RunState {
   seed: number;
-  /** Aleatoriedade das recompensas. O combate usa uma semente derivada, à parte. */
+  /** Aleatoriedade das recompensas. O mapa e cada combate usam sementes derivadas, à parte. */
   rng: RngState;
   character: string;
   hp: number;
   maxHp: number;
   gold: number;
-  /** Ids das poções carregadas (no máximo `run.potionSlots`). */
+  /** Ids das poções carregadas (no máximo `content.run.potionSlots`). */
   potions: string[];
   deck: DeckCard[];
   nextUid: number;
   phase: RunPhase;
-  /** Lutas vencidas. */
+  map: ActMap;
+  /** Sala atual; null antes de escolher a primeira. */
+  position: Position | null;
+  /** Salas já visitadas, em ordem. */
+  path: Position[];
+  /** Combates vencidos (de qualquer tipo). */
   fights: number;
+  /** Recompensa da última luta. Fica guardada até a próxima sala, para dar tempo de pegar a poção. */
   reward: RewardState | null;
-  /**
-   * Intervalo provisório entre lutas: uma melhoria OU uma remoção grátis.
-   * Será substituído pela fogueira (melhorar) e pela loja (remover) nas etapas 5 e 6.
-   */
-  interludeUsed: boolean;
 }
 
-// ---------- Início e combate ----------
+// ---------- Início ----------
 
-/** Semente de combate estável: depende só da semente da run e do número da luta. */
+/** Semente derivada estável: depende só da semente da run e de um rótulo numérico. */
 function deriveSeed(seed: number, n: number): number {
   const rng = createRng((seed ^ Math.imul(n + 1, 0x9e3779b1)) >>> 0);
   return Math.floor(nextFloat(rng) * 4294967296) >>> 0;
 }
+
+const MAP_SALT = 0x0a11;
+const REWARD_SALT = 0x5eed;
 
 export function createRun(content: Content, opts: { seed: number; character: string }): RunState {
   const ch = content.characters[opts.character];
@@ -61,7 +74,7 @@ export function createRun(content: Content, opts: { seed: number; character: str
   const deck = ch.starterDeck.map((id, i) => ({ uid: i + 1, id }));
   return {
     seed: opts.seed >>> 0,
-    rng: createRng(deriveSeed(opts.seed, 0x5eed)),
+    rng: createRng(deriveSeed(opts.seed, REWARD_SALT)),
     character: ch.id,
     hp: ch.maxHp,
     maxHp: ch.maxHp,
@@ -69,26 +82,57 @@ export function createRun(content: Content, opts: { seed: number; character: str
     potions: [],
     deck,
     nextUid: deck.length + 1,
-    phase: "combat",
+    phase: "map",
+    map: generateMap(content, deriveSeed(opts.seed, MAP_SALT)),
+    position: null,
+    path: [],
     fights: 0,
     reward: null,
-    interludeUsed: false,
   };
 }
 
-/** Encontro da próxima luta, segundo a sequência provisória dos dados. */
-export function nextEncounter(content: Content, run: RunState): string {
-  const order = content.run.fightOrder;
-  return order[run.fights % order.length]!;
+// ---------- Mapa ----------
+
+/** Sala onde o herói está (null antes da primeira escolha). */
+export function currentRoom(run: RunState): MapNode | null {
+  return run.position ? nodeAt(run.map, run.position) : null;
 }
 
-/** Opções para `createCombat`: baralho e vida atuais da run. Não altera a run. */
-export function combatOptions(content: Content, run: RunState, encounter?: string): CombatOptions {
+/** Salas que podem ser escolhidas agora. */
+export function availableRooms(run: RunState): MapNode[] {
+  return run.phase === "map" ? nextRooms(run.map, run.position) : [];
+}
+
+/** Vai para a sala `index` do próximo andar. Combate/elite/chefe abrem uma luta; fogueira abre o descanso. */
+export function enterRoom(run: RunState, index: number): RunState {
+  assertPhase(run, "map");
+  const room = nextRooms(run.map, run.position).find((n) => n.index === index);
+  if (!room) throw new EngineError(`A sala ${index} não é alcançável a partir daqui`);
+  const r = clone(run);
+  r.position = { floor: room.floor, index: room.index };
+  r.path.push(r.position);
+  r.reward = null; // a poção não pega fica para trás
+  r.phase = room.type === "rest" ? "campfire" : "combat";
+  return r;
+}
+
+const KIND_OF_ROOM: Record<RoomType, EncounterKind> = { combat: "normal", elite: "elite", boss: "boss", rest: "normal" };
+
+function fightRoom(run: RunState): MapNode {
+  const room = currentRoom(run);
+  if (!room || room.encounter === null) throw new EngineError("Não há luta nesta sala");
+  return room;
+}
+
+// ---------- Combate ----------
+
+/** Opções para `createCombat`: o encontro da sala atual, com baralho e vida da run. Não altera a run. */
+export function combatOptions(content: Content, run: RunState): CombatOptions {
   assertPhase(run, "combat");
   return {
-    seed: deriveSeed(run.seed, run.fights),
+    seed: deriveSeed(run.seed, run.fights + 1),
     character: run.character,
-    encounter: encounter ?? nextEncounter(content, run),
+    encounter: fightRoom(run).encounter!,
     deck: run.deck.map((c) => c.id),
     hp: run.hp,
     maxHp: run.maxHp,
@@ -96,19 +140,20 @@ export function combatOptions(content: Content, run: RunState, encounter?: strin
 }
 
 /**
- * Registra o fim de uma luta: a vida persiste; na vitória entram o ouro e as
- * cartas oferecidas; na derrota a run termina.
+ * Registra o fim de uma luta: a vida persiste; na vitória entram o ouro e as cartas
+ * oferecidos (pelo tipo da sala); na derrota a run termina.
  */
-export function finishCombat(content: Content, run: RunState, combat: CombatState, encounter: string): RunState {
+export function finishCombat(content: Content, run: RunState, combat: CombatState): RunState {
   assertPhase(run, "combat");
   if (combat.phase === "player") throw new EngineError("O combate ainda não terminou");
+  const room = fightRoom(run);
   const r = clone(run);
   r.hp = combat.player.hp;
   if (combat.phase === "lost") {
     r.phase = "dead";
     return r;
   }
-  const kind: EncounterKind = content.encounters[encounter]?.kind ?? "normal";
+  const kind = KIND_OF_ROOM[room.type];
   const [lo, hi] = content.run.gold[kind];
   const gold = lo + nextInt(r.rng, hi - lo + 1);
   r.gold += gold;
@@ -121,12 +166,12 @@ export function finishCombat(content: Content, run: RunState, combat: CombatStat
   return r;
 }
 
-// ---------- Recompensa de cartas ----------
+// ---------- Recompensa ----------
 
 /** Sorteia cartas distintas: raridade por peso, depois uma carta daquela raridade. */
 function rollCards(content: Content, run: RunState, kind: EncounterKind): string[] {
   const pool = Object.values(content.cards).filter(
-    (c) => c.rarity !== "basic" && !c.upgradeOf && (!c.character || c.character === run.character),
+    (c) => c.rarity !== "basic" && c.type !== "status" && !c.upgradeOf && (!c.character || c.character === run.character),
   );
   const weights = content.run.rarityWeights[kind];
   const chosen: string[] = [];
@@ -172,30 +217,6 @@ function rollPotion(content: Content, run: RunState, kind: EncounterKind): strin
   return ofRarity[nextInt(run.rng, ofRarity.length)]!.id;
 }
 
-/** Leva a poção da recompensa. Vale enquanto a luta seguinte não começa (recompensa ou intervalo). */
-export function claimPotion(content: Content, run: RunState): RunState {
-  if (run.phase !== "reward" && run.phase !== "interlude") {
-    throw new EngineError(`Ação inválida na fase "${run.phase}"`);
-  }
-  const reward = run.reward;
-  if (!reward?.potion) throw new EngineError("Esta recompensa não tem poção");
-  if (reward.potionTaken) throw new EngineError("A poção já foi pega");
-  if (run.potions.length >= content.run.potionSlots) throw new EngineError("Espaços de poção cheios");
-  const r = clone(run);
-  r.potions.push(reward.potion);
-  r.reward!.potionTaken = true;
-  return r;
-}
-
-/** Joga fora a poção do espaço `index` (para abrir lugar). */
-export function discardPotion(run: RunState, index: number): RunState {
-  if (run.phase === "dead") throw new EngineError("A run terminou");
-  if (!run.potions[index]) throw new EngineError(`Não há poção no espaço ${index}`);
-  const r = clone(run);
-  r.potions.splice(index, 1);
-  return r;
-}
-
 /** Leva uma das cartas oferecidas para o baralho. */
 export function claimCard(run: RunState, index: number): RunState {
   const r = openReward(run);
@@ -217,14 +238,52 @@ function openReward(run: RunState): RunState {
   return clone(run);
 }
 
+/** Resolvida a carta: derrotar o chefe termina o ato; senão, volta ao mapa. */
 function closeReward(r: RunState): RunState {
   r.reward!.resolved = true;
-  r.phase = "interlude";
-  r.interludeUsed = false;
+  r.phase = currentRoom(r)!.type === "boss" ? "won" : "map";
   return r;
 }
 
-// ---------- Baralho: melhorar e remover ----------
+/** Leva a poção da recompensa. Vale até entrar na próxima sala. */
+export function claimPotion(content: Content, run: RunState): RunState {
+  if (run.phase !== "reward" && run.phase !== "map" && run.phase !== "won") {
+    throw new EngineError(`Ação inválida na fase "${run.phase}"`);
+  }
+  const reward = run.reward;
+  if (!reward?.potion) throw new EngineError("Esta recompensa não tem poção");
+  if (reward.potionTaken) throw new EngineError("A poção já foi pega");
+  if (run.potions.length >= content.run.potionSlots) throw new EngineError("Espaços de poção cheios");
+  const r = clone(run);
+  r.potions.push(reward.potion);
+  r.reward!.potionTaken = true;
+  return r;
+}
+
+/** Joga fora a poção do espaço `index` (para abrir lugar). */
+export function discardPotion(run: RunState, index: number): RunState {
+  if (run.phase === "dead") throw new EngineError("A run terminou");
+  if (!run.potions[index]) throw new EngineError(`Não há poção no espaço ${index}`);
+  const r = clone(run);
+  r.potions.splice(index, 1);
+  return r;
+}
+
+// ---------- Fogueira ----------
+
+/** Vida que o descanso recupera: a fração dos dados sobre a vida máxima, arredondada para baixo. */
+export function campfireHealAmount(content: Content, run: RunState): number {
+  return Math.min(run.maxHp - run.hp, Math.floor(run.maxHp * content.act.campfireHeal));
+}
+
+/** Descansar: recupera ~30% da vida máxima e volta ao mapa. */
+export function restCampfire(content: Content, run: RunState): RunState {
+  assertPhase(run, "campfire");
+  const r = clone(run);
+  r.hp += campfireHealAmount(content, run);
+  r.phase = "map";
+  return r;
+}
 
 /** Id da versão melhorada da carta, ou null se não tem (ou se já é melhorada). */
 export function upgradedId(content: Content, id: string): string | null {
@@ -232,35 +291,31 @@ export function upgradedId(content: Content, id: string): string | null {
   return content.cards[id]?.upgradeOf === undefined && content.cards[up] ? up : null;
 }
 
+/** Melhorar uma carta na fogueira (no lugar de descansar) e voltar ao mapa. */
 export function upgradeCard(content: Content, run: RunState, uid: number): RunState {
-  assertInterlude(run);
+  assertPhase(run, "campfire");
   const card = run.deck.find((c) => c.uid === uid);
   if (!card) throw new EngineError(`Carta ${uid} não está no baralho`);
   const up = upgradedId(content, card.id);
   if (!up) throw new EngineError(`${content.cards[card.id]!.name} não pode ser melhorada`);
   const r = clone(run);
   r.deck.find((c) => c.uid === uid)!.id = up;
-  r.interludeUsed = true;
+  r.phase = "map";
   return r;
 }
 
+// ---------- Baralho ----------
+
+/**
+ * Remove uma carta do baralho. Nenhuma sala oferece isso ainda: a loja (etapa 6) vai chamar
+ * esta função e cobrar o ouro. Não vale durante uma luta.
+ */
 export function removeCard(run: RunState, uid: number): RunState {
-  assertInterlude(run);
+  if (run.phase !== "map" && run.phase !== "campfire") throw new EngineError(`Ação inválida na fase "${run.phase}"`);
   if (!run.deck.some((c) => c.uid === uid)) throw new EngineError(`Carta ${uid} não está no baralho`);
   if (run.deck.length <= 1) throw new EngineError("O baralho não pode ficar vazio");
   const r = clone(run);
   r.deck = r.deck.filter((c) => c.uid !== uid);
-  r.interludeUsed = true;
-  return r;
-}
-
-/** Sai do intervalo e volta para o combate seguinte. */
-export function continueRun(run: RunState): RunState {
-  assertPhase(run, "interlude");
-  const r = clone(run);
-  r.phase = "combat";
-  r.reward = null;
-  r.interludeUsed = false;
   return r;
 }
 
@@ -272,9 +327,4 @@ function clone(run: RunState): RunState {
 
 function assertPhase(run: RunState, phase: RunPhase): void {
   if (run.phase !== phase) throw new EngineError(`Ação inválida na fase "${run.phase}" (esperado "${phase}")`);
-}
-
-function assertInterlude(run: RunState): void {
-  assertPhase(run, "interlude");
-  if (run.interludeUsed) throw new EngineError("O intervalo já foi usado");
 }

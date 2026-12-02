@@ -193,6 +193,24 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content): Step 
       view.limbo = view.limbo.filter((c) => c.uid !== ev.card.uid);
       return { delay: 200, fx: [{ type: "banner", text: "Poder ativo" }] };
 
+    case "addCard": {
+      if (ev.pile === "drawPile") view.drawCount += 1;
+      else if (ev.pile === "discardPile") view.discardCount += 1;
+      else view.hand.push(ev.card);
+      const name = content.cards[ev.card.id]?.name ?? ev.card.id;
+      return { delay: 120, fx: [{ type: "float", target: "player", text: `+${name}`, color: "debuff" }] };
+    }
+
+    case "flee": {
+      const e = view.enemies[ev.enemy]!;
+      e.hp = 0;
+      e.dead = true;
+      return { delay: 400, fx: [{ type: "banner", text: `${e.name} fugiu!` }] };
+    }
+
+    case "phase":
+      return { delay: 600, fx: [{ type: "banner", text: `${view.enemies[ev.enemy]!.name}: fase ${ev.phase + 1}` }] };
+
     case "death":
       if (ev.target !== "player") view.enemies[ev.target]!.dead = true;
       return { delay: 320, fx: [] };

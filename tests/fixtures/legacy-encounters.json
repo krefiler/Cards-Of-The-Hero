@@ -1,0 +1,4 @@
+[
+  { "id": "duo-inicial", "enemies": ["lodo-verde", "goblin-batedor"] },
+  { "id": "goblin-solo", "enemies": ["goblin-batedor"] }
+]
