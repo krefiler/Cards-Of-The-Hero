@@ -342,6 +342,87 @@ O núcleo (energia, compra, bloqueio, intenção) é só a base. Para o jogo ser
 
 **Sobre usar como base.** Regras e mecânicas de jogo não são protegidas da mesma forma que o conteúdo: nomes, textos das cartas, arte e personagens do jogo original são. Crie os seus próprios nomes, cartas, inimigos e arte. Em caso de dúvida sobre publicar ou vender, vale consultar um advogado.
 
+## Primeiro personagem: Guerreiro (30 cartas)
+
+Lista inicial para a etapa 4, com cartas originais. O Guerreiro tem 3 cartas iniciais, 8 cartas neutras e 2 arquétipos: **Bastião** (bloqueio vira dano e defesa permanente) e **Fúria** (Força, risco de vida e golpes fortes). Custos em energia. A versão melhorada de cada carta está na última coluna.
+
+**Baralho inicial (10 cartas):** 5 Golpe, 4 Defesa e 1 Provocação.
+
+| # | Carta | Custo | Tipo | Raridade | Efeito | Melhorada |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Golpe | 1 | Ataque | Inicial | Causa 6 de dano | 9 de dano |
+| 2 | Defesa | 1 | Habilidade | Inicial | Ganha 5 de bloqueio | 8 de bloqueio |
+| 3 | Provocação | 1 | Habilidade | Inicial | Aplica 2 Vulnerável | Aplica 3 |
+| 4 | Estocada | 0 | Ataque | Comum | Causa 4 de dano | 6 de dano |
+| 5 | Golpe Duplo | 1 | Ataque | Comum | Causa 4 de dano 2 vezes | 5 de dano 2 vezes |
+| 6 | Postura Firme | 1 | Habilidade | Comum | Ganha 7 de bloqueio. Reter | 10 de bloqueio |
+| 7 | Respirar | 0 | Habilidade | Comum | Compre 2 cartas. Exaurir | Sem Exaurir |
+| 8 | Pancada | 2 | Ataque | Comum | Causa 14 de dano | 18 de dano |
+| 9 | Desarmar | 1 | Ataque | Incomum | Causa 7 de dano e aplica 2 Fraco | 9 de dano e 3 Fraco |
+| 10 | Adrenalina | 0 | Habilidade | Incomum | Ganha 1 energia. Exaurir | Ganha 1 energia e compra 1 carta |
+| 11 | Foco Tático | 1 | Poder | Incomum | No início de cada turno, compre 1 carta | Custa 0 |
+| 12 | Escudada | 1 | Ataque | Comum | Causa dano igual ao seu bloqueio atual | Ganha 4 de bloqueio antes de causar o dano |
+| 13 | Muralha de Ferro | 2 | Habilidade | Comum | Ganha 12 de bloqueio | 16 de bloqueio |
+| 14 | Aparar | 1 | Habilidade | Comum | Ganha 6 de bloqueio e compre 1 carta | 9 de bloqueio |
+| 15 | Escudo Vivo | 1 | Habilidade | Comum | Ganha 2 de bloqueio por carta na sua mão | 3 por carta |
+| 16 | Retaliar | 1 | Ataque | Incomum | Causa 8 de dano. Se o alvo pretende atacar, ganha 4 de bloqueio | 11 de dano e 6 de bloqueio |
+| 17 | Couraça de Espinhos | 1 | Poder | Incomum | Ganha 3 Espinhos | 4 Espinhos |
+| 18 | Dobrar Defesa | 2 | Habilidade | Rara | Dobra o seu bloqueio atual. Exaurir | Custa 1 |
+| 19 | Baluarte | 2 | Poder | Rara | Seu bloqueio não desaparece no início do turno | Custa 1 |
+| 20 | Esmagar Bastião | 3 | Ataque | Rara | Causa dano igual ao dobro do seu bloqueio atual. Exaurir | Custa 2 |
+| 21 | Rugido | 1 | Habilidade | Comum | Ganha 1 Força. Exaurir | Ganha 2 Força |
+| 22 | Frenesi | 0 | Ataque | Comum | Causa 3 de dano. Se você tem Força, compre 1 carta | 5 de dano |
+| 23 | Machadada | 1 | Ataque | Comum | Causa 9 de dano e perde 2 de vida | 12 de dano |
+| 24 | Sede de Sangue | 1 | Ataque | Comum | Causa 7 de dano. Se o alvo tem Vulnerável, causa 5 a mais | 9 de dano |
+| 25 | Ira | 2 | Ataque | Incomum | Causa 5 de dano 3 vezes | 7 de dano 3 vezes |
+| 26 | Dor Fortalece | 1 | Poder | Incomum | Sempre que você perde vida, ganha 1 Força | Custa 0 |
+| 27 | Berserker | 1 | Habilidade | Incomum | Perde 3 de vida e ganha 2 de energia. Exaurir | Perde 2 de vida |
+| 28 | Massacre | 2 | Ataque | Incomum | Causa 6 de dano a todos os inimigos e aplica 1 Vulnerável a todos | 9 de dano |
+| 29 | Fúria Final | 2 | Ataque | Rara | Causa 18 de dano. Custa 0 se sua vida está abaixo da metade | 24 de dano |
+| 30 | Lâmina Sedenta | 2 | Poder | Rara | No início do seu turno, ganha 1 Força e perde 1 de vida | Custa 1 |
+
+**O que o motor precisa de novo para estas cartas**
+
+- Status **Espinhos**: quem ataca o jogador recebe dano.
+- Efeitos com **condição**: vida abaixo de 50%, o alvo tem Vulnerável, o inimigo pretende atacar (lê a intenção), o jogador tem Força.
+- Efeito de **perder vida** (ignora bloqueio) e um gancho "ao perder vida".
+- Dano calculado a partir do **bloqueio atual**.
+- Alteração de regra: **bloqueio persistente** (Baluarte).
+
+**Como cada arquétipo funciona.** O Bastião acumula bloqueio e o converte em dano (Escudada, Esmagar Bastião), com Baluarte e Dobrar Defesa como cartas-chave. A Fúria troca vida por energia e Força (Berserker, Dor Fortalece, Lâmina Sedenta) e termina o combate rápido, com cartas de vários golpes (Ira, Golpe Duplo) para aproveitar a Força. As cartas neutras servem aos dois. Os números são ponto de partida e devem ser ajustados com o jogador robô da etapa de balanceamento.
+
+## Conteúdo do Ato 1 (etapa 5)
+
+Proposta inicial para o primeiro ato, com inimigos originais. Vida e dano são ponto de partida, pensados para um Guerreiro com 75 de vida e o baralho inicial de 10 cartas. Ajuste com o jogador robô.
+
+**Mapa.** 12 andares. Andar 1 é sempre combate, o andar 11 é sempre fogueira, o andar 12 é o chefe. Elites só a partir do andar 5, no máximo 2 por mapa. Pelo menos 2 fogueiras além da anterior ao chefe. Cada andar tem 2 a 4 salas, e todos os caminhos chegam ao chefe.
+
+**Combates normais.** Dos andares 1 a 3 sai o grupo fácil, e dos andares 4 a 10 sai o grupo difícil. Sem repetir o mesmo grupo duas vezes seguidas.
+
+| Inimigo | Vida | Ações (ciclo) | Grupo |
+| --- | --- | --- | --- |
+| Slime Verde | 12 | Ataca 5. Ataca 5 e aplica 1 Fraco | Fácil |
+| Goblin | 14 | Ataca 6. Ataca 6. Ganha 5 de bloqueio | Fácil |
+| Morcego | 10 | Ataca 3 duas vezes. Ataca 3 duas vezes. Foge se estiver sozinho e com pouca vida | Fácil |
+| Esqueleto | 20 | Ataca 7. Ganha 2 Força. Ataca 8 | Difícil |
+| Cultista | 24 | Ganha Ritual (+1 Força por turno), depois ataca 5 sempre | Difícil |
+| Dupla de Goblins | 2 x 14 | Cada um como o Goblin, mas com 10 de vida | Difícil |
+| Ogro | 40 | Ataca 12. Ataca 12. Grita e ganha 2 Força | Difícil |
+
+**Elites (andar 5 em diante).**
+
+| Elite | Vida | Ações | Pune |
+| --- | --- | --- | --- |
+| Capitão Esqueleto | 48 | Ganha 12 de bloqueio. Ataca 10. Ataca 6 duas vezes | Baralho sem dano rápido |
+| Ogro Brutamontes | 62 | Ataca 16. Ganha 3 Força. Ataca 10 e aplica 2 Vulnerável | Quem não tem bloqueio suficiente |
+| Mago Sombrio | 40 | Aplica 2 Fraco. Ataca 8. Coloca 2 cartas de status (Queimadura) na pilha de compra | Quem joga poucas cartas por turno |
+
+**Chefe: Rei Ogro (120 de vida).** Fase 1: ataca 14, ganha 8 de bloqueio, ataca 10 e aplica 1 Vulnerável, em ciclo. Fase 2, quando a vida cai abaixo de 50%: ganha 3 Força e passa a atacar 8 três vezes, depois 20 de dano forte a cada 3 turnos. A fase muda no meio do combate e o inimigo anuncia a nova intenção.
+
+**Recompensas.** Combate normal: 10 a 20 de ouro, 3 cartas, 30% de chance de poção. Elite: 25 a 35 de ouro, 3 cartas (com chance maior de rara) e a relíquia na etapa 6. Chefe: 60 a 80 de ouro, 3 cartas raras, e a run do ato termina.
+
+**Status novos.** O motor precisa de Ritual (ganha Força por turno) e da carta de status Queimadura (injogável, causa 2 de dano se ficar na mão ao fim do turno).
+
 ## Fontes e pontos a confirmar
 
 Este resumo vem de guias e notícias sobre o acesso antecipado (lançado em 5 de março de 2026), que ainda recebe patches. Números podem mudar.
