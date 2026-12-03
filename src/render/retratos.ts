@@ -24,6 +24,8 @@ interface Recursos {
   def: DefRetratos;
   card: Fonte;
   expressoes: Fonte;
+  /** Tira de expressões de 48x48 do HUD de combate (opcional). */
+  rostoCombate?: Fonte;
   icones: Record<string, Fonte>;
 }
 
@@ -52,7 +54,7 @@ function validar(def: unknown, url: string): DefRetratos {
   return d as DefRetratos;
 }
 
-async function carregarRecursos(urlJson: string, deps: DepsDeCarregamento): Promise<Recursos> {
+async function carregarRecursos(urlJson: string, deps: DepsDeCarregamento, urlRostoCombate?: string): Promise<Recursos> {
   const def = validar(await deps.json(urlJson), urlJson);
   const pasta = pastaDe(urlJson);
   const [card, expressoes] = await Promise.all([deps.imagem(pasta + def.card_selecao.arquivo), deps.imagem(pasta + def.expressoes.arquivo)]);
@@ -62,16 +64,21 @@ async function carregarRecursos(urlJson: string, deps: DepsDeCarregamento): Prom
   if ((maior + 1) * def.expressoes.frame.largura > expressoes.width) {
     throw new Error(`Retratos inválidos (${urlJson}): a tira de expressões tem ${Math.floor(expressoes.width / def.expressoes.frame.largura)} quadros e o JSON usa o ${maior}`);
   }
-  return { def, card, expressoes, icones };
+  const rostoCombate = urlRostoCombate ? await deps.imagem(urlRostoCombate) : undefined;
+  if (rostoCombate && (rostoCombate.width % (maior + 1) !== 0 || rostoCombate.width / (maior + 1) !== rostoCombate.height)) {
+    throw new Error(`Retratos inválidos (${urlJson}): a tira do combate tem ${rostoCombate.width}x${rostoCombate.height} e deveria ter ${maior + 1} quadros quadrados`);
+  }
+  return { def, card, expressoes, rostoCombate, icones };
 }
 
 /** Lê o JSON dos retratos e as imagens (com cache) e devolve os retratos prontos para desenhar. */
-export async function carregarRetratos(urlJson: string, deps: DepsDeCarregamento = depsDoNavegador): Promise<Retratos> {
-  let recursos = cache.get(urlJson);
+export async function carregarRetratos(urlJson: string, deps: DepsDeCarregamento = depsDoNavegador, urlRostoCombate?: string): Promise<Retratos> {
+  const chave = `${urlJson}|${urlRostoCombate ?? ""}`;
+  let recursos = cache.get(chave);
   if (!recursos) {
-    recursos = carregarRecursos(urlJson, deps);
-    cache.set(urlJson, recursos);
-    recursos.catch(() => cache.delete(urlJson));
+    recursos = carregarRecursos(urlJson, deps, urlRostoCombate);
+    cache.set(chave, recursos);
+    recursos.catch(() => cache.delete(chave));
   }
   return new Retratos(await recursos);
 }
@@ -95,6 +102,18 @@ export class Retratos {
   /** Medida de um rosto (um quadro da tira de expressões). */
   get rosto(): { largura: number; altura: number } {
     return this.r.def.expressoes.frame;
+  }
+
+  /** Se há tira de expressões própria para o HUD de combate (48x48). */
+  get temRostoDeCombate(): boolean {
+    return !!this.r.rostoCombate;
+  }
+
+  /** Medida de um rosto do combate (um quadro da tira de 48x48). */
+  get rostoDeCombate(): { largura: number; altura: number } {
+    const img = this.r.rostoCombate;
+    if (!img) throw new Error("Não há tira de expressões para o combate");
+    return { largura: img.width / (Math.max(...Object.values(this.r.def.expressoes.quadros)) + 1), altura: img.height };
   }
 
   get tamanhosDeIcone(): string[] {
@@ -129,6 +148,13 @@ export class Retratos {
   desenharRosto(ctx: CanvasRenderingContext2D, expressao: Expressao, x: number, y: number, escala = 1, pixelsPorUnidade = 1): { w: number; h: number } {
     const { largura, altura } = this.rosto;
     this.desenhar(ctx, this.r.expressoes, this.quadroDe(expressao) * largura, largura, altura, x, y, escala, pixelsPorUnidade);
+    return { w: (largura * escala) / pixelsPorUnidade, h: (altura * escala) / pixelsPorUnidade };
+  }
+
+  /** O rosto do HUD de combate (tira de 48x48), com o canto de cima à esquerda em (`x`, `y`). */
+  desenharRostoDeCombate(ctx: CanvasRenderingContext2D, expressao: Expressao, x: number, y: number, escala = 1, pixelsPorUnidade = 1): { w: number; h: number } {
+    const { largura, altura } = this.rostoDeCombate;
+    this.desenhar(ctx, this.r.rostoCombate!, this.quadroDe(expressao) * largura, largura, altura, x, y, escala, pixelsPorUnidade);
     return { w: (largura * escala) / pixelsPorUnidade, h: (altura * escala) / pixelsPorUnidade };
   }
 

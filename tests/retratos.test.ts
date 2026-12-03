@@ -9,7 +9,7 @@ import {
 } from "../src/render/retratos";
 import { limparCacheDeSprites, type DepsDeCarregamento, type Fonte } from "../src/render/sprites";
 import { App } from "../src/ui/app";
-import { characterPanelRect, HERO } from "../src/ui/layout";
+import { characterPanelRect, HERO, powerRect } from "../src/ui/layout";
 import { Renderer } from "../src/ui/render";
 import { MemoryStore } from "../src/ui/storage";
 
@@ -46,7 +46,7 @@ function fakeCtx() {
     get(t, p) {
       if (p in t) return t[p];
       if (p === "measureText") return (s: string) => ({ width: s.length * 6 });
-      if (p === "fillText") return (s: string) => { texts.push(s); };
+      if (p === "fillText") return (s: string, x: number, y: number) => { texts.push(s); calls.push({ fn: "fillText", args: [s, x, y] }); };
       return (...args: unknown[]) => { calls.push({ fn: String(p), args }); };
     },
     set(t, p, v) { t[p] = v; return true; },
@@ -72,6 +72,7 @@ describe("arquivos dos retratos", () => {
 
   it("os arquivos citados existem e têm as medidas certas", () => {
     expect(tamanho("espadachim_arcano_rosto_expressoes_pixel.png")).toEqual({ w: 3 * 96, h: 96 });
+    expect(tamanho("espadachim_arcano_rosto_expressoes_pixel_48.png")).toEqual({ w: 3 * 48, h: 48 }); // HUD de combate: 3 quadros de 48x48
     expect(tamanho("espadachim_arcano_icone_pixel_32.png")).toEqual({ w: 32, h: 32 });
     expect(tamanho("espadachim_arcano_icone_pixel_48.png")).toEqual({ w: 48, h: 48 });
     // O card em pixel art tem 136x235 de verdade (metade das medidas 272x470 do JSON): o jogo usa a medida real da imagem.
@@ -81,7 +82,7 @@ describe("arquivos dos retratos", () => {
 
   it("só ficaram os arquivos que o JSON cita (mais o próprio JSON)", () => {
     const d = json();
-    const citados = [d.card_selecao.arquivo, d.expressoes.arquivo, ...Object.values(d.icone) as string[], "espadachim_arcano_retratos.json"].sort();
+    const citados = [d.card_selecao.arquivo, d.expressoes.arquivo, ...Object.values(d.icone) as string[], "espadachim_arcano_retratos.json", "espadachim_arcano_rosto_expressoes_pixel_48.png"].sort();
     expect(readdirSync(PASTA).sort()).toEqual(citados);
     for (const velho of ["espadachim_arcano_card_original_953x1650.png", "espadachim_arcano_card_selecao.png", "espadachim_arcano_icone_32.png",
       "espadachim_arcano_rosto_48.png", "espadachim_arcano_rosto_96.png", "espadachim_arcano_rosto_expressoes.png", "espadachim_arcano_rosto_pixel_48.png"]) {
@@ -207,7 +208,7 @@ async function selecao() {
   const app = new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: new MemoryStore(), profile: fullProfile(C) }, () => 9);
   app.pressTitle(app.titleButtons.findIndex((b) => b.id === "new"));
   const { ctx, calls, texts } = tela();
-  const renderer = new Renderer(ctx, app, 1, undefined, undefined, (u) => carregarRetratos(u, retDeps()));
+  const renderer = new Renderer(ctx, app, 1, undefined, undefined, (u, r) => carregarRetratos(u, retDeps(), r));
   const frame = () => { app.update(16); renderer.frame(); };
   frame();
   await new Promise((r) => setTimeout(r, 20));
@@ -270,7 +271,7 @@ async function combate() {
   g.state.enemies.forEach((e) => { e.hp = e.maxHp = 999; });
   g.view.enemies.forEach((e) => { e.hp = 999; });
   const { ctx, calls } = tela();
-  const renderer = new Renderer(ctx, app, 1, undefined, undefined, (u) => carregarRetratos(u, retDeps()));
+  const renderer = new Renderer(ctx, app, 1, undefined, undefined, (u, r) => carregarRetratos(u, retDeps(), r));
   const frames = (n: number, ms = 16) => { for (let i = 0; i < n; i++) { app.update(ms); renderer.frame(); } };
   frames(1);
   await new Promise((r) => setTimeout(r, 20));
@@ -279,24 +280,41 @@ async function combate() {
   const rosto = (): number => {
     calls.length = 0;
     frames(1, 1);
-    const d = draws(calls).find((c) => imagemDe(c) === "espadachim_arcano_rosto_expressoes_pixel.png");
-    return d ? (d.args[1] as number) / 96 : -1;
+    const d = draws(calls).find((c) => imagemDe(c) === "espadachim_arcano_rosto_expressoes_pixel_48.png");
+    return d ? (d.args[1] as number) / 48 : -1;
   };
   return { app, g, renderer, calls, frames, rosto };
 }
 
-describe("HUD de combate: o rosto ao lado da barra de vida", () => {
-  it("fica ao lado da barra do herói, em 96x96 (48 unidades), sem cobrir o herói nem os inimigos", async () => {
+describe("HUD de combate: o rosto no canto superior esquerdo", () => {
+  it("fica no canto de cima à esquerda, a 8 px da borda, 48x48 em 1x, com moldura de 2 px; o 96 não é mais usado", async () => {
     const c = await combate();
     expect(c.rosto()).toBe(0); // neutro por padrão
-    const d = draws(c.calls).find((x) => imagemDe(x) === "espadachim_arcano_rosto_expressoes_pixel.png")!.args as number[];
-    expect(d.slice(3, 5)).toEqual([96, 96]);
-    expect([d[7], d[8]]).toEqual([48, 48]);
+    const imagens = draws(c.calls).map(imagemDe);
+    expect(imagens).not.toContain("espadachim_arcano_rosto_expressoes_pixel.png"); // a tira de 96 só serve para outras telas
+    const d = draws(c.calls).find((x) => imagemDe(x) === "espadachim_arcano_rosto_expressoes_pixel_48.png")!.args as number[];
+    expect(d.slice(1, 5)).toEqual([0, 0, 48, 48]); // quadro neutro da tira de 48x48
+    expect(d.slice(5)).toEqual([5, 5, 24, 24]); // 48 px sem escala (1x): 24 unidades de 2 px; a moldura de 2 px começa em 4 unidades = 8 px
     const r = c.renderer.rostoRect();
-    expect([r.x, r.y]).toEqual([d[5], d[6]]);
-    expect(r.x).toBeGreaterThanOrEqual(HERO.x + HERO.w); // ao lado (à direita) da barra, fora do herói
-    expect(r.y).toBeGreaterThanOrEqual(HERO.y + HERO.h);
-    expect(r.x + r.w).toBeLessThanOrEqual(150); // antes do primeiro inimigo
+    expect([r.x, r.y, r.w, r.h]).toEqual([5, 5, 24, 24]);
+    const moldura = c.calls.filter((x) => x.fn === "fillRect" && x.args[0] === 4 && x.args[1] === 4 && x.args[2] === 26 && x.args[3] === 26);
+    expect(moldura).toHaveLength(1); // 2 px de cada lado em volta do rosto
+    // Nada de rosto perto da barra de vida do herói.
+    expect(r.x + r.w).toBeLessThan(HERO.x);
+    expect(r.y + r.h).toBeLessThan(HERO.y);
+  });
+
+  it("empurra o texto do turno e os poderes para a direita do rosto", async () => {
+    const c = await combate();
+    c.rosto(); // limpa as chamadas e desenha um quadro já com os retratos carregados
+    const r = c.renderer.rostoRect();
+    const turno = c.calls.filter((x) => x.fn === "fillText" && String(x.args[0]).startsWith("Turno"));
+    expect(turno.length).toBeGreaterThan(0);
+    for (const t of turno) expect(t.args[1] as number).toBeGreaterThan(r.x + r.w + 1); // depois da moldura do rosto
+    // E o texto do ouro e do baralho (no centro da barra) continua onde estava.
+    expect(c.calls.some((x) => x.fn === "fillText" && String(x.args[0]).startsWith("Ouro"))).toBe(true);
+    expect(powerRect(0, 28).x).toBeGreaterThan(r.x + r.w + 1);
+    expect(powerRect(0).x).toBeLessThan(10); // sem rosto continua onde estava
   });
 
   it("dano: o rosto de dor por ~600 ms depois de perder vida, e volta ao neutro", async () => {
@@ -331,11 +349,11 @@ describe("HUD de combate: o rosto ao lado da barra de vida", () => {
     (app as unknown as { afterChange(p: string): void }).afterChange("map");
     app.update(100_000);
     const { ctx, calls } = tela();
-    const renderer = new Renderer(ctx, app, 1, undefined, undefined, (u) => carregarRetratos(u, retDeps()));
+    const renderer = new Renderer(ctx, app, 1, undefined, undefined, (u, r) => carregarRetratos(u, retDeps(), r));
     renderer.frame();
     await new Promise((r) => setTimeout(r, 20));
     renderer.frame();
-    expect(draws(calls).some((x) => imagemDe(x) === "espadachim_arcano_rosto_expressoes_pixel.png")).toBe(false);
+    expect(draws(calls).some((x) => imagemDe(x)?.startsWith("espadachim_arcano_rosto_expressoes"))).toBe(false);
   });
 });
 
@@ -344,7 +362,7 @@ describe("ícone do herói em listas e menus", () => {
     const app = new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: new MemoryStore(), profile: fullProfile(C) }, () => 9);
     app.pressTitle(app.titleButtons.findIndex((b) => b.id === "characters"));
     const { ctx, calls } = tela();
-    const renderer = new Renderer(ctx, app, 1, undefined, undefined, (u) => carregarRetratos(u, retDeps()));
+    const renderer = new Renderer(ctx, app, 1, undefined, undefined, (u, r) => carregarRetratos(u, retDeps(), r));
     renderer.frame();
     await new Promise((r) => setTimeout(r, 20));
     calls.length = 0;
@@ -362,7 +380,7 @@ describe("ícone do herói em listas e menus", () => {
     app.pressTitle(app.titleButtons.findIndex((b) => b.id === "abandon"));
     expect(app.screen).toBe("summary");
     const { ctx, calls } = tela();
-    const renderer = new Renderer(ctx, app, 1, undefined, undefined, (u) => carregarRetratos(u, retDeps()));
+    const renderer = new Renderer(ctx, app, 1, undefined, undefined, (u, r) => carregarRetratos(u, retDeps(), r));
     renderer.frame();
     await new Promise((r) => setTimeout(r, 20));
     calls.length = 0;

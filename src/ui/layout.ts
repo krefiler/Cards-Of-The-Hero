@@ -53,9 +53,9 @@ export function previewRect(card: Rect): Rect {
 
 export const POWER_ICON = 16;
 
-/** Ícone do Poder `index`: fileira sob o contador de turno, à esquerda (16 unidades = 32 pixels internos). */
-export function powerRect(index: number): Rect {
-  return { x: 6 + index * (POWER_ICON + 3), y: 17, w: POWER_ICON, h: POWER_ICON };
+/** Ícone do Poder `index`: fileira sob o contador de turno, à esquerda (`dx` a desloca, para abrir espaço ao rosto do herói) (16 unidades = 32 pixels internos). */
+export function powerRect(index: number, dx = 0): Rect {
+  return { x: 6 + dx + index * (POWER_ICON + 3), y: 17, w: POWER_ICON, h: POWER_ICON };
 }
 
 // ---------- Dicas (tooltips) ----------

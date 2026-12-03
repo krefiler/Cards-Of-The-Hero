@@ -82,6 +82,9 @@ const HAND_FALLBACK: Pt = { x: DRAW_PILE.x, y: DRAW_PILE.y };
 /** Um elemento da tela que tem dica: onde ele está e o que dizer. */
 interface Hotspot { key: string; rect: Rect; title: string; body: string; color: string }
 
+/** Rosto do herói no HUD de combate (unidades de 2 px): a moldura começa a 8 px (4 unidades) das bordas; o rosto é de 48x48 px. */
+const ROSTO_X = 4, ROSTO_Y = 4, ROSTO_BORDA = 1, ROSTO_LADO = 24;
+
 export class Renderer {
   private sprites = new SpriteStore();
   private cardPos = new Map<number, Pt>();
@@ -133,7 +136,7 @@ export class Renderer {
     private ctx: CanvasRenderingContext2D, private app: App, private scale = 1,
     private carregar: (url: string) => Promise<SpriteAnimado> = carregarSprite,
     private carregarFx: (url: string) => Promise<BibliotecaDeEfeitos> = carregarEfeitos,
-    private carregarRet: (url: string) => Promise<Retratos> = carregarRetratos,
+    private carregarRet: (url: string, rostoCombate?: string) => Promise<Retratos> = (url, rosto) => carregarRetratos(url, undefined, rosto),
   ) {}
 
   setScale(scale: number): void {
@@ -202,10 +205,11 @@ export class Renderer {
   /** Pede os retratos de todos os personagens que têm (uma vez cada); eles aparecem quando chegam. */
   private garantirRetratos(): void {
     for (const ch of this.app.characters) {
-      const url = caminhosDoSprite(ch.spriteAnimado)?.retratos;
+      const caminhos = caminhosDoSprite(ch.spriteAnimado);
+      const url = caminhos?.retratos;
       if (!url || this.retratosPedidos.has(ch.id)) continue;
       this.retratosPedidos.add(ch.id);
-      this.carregarRet(url).then((r) => { this.retratos.set(ch.id, r); })
+      this.carregarRet(url, caminhos?.rostoCombate).then((r) => { this.retratos.set(ch.id, r); })
         .catch((e) => console.warn(`Retratos de ${ch.name} indisponíveis: ${e instanceof Error ? e.message : String(e)}`));
     }
   }
@@ -477,7 +481,7 @@ export class Renderer {
     if (dest === "power") {
       const icons = powerIcons(this.app.content, this.game.view.powers, this.game.view.player.statuses);
       const at = icons.findIndex((p) => p.card === this.app.content.cards[cardId]!.id);
-      const slot = powerRect(at >= 0 ? at : icons.length);
+      const slot = powerRect(at >= 0 ? at : icons.length, this.recuoDoRosto());
       return { x: slot.x + (slot.w - CARD_W) / 2, y: slot.y + (slot.h - CARD_H) / 2 };
     }
     const pile = dest === "exhaust" ? EXHAUST_PILE : DISCARD_PILE;
@@ -499,7 +503,7 @@ export class Renderer {
 
   private topBar(): void {
     const { ctx, game } = this;
-    text(ctx, `Turno ${game.view.turn}`, 6, 4, { color: C.gold });
+    text(ctx, `Turno ${game.view.turn}`, 6 + this.recuoDoRosto(), 4, { color: C.gold });
     text(ctx, `Semente ${game.seed}`, W - 6, 4, { align: "right", color: C.mist });
     text(ctx, `Ouro ${this.app.run.gold}   Baralho ${this.app.run.deck.length}${this.app.opcoes.reduzirMovimento ? "   Mov. reduzido" : ""}`, W / 2, 4, { align: "center", color: C.gold });
     // Relíquias (esquerda) e espaços de poção (direita)
@@ -530,7 +534,7 @@ export class Renderer {
     const { ctx, game } = this;
     const icons = powerIcons(this.app.content, game.view.powers, game.view.player.statuses);
     icons.forEach((p, i) => {
-      const r = powerRect(i);
+      const r = powerRect(i, this.recuoDoRosto());
       rect(ctx, r.x, r.y, r.w, r.h, p.style.color);
       rect(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, C.ink);
       this.glyph(p.style.glyph, r.x + 4, r.y + 4, p.style.color);
@@ -588,19 +592,30 @@ export class Renderer {
     });
   }
 
-  /** Onde fica o rosto do herói no HUD: ao lado da barra de vida (96x96 pixels internos = 48 unidades). */
-  rostoRect(): Rect {
-    return { x: HERO.x + HERO.w + 4, y: HERO.y + HERO.h, w: 48, h: 48 };
+  /** O herói atual tem rosto de combate para o HUD? */
+  private temRosto(): boolean {
+    return !!this.retratos.get(this.game.heroId)?.temRostoDeCombate;
   }
 
-  /** O rosto com expressão ao lado da barra de vida: neutro, dano (~600 ms depois de perder vida) ou vitória. */
+  /** Quanto o contador de turno e os poderes se afastam da borda para não cobrir o rosto (unidades; 0 sem rosto). */
+  private recuoDoRosto(): number {
+    return this.temRosto() ? ROSTO_X + ROSTO_LADO + 2 * ROSTO_BORDA + 3 - 6 : 0; // texto começa 3 unidades depois da moldura
+  }
+
+  /** Onde fica o rosto no HUD (sem a moldura): canto superior esquerdo, a 8 px das bordas + 2 px de moldura; 48x48 px = 24 unidades. */
+  rostoRect(): Rect {
+    return { x: ROSTO_X + ROSTO_BORDA, y: ROSTO_Y + ROSTO_BORDA, w: ROSTO_LADO, h: ROSTO_LADO };
+  }
+
+  /** O rosto com expressão no canto superior esquerdo: neutro, dano (~600 ms depois de perder vida) ou vitória. Pixel art em 1x. */
   private rostoDoHeroi(now: number): void {
     const ret = this.retratos.get(this.game.heroId);
-    if (!ret) return;
+    if (!ret?.temRostoDeCombate) return;
     const r = this.rostoRect();
     const expressao = expressaoAgora({ vitoria: this.rostoVenceu, morto: this.rostoMorto, msDesdeODano: now - this.rostoDanoT0 });
-    rect(this.ctx, r.x - 1, r.y - 1, r.w + 2, r.h + 2, C.ink);
-    ret.desenharRosto(this.ctx, expressao, r.x, r.y, 1, UNIT);
+    // Moldura de 2 px (1 unidade) dourada, a cor dos textos do HUD.
+    rect(this.ctx, r.x - ROSTO_BORDA, r.y - ROSTO_BORDA, r.w + 2 * ROSTO_BORDA, r.h + 2 * ROSTO_BORDA, C.gold);
+    ret.desenharRostoDeCombate(this.ctx, expressao, r.x, r.y, 1, UNIT);
   }
 
   /** O herói animado: pés no chão do herói, olhando para a direita, com flash e tremor quando toma dano. */
@@ -716,7 +731,11 @@ export class Renderer {
     for (const f of this.floats) {
       const t = (game.time - f.t0) / 900;
       ctx.globalAlpha = t > 0.6 ? 1 - (t - 0.6) / 0.4 : 1;
-      text(ctx, f.text, f.x, Math.round(f.y - t * 18), { bold: true, align: "center", color: f.color });
+      const y = Math.round(f.y - t * 18);
+      // Com o rosto no canto, o texto flutuante não passa por cima dele: encosta à direita da moldura.
+      let x = f.x;
+      if (this.temRosto() && y < ROSTO_Y + ROSTO_LADO + 2 * ROSTO_BORDA) x = Math.max(x, ROSTO_X + ROSTO_LADO + 2 * ROSTO_BORDA + 2 + measurer(ctx, 8, true)(f.text) / 2);
+      text(ctx, f.text, x, y, { bold: true, align: "center", color: f.color });
     }
     ctx.globalAlpha = 1;
   }
@@ -850,9 +869,9 @@ export class Renderer {
     const height = 8 + 9 * (1 + body.length) + 2;
     const avoid: Rect[] = [
       HERO, ...(this.heroAnim ? [{ x: HERO.x - 6, y: 28, w: HERO.w + 12, h: HERO.y + HERO.h - 28 }] : []),
-      ...(this.retratos.has(game.heroId) ? [this.rostoRect()] : []), ...game.state.enemies.flatMap((_, i) => [enemyRect(i), intentRect(i)]),
+      ...(this.temRosto() ? [this.rostoRect()] : []), ...game.state.enemies.flatMap((_, i) => [enemyRect(i), intentRect(i)]),
       // A barra de Poderes e as relíquias também ficam à vista.
-      ...powerIcons(this.app.content, game.view.powers, game.view.player.statuses).map((_, i) => powerRect(i)),
+      ...powerIcons(this.app.content, game.view.powers, game.view.player.statuses).map((_, i) => powerRect(i, this.recuoDoRosto())),
       ...game.state.relics.map((_, i) => relicCombatRect(i)),
     ];
     const box = placeTooltip(hot.rect, { w: width, h: height }, avoid);

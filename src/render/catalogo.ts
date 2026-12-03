@@ -8,6 +8,8 @@ export interface CaminhosDoSprite {
   efeitos?: string;
   /** JSON dos retratos (card de seleção, rostos com expressões, ícones). */
   retratos?: string;
+  /** Tira de expressões do rosto no HUD de combate (3 quadros neutro/dano/vitória, em pixel art de 48x48). */
+  rostoCombate?: string;
 }
 
 const PASTA_ESPADACHIM = "/assets/sprites/herois/espadachim_arcano/";
@@ -17,6 +19,7 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
     folha: `${PASTA_ESPADACHIM}espadachim_arcano_160_v3.json`,
     efeitos: `${PASTA_ESPADACHIM}efeitos/espadachim_efeitos.json`,
     retratos: `${PASTA_ESPADACHIM}retratos/espadachim_arcano_retratos.json`,
+    rostoCombate: `${PASTA_ESPADACHIM}retratos/espadachim_arcano_rosto_expressoes_pixel_48.png`,
   },
 };
 
