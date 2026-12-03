@@ -570,7 +570,7 @@ describe("Modo Equilibrado", () => {
 
 describe("save e perfil restauram igual", () => {
   const full = profile({
-    runs: 4, essence: 123, xp: { guerreiro: 400, mago: 120 }, wins: { guerreiro: 1 }, unlocked: ["chefe-do-ato-1"], ascension: { guerreiro: 2 },
+    runs: 4, essence: 123, xp: { guerreiro: 1000, mago: 120 }, wins: { guerreiro: 1 }, unlocked: ["chefe-do-ato-1"], ascension: { guerreiro: 2 },
     talents: { guerreiro: { "pele-grossa": 2, "heranca-de-guerra": 1 }, mago: { "pele-arcana": 1 } },
     workshop: { "corpo-forte": 2, "segunda-chance": 1, "mercador-amigo": 1 }, best: { guerreiro: { won: true, act: 3, floor: 12, ascension: 1 } },
   });

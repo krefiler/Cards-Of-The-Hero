@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   EngineError, PROFILE_VERSION, SAVE_FORMAT, SAVE_VERSION, ascensionMods, buildContent, campfireHealAmount, combatOptions,
-  createCombat, createProfile, createRun, enemyAscension, enterRoom, evaluateCombatEnd, evaluateRunEnd, finishCombat, fullProfile,
+  createCombat, createProfile, makeSave, createRun, enemyAscension, enterRoom, evaluateCombatEnd, evaluateRunEnd, finishCombat, fullProfile,
   generateMap, isCharacterUnlocked, lockedIds, maxAscension, playCard, restoreProfile, restoreRun, seedFromText,
   serializeProfile, serializeRun, spawnEnemy, unlockProgress, type CombatState, type Content, type Profile, type RunState,
 } from "../src/engine";
@@ -82,7 +82,7 @@ describe("salvar e restaurar a run", () => {
 
   it("save corrompido ou com conteúdo que não existe mais é recusado", () => {
     const run = createRun(content, { seed: 3, character: "guerreiro" });
-    const wrap = (r: unknown) => JSON.stringify({ format: SAVE_FORMAT, version: SAVE_VERSION, run: r });
+    const wrap = (r: unknown) => makeSave(r); // assinado: só o conteúdo errado é o problema
     const { rng: _rng, ...noRng } = run;
     expect(restoreRun(content, wrap(noRng))).toMatchObject({ ok: false, reason: "invalid" });
     expect(restoreRun(content, wrap({ ...run, hp: "muita" }))).toMatchObject({ ok: false, reason: "invalid" });

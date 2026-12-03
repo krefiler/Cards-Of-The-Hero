@@ -17,3 +17,4 @@ export { seedFromText } from "./runutil";
 export * from "./progression";
 export * from "./modifiers";
 export { potionSlotsOf } from "./runutil";
+export { sign, verify } from "./integrity";

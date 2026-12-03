@@ -177,6 +177,14 @@ export function activeModifiers(content: Content, profile: Profile, character: s
   return out;
 }
 
+/** Todos os modificadores que o personagem poderia ter na run, com talentos e Oficina no nível máximo (limite do que é possível). */
+export function possibleModifiers(content: Content, character: string): Modifier[] {
+  return [
+    ...talentsOf(content, character).flatMap((t) => t.effects.map((m) => scaleModifier(m, t.costs.length))),
+    ...content.progression.workshop.flatMap((w) => w.effects.map((m) => scaleModifier(m, w.costs.length))),
+  ];
+}
+
 // ---------- Fim da run ----------
 
 export interface RunSummary {

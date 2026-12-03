@@ -1,21 +1,31 @@
 // Salvar e restaurar a run. O estado da run já é um objeto simples (inclusive o estado do gerador de números aleatórios),
 // então salvar é só envolvê-lo num JSON com o nome do formato e o número da versão.
 // Restaurar valida o que veio (um arquivo importado pode estar errado) e nunca lança: devolve o motivo.
+import { verify, sign } from "./integrity";
+import { cappedHpBonus, scaleModifier } from "./modifiers";
+import { possibleModifiers } from "./progression";
+import { ascensionMods } from "./ascension";
+import { scaleDown } from "./scaling";
 import type { RunState } from "./run";
-import type { Content } from "./types";
+import type { Content, Modifier } from "./types";
 
 /** Versão do formato do save. Muda sempre que o formato da `RunState` muda de um jeito que quebra saves antigos. */
 export const SAVE_VERSION = 2;
 export const SAVE_FORMAT = "cards-of-the-hero/run";
 
-export type RestoreFailure = "invalid" | "version" | "content";
+export type RestoreFailure = "invalid" | "version" | "content" | "tampered";
 
 export type RestoreResult =
   | { ok: true; run: RunState }
   | { ok: false; reason: RestoreFailure; message: string; /** Versão do arquivo, se deu para ler. */ version?: number };
 
 export function serializeRun(run: RunState): string {
-  return JSON.stringify({ format: SAVE_FORMAT, version: SAVE_VERSION, run });
+  return makeSave(run);
+}
+
+/** Texto de save com a assinatura de `run` (também usado em testes para montar saves de propósito errados). */
+export function makeSave(run: unknown): string {
+  return JSON.stringify({ format: SAVE_FORMAT, version: SAVE_VERSION, run, sig: sign(JSON.stringify(run)) });
 }
 
 const PHASES = ["heritage", "map", "combat", "reward", "campfire", "shop", "event", "treasure"];
@@ -48,6 +58,10 @@ export function restoreRun(content: Content, text: string): RestoreResult {
     data.run = { modifiers: [], balanced: false, reviveUsed: false, heritage: null, ...old, stats: { bosses: 0, ...stats } };
     data.version = SAVE_VERSION;
   }
+  // A partir da versão 2 o save é assinado: uma edição à mão (vida, ouro...) quebra a assinatura.
+  if (fileVersion === SAVE_VERSION && !verify(JSON.stringify(data.run), data.sig)) {
+    return fail("tampered", "O save foi alterado fora do jogo e não pôde ser carregado", fileVersion);
+  }
   if (data.version !== SAVE_VERSION) {
     return fail("version", `O save é da versão ${fileVersion} do formato e o jogo usa a ${SAVE_VERSION}. Ele não foi carregado nem apagado`, fileVersion);
   }
@@ -78,5 +92,45 @@ export function restoreRun(content: Content, text: string): RestoreResult {
   if ((run.act as number) < 1 || (run.act as number) > content.acts.length) return bad("ato fora do intervalo");
   if ((run.ascension as number) < 0 || (run.ascension as number) > content.ascension.length) return bad("nível de Ascensão");
   if ((run.deck as unknown[]).length === 0) return bad("baralho vazio");
-  return { ok: true, run: JSON.parse(JSON.stringify(run)) as RunState };
+  const clean = JSON.parse(JSON.stringify(run)) as RunState;
+  const problem = implausible(content, clean);
+  if (problem) return fail("tampered", `O save tem um estado impossível (${problem}) e não foi carregado`, fileVersion);
+  return { ok: true, run: clean };
+}
+
+/** Limites do que se alcança jogando de verdade. */
+const MAX_GOLD = 10_000;
+const MAX_DECK = 150;
+const MAX_FIGHTS = 300;
+
+/**
+ * Confere os números do save com o que o jogo pode produzir: vida dentro do máximo (e o máximo igual ao da criação da run),
+ * melhorias entre runs dentro do que a árvore de talentos e a Oficina dão, ouro e baralho em tamanhos razoáveis.
+ * Devolve o motivo do primeiro problema, ou null.
+ */
+export function implausible(content: Content, run: RunState): string | null {
+  const ch = content.characters[run.character]!;
+  if (run.hp < 1 || run.hp > run.maxHp) return "vida fora do máximo";
+  const expected = scaleDown(ch.maxHp, ascensionMods(content, run.ascension).playerMaxHp) + cappedHpBonus(run.modifiers, ch.maxHp, content.progression.hpBonusCap);
+  if (run.maxHp !== expected) return "vida máxima diferente da possível";
+  if (run.gold < 0 || run.gold > MAX_GOLD) return "ouro fora do possível";
+  if (run.deck.length > MAX_DECK) return "baralho grande demais";
+  if (new Set(run.deck.map((c) => c.uid)).size !== run.deck.length || run.deck.some((c) => c.uid >= run.nextUid)) return "cartas repetidas";
+  if (new Set(run.relics).size !== run.relics.length) return "relíquias repetidas";
+  if (run.fights < 0 || run.fights > MAX_FIGHTS || run.removals < 0 || run.removals > 100) return "contadores fora do possível";
+  if (run.stats.elites < 0 || run.stats.bosses < 0) return "estatísticas negativas";
+  const slots = content.run.potionSlots + run.modifiers.reduce((n, m) => (m.type === "potionSlots" ? n + m.amount : n), 0);
+  if (run.potions.length > slots) return "poções demais";
+  if (run.balanced && run.modifiers.length > 0) return "Modo Equilibrado com melhorias";
+  // Melhorias: só as que a árvore e a Oficina dão, até o nível máximo.
+  const key = (m: Modifier) => JSON.stringify({ ...m, amount: undefined });
+  const room = new Map<string, number>();
+  for (const m of possibleModifiers(content, run.character)) room.set(key(m), (room.get(key(m)) ?? 0) + ("amount" in m ? m.amount : 1));
+  for (const m of run.modifiers) {
+    const left = room.get(key(m));
+    const need = "amount" in m ? m.amount : 1;
+    if (left === undefined || !(need > 0) || need > left) return `melhoria "${m.type}" que não existe ou passa do máximo`;
+    room.set(key(m), left - need);
+  }
+  return null;
 }

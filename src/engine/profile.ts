@@ -1,7 +1,8 @@
 // Perfil (meta): o que persiste de uma run para outra. É um objeto à parte da run e nunca é apagado quando ela termina.
 // Os desbloqueios são dados (`content.unlocks`: condição + recompensa) avaliados por dois ganchos,
 // `evaluateCombatEnd` (fim de cada combate) e `evaluateRunEnd` (fim da run). Não há condição de desbloqueio em nenhum outro lugar.
-import { settleRun, type RunSummary } from "./progression";
+import { sign, verify } from "./integrity";
+import { settleRun, talentPoints, type RunSummary } from "./progression";
 import type { RunState } from "./run";
 import type { CombatState, Content, UnlockCondition, UnlockDef } from "./types";
 
@@ -167,12 +168,17 @@ export function unlockProgress(profile: Profile, u: UnlockDef): string | null {
 // ---------- Salvar e restaurar o perfil ----------
 
 export function serializeProfile(profile: Profile): string {
-  return JSON.stringify({ format: PROFILE_FORMAT, version: PROFILE_VERSION, profile });
+  return makeProfileFile(profile);
+}
+
+/** Texto do perfil com a assinatura (também usado em testes). */
+export function makeProfileFile(profile: unknown): string {
+  return JSON.stringify({ format: PROFILE_FORMAT, version: PROFILE_VERSION, profile, sig: sign(JSON.stringify(profile)) });
 }
 
 export type ProfileRestore =
   | { ok: true; profile: Profile }
-  | { ok: false; reason: "invalid" | "version"; message: string };
+  | { ok: false; reason: "invalid" | "version" | "tampered"; message: string };
 
 const isNumMap = (v: unknown): v is Record<string, number> =>
   typeof v === "object" && v !== null && !Array.isArray(v) && Object.values(v).every((n) => Number.isInteger(n));
@@ -184,7 +190,7 @@ function migrateProfile(p: Record<string, unknown>, from: number): Record<string
   return from === 1 ? { ...createProfile(), ...p } : p;
 }
 
-export function restoreProfile(text: string): ProfileRestore {
+export function restoreProfile(text: string, content?: Content): ProfileRestore {
   let data: unknown;
   try {
     data = JSON.parse(text);
@@ -197,6 +203,10 @@ export function restoreProfile(text: string): ProfileRestore {
     return { ok: false, reason: "version", message: `O perfil é da versão ${String(d.version)} e o jogo usa a ${PROFILE_VERSION}. Ele não foi alterado` };
   }
   if (!isObj(d.profile)) return { ok: false, reason: "invalid", message: "O perfil salvo está corrompido" };
+  // O perfil da versão 2 é assinado: editar a Essência, o XP ou os talentos à mão quebra a assinatura.
+  if (d.version === PROFILE_VERSION && !verify(JSON.stringify(d.profile), (d as { sig?: unknown }).sig)) {
+    return { ok: false, reason: "tampered", message: "O perfil foi alterado fora do jogo e não pôde ser carregado" };
+  }
   const p = migrateProfile(d.profile, d.version as number);
   const talentsOk = isObj(p.talents) && Object.values(p.talents).every(isNumMap);
   if (!Number.isInteger(p.runs) || !isNumMap(p.wins) || !isNumMap(p.ascension) || !Array.isArray(p.unlocked)
@@ -204,5 +214,27 @@ export function restoreProfile(text: string): ProfileRestore {
     || !Number.isInteger(p.essence) || !isNumMap(p.xp) || !talentsOk || !isNumMap(p.workshop)) {
     return { ok: false, reason: "invalid", message: "O perfil salvo está corrompido" };
   }
-  return { ok: true, profile: JSON.parse(JSON.stringify(p)) as Profile };
+  const profile = JSON.parse(JSON.stringify(p)) as Profile;
+  const problem = content ? implausibleProfile(content, profile) : null;
+  if (problem) return { ok: false, reason: "tampered", message: `O perfil tem valores impossíveis (${problem}) e não pôde ser carregado` };
+  return { ok: true, profile };
+}
+
+/** Confere o perfil com o que se alcança jogando: nada negativo, níveis dentro do máximo, pontos de talento que existem. */
+export function implausibleProfile(content: Content, p: Profile): string | null {
+  const nums = [p.runs, p.essence, ...Object.values(p.wins), ...Object.values(p.xp), ...Object.values(p.ascension), ...Object.values(p.workshop)];
+  if (nums.some((n) => n < 0)) return "valor negativo";
+  if (Object.values(p.ascension).some((n) => n > content.ascension.length)) return "Ascensão acima do último nível";
+  if (p.unlocked.some((id) => !content.unlocks.some((u) => u.id === id))) return "marco que não existe";
+  for (const w of content.progression.workshop) if ((p.workshop[w.id] ?? 0) > w.costs.length) return `${w.name} acima do nível máximo`;
+  for (const id of Object.keys(p.workshop)) if (!content.progression.workshop.some((w) => w.id === id)) return "melhoria que não existe";
+  for (const [ch, levels] of Object.entries(p.talents)) {
+    if (!content.characters[ch]) return "personagem que não existe";
+    for (const [id, lv] of Object.entries(levels)) {
+      const t = content.progression.talents.find((x) => x.id === id && x.character === ch);
+      if (!t || lv < 0 || lv > t.costs.length) return "talento que não existe ou acima do máximo";
+    }
+    if (talentPoints(content, p, ch).free < 0) return "mais talentos do que pontos";
+  }
+  return null;
 }

@@ -55,8 +55,13 @@ export class Persistence {
   loadProfile(): { profile: Profile; error: string | null } {
     const text = this.safe(() => this.store.getItem(PROFILE_KEY));
     if (text === null) return { profile: createProfile(), error: null };
-    const r = restoreProfile(text);
+    const r = restoreProfile(text, this.content);
     if (r.ok) return { profile: r.profile, error: null };
+    if (r.reason === "tampered") {
+      // Perfil editado fora do jogo: guarda uma cópia (para recuperar à mão, se foi engano) e recomeça limpo.
+      this.safe(() => this.store.setItem(`${PROFILE_KEY}.rejected`, text));
+      return { profile: createProfile(), error: `${r.message}. O perfil foi reiniciado` };
+    }
     this.profileLocked = true;
     return { profile: createProfile(), error: r.message };
   }
