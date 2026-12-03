@@ -9,7 +9,7 @@ import { content as C, rawContent } from "../src/data";
 import { runBotRun } from "../src/tools/bot";
 import { App } from "../src/ui/app";
 import { Game } from "../src/ui/game";
-import { HAND_Y, characterPanelRect, handRects } from "../src/ui/layout";
+import { HAND_Y, characterPanelRect, handRects, type Rect } from "../src/ui/layout";
 import { applyEvent, finishBatch, initialView, snapView } from "../src/ui/view";
 import { withHand } from "./helpers";
 
@@ -811,23 +811,26 @@ describe("seleção de personagem (motor)", () => {
 describe("tela de escolha do personagem", () => {
   const newApp = (chooseCharacter = true) => new App(C, { seed: 7, character: "guerreiro", chooseCharacter }, () => 4321);
   const center = (i: number) => {
-    const r = characterPanelRect(i, 2);
+    const r = characterPanelRect(i, 3);
     return [r.x + r.w / 2, r.y + r.h / 2] as const;
   };
 
-  it("começa na escolha, com os dois heróis na ordem dos dados", () => {
+  it("começa na escolha, com os três heróis na ordem dos dados", () => {
     const app = newApp();
     expect(app.screen).toBe("select");
-    expect(app.characters.map((c) => c.id)).toEqual(["guerreiro", "mago"]);
+    expect(app.characters.map((c) => c.id)).toEqual(["guerreiro", "mago", "elfa"]);
     expect(app.infoLines()[0]).toContain("Escolha");
   });
 
-  it("os dois painéis cabem na tela, lado a lado e sem se sobrepor", () => {
-    const [a, b] = [characterPanelRect(0, 2), characterPanelRect(1, 2)];
+  it("os três painéis cabem na tela, lado a lado e sem se sobrepor", () => {
+    const [a, b, c] = [0, 1, 2].map((i) => characterPanelRect(i, 3)) as [Rect, Rect, Rect];
     expect(a.x).toBeGreaterThanOrEqual(0);
-    expect(b.x + b.w).toBeLessThanOrEqual(480);
+    expect(c.x + c.w).toBeLessThanOrEqual(480);
     expect(b.x).toBeGreaterThanOrEqual(a.x + a.w);
+    expect(c.x).toBeGreaterThanOrEqual(b.x + b.w);
     expect(a.y + a.h).toBeLessThanOrEqual(270);
+    // Com dois heróis os painéis continuam largos.
+    expect(characterPanelRect(0, 2).w).toBe(220);
   });
 
   it("passar o mouse mostra a vida e a relíquia inicial do herói", () => {
@@ -853,7 +856,7 @@ describe("tela de escolha do personagem", () => {
     expect(m.run.deck.map((c) => c.id)).toEqual(C.characters["mago"]!.starterDeck);
   });
 
-  it("as teclas 1 e 2 também escolhem; outras teclas e cliques fora não fazem nada", () => {
+  it("as teclas 1, 2 e 3 também escolhem; outras teclas e cliques fora não fazem nada", () => {
     const a = newApp();
     a.keyDown("2");
     expect(a.run.character).toBe("mago");

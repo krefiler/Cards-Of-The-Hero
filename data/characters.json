@@ -38,5 +38,25 @@
       "brisa-gelida"
     ],
     "startingRelic": "cristal-arcano"
+  },
+  {
+    "id": "elfa",
+    "name": "Elfa",
+    "maxHp": 70,
+    "maxEnergy": 3,
+    "handSize": 5,
+    "starterDeck": [
+      "flecha",
+      "flecha",
+      "flecha",
+      "flecha",
+      "esquiva",
+      "esquiva",
+      "esquiva",
+      "esquiva",
+      "marcar-alvo",
+      "tiro-rapido"
+    ],
+    "startingRelic": "aljava-antiga"
   }
 ]

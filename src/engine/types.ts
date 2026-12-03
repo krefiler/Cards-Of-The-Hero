@@ -5,7 +5,7 @@ export type Condition =
   /** Vida do herói abaixo de 50%. */
   | { type: "hpBelowHalf" }
   /** Quem joga (`self`) ou o alvo da carta (`target`) tem o status (contador > 0). */
-  | { type: "hasStatus"; who: "self" | "target"; status: string }
+  | { type: "hasStatus"; who: "self" | "target"; status: string; /** Contador mínimo (padrão 1). */ min?: number }
   /** O alvo é um inimigo que anunciou um ataque para o próximo turno. */
   | { type: "intendsAttack" };
 
@@ -30,18 +30,21 @@ export type Effect = Conditional &
         random?: boolean;
         /** Dano extra quando a condição é verdadeira para o alvo. */
         bonus?: { amount: number; if: Condition };
+        /** Além do alvo, cada outro inimigo vivo recebe esta fração (0 a 1) do dano, arredondada para baixo. */
+        others?: number;
       }
     /** `per`: o ganho é `amount` × (cartas na mão | bloqueio atual), medido na hora. */
-    | { type: "block"; amount: number; per?: "hand" | "block" }
+    | { type: "block"; amount: number; per?: "hand" | "block" | "retained" }
     | { type: "draw"; amount: number }
     | { type: "gainEnergy"; amount: number }
     /** Perde vida direto, ignorando o bloqueio. */
     | { type: "loseHp"; amount: number }
     /**
      * `to: "target"` (padrão) aplica no alvo da carta (ou no jogador, se o ator for um inimigo);
-     * `to: "self"` aplica em quem está agindo; `to: "allEnemies"` em todos os inimigos vivos (só cartas e poções).
+     * `to: "self"` aplica em quem está agindo; `to: "allEnemies"` em todos os inimigos vivos, `to: "otherEnemies"` em todos
+     * menos o alvo da carta e `to: "randomEnemy"` em um inimigo vivo sorteado (só cartas e poções).
      */
-    | { type: "applyStatus"; status: string; amount: number; to?: "target" | "self" | "allEnemies" }
+    | { type: "applyStatus"; status: string; amount: number; to?: "target" | "self" | "allEnemies" | "otherEnemies" | "randomEnemy" }
     /** Remove por completo os status citados de quem age (ou do alvo, com `to: "target"`). */
     | { type: "removeStatus"; statuses: string[]; to?: "target" | "self" }
     /** Soma ao alvo o contador que ele já tem do status (dobra). */
@@ -152,7 +155,7 @@ export interface CharacterDef {
 
 /** Quando a relíquia dispara: os ganchos do combate, mais `rest` (descansar na fogueira, na run). */
 export type RelicHook =
-  | "combatStart" | "combatEnd" | "turnStart" | "cardPlayed" | "enemyDefeated" | "shuffle" | "rest" | "reaction";
+  | "combatStart" | "combatEnd" | "turnStart" | "cardPlayed" | "enemyDefeated" | "shuffle" | "rest" | "reaction" | "attackHit";
 
 export interface RelicTrigger {
   on: RelicHook;
@@ -162,6 +165,8 @@ export interface RelicTrigger {
   cardType?: CardDef["type"];
   /** `combat`: no máximo uma vez por combate. */
   once?: "combat";
+  /** Só dispara se o alvo atingido tinha este status (antes do golpe). Vale para `attackHit`. */
+  targetStatus?: string;
   /**
    * Efeitos sobre o herói (`cardPlayed`: o dano vai para o alvo da carta).
    * `rest` só aceita `heal` e `gainGold`.
@@ -345,6 +350,76 @@ export interface Content {
   ascension: AscensionLevel[];
   /** Marcos de desbloqueio (condição + recompensa). */
   unlocks: UnlockDef[];
+  /** Essência, nível, talentos e Oficina (melhorias entre runs). */
+  progression: ProgressionConfig;
+}
+
+// ---- Melhorias entre runs (dados) ----
+
+/**
+ * Um bônus aplicado quando a run começa (ou a cada combate). Os de talentos e da Oficina ganham o `amount` multiplicado
+ * pelo nível comprado. A run guarda a lista já expandida em `RunState.modifiers`.
+ */
+export type Modifier =
+  /** Vida máxima extra (a soma de todos limitada por `ProgressionConfig.hpBonusCap`). */
+  | { type: "maxHp"; amount: number }
+  /** Ouro inicial. */
+  | { type: "gold"; amount: number }
+  /** Espaços de poção. */
+  | { type: "potionSlots"; amount: number }
+  /** Soma à fração de vida que a fogueira cura. */
+  | { type: "campfireHeal"; amount: number }
+  /** Desconto (fração) nos preços da loja. */
+  | { type: "shopDiscount"; amount: number }
+  /** Soma à chance (fração) de carta rara nas recompensas. */
+  | { type: "rareChance"; amount: number }
+  /** Uma vez por run, ao chegar a 0 de vida, volta com esta fração da vida máxima. */
+  | { type: "revive"; amount: number }
+  /** A carta (e a melhorada) causa `amount` de dano a mais em cada golpe. */
+  | { type: "cardDamage"; card: string; amount: number }
+  | { type: "cardBlock"; card: string; amount: number }
+  /** A carta aplica `amount` a mais dos status que aplica (só `status`, se dado). */
+  | { type: "cardStatus"; card: string; amount: number; status?: string }
+  /** Soma `amount` ao valor dos efeitos da relíquia (cura, compra de cartas, bloqueio...). */
+  | { type: "relicAmount"; relic: string; amount: number }
+  /** Começa cada combate com este bloqueio. */
+  | { type: "combatBlock"; amount: number }
+  /** A primeira aplicação do status (ou de qualquer status elemental) em cada combate soma `amount`. */
+  | { type: "firstStatusBonus"; amount: number; status?: string; element?: boolean }
+  /** Começa a run com `amount` cópias da carta no baralho. */
+  | { type: "startCard"; card: string; amount: number }
+  /** No início da run, o jogador escolhe 1 entre `choices` cartas da raridade (do pool do personagem). */
+  | { type: "heritage"; rarity: PoolRarity; choices: number };
+
+export interface TalentDef {
+  id: string;
+  character: string;
+  name: string;
+  description: string;
+  /** Pontos de Talento por nível (o tamanho da lista é o nível máximo). */
+  costs: number[];
+  effects: Modifier[];
+}
+
+export interface WorkshopDef {
+  id: string;
+  name: string;
+  description: string;
+  /** Essência por nível (o tamanho da lista é o nível máximo). */
+  costs: number[];
+  effects: Modifier[];
+}
+
+export interface ProgressionConfig {
+  essence: { perFloor: number; perElite: number; perBoss: number; victory: number; perAscension: number };
+  /** XP ganho por ponto de Essência. */
+  xpPerEssence: number;
+  /** XP para ir do nível `n` ao `n+1` (índice 0 = do nível 1 ao 2). O nível máximo é o tamanho da lista + 1. */
+  levelXp: number[];
+  /** Os bônus de vida máxima somados não passam desta fração da vida inicial. */
+  hpBonusCap: number;
+  talents: TalentDef[];
+  workshop: WorkshopDef[];
 }
 
 // ---- Ascensão e desbloqueios (dados) ----
@@ -475,6 +550,16 @@ export interface CombatState {
   ascension: number;
   /** Contadores da luta, lidos pelos marcos de desbloqueio. */
   stats: CombatStats;
+  /** Melhorias entre runs que valem no combate (a run passa as dela; o Modo Equilibrado passa nenhuma). */
+  modifiers: Modifier[];
+  /** Bônus de "primeira vez no combate" já usados, como `fsb:<índice>`. */
+  modsUsed: string[];
+  /** Fração da vida máxima com que o herói volta se chegar a 0 (null: sem segunda chance). */
+  revive: number | null;
+  /** A segunda chance foi usada neste combate. */
+  reviveUsed: boolean;
+  /** Espaços de poção. */
+  potionSlots: number;
 }
 
 export interface CombatStats {
@@ -483,6 +568,8 @@ export interface CombatStats {
   maxCardsInTurn: number;
   /** Reações provocadas na luta. */
   reactions: number;
+  /** Ataques (cartas do tipo ataque) jogados no turno atual. */
+  attacksThisTurn: number;
 }
 
 /**
@@ -552,7 +639,7 @@ export type GameAction =
       random?: boolean;
     }
   | { type: "loseHp"; target: EntityRef; amount: number }
-  | { type: "gainBlock"; target: EntityRef; amount: number; per?: "hand" | "block" }
+  | { type: "gainBlock"; target: EntityRef; amount: number; per?: "hand" | "block" | "retained" }
   | { type: "draw"; amount: number }
   | { type: "gainEnergy"; amount: number }
   | {
@@ -561,6 +648,8 @@ export type GameAction =
       source?: EntityRef;
       /** Aplica o contador que o alvo já tem (dobra). */
       double?: boolean;
+      /** O alvo é sorteado entre os inimigos vivos na hora da execução (`target` é ignorado). */
+      random?: boolean;
     }
   | { type: "removeStatus"; target: EntityRef; statuses: string[] }
   | { type: "discard"; count: number }

@@ -3,7 +3,7 @@
 import { EngineError } from "./context";
 import { createRng, nextFloat, nextInt } from "./rng";
 import type { RunState } from "./run";
-import { assertPhase, cardPool, clone, deriveSeed, pickWeighted, relicPool } from "./runutil";
+import { assertPhase, cardPool, clone, deriveSeed, pickWeighted, potionSlotsOf, relicPool } from "./runutil";
 import type { Content, EventEffect, EventOption, PoolRarity } from "./types";
 
 /** Uma decisão que o jogador ainda precisa tomar no meio do evento. */
@@ -88,7 +88,7 @@ export function eventOptionBlocked(content: Content, run: RunState, option: Even
         if (!run.deck.some((c) => canUpgrade(content, c.id))) return "Nenhuma carta pode ser melhorada";
         break;
       case "potion":
-        if (run.potions.length >= content.run.potionSlots) return "Espaços de poção cheios";
+        if (run.potions.length >= potionSlotsOf(content, run)) return "Espaços de poção cheios";
         break;
       case "relic":
         if (!relicPool(content, run).some((x) => x.rarity === e.rarity)) return "Nenhuma relíquia disponível";
@@ -209,7 +209,7 @@ function applyInstant(content: Content, r: RunState, e: EventEffect): void {
     }
     case "potion": {
       const pick = pickWeighted(r.rng, Object.values(content.potions), content.run.potionRarityWeights);
-      if (!pick || r.potions.length >= content.run.potionSlots) break;
+      if (!pick || r.potions.length >= potionSlotsOf(content, r)) break;
       r.potions.push(pick.id);
       log.push(`Ganhou a poção ${pick.name}.`);
       break;

@@ -1,8 +1,8 @@
 // Controlador da tela: traduz cliques em ações do motor e toca os eventos devolvidos.
 // Não desenha nada e não toca no DOM, então roda (e é testado) em Node.
 import {
-  EngineError, STATUSES, applyAction, cardCost, cardCostFor, createCombat,
-  type Action, type CombatEvent, type CombatOptions, type CombatState, type Content,
+  EngineError, STATUSES, applyAction, cardCost, cardCostFor, createCombat, modifiedCard,
+  type Action, type CardDef, type CombatEvent, type CombatOptions, type CombatState, type Content,
 } from "../engine";
 import {
   DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EXHAUST_PILE, HERO, enemyRect, handIndexAt, inside, insideCircle,
@@ -209,7 +209,7 @@ export class Game {
     this.hoverEnd = inside(END_TURN, x, y);
     this.hoverEnergy = insideCircle(ENERGY_ORB, x, y);
     this.hoverRelic = relicIndexAt(this.state.relics.length, relicCombatRect, x, y);
-    this.hoverPotion = potionSlotAt(this.content.run.potionSlots, this.view.potions.length, x, y);
+    this.hoverPotion = potionSlotAt(this.state.potionSlots, this.view.potions.length, x, y);
     this.hoverPile = inside(DRAW_PILE, x, y) ? "draw"
       : inside(DISCARD_PILE, x, y) ? "discard"
       : inside(EXHAUST_PILE, x, y) ? "exhaust" : null;
@@ -230,7 +230,7 @@ export class Game {
       this.endTurn();
       return;
     }
-    const potion = potionSlotAt(this.content.run.potionSlots, this.view.potions.length, x, y);
+    const potion = potionSlotAt(this.state.potionSlots, this.view.potions.length, x, y);
     if (potion >= 0) {
       this.usePotionSlot(potion);
       return;
@@ -267,6 +267,18 @@ export class Game {
     else if (/^[0-9]$/.test(key)) this.selectCard(key === "0" ? 9 : Number(key) - 1);
   }
 
+  /** A carta como ela age agora, com as melhorias entre runs (dano, bloqueio e status a mais) já somadas. */
+  cardDef(id: string): CardDef {
+    return modifiedCard(this.content.cards[id]!, this.state.modifiers);
+  }
+
+  /** Texto da carta: o da descrição, ou o resumo calculado quando uma melhoria mudou os números. */
+  private cardText(id: string): string {
+    const base = this.content.cards[id]!;
+    const def = this.cardDef(id);
+    return def === base ? base.description ?? cardSummary(base).join(", ") : cardSummary(def).join(", ");
+  }
+
   // ---------- Texto da linha de informação ----------
 
   infoLines(): string[] {
@@ -276,7 +288,7 @@ export class Game {
       const n = this.state.pending.count;
       const hovered = this.view.hand[this.hoverCard];
       const def = hovered && content.cards[hovered.id];
-      return [`Descarte ${n} carta${n > 1 ? "s" : ""}: clique na que sai da mão`, def ? `${def.name}: ${def.description ?? cardSummary(def).join(", ")}` : ""];
+      return [`Descarte ${n} carta${n > 1 ? "s" : ""}: clique na que sai da mão`, def ? `${def.name}: ${this.cardText(def.id)}` : ""];
     }
     if (this.selected !== null || this.selectedPotion !== null) return ["Escolha um alvo (clique direito ou Esc cancela)"];
 
@@ -293,7 +305,7 @@ export class Game {
       const card = this.view.hand[this.hoverCard];
       const def = card && content.cards[card.id];
       if (def) {
-        const text = def.description ?? cardSummary(def).join(", ");
+        const text = this.cardText(def.id);
         const kws = (def.keywords ?? []).map((k) => KEYWORD_NAMES[k]).join(", ");
         return [`${def.name} (custo ${cardCostFor(def, this.view.player)})`, kws && !text.includes(kws) ? `${text}  [${kws}]` : text];
       }

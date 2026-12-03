@@ -3,10 +3,11 @@ import { cardCostFor } from "./conditions";
 import { EngineError, cardPlayedHooks, cloneCtx, enqueue, entity, type Ctx } from "./context";
 import { createRng, shuffle } from "./rng";
 import { enemyAscension } from "./ascension";
+import { modifiedCard } from "./modifiers";
 import { scaleDown, spawnEnemy } from "./scaling";
 import { calcDamage } from "./statuses";
 import type {
-  Action, CardInstance, CombatState, Content, EncounterKind, EntityRef, StepResult,
+  Action, CardInstance, CombatState, Content, EncounterKind, EntityRef, Modifier, StepResult,
 } from "./types";
 
 export interface CombatOptions {
@@ -28,6 +29,12 @@ export interface CombatOptions {
   kind?: EncounterKind;
   /** Nível de Ascensão (padrão 0): as regras dos níveis 1 a N valem para os inimigos. */
   ascension?: number;
+  /** Melhorias entre runs que valem no combate (a run passa as dela). */
+  modifiers?: Modifier[];
+  /** Fração da vida máxima com que o herói volta ao chegar a 0, se a segunda chance ainda não foi usada. */
+  revive?: number | null;
+  /** Espaços de poção (padrão: os de `content.run`). */
+  potionSlots?: number;
 }
 
 export function createCombat(content: Content, opts: CombatOptions): StepResult {
@@ -50,7 +57,9 @@ export function createCombat(content: Content, opts: CombatOptions): StepResult 
     drawPile: [], hand: [], discardPile: [], exhaustPile: [], powerPile: [], enemies: [],
     relics: [...(opts.relics ?? [])], relicUsed: [], potions: [...(opts.potions ?? [])], goldGained: 0, pending: null,
     kind: opts.kind ?? "normal", ascension: opts.ascension ?? 0,
-    stats: { cardsThisTurn: 0, maxCardsInTurn: 0, reactions: 0 },
+    stats: { cardsThisTurn: 0, maxCardsInTurn: 0, reactions: 0, attacksThisTurn: 0 },
+    modifiers: [...(opts.modifiers ?? [])], modsUsed: [], revive: opts.revive ?? null, reviveUsed: false,
+    potionSlots: opts.potionSlots ?? content.run.potionSlots,
   };
   for (const id of state.relics) if (!content.relics[id]) throw new EngineError(`Relíquia desconhecida: ${id}`);
   for (const id of state.potions) if (!content.potions[id]) throw new EngineError(`Poção desconhecida: ${id}`);
@@ -109,6 +118,7 @@ export function playCard(
   s.hand.splice(handIndex, 1);
   s.player.energy -= cost;
   s.stats.cardsThisTurn += 1;
+  if (def.type === "attack") s.stats.attacksThisTurn += 1;
   s.stats.maxCardsInTurn = Math.max(s.stats.maxCardsInTurn, s.stats.cardsThisTurn);
   ctx.events.push(
     def.target === "enemy"
@@ -126,7 +136,7 @@ export function playCard(
   enqueue(ctx, [
     ...cardPlayedHooks(ctx, card),
     ...relicHooks(ctx, "cardPlayed", { targets, cardType: def.type }),
-    ...effectsToActions(ctx, def.effects, "player", targets),
+    ...effectsToActions(ctx, modifiedCard(def, s.modifiers).effects, "player", targets),
     { type: "cardResolved", card },
   ]);
   drain(ctx);

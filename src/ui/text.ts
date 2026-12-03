@@ -18,20 +18,22 @@ export function cardSummary(def: CardDef): string[] {
   const lines: string[] = [];
   for (const e of def.effects) {
     const mark = e.if || (e.type === "damage" && e.bonus) ? "*" : "";
+    // (Efeito condicional: veja a descrição da carta.)
     if (e.type === "damage") {
       const hits = (e.hits ?? 1) > 1 ? `x${e.hits}` : "";
       if (e.scaleTargetStatus) lines.push(`dano=${statusName(e.scaleTargetStatus.status)} x${e.scaleTargetStatus.mult}`);
       else if (e.scaleBlock) lines.push(`dano=bloq${e.scaleBlock > 1 ? ` x${e.scaleBlock}` : ""}${mark}`);
       else lines.push(`${e.amount}${hits} ${e.random ? "dano aleat." : "dano"}${mark}`);
+      if (e.others) lines.push(`${Math.floor(e.amount * e.others)} aos outros`);
     } else if (e.type === "block") {
-      lines.push(e.per === "hand" ? `${e.amount} bloq/carta${mark}` : e.per === "block" ? `dobra bloq${mark}` : `${e.amount} bloq${mark}`);
+      lines.push(e.per === "hand" ? `${e.amount} bloq/carta${mark}` : e.per === "retained" ? `${e.amount} bloq/ret.` : e.per === "block" ? `dobra bloq${mark}` : `${e.amount} bloq${mark}`);
     } else if (e.type === "draw") lines.push(`+${e.amount} carta${e.amount > 1 ? "s" : ""}${mark}`);
     else if (e.type === "gainEnergy") lines.push(`+${e.amount} energia${mark}`);
     else if (e.type === "loseHp") lines.push(`-${e.amount} vida${mark}`);
     else if (e.type === "addCard") lines.push(`+${e.count} ${cardNameOf(e.card)}`);
     else if (e.type === "heal") lines.push(e.percent !== undefined ? `cura ${e.percent}%${mark}` : `cura ${e.amount}${mark}`);
     else if (e.type === "gainGold") lines.push(`+${e.amount} ouro`);
-    else if (e.type === "applyStatus") lines.push(`${statusName(e.status)} ${e.amount}${e.to === "allEnemies" ? " em todos" : ""}${mark}`);
+    else if (e.type === "applyStatus") lines.push(`${statusName(e.status)} ${e.amount}${e.to === "allEnemies" ? " em todos" : e.to === "otherEnemies" ? " nos outros" : e.to === "randomEnemy" ? " aleat." : ""}${mark}`);
     else if (e.type === "removeStatus") lines.push(`limpa ${e.statuses.map(statusName).join("/")}`);
     else if (e.type === "doubleStatus") lines.push(`dobra ${statusName(e.status)}`);
     else if (e.type === "discard") lines.push(`descarte ${e.count}`);

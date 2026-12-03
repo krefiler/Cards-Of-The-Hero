@@ -4,48 +4,110 @@
     "name": "Vencer o chefe do ato 1",
     "description": "Derrote o chefe do ato 1.",
     "hook": "combatEnd",
-    "condition": { "type": "bossDefeated", "act": 1 },
-    "reward": { "type": "character", "ids": ["mago"] }
+    "condition": {
+      "type": "bossDefeated",
+      "act": 1
+    },
+    "reward": {
+      "type": "character",
+      "ids": [
+        "mago"
+      ]
+    }
+  },
+  {
+    "id": "chefe-do-ato-2",
+    "name": "Vencer o chefe do ato 2",
+    "description": "Derrote o chefe do ato 2 com qualquer personagem.",
+    "hook": "combatEnd",
+    "condition": {
+      "type": "bossDefeated",
+      "act": 2
+    },
+    "reward": {
+      "type": "character",
+      "ids": [
+        "elfa"
+      ]
+    }
   },
   {
     "id": "vencer-o-ato-3",
     "name": "Vencer o ato 3",
     "description": "Vença a run (ato 3) com qualquer personagem.",
     "hook": "runEnd",
-    "condition": { "type": "runWon" },
-    "reward": { "type": "ascension", "level": 1 }
+    "condition": {
+      "type": "runWon"
+    },
+    "reward": {
+      "type": "ascension",
+      "level": 1
+    }
   },
   {
     "id": "tres-elites",
     "name": "Três elites em uma run",
     "description": "Derrote 3 elites em uma única run.",
     "hook": "combatEnd",
-    "condition": { "type": "elitesDefeated", "min": 3 },
-    "reward": { "type": "card", "ids": ["couraca-de-espinhos", "trovao"] }
+    "condition": {
+      "type": "elitesDefeated",
+      "min": 3
+    },
+    "reward": {
+      "type": "card",
+      "ids": [
+        "couraca-de-espinhos",
+        "trovao"
+      ]
+    }
   },
   {
     "id": "vitoria-no-limite",
     "name": "Vitória no limite",
     "description": "Vença a run com menos de 30% de vida.",
     "hook": "runEnd",
-    "condition": { "type": "runWon", "maxHpFraction": 0.3 },
-    "reward": { "type": "relic", "ids": ["coracao-teimoso"] }
+    "condition": {
+      "type": "runWon",
+      "maxHpFraction": 0.3
+    },
+    "reward": {
+      "type": "relic",
+      "ids": [
+        "coracao-teimoso"
+      ]
+    }
   },
   {
     "id": "cofre-cheio",
     "name": "Cofre cheio",
     "description": "Termine a run vitorioso com 300 ou mais de ouro.",
     "hook": "runEnd",
-    "condition": { "type": "runWon", "minGold": 300 },
-    "reward": { "type": "relic", "ids": ["bolsa-sem-fundo"] }
+    "condition": {
+      "type": "runWon",
+      "minGold": 300
+    },
+    "reward": {
+      "type": "relic",
+      "ids": [
+        "bolsa-sem-fundo"
+      ]
+    }
   },
   {
     "id": "dez-cartas-em-um-turno",
     "name": "Dez cartas em um turno",
     "description": "Jogue 10 cartas em um único turno.",
     "hook": "combatEnd",
-    "condition": { "type": "cardsInTurn", "min": 10 },
-    "reward": { "type": "card", "ids": ["lamina-sedenta"] }
+    "condition": {
+      "type": "cardsInTurn",
+      "min": 10
+    },
+    "reward": {
+      "type": "card",
+      "ids": [
+        "lamina-sedenta"
+      ]
+    }
   },
   {
     "id": "cinco-reacoes",
@@ -53,15 +115,32 @@
     "description": "Provoque 5 reações em um combate (Mago).",
     "hook": "combatEnd",
     "character": "mago",
-    "condition": { "type": "reactionsInCombat", "min": 5 },
-    "reward": { "type": "card", "ids": ["ressonancia"] }
+    "condition": {
+      "type": "reactionsInCombat",
+      "min": 5
+    },
+    "reward": {
+      "type": "card",
+      "ids": [
+        "ressonancia"
+      ]
+    }
   },
   {
     "id": "cinco-runs",
     "name": "Cinco runs",
     "description": "Complete 5 runs (vitória, derrota ou abandono).",
     "hook": "runEnd",
-    "condition": { "type": "runsCompleted", "min": 5 },
-    "reward": { "type": "event", "ids": ["santuario-esquecido", "vendedor-de-pocoes"] }
+    "condition": {
+      "type": "runsCompleted",
+      "min": 5
+    },
+    "reward": {
+      "type": "event",
+      "ids": [
+        "santuario-esquecido",
+        "vendedor-de-pocoes"
+      ]
+    }
   }
 ]

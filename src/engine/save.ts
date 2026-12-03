@@ -5,7 +5,7 @@ import type { RunState } from "./run";
 import type { Content } from "./types";
 
 /** Versão do formato do save. Muda sempre que o formato da `RunState` muda de um jeito que quebra saves antigos. */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const SAVE_FORMAT = "cards-of-the-hero/run";
 
 export type RestoreFailure = "invalid" | "version" | "content";
@@ -18,7 +18,7 @@ export function serializeRun(run: RunState): string {
   return JSON.stringify({ format: SAVE_FORMAT, version: SAVE_VERSION, run });
 }
 
-const PHASES = ["map", "combat", "reward", "campfire", "shop", "event", "treasure"];
+const PHASES = ["heritage", "map", "combat", "reward", "campfire", "shop", "event", "treasure"];
 
 const fail = (reason: RestoreFailure, message: string, version?: number): RestoreResult => ({ ok: false, reason, message, version });
 
@@ -40,8 +40,16 @@ export function restoreRun(content: Content, text: string): RestoreResult {
   }
   if (!isObj(data) || data.format !== SAVE_FORMAT) return fail("invalid", "Isto não é um save de Cards of the Hero");
   if (!isInt(data.version)) return fail("invalid", "O save não tem número de versão");
+  const fileVersion: number = data.version;
+  if (data.version === 1 && isObj(data.run)) {
+    // Saves da versão 1 não tinham melhorias entre runs: entram como uma run normal, sem nenhuma.
+    const old = data.run;
+    const stats = isObj(old.stats) ? old.stats : {};
+    data.run = { modifiers: [], balanced: false, reviveUsed: false, heritage: null, ...old, stats: { bosses: 0, ...stats } };
+    data.version = SAVE_VERSION;
+  }
   if (data.version !== SAVE_VERSION) {
-    return fail("version", `O save é da versão ${data.version} do formato e o jogo usa a ${SAVE_VERSION}. Ele não foi carregado nem apagado`, data.version);
+    return fail("version", `O save é da versão ${fileVersion} do formato e o jogo usa a ${SAVE_VERSION}. Ele não foi carregado nem apagado`, fileVersion);
   }
   const run = data.run;
   const bad = (why: string) => fail("invalid", `Save corrompido: ${why}`, data.version as number);
@@ -54,6 +62,10 @@ export function restoreRun(content: Content, text: string): RestoreResult {
   if (!PHASES.includes(run.phase as string)) return bad(`fase "${String(run.phase)}"`);
   if (!isStrings(run.potions) || !isStrings(run.relics) || !isStrings(run.seenEvents) || !isStrings(run.locked)) return bad("listas de ids");
   if (!Array.isArray(run.deck) || !run.deck.every((c) => isObj(c) && isInt(c.uid) && typeof c.id === "string")) return bad("baralho");
+  if (!Array.isArray(run.modifiers) || !run.modifiers.every((m) => isObj(m) && typeof m.type === "string")) return bad("melhorias");
+  if (typeof run.balanced !== "boolean" || typeof run.reviveUsed !== "boolean") return bad("modo e segunda chance");
+  if (run.heritage !== null && !isStrings(run.heritage)) return bad("herança");
+  if (!isObj(run.stats) || !isInt(run.stats.elites) || !isInt(run.stats.bosses)) return bad("estatísticas");
   if (!isObj(run.map) || !Array.isArray(run.map.floors) || !Array.isArray(run.nextMaps) || !Array.isArray(run.path)) return bad("mapa");
 
   if (!(run.character in content.characters)) return fail("content", `Personagem "${run.character}" não existe nesta versão`, data.version);

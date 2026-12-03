@@ -1,9 +1,10 @@
 // Fluxo da run na tela: mapa → sala (luta ou fogueira) → recompensa → mapa → ... → chefe.
 // Cada decisão vira uma chamada às funções puras de `run.ts`; a tela só guarda a seleção.
 import {
-  EngineError, availableRooms, ascensionLevels, evaluateCombatEnd, evaluateRunEnd, fullProfile, isCharacterUnlocked,
+  EngineError, availableRooms, potionSlotsOf, ascensionLevels, evaluateCombatEnd, evaluateRunEnd, fullProfile, isCharacterUnlocked,
   lockedIds, maxAscension, restoreRun, seedFromText, serializeRun, unlockProgress,
-  type Profile, type UnlockDef, buyCard, buyPotion, buyRelic, buyRemoval, campfireHealAmount, campfireHealRate, chooseEventOption, claimCard,
+  type Profile, type RunSummary, type UnlockDef, activeModifiers, buyTalent, buyWorkshop, claimHeritage, levelProgress, talentPoints, talentsOf, talentLevel,
+  workshopCost, workshopLevel, buyCard, buyPotion, buyRelic, buyRemoval, campfireHealAmount, campfireHealRate, chooseEventOption, claimCard,
   claimPotion, createRun, discardPotion, enterRoom, eventOptionBlocked, eventPickCard, eventRemoveCard, eventUpgradeCard,
   finishCombat, leaveEvent, leaveShop, leaveTreasure, openChest, removalPrice, restCampfire, skipCard, upgradeCard,
   upgradedId, combatOptions, currentRoom,
@@ -12,13 +13,13 @@ import {
 import { Game } from "./game";
 import {
   CAMP_REST, CAMP_UPGRADE, EVENT_CONTINUE, MAP_POTION, REWARD_POTION, REWARD_RELIC, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
-  ASC_MINUS, ASC_PLUS, BACK_BUTTON, SEED_FIELD, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
+  ASC_MINUS, ASC_PLUS, BACK_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, charTabAt, listRowIndexAt, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
   inside, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
 import { Persistence, type KeyValueStore } from "./storage";
 import { cardSummary, unlockRewardText } from "./text";
 
-export type Screen = "title" | "unlocks" | "select" | "map" | "combat" | "reward" | "campfire" | "shop" | "event" | "treasure" | "won";
+export type Screen = "title" | "unlocks" | "summary" | "character" | "talents" | "workshop" | "select" | "heritage" | "map" | "combat" | "reward" | "campfire" | "shop" | "event" | "treasure" | "won";
 export type Button = "skip" | "rest" | "upgrade" | "potion" | "relic" | null;
 
 export const ROOM_NAMES = {
@@ -53,7 +54,7 @@ export class App {
    * Tela de fora da run: `title` (Continuar / Nova run / Abandonar run...), `unlocks` ou `select` (escolha do herói,
    * da Ascensão e da semente). null: jogando a run.
    */
-  mode: "title" | "unlocks" | "select" | null;
+  mode: "title" | "unlocks" | "summary" | "character" | "talents" | "workshop" | "select" | null;
   /** Há uma run em andamento (que "Continuar" retoma). */
   active = true;
   /** Perfil: o que persiste entre runs. */
@@ -74,6 +75,16 @@ export class App {
   seedFocus = false;
   /** O primeiro clique em "Abandonar run" só pede confirmação. */
   confirmAbandon = false;
+  /** Modo Equilibrado ligado para a próxima run (sem melhorias, Essência nem XP). */
+  balancedMode = false;
+  /** Resumo da última run terminada (Essência, XP e nível). */
+  lastSummary: RunSummary | null = null;
+  /** Personagem aberto nas telas de personagem e de talentos (índice entre os liberados). */
+  viewIndex = 0;
+  /** Linha sob o mouse nas telas de talentos e da Oficina, ou -1. */
+  hoverRow = -1;
+  /** Botão sob o mouse nas telas de personagem (0 = talentos, 1 = voltar), ou -1. */
+  hoverAction = -1;
 
   private persistence: Persistence | null = null;
 
@@ -156,9 +167,14 @@ export class App {
     const typed = seedFromText(this.seedText);
     const seed = typed ?? this.opts.seed;
     this.opts = { ...this.opts, character, seed: this.nextSeed() };
-    this.run = createRun(this.content, { seed, character, ascension: this.ascensionChoice, locked: this.lockedNow() });
+    // Melhorias entre runs: do perfil, pelo mesmo ponto de entrada da Ascensão. O Modo Equilibrado não leva nenhuma.
+    const modifiers = this.balancedMode ? [] : activeModifiers(this.content, this.profile, character);
+    this.run = createRun(this.content, {
+      seed, character, ascension: this.ascensionChoice, locked: this.lockedNow(), modifiers, balanced: this.balancedMode,
+    });
     this.active = true;
     this.lastUnlocked = [];
+    this.lastSummary = null;
     this.upgrading = false;
     this.removing = false;
     this.notice = "";
@@ -172,7 +188,7 @@ export class App {
     this.removing = false;
     if (this.opts.title) {
       this.active = false;
-      this.mode = "title";
+      this.mode = this.lastSummary ? "summary" : "title";
       return;
     }
     this.opts = { ...this.opts, seed: this.nextSeed() };
@@ -186,7 +202,7 @@ export class App {
     const ch = this.characters[index];
     if (!ch || this.mode !== "select") return;
     if (!isCharacterUnlocked(this.content, this.profile, ch.id)) {
-      this.notice = `${ch.name} está bloqueado: ${this.unlockFor(ch.id)?.description ?? ""}`;
+      this.notice = `${ch.name} (bloqueado): ${this.unlockFor(ch.id)?.description ?? ""}`;
       return;
     }
     const max = maxAscension(this.content, this.profile, ch.id);
@@ -228,6 +244,7 @@ export class App {
     if (!this.active) return;
     const result = evaluateRunEnd(this.content, this.profile, { run, won });
     this.profile = result.profile;
+    this.lastSummary = result.summary;
     this.lastUnlocked.push(...result.newly);
     this.active = false;
     this.savePlayerProfile();
@@ -237,12 +254,14 @@ export class App {
   // ---------- Tela inicial ----------
 
   /** Botões da tela inicial, na ordem em que aparecem. */
-  get titleButtons(): { id: "continue" | "new" | "abandon" | "unlocks" | "export" | "import"; label: string; enabled: boolean }[] {
+  get titleButtons(): { id: "continue" | "new" | "abandon" | "characters" | "workshop" | "unlocks" | "export" | "import"; label: string; enabled: boolean }[] {
     const hasSave = this.active || this.persistence?.savedText() != null;
     return [
       { id: "continue", label: "Continuar", enabled: this.active },
       { id: "new", label: "Nova run", enabled: !this.active },
       { id: "abandon", label: this.confirmAbandon ? "Confirmar abandono" : "Abandonar run", enabled: this.active },
+      { id: "characters", label: "Personagens", enabled: true },
+      { id: "workshop", label: "Oficina", enabled: true },
       { id: "unlocks", label: "Desbloqueios", enabled: true },
       { id: "export", label: "Exportar save", enabled: hasSave },
       { id: "import", label: "Importar save", enabled: !this.active },
@@ -279,6 +298,14 @@ export class App {
         this.confirmAbandon = false;
         this.endRun(this.run, false);
         this.notice = "Run abandonada (contou como derrota)";
+        this.mode = "summary";
+        break;
+      case "characters":
+        this.mode = "character";
+        this.viewIndex = Math.min(this.viewIndex, this.viewable.length - 1);
+        break;
+      case "workshop":
+        this.mode = "workshop";
         break;
       case "unlocks":
         this.mode = "unlocks";
@@ -290,6 +317,45 @@ export class App {
         if (this.opts.requestImport) this.opts.requestImport();
         else this.notice = "Importar não está disponível aqui";
         break;
+    }
+  }
+
+  /** Personagens liberados (os das telas de personagem e de talentos). */
+  get viewable() {
+    return this.characters.filter((c) => isCharacterUnlocked(this.content, this.profile, c.id));
+  }
+
+  get viewed() {
+    return this.viewable[this.viewIndex] ?? this.viewable[0]!;
+  }
+
+  private cycleViewed(step: number): void {
+    const n = this.viewable.length;
+    this.viewIndex = (this.viewIndex + step + n) % n;
+  }
+
+  /** Compra o talento `index` do personagem aberto (a árvore dele, na ordem dos dados). */
+  buyTalentAt(index: number): void {
+    const talent = talentsOf(this.content, this.viewed.id)[index];
+    if (!talent) return;
+    this.tryProfile(() => buyTalent(this.content, this.profile, this.viewed.id, talent.id));
+  }
+
+  /** Compra o próximo nível da melhoria `index` da Oficina. */
+  buyWorkshopAt(index: number): void {
+    const def = this.content.progression.workshop[index];
+    if (!def) return;
+    this.tryProfile(() => buyWorkshop(this.content, this.profile, def.id));
+  }
+
+  private tryProfile(fn: () => Profile): void {
+    try {
+      this.profile = fn();
+      this.notice = "";
+      this.savePlayerProfile();
+    } catch (e) {
+      if (!(e instanceof EngineError)) throw e;
+      this.notice = e.message;
     }
   }
 
@@ -416,6 +482,15 @@ export class App {
       this.hoverUnlock = this.content.unlocks.findIndex((_, i) => inside(unlockRowRect(i), x, y));
       return;
     }
+    if (this.mode === "character" || this.mode === "talents" || this.mode === "workshop") {
+      this.hoverBack = inside(BACK_BUTTON, x, y);
+      this.hoverAction = this.mode === "character" && inside(CHAR_TALENTS_BUTTON, x, y) ? 0 : -1;
+      const rows = this.mode === "talents" ? talentsOf(this.content, this.viewed.id).length
+        : this.mode === "workshop" ? this.content.progression.workshop.length : 0;
+      this.hoverRow = listRowIndexAt(rows, x, y);
+      return;
+    }
+    if (this.mode === "summary") return;
     if (this.mode === "select") {
       this.hoverCharacter = characterPanelAt(this.characters.length, x, y);
       this.hoverBack = !!this.opts.title && inside(BACK_BUTTON, x, y);
@@ -433,6 +508,9 @@ export class App {
         this.hoverButton = inside(MAP_POTION, x, y) && this.potionOffered ? "potion" : null;
         break;
       }
+      case "heritage":
+        this.hoverCard = rewardIndexAt(this.run.heritage!.length, x, y);
+        break;
       case "reward":
         this.hoverCard = rewardIndexAt(this.run.reward!.cards.length, x, y);
         this.hoverPotion = potionChipAt(this.run.potions.length, "reward", x, y);
@@ -468,6 +546,13 @@ export class App {
   }
 
   pointerDown(x: number, y: number, button = 0): void {
+    const from = this.mode;
+    this.handlePointerDown(x, y, button);
+    // Sair de uma tela de menu leva o aviso dela embora (ex.: "Essência insuficiente").
+    if (from !== null && from !== "title" && this.mode !== from) this.notice = "";
+  }
+
+  private handlePointerDown(x: number, y: number, button: number): void {
     if (button === 0 && this.mode === "title") {
       const i = titleButtonAt(this.titleButtons.length, x, y);
       if (i >= 0) this.pressTitle(i);
@@ -477,10 +562,32 @@ export class App {
       if (inside(BACK_BUTTON, x, y)) this.mode = "title";
       return;
     }
+    if (button === 0 && this.mode === "summary") {
+      this.mode = "title";
+      return;
+    }
+    if (button === 0 && this.mode === "character") {
+      const tab = charTabAt(this.viewable.length, x, y);
+      if (inside(BACK_BUTTON, x, y)) this.mode = "title";
+      else if (inside(CHAR_TALENTS_BUTTON, x, y)) this.mode = "talents";
+      else if (tab >= 0) this.viewIndex = tab;
+      return;
+    }
+    if (button === 0 && this.mode === "talents") {
+      if (inside(BACK_BUTTON, x, y)) this.mode = "character";
+      else this.buyTalentAt(listRowIndexAt(talentsOf(this.content, this.viewed.id).length, x, y));
+      return;
+    }
+    if (button === 0 && this.mode === "workshop") {
+      if (inside(BACK_BUTTON, x, y)) this.mode = "title";
+      else this.buyWorkshopAt(listRowIndexAt(this.content.progression.workshop.length, x, y));
+      return;
+    }
     if (this.mode === "select") {
       if (button !== 0) return;
       this.seedFocus = inside(SEED_FIELD, x, y);
-      if (inside(BACK_BUTTON, x, y)) this.back();
+      if (inside(BALANCED_BUTTON, x, y)) this.balancedMode = !this.balancedMode;
+      else if (inside(BACK_BUTTON, x, y)) this.back();
       else if (inside(ASC_MINUS, x, y)) this.setAscension(this.ascensionChoice - 1);
       else if (inside(ASC_PLUS, x, y)) this.setAscension(this.ascensionChoice + 1);
       else {
@@ -509,6 +616,11 @@ export class App {
         }
         const hit = mapNodeAt(this.run.map.floors.map((f) => f.length), x, y);
         if (hit && button === 0) this.visit(hit.floor, hit.index);
+        return;
+      }
+      case "heritage": {
+        const i = button === 0 ? rewardIndexAt(this.run.heritage!.length, x, y) : -1;
+        if (i >= 0) this.attempt(() => claimHeritage(this.run, i));
         return;
       }
       case "reward": {
@@ -568,6 +680,12 @@ export class App {
   }
 
   keyDown(key: string): void {
+    const from = this.mode;
+    this.handleKeyDown(key);
+    if (from !== null && from !== "title" && this.mode !== from) this.notice = "";
+  }
+
+  private handleKeyDown(key: string): void {
     if (this.mode === "title") {
       if (/^[1-9]$/.test(key)) this.pressTitle(Number(key) - 1);
       else if (key === "Enter" && this.active) this.pressTitle(0);
@@ -575,6 +693,23 @@ export class App {
     }
     if (this.mode === "unlocks") {
       if (key === "Escape" || key === "Enter") this.mode = "title";
+      return;
+    }
+    if (this.mode === "summary") {
+      if (key === "Escape" || key === "Enter" || key === " ") this.mode = "title";
+      return;
+    }
+    if (this.mode === "character" || this.mode === "talents") {
+      if (key === "ArrowLeft") this.cycleViewed(-1);
+      else if (key === "ArrowRight") this.cycleViewed(1);
+      else if (this.mode === "character" && (key === "Enter" || key.toLowerCase() === "t")) this.mode = "talents";
+      else if (this.mode === "talents" && /^[1-9]$/.test(key)) this.buyTalentAt(Number(key) - 1);
+      else if (key === "Escape") this.mode = this.mode === "talents" ? "character" : "title";
+      return;
+    }
+    if (this.mode === "workshop") {
+      if (/^[1-9]$/.test(key)) this.buyWorkshopAt(Number(key) - 1);
+      else if (key === "Escape") this.mode = "title";
       return;
     }
     if (this.mode === "select") {
@@ -588,6 +723,7 @@ export class App {
       else if (key === "ArrowLeft" || key === "-") this.setAscension(this.ascensionChoice - 1);
       else if (key === "ArrowRight" || key === "+" || key === "=") this.setAscension(this.ascensionChoice + 1);
       else if (key.toLowerCase() === "s") this.seedFocus = true;
+      else if (key.toLowerCase() === "e") this.balancedMode = !this.balancedMode;
       else if (key === "Escape") this.back();
       return;
     }
@@ -613,6 +749,9 @@ export class App {
         }
         return;
       }
+      case "heritage":
+        if (/^[1-9]$/.test(key) && Number(key) <= this.run.heritage!.length) this.attempt(() => claimHeritage(this.run, Number(key) - 1));
+        return;
       case "reward":
         if (/^[1-9]$/.test(key) && Number(key) <= this.run.reward!.cards.length) this.attempt(() => claimCard(this.run, Number(key) - 1));
         else if (k === "s" || key === "Escape") this.attempt(() => skipCard(this.run));
@@ -753,8 +892,17 @@ export class App {
   infoLines(): string[] {
     if (this.mode === "title") return this.titleInfo();
     if (this.mode === "unlocks") return this.unlocksInfo();
+    if (this.mode === "summary") return ["Clique ou Enter para continuar", ""];
+    if (this.mode === "character") return this.characterInfo();
+    if (this.mode === "talents") return this.talentsInfo();
+    if (this.mode === "workshop") return this.workshopInfo();
     if (this.mode === "select") return this.selectInfo();
     if (this.screen === "combat") return this.game.infoLines();
+    if (this.screen === "heritage") {
+      const def = this.content.cards[this.run.heritage![this.hoverCard] ?? ""];
+      return def ? [`${def.name} (custo ${def.cost})`, def.description ?? cardSummary(def).join(", ")]
+        : ["Herança: escolha 1 carta para começar a run (teclas 1-3)", ""];
+    }
     const { content, run } = this;
     if (this.notice) return [this.notice];
     const relicId = run.relics[this.hoverRelic];
@@ -778,7 +926,7 @@ export class App {
     }
     if (this.hoverButton === "potion" && run.reward?.potion) {
       const p = content.potions[run.reward.potion]!;
-      return [`${p.name} (${run.potions.length}/${content.run.potionSlots} espaços)`, p.description ?? ""];
+      return [`${p.name} (${run.potions.length}/${potionSlotsOf(content, run)} espaços)`, p.description ?? ""];
     }
     if (this.screen === "map" || this.screen === "won") return this.mapInfo();
     if (this.screen === "reward") {
@@ -811,6 +959,8 @@ export class App {
       continue: "Volta à run salva, no início da sala em que parou",
       new: "Escolha o herói, a Ascensão e (se quiser) a semente",
       abandon: "Encerra a run e a registra como derrota",
+      characters: "Nível, XP e talentos de cada personagem",
+      workshop: "Melhorias compartilhadas, compradas com Essência",
       unlocks: "Marcos que liberam personagens, cartas, relíquias, eventos e Ascensão",
       export: "Entrega o JSON do save, para guardar ou levar a outro navegador",
       import: "Carrega um save exportado (só sem run em andamento)",
@@ -836,6 +986,34 @@ export class App {
     return [`Ascensão liberada: ${asc}`, `Runs terminadas: ${this.profile.runs}`];
   }
 
+  private characterInfo(): string[] {
+    if (this.notice) return [this.notice];
+    const ch = this.viewed;
+    const p = levelProgress(this.content, this.profile.xp[ch.id] ?? 0);
+    const pts = talentPoints(this.content, this.profile, ch.id);
+    return [`${ch.name}: nível ${p.level}, ${pts.free} Ponto${pts.free === 1 ? "" : "s"} de Talento livre${pts.free === 1 ? "" : "s"}`,
+      "Setas trocam de personagem; T abre a árvore de talentos"];
+  }
+
+  private talentsInfo(): string[] {
+    if (this.notice) return [this.notice];
+    const ch = this.viewed;
+    const t = talentsOf(this.content, ch.id)[this.hoverRow];
+    const pts = talentPoints(this.content, this.profile, ch.id);
+    if (!t) return [`${ch.name}: ${pts.free} Ponto${pts.free === 1 ? "" : "s"} de Talento livre${pts.free === 1 ? "" : "s"}`, "Clique num talento (ou tecla 1-6) para comprar o próximo nível"];
+    const lv = talentLevel(this.profile, ch.id, t.id);
+    return [`${t.name} (nível ${lv}/${t.costs.length})`, t.description];
+  }
+
+  private workshopInfo(): string[] {
+    if (this.notice) return [this.notice];
+    const w = this.content.progression.workshop[this.hoverRow];
+    if (!w) return [`Essência: ${this.profile.essence}`, "Clique numa melhoria (ou tecla 1-7) para comprar o próximo nível"];
+    const cost = workshopCost(this.profile, w);
+    return [`${w.name} (nível ${workshopLevel(this.profile, w.id)}/${w.costs.length})`,
+      cost === null ? `${w.description} (nível máximo)` : `${w.description} Custa ${cost} de Essência`];
+  }
+
   private selectInfo(): string[] {
     if (this.notice) return [this.notice];
     const ch = this.characters[this.hoverCharacter];
@@ -845,10 +1023,12 @@ export class App {
       return [`${ch.name}: ${ch.maxHp} PV, ${ch.starterDeck.length} cartas. Ascensão liberada até ${maxAscension(this.content, this.profile, ch.id)}`,
         relic ? `${relic.name}: ${relic.description ?? ""}` : ""];
     }
+    if (this.balancedMode) return ["Modo Equilibrado: sem nível, talentos nem Oficina, e sem Essência nem XP", "Conta para os desbloqueios (tecla E liga e desliga)"];
     const levels = ascensionLevels(this.content, this.ascensionChoice);
     const top = levels[levels.length - 1];
     if (top) return [`Ascensão ${top.level}: ${top.description}`, top.level > 1 ? `Inclui as regras dos níveis 1 a ${top.level - 1}` : ""];
-    return ["Escolha o seu herói (clique ou tecla 1-2)", "Ascensão e semente são opcionais (teclas -/+ e S)"];
+    if (this.balancedMode) return ["Modo Equilibrado: sem nível, talentos nem Oficina, e sem Essência nem XP", "Conta para os desbloqueios (tecla E liga e desliga)"];
+    return [`Escolha o seu herói (clique ou tecla 1-${this.characters.length})`, "Ascensão e semente são opcionais (teclas -/+ e S)"];
   }
 
   private eventInfo(): string[] {
@@ -898,7 +1078,7 @@ export class App {
     if (hit?.kind === "potion") {
       const item = shop.potions[hit.index]!;
       const def = content.potions[item.id]!;
-      const full = run.potions.length >= content.run.potionSlots && !item.sold;
+      const full = run.potions.length >= potionSlotsOf(content, run) && !item.sold;
       return [`${def.name}: ${cost(item.price, item.sold)}`, full ? "Espaços de poção cheios" : def.description ?? ""];
     }
     if (hit?.kind === "remove") return [`Remover uma carta: ${removalPrice(content, run)} de ouro`, "Cada remoção deixa a próxima 25 mais cara"];

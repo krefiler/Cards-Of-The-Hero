@@ -264,7 +264,9 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content): Step 
       return { delay: 320, fx: [] };
 
     case "discardHand": {
-      const keeps = (c: CardInstance) => content.cards[c.id]?.keywords?.includes("retain") ?? false;
+      // Cartas com Reter ficam; com um status que guarda a mão (Sombra da Floresta), todas ficam.
+      const holdsHand = Object.keys(view.player.statuses).some((id) => STATUSES[id]?.keepsHand);
+      const keeps = (c: CardInstance) => holdsHand || (content.cards[c.id]?.keywords?.includes("retain") ?? false);
       const gone = view.hand.filter((c) => !keeps(c));
       view.hand = view.hand.filter(keeps);
       view.discardCount += ev.count;

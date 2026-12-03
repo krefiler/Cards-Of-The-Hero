@@ -35,6 +35,25 @@
     ]
   },
   {
+    "id": "aljava-antiga",
+    "name": "Aljava Antiga",
+    "rarity": "starter",
+    "description": "Na 1ª vez por combate que um ataque atinge um alvo marcado, compre 1 carta.",
+    "triggers": [
+      {
+        "on": "attackHit",
+        "targetStatus": "mark",
+        "once": "combat",
+        "effects": [
+          {
+            "type": "draw",
+            "amount": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "pedra-de-amolar",
     "name": "Pedra de Amolar",
     "rarity": "common",

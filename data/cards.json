@@ -1866,5 +1866,905 @@
       "cost": 1,
       "description": "Custa 1. Suas reações causam 50% a mais de dano e fazem você comprar 1 carta."
     }
+  },
+  {
+    "id": "flecha",
+    "name": "Flecha",
+    "type": "attack",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 6
+      }
+    ],
+    "character": "elfa",
+    "description": "Causa 6 de dano.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 9
+        }
+      ],
+      "description": "Causa 9 de dano."
+    }
+  },
+  {
+    "id": "esquiva",
+    "name": "Esquiva",
+    "type": "skill",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 5
+      }
+    ],
+    "character": "elfa",
+    "description": "Ganha 5 de bloqueio.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 8
+        }
+      ],
+      "description": "Ganha 8 de bloqueio."
+    }
+  },
+  {
+    "id": "marcar-alvo",
+    "name": "Marcar Alvo",
+    "type": "skill",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "mark",
+        "amount": 2
+      }
+    ],
+    "character": "elfa",
+    "description": "Aplica 2 Marca.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "mark",
+          "amount": 3
+        }
+      ],
+      "description": "Aplica 3 Marca."
+    }
+  },
+  {
+    "id": "tiro-rapido",
+    "name": "Tiro Rápido",
+    "type": "attack",
+    "rarity": "basic",
+    "cost": 0,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 4
+      },
+      {
+        "type": "applyStatus",
+        "status": "mark",
+        "amount": 1
+      }
+    ],
+    "character": "elfa",
+    "description": "Causa 4 de dano e aplica 1 Marca.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 6
+        },
+        {
+          "type": "applyStatus",
+          "status": "mark",
+          "amount": 1
+        }
+      ],
+      "description": "Causa 6 de dano e aplica 1 Marca."
+    }
+  },
+  {
+    "id": "tiro-certeiro",
+    "name": "Tiro Certeiro",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 9
+      }
+    ],
+    "character": "elfa",
+    "description": "Causa 9 de dano.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 12
+        }
+      ],
+      "description": "Causa 12 de dano."
+    }
+  },
+  {
+    "id": "retirada",
+    "name": "Retirada",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 8
+      }
+    ],
+    "keywords": [
+      "retain"
+    ],
+    "character": "elfa",
+    "description": "Ganha 8 de bloqueio. Reter.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 11
+        }
+      ],
+      "description": "Ganha 11 de bloqueio. Reter."
+    }
+  },
+  {
+    "id": "respirar-fundo",
+    "name": "Respirar Fundo",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 0,
+    "target": "self",
+    "effects": [
+      {
+        "type": "draw",
+        "amount": 2
+      },
+      {
+        "type": "discard",
+        "count": 1
+      }
+    ],
+    "character": "elfa",
+    "description": "Compre 2 cartas e descarte 1.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "draw",
+          "amount": 3
+        },
+        {
+          "type": "discard",
+          "count": 1
+        }
+      ],
+      "description": "Compre 3 cartas e descarte 1."
+    }
+  },
+  {
+    "id": "foco",
+    "name": "Foco",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 0,
+    "target": "self",
+    "effects": [
+      {
+        "type": "gainEnergy",
+        "amount": 1
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "character": "elfa",
+    "description": "Ganha 1 energia. Exaurir.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "gainEnergy",
+          "amount": 1
+        },
+        {
+          "type": "draw",
+          "amount": 1
+        }
+      ],
+      "description": "Ganha 1 energia e compre 1 carta. Exaurir."
+    }
+  },
+  {
+    "id": "flecha-envenenada",
+    "name": "Flecha Envenenada",
+    "type": "attack",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 5
+      },
+      {
+        "type": "applyStatus",
+        "status": "poison",
+        "amount": 3
+      }
+    ],
+    "character": "elfa",
+    "description": "Causa 5 de dano e aplica 3 Veneno.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 7
+        },
+        {
+          "type": "applyStatus",
+          "status": "poison",
+          "amount": 4
+        }
+      ],
+      "description": "Causa 7 de dano e aplica 4 Veneno."
+    }
+  },
+  {
+    "id": "disparo-pesado",
+    "name": "Disparo Pesado",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 2,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 15
+      }
+    ],
+    "character": "elfa",
+    "description": "Causa 15 de dano.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 20
+        }
+      ],
+      "description": "Causa 20 de dano."
+    }
+  },
+  {
+    "id": "marca-mortal",
+    "name": "Marca Mortal",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "mark",
+        "amount": 3
+      }
+    ],
+    "character": "elfa",
+    "description": "Aplica 3 Marca.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "mark",
+          "amount": 4
+        }
+      ],
+      "description": "Aplica 4 Marca."
+    }
+  },
+  {
+    "id": "flecha-perfurante",
+    "name": "Flecha Perfurante",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 6
+      },
+      {
+        "type": "applyStatus",
+        "status": "mark",
+        "amount": 1
+      }
+    ],
+    "character": "elfa",
+    "description": "Causa 6 de dano e aplica 1 Marca.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 8
+        },
+        {
+          "type": "applyStatus",
+          "status": "mark",
+          "amount": 2
+        }
+      ],
+      "description": "Causa 8 de dano e aplica 2 Marca."
+    }
+  },
+  {
+    "id": "cacada",
+    "name": "Caçada",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 5
+      },
+      {
+        "type": "draw",
+        "amount": 1,
+        "if": {
+          "type": "hasStatus",
+          "who": "target",
+          "status": "mark"
+        }
+      }
+    ],
+    "character": "elfa",
+    "description": "Causa 5 de dano. Se o alvo tem Marca, compre 1 carta.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 8
+        },
+        {
+          "type": "draw",
+          "amount": 1,
+          "if": {
+            "type": "hasStatus",
+            "who": "target",
+            "status": "mark"
+          }
+        }
+      ],
+      "description": "Causa 8 de dano. Se o alvo tem Marca, compre 1 carta."
+    }
+  },
+  {
+    "id": "detonar-marca",
+    "name": "Detonar Marca",
+    "type": "attack",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 0,
+        "scaleTargetStatus": {
+          "status": "mark",
+          "mult": 3
+        }
+      },
+      {
+        "type": "removeStatus",
+        "statuses": [
+          "mark"
+        ],
+        "to": "target"
+      }
+    ],
+    "character": "elfa",
+    "description": "Causa 3 de dano por Marca do alvo e remove todas.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 0,
+          "scaleTargetStatus": {
+            "status": "mark",
+            "mult": 4
+          }
+        },
+        {
+          "type": "removeStatus",
+          "statuses": [
+            "mark"
+          ],
+          "to": "target"
+        }
+      ],
+      "description": "Causa 4 de dano por Marca do alvo e remove todas."
+    }
+  },
+  {
+    "id": "instinto-cacador",
+    "name": "Instinto Caçador",
+    "type": "power",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "hunter",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "elfa",
+    "description": "No início do seu turno, aplica 1 Marca a um inimigo aleatório.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Custa 0. No início do seu turno, aplica 1 Marca a um inimigo aleatório."
+    }
+  },
+  {
+    "id": "execucao",
+    "name": "Execução",
+    "type": "attack",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 12,
+        "bonus": {
+          "amount": 24,
+          "if": {
+            "type": "hasStatus",
+            "who": "target",
+            "status": "mark",
+            "min": 3
+          }
+        }
+      }
+    ],
+    "character": "elfa",
+    "description": "Causa 12 de dano. Se o alvo tem 3 ou mais Marca, causa o triplo.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 16,
+          "bonus": {
+            "amount": 32,
+            "if": {
+              "type": "hasStatus",
+              "who": "target",
+              "status": "mark",
+              "min": 3
+            }
+          }
+        }
+      ],
+      "description": "Causa 16 de dano. Se o alvo tem 3 ou mais Marca, causa o triplo."
+    }
+  },
+  {
+    "id": "chuva-de-flechas",
+    "name": "Chuva de Flechas",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 2,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 5
+      }
+    ],
+    "character": "elfa",
+    "description": "Causa 5 de dano a todos os inimigos.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 8
+        }
+      ],
+      "description": "Causa 8 de dano a todos os inimigos."
+    }
+  },
+  {
+    "id": "flechas-gemeas",
+    "name": "Flechas Gêmeas",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 4,
+        "hits": 2,
+        "random": true
+      }
+    ],
+    "character": "elfa",
+    "description": "Causa 4 de dano a inimigos aleatórios, 2 vezes.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 6,
+          "hits": 2,
+          "random": true
+        }
+      ],
+      "description": "Causa 6 de dano a inimigos aleatórios, 2 vezes."
+    }
+  },
+  {
+    "id": "rajada",
+    "name": "Rajada",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 3,
+        "hits": 3,
+        "random": true
+      }
+    ],
+    "character": "elfa",
+    "description": "Causa 3 de dano a inimigos aleatórios, 3 vezes.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 4,
+          "hits": 3,
+          "random": true
+        }
+      ],
+      "description": "Causa 4 de dano a inimigos aleatórios, 3 vezes."
+    }
+  },
+  {
+    "id": "tiro-ricocheteante",
+    "name": "Tiro Ricocheteante",
+    "type": "attack",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 8,
+        "others": 0.5
+      }
+    ],
+    "character": "elfa",
+    "description": "Causa 8 de dano ao alvo e metade a todos os outros.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 11,
+          "others": 0.5
+        }
+      ],
+      "description": "Causa 11 de dano ao alvo e metade a todos os outros."
+    }
+  },
+  {
+    "id": "aljava-cheia",
+    "name": "Aljava Cheia",
+    "type": "power",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "quiver",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "elfa",
+    "description": "Ao jogar o 3º ataque no turno, compre 1 carta.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Custa 0. Ao jogar o 3º ataque no turno, compre 1 carta."
+    }
+  },
+  {
+    "id": "tempestade-de-flechas",
+    "name": "Tempestade de Flechas",
+    "type": "attack",
+    "rarity": "rare",
+    "cost": 3,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 5,
+        "hits": 4
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "character": "elfa",
+    "description": "Causa 5 de dano a todos 4 vezes. Exaurir.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 7,
+          "hits": 4
+        }
+      ],
+      "description": "Causa 7 de dano a todos 4 vezes. Exaurir."
+    }
+  },
+  {
+    "id": "esquiva-rapida",
+    "name": "Esquiva Rápida",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 0,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 4
+      }
+    ],
+    "keywords": [
+      "retain"
+    ],
+    "character": "elfa",
+    "description": "Ganha 4 de bloqueio. Reter.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 7
+        }
+      ],
+      "description": "Ganha 7 de bloqueio. Reter."
+    }
+  },
+  {
+    "id": "passo-lateral",
+    "name": "Passo Lateral",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 7
+      },
+      {
+        "type": "draw",
+        "amount": 1
+      }
+    ],
+    "character": "elfa",
+    "description": "Ganha 7 de bloqueio e compre 1 carta.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 10
+        },
+        {
+          "type": "draw",
+          "amount": 1
+        }
+      ],
+      "description": "Ganha 10 de bloqueio e compre 1 carta."
+    }
+  },
+  {
+    "id": "paciencia",
+    "name": "Paciência",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 3,
+        "per": "retained"
+      }
+    ],
+    "character": "elfa",
+    "description": "Ganha 3 de bloqueio por carta com Reter na sua mão.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 4,
+          "per": "retained"
+        }
+      ],
+      "description": "Ganha 4 de bloqueio por carta com Reter na sua mão."
+    }
+  },
+  {
+    "id": "mira-calma",
+    "name": "Mira Calma",
+    "type": "power",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "calmAim",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "elfa",
+    "description": "No fim do turno, cada carta retida na mão dá 2 de bloqueio.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Custa 0. No fim do turno, cada carta retida na mão dá 2 de bloqueio."
+    }
+  },
+  {
+    "id": "camuflagem",
+    "name": "Camuflagem",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 14
+      },
+      {
+        "type": "applyStatus",
+        "status": "weak",
+        "amount": 1,
+        "to": "allEnemies"
+      }
+    ],
+    "character": "elfa",
+    "description": "Ganha 14 de bloqueio e aplica 1 Fraco a todos.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 18
+        },
+        {
+          "type": "applyStatus",
+          "status": "weak",
+          "amount": 1,
+          "to": "allEnemies"
+        }
+      ],
+      "description": "Ganha 18 de bloqueio e aplica 1 Fraco a todos."
+    }
+  },
+  {
+    "id": "sombra-da-floresta",
+    "name": "Sombra da Floresta",
+    "type": "power",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "shadow",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "elfa",
+    "description": "Você não descarta a mão no fim do turno.",
+    "upgrade": {
+      "cost": 1,
+      "description": "Custa 1. Você não descarta a mão no fim do turno."
+    }
+  },
+  {
+    "id": "flecha-do-destino",
+    "name": "Flecha do Destino",
+    "type": "attack",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 20
+      },
+      {
+        "type": "applyStatus",
+        "status": "mark",
+        "amount": 3,
+        "to": "otherEnemies"
+      }
+    ],
+    "character": "elfa",
+    "description": "Causa 20 de dano e aplica 3 Marca a todos os outros.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 25
+        },
+        {
+          "type": "applyStatus",
+          "status": "mark",
+          "amount": 3,
+          "to": "otherEnemies"
+        }
+      ],
+      "description": "Causa 25 de dano e aplica 3 Marca a todos os outros."
+    }
+  },
+  {
+    "id": "olhos-da-aguia",
+    "name": "Olhos da Águia",
+    "type": "skill",
+    "rarity": "rare",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "mark",
+        "amount": 2,
+        "to": "allEnemies"
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "character": "elfa",
+    "description": "Aplica 2 Marca a todos os inimigos. Exaurir.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Custa 0. Aplica 2 Marca a todos os inimigos. Exaurir."
+    }
   }
 ]

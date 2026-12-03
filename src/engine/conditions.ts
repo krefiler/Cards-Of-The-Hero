@@ -12,7 +12,7 @@ export function evalCondition(
     }
     case "hasStatus": {
       const ref = cond.who === "self" ? actor : target;
-      return ref !== undefined && (entity(state, ref).statuses[cond.status] ?? 0) > 0;
+      return ref !== undefined && (entity(state, ref).statuses[cond.status] ?? 0) >= (cond.min ?? 1);
     }
     case "intendsAttack": {
       if (target === undefined || target === "player") return false;

@@ -14,3 +14,6 @@ export * from "./save";
 export * from "./profile";
 export * from "./ascension";
 export { seedFromText } from "./runutil";
+export * from "./progression";
+export * from "./modifiers";
+export { potionSlotsOf } from "./runutil";

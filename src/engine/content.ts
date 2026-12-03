@@ -2,7 +2,7 @@ import { MAX_LINKS } from "./map";
 import { STATUSES } from "./statuses";
 import type {
   ActConfig, AscensionLevel, CardDef, EnemyBehavior, CharacterDef, Condition, Content, PotionDef, EncounterDef, Effect, EnemyDef, EventDef,
-  EventEffect, ReactionDef, RelicDef, RoomRule, RunConfig, UnlockCondition, UnlockDef,
+  EventEffect, ReactionDef, RelicDef, RoomRule, RunConfig, UnlockCondition, UnlockDef, ProgressionConfig, Modifier,
 } from "./types";
 
 function fail(msg: string): never {
@@ -12,13 +12,14 @@ function check(cond: unknown, msg: string): asserts cond {
   if (!cond) fail(msg);
 }
 const isInt = (n: unknown): n is number => Number.isInteger(n);
-const RELIC_HOOKS = ["combatStart", "combatEnd", "turnStart", "cardPlayed", "enemyDefeated", "shuffle", "rest", "reaction"];
+const RELIC_HOOKS = ["combatStart", "combatEnd", "turnStart", "cardPlayed", "enemyDefeated", "shuffle", "rest", "reaction", "attackHit"];
 
 function validateCondition(c: Condition, where: string): void {
   check(["hpBelowHalf", "hasStatus", "intendsAttack"].includes(c.type), `${where}: condição desconhecida "${c.type}"`);
   if (c.type === "hasStatus") {
     check(c.status in STATUSES, `${where}: status "${c.status}" não existe`);
     check(c.who === "self" || c.who === "target", `${where}: "who" inválido`);
+    check(c.min === undefined || (isInt(c.min) && c.min > 0), `${where}: min deve ser inteiro > 0`);
   }
 }
 
@@ -80,13 +81,16 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
       check(e.scaleTargetStatus.mult > 0, `${where}: scaleTargetStatus.mult deve ser > 0`);
     }
     if (e.random) check(side === "card", `${where}: inimigos não sorteiam alvo`);
+    if (e.others !== undefined) {
+      check(side === "card" && e.others > 0 && e.others <= 1, `${where}: others deve ficar entre 0 e 1 (só cartas)`);
+    }
     if (e.bonus) {
       check(isInt(e.bonus.amount) && e.bonus.amount > 0, `${where}: bonus deve ser inteiro > 0`);
       validateCondition(e.bonus.if, where);
     }
   }
   if (e.type === "block" && e.per !== undefined) {
-    check(e.per === "hand" || e.per === "block", `${where}: "per" inválido`);
+    check(e.per === "hand" || e.per === "block" || e.per === "retained", `${where}: "per" inválido`);
   }
   if (side === "enemy") {
     check(
@@ -103,7 +107,8 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
   }
   if (e.type === "applyStatus") {
     check(e.status in STATUSES, `${where}: status "${e.status}" não existe`);
-    check(e.to === undefined || e.to === "target" || e.to === "self" || (e.to === "allEnemies" && side === "card"), `${where}: "to" inválido`);
+    check(e.to === undefined || e.to === "target" || e.to === "self"
+      || ((e.to === "allEnemies" || e.to === "otherEnemies" || e.to === "randomEnemy") && side === "card"), `${where}: "to" inválido`);
   }
 }
 
@@ -133,7 +138,15 @@ export interface RawContent {
   ascension?: AscensionLevel[];
   /** Marcos de desbloqueio (opcional: sem ele nada é bloqueado). */
   unlocks?: UnlockDef[];
+  /** Essência, nível, talentos e Oficina (opcional: sem ela não há melhorias entre runs). */
+  progression?: ProgressionConfig;
 }
+
+/** Sem dados de progressão: nada rende Essência nem XP, e não há talentos nem Oficina. */
+export const NO_PROGRESSION: ProgressionConfig = {
+  essence: { perFloor: 0, perElite: 0, perBoss: 0, victory: 0, perAscension: 0 },
+  xpPerEssence: 0, levelXp: [], hpBonusCap: 0.3, talents: [], workshop: [],
+};
 
 /** Valida os dados e monta o índice por id. Falha cedo com mensagem clara. */
 export function buildContent(raw: RawContent): Content {
@@ -150,6 +163,7 @@ export function buildContent(raw: RawContent): Content {
     run: raw.run,
     ascension: raw.ascension ?? [],
     unlocks: raw.unlocks ?? [],
+    progression: raw.progression ?? NO_PROGRESSION,
   };
 
   // Cada `upgrade` vira uma carta `<id>+`, validada como qualquer outra.
@@ -268,6 +282,10 @@ export function buildContent(raw: RawContent): Content {
         check(["attack", "skill", "power", "status"].includes(t.cardType), `${where}: cardType inválido`);
         check(t.on === "cardPlayed", `${where}: cardType só vale em cardPlayed`);
       }
+      if (t.targetStatus !== undefined) {
+        check(t.targetStatus in STATUSES, `${where}: targetStatus "${t.targetStatus}" não existe`);
+        check(t.on === "attackHit", `${where}: targetStatus só vale em attackHit`);
+      }
       check(t.once === undefined || t.once === "combat", `${where}: once inválido`);
       for (const e of t.effects) {
         validateEffect(e, where, "card");
@@ -298,6 +316,7 @@ export function buildContent(raw: RawContent): Content {
   content.acts.forEach((a, i) => validateAct(content, a, i + 1));
   validateAscension(content);
   validateUnlocks(content);
+  validateProgression(content);
   return content;
 }
 
@@ -507,4 +526,62 @@ function validateUnlocks(content: Content): void {
     }
     if (r.type === "relic") for (const id of r.ids) check(content.relics[id]!.rarity !== "starter", `${where}: relíquia inicial "${id}" não pode ser bloqueada`);
   }
+}
+
+const MODIFIER_TYPES = [
+  "maxHp", "gold", "potionSlots", "campfireHeal", "shopDiscount", "rareChance", "revive", "cardDamage", "cardBlock", "cardStatus",
+  "relicAmount", "combatBlock", "firstStatusBonus", "startCard", "heritage",
+];
+
+function validateModifier(content: Content, m: Modifier, where: string): void {
+  check(MODIFIER_TYPES.includes(m.type), `${where}: modificador "${m.type}" desconhecido`);
+  if ("amount" in m) check(typeof m.amount === "number" && m.amount > 0, `${where}: amount deve ser > 0`);
+  switch (m.type) {
+    case "maxHp": case "gold": case "potionSlots": case "combatBlock": check(isInt(m.amount), `${where}: amount deve ser inteiro`); break;
+    case "campfireHeal": case "shopDiscount": case "rareChance": check(m.amount > 0 && m.amount < 1, `${where}: amount deve ficar entre 0 e 1`); break;
+    case "revive": check(m.amount > 0 && m.amount <= 1, `${where}: revive deve ficar entre 0 e 1`); break;
+    case "cardDamage": case "cardBlock": case "cardStatus":
+      check(m.card in content.cards, `${where}: carta "${m.card}" não existe`);
+      check(isInt(m.amount), `${where}: amount deve ser inteiro`);
+      if (m.type === "cardStatus" && m.status !== undefined) check(m.status in STATUSES, `${where}: status "${m.status}" não existe`);
+      break;
+    case "relicAmount": check(m.relic in content.relics, `${where}: relíquia "${m.relic}" não existe`); check(isInt(m.amount), `${where}: amount deve ser inteiro`); break;
+    case "firstStatusBonus":
+      check(isInt(m.amount), `${where}: amount deve ser inteiro`);
+      check((m.status === undefined) !== (m.element === undefined), `${where}: use status OU element`);
+      if (m.status !== undefined) check(m.status in STATUSES, `${where}: status "${m.status}" não existe`);
+      break;
+    case "startCard":
+      check(m.card in content.cards, `${where}: carta "${m.card}" não existe`);
+      check(isInt(m.amount), `${where}: amount deve ser inteiro`);
+      break;
+    case "heritage":
+      check(["common", "uncommon", "rare"].includes(m.rarity), `${where}: raridade inválida`);
+      check(isInt(m.choices) && m.choices > 0, `${where}: choices deve ser inteiro > 0`);
+      break;
+  }
+}
+
+function validateProgression(content: Content): void {
+  const p = content.progression;
+  const e = p.essence;
+  for (const [k, v] of Object.entries(e)) check(typeof v === "number" && v >= 0, `progressão: essence.${k} inválido`);
+  check(p.xpPerEssence >= 0, "progressão: xpPerEssence inválido");
+  check(p.hpBonusCap >= 0 && p.hpBonusCap <= 1, "progressão: hpBonusCap deve ficar entre 0 e 1");
+  check(p.levelXp.every((n, i) => isInt(n) && n > 0 && (i === 0 || n >= p.levelXp[i - 1]!)), "progressão: levelXp deve ser inteiros > 0 e não decrescentes");
+  const ids = new Set<string>();
+  const entry = (kind: string, def: { id: string; name: string; description: string; costs: number[]; effects: Modifier[] }) => {
+    const where = `${kind} ${def.id}`;
+    check(!ids.has(`${kind}:${def.id}`), `${kind} duplicado: ${def.id}`);
+    ids.add(`${kind}:${def.id}`);
+    check(def.name && def.description, `${where}: precisa de name e description`);
+    check(def.costs.length > 0 && def.costs.every((c) => isInt(c) && c > 0), `${where}: costs deve ter inteiros > 0`);
+    check(def.effects.length > 0, `${where}: sem efeitos`);
+    for (const m of def.effects) validateModifier(content, m, where);
+  };
+  for (const t of p.talents) {
+    check(t.character in content.characters, `talento ${t.id}: personagem "${t.character}" não existe`);
+    entry("talento", t);
+  }
+  for (const w of p.workshop) entry("oficina", w);
 }

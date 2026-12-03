@@ -688,6 +688,67 @@ A Elfa tem 70 de vida e a mecânica própria **Marca**: marcar o alvo faz os ata
 
 **Para o motor.** O status Marca (consumido a cada ataque que atinge o alvo), "dano por Marca", "aplicar Marca a um inimigo aleatório", contador de ataques jogados no turno, cartas com Reter contadas na mão, e a opção "não descartar a mão no fim do turno". Seleção de personagem passa a ter três opções, e o desbloqueio da Elfa entra na lista de marcos.
 
+## Melhorias entre runs (etapa 11)
+
+Objetivo: o jogador sente que evolui mesmo quando perde, sem tornar o jogo fácil demais. Três peças: **Essência** (moeda), **nível do personagem** e **Oficina** (melhorias compartilhadas). Os bônus são pequenos de propósito, e o jogo tem um **Modo Equilibrado** que ignora todos eles.
+
+**Essência (moeda).** Ganha ao fim de toda run, vencida ou não.
+
+| Origem | Essência |
+| --- | --- |
+| Cada andar vencido | 2 |
+| Cada elite derrotado | 5 |
+| Cada chefe derrotado | 20 |
+| Vitória da run | +40 |
+| Multiplicador de Ascensão | ×(1 + 0,1 × nível de Ascensão) |
+
+Derrota paga o mesmo, sem o bônus de vitória. Assim até uma run ruim rende progresso.
+
+**Nível do personagem.** Cada personagem tem o seu nível, de 1 a 10, que sobe com XP. A run rende XP igual à Essência ganha × 2. XP necessário para o próximo nível: 100, 160, 220, 280, 340, 400, 460, 520, 580. Cada nível dá 1 **Ponto de Talento** para gastar na árvore do personagem.
+
+**Árvore de talentos (por personagem).** 6 talentos, cada um com 1 a 2 níveis. Os bônus aplicam no início da run ou do combate.
+
+| Personagem | Talento | Efeito por nível |
+| --- | --- | --- |
+| Guerreiro | Pele Grossa (2 níveis) | +4 de vida máxima |
+| Guerreiro | Mãos Firmes | Golpe inicial causa +1 de dano |
+| Guerreiro | Escudo Treinado | Defesa inicial dá +1 de bloqueio |
+| Guerreiro | Veterano | Começa cada combate com 3 de bloqueio |
+| Guerreiro | Fôlego de Ferro | Medalha de Ferro cura +3 |
+| Guerreiro | Herança de Guerra | Escolhe 1 entre 3 cartas incomuns no início da run |
+| Mago | Mente Aguçada | Chama e Brisa Gélida iniciais aplicam +1 de elemento |
+| Mago | Pele Arcana (2 níveis) | +4 de vida máxima |
+| Mago | Reserva de Mana | Cristal Arcano compra +1 carta |
+| Mago | Primeira Faísca | A primeira carta elemental de cada combate aplica +1 de elemento |
+| Mago | Estudo Arcano | Começa a run com 1 Concentração no baralho |
+| Mago | Herança Arcana | Escolhe 1 entre 3 cartas incomuns no início da run |
+| Elfa | Olhar Aguçado | Marcar Alvo e Tiro Rápido iniciais aplicam +1 de Marca |
+| Elfa | Pele de Floresta (2 níveis) | +4 de vida máxima |
+| Elfa | Aljava Maior | Aljava Antiga compra +1 carta |
+| Elfa | Pés Leves | Começa cada combate com 3 de bloqueio |
+| Elfa | Marca Duradoura | A primeira Marca de cada combate dura 1 ataque a mais |
+| Elfa | Herança da Caça | Escolhe 1 entre 3 cartas incomuns no início da run |
+
+**Oficina (compartilhada, comprada com Essência).** Vale para todos os personagens.
+
+| Melhoria | Níveis | Efeito por nível | Custo (Essência) |
+| --- | --- | --- | --- |
+| Bolsa de Viagem | 3 | +10 de ouro inicial | 40, 80, 120 |
+| Corpo Forte | 3 | +3 de vida máxima | 60, 120, 180 |
+| Bolso Extra | 1 | +1 espaço de poção | 250 |
+| Acampamento Melhor | 2 | A fogueira cura +5% | 100, 200 |
+| Mercador Amigo | 3 | Preços da loja −5% | 80, 160, 240 |
+| Olho para Raridades | 2 | +3% de chance de carta rara nas recompensas | 120, 240 |
+| Segunda Chance | 1 | Uma vez por run, ao chegar a 0 de vida, volta com 20% | 400 |
+
+**Limites para não quebrar o jogo.** A soma de todos os bônus de vida não passa de 30% da vida inicial. Não há melhoria que dê energia ou compra de cartas fixa para sempre. A Ascensão aumenta a dificuldade na mesma medida em que o jogador evolui.
+
+**Modo Equilibrado.** Opção na tela de nova run que ignora nível, talentos e Oficina e começa todo mundo igual. Runs desse modo não dão Essência nem XP, mas contam para desbloqueios de conteúdo. A tela de nova run mostra um aviso quando o modo está ligado.
+
+**Telas novas.** Resumo da run (Essência e XP ganhos, subida de nível), árvore de talentos, Oficina e a tela de personagem, com nível, XP e talentos ativos.
+
+**Para o motor.** O perfil (etapa 9) guarda Essência, XP, nível e talentos por personagem e os níveis da Oficina. Cada melhoria é um dado (id, custo, efeito) aplicado como modificador na criação da run, pelo mesmo ponto de entrada da Ascensão. O Modo Equilibrado apenas não aplica essa lista.
+
 ## Fontes e pontos a confirmar
 
 Este resumo vem de guias e notícias sobre o acesso antecipado (lançado em 5 de março de 2026), que ainda recebe patches. Números podem mudar.

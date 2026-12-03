@@ -5,7 +5,7 @@
 // Texto: fonte pixelada, só nos tamanhos de `typography.ts` (mínimo 16 px internos), sempre com sombra escura de
 // 1 pixel interno e em posições de pixel interno inteiro.
 import {
-  STATUSES, availableRooms, isCharacterUnlocked, unlockProgress, campfireHealAmount, cardCostFor, currentRoom, eventOptionBlocked, removalPrice, upgradedId,
+  STATUSES, availableRooms, levelFromXp, levelProgress, talentLevel, talentPoints, talentsOf, workshopCost, workshopLevel, potionSlotsOf, isCharacterUnlocked, unlockProgress, campfireHealAmount, cardCostFor, currentRoom, eventOptionBlocked, removalPrice, upgradedId,
   type CardDef, type CardInstance, type MapNode, type PotionDef, type RelicDef, type RoomType,
 } from "../engine";
 import { ROOM_NAMES, type App } from "./app";
@@ -14,7 +14,7 @@ import {
   CARD_H, CARD_W, CAMP_REST, CAMP_UPGRADE, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EVENT_CONTINUE, EXHAUST_PILE, GRID,
   H, HERO, MAP_POTION, PLAY_ZONE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
-  ASC_MINUS, ASC_PLUS, BACK_BUTTON, SEED_FIELD, characterPanelRect, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
+  ASC_MINUS, ASC_PLUS, BACK_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, charTabRect, characterPanelRect, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
   shopPotionRect, shopRelicRect, type Rect,
 } from "./layout";
 import { SpriteStore } from "./sprites";
@@ -81,6 +81,11 @@ export class Renderer {
     if ("fontKerning" in ctx) (ctx as unknown as { fontKerning: string }).fontKerning = "none";
     const app = this.app;
     if (app.screen === "title") return this.titleScreen();
+    if (app.screen === "summary") return this.summaryScreen();
+    if (app.screen === "character") return this.characterScreen();
+    if (app.screen === "talents") return this.talentsScreen();
+    if (app.screen === "workshop") return this.workshopScreen();
+    if (app.screen === "heritage") return this.heritageScreen();
     if (app.screen === "unlocks") return this.unlocksScreen();
     if (app.screen === "select") return this.selectScreen();
     if (app.screen === "reward") return this.rewardScreen();
@@ -205,7 +210,7 @@ export class Renderer {
     text(ctx, `Ouro ${this.app.run.gold}   Baralho ${this.app.run.deck.length}`, W / 2, 4, { align: "center", color: C.gold });
     // Relíquias (esquerda) e espaços de poção (direita)
     game.state.relics.forEach((id, i) => this.relicChip(relicCombatRect(i), this.app.content.relics[id]!, game.hoverRelic === i));
-    const slots = this.app.content.run.potionSlots;
+    const slots = this.game.state.potionSlots;
     for (let i = 0; i < slots; i++) {
       const r = potionSlotRect(i, slots);
       const id = game.view.potions[i];
@@ -423,7 +428,7 @@ export class Renderer {
     for (const i of order) {
       const card = hand[i]!;
       const p = this.cardPos.get(card.uid)!;
-      const def = game.content.cards[card.id]!;
+      const def = game.cardDef(card.id);
       const cost = cardCostFor(def, game.view.player);
       const discarding = game.discardPending > 0 && !game.busy;
       const playable = !game.busy && cost <= game.view.energy && !def.keywords?.includes("unplayable");
@@ -434,7 +439,7 @@ export class Renderer {
     // Cartas jogadas, paradas na zona de jogo
     for (const { card, from, t0 } of this.inPlay.values()) {
       const p = this.playPos(from, t0, game.time);
-      this.card(game.content.cards[card.id]!, Math.round(p.x), Math.round(p.y), { dim: false, selected: false });
+      this.card(game.cardDef(card.id), Math.round(p.x), Math.round(p.y), { dim: false, selected: false });
     }
   }
 
@@ -443,7 +448,7 @@ export class Renderer {
     this.flying = this.flying.filter((f) => game.time - f.t0 < 260);
     for (const f of this.flying) {
       const k = ease((game.time - f.t0) / 260);
-      this.card(game.content.cards[f.card.id]!, Math.round(f.from.x + (f.to.x - f.from.x) * k), Math.round(f.from.y + (f.to.y - f.from.y) * k), { dim: false, selected: false });
+      this.card(game.cardDef(f.card.id), Math.round(f.from.x + (f.to.x - f.from.x) * k), Math.round(f.from.y + (f.to.y - f.from.y) * k), { dim: false, selected: false });
     }
   }
 
@@ -496,7 +501,7 @@ export class Renderer {
     rect(ctx, 0, 0, W, 16, C.ink);
     const { run, content } = this.app;
     text(ctx, `PV ${run.hp}/${run.maxHp}`, 6, 4, { color: C.lime });
-    text(ctx, `Ouro ${run.gold}   Poções ${run.potions.length}/${content.run.potionSlots}`, W / 2, 4, { align: "center", color: C.gold });
+    text(ctx, `Ouro ${run.gold}   Poções ${run.potions.length}/${potionSlotsOf(content, run)}`, W / 2, 4, { align: "center", color: C.gold });
     text(ctx, `Ato ${run.act}   Baralho ${run.deck.length}`, W - 6, 4, { align: "right", color: C.snow });
     this.relicBar();
   }
@@ -516,7 +521,7 @@ export class Renderer {
     const offered = app.run.reward?.potion;
     if (screen === "reward" && offered && !app.run.reward!.potionTaken) {
       const name = content.potions[offered]!.name;
-      const full = app.run.potions.length >= content.run.potionSlots;
+      const full = app.run.potions.length >= potionSlotsOf(content, app.run);
       this.button(REWARD_POTION, `Pegar: ${name} (P)`, full ? "off" : app.hoverButton === "potion" ? "hover" : "normal");
     }
     app.run.potions.forEach((id, i) => {
@@ -530,13 +535,13 @@ export class Renderer {
   private titleScreen(): void {
     const { ctx, app } = this;
     rect(ctx, 0, 0, W, H, C.sky1);
-    text(ctx, "CARDS OF THE HERO", W / 2, 24, { size: 24, bold: true, align: "center", color: C.gold });
-    text(ctx, "Um roguelike de cartas", W / 2, 54, { align: "center", color: C.mist });
+    text(ctx, "CARDS OF THE HERO", W / 2, 10, { size: 24, bold: true, align: "center", color: C.gold });
+    text(ctx, "Um roguelike de cartas", W / 2, 38, { align: "center", color: C.mist });
     app.titleButtons.forEach((b, i) => {
       const hover = app.hoverTitle === i;
       this.button(titleButtonRect(i), `${i + 1}. ${b.label}`, !b.enabled ? "off" : hover ? "hover" : "normal");
     });
-    this.infoAt(236, W / 2);
+    this.infoAt(238, W / 2);
   }
 
   /** Marcos de desbloqueio: nome, estado, o que falta e a recompensa. */
@@ -573,7 +578,9 @@ export class Renderer {
     this.button(ASC_MINUS, "-", "normal");
     text(ctx, `${app.ascensionChoice}`, (ASC_MINUS.x + ASC_PLUS.x + ASC_PLUS.w) / 2, 25, { align: "center", color: C.gold, bold: true });
     this.button(ASC_PLUS, "+", "normal");
-    text(ctx, "Semente", 236, 25, { color: C.snow });
+    text(ctx, "Semente", 198, 25, { color: C.snow });
+    this.button(BALANCED_BUTTON, app.balancedMode ? "Equilibrado: SIM" : "Equilibrado: não", app.balancedMode ? "active" : "normal");
+    if (app.balancedMode) text(ctx, "MODO EQUILIBRADO: sem melhorias, Essência nem XP (conta para desbloqueios)", W / 2, 37, { align: "center", color: C.gold });
     outlined(ctx, SEED_FIELD.x, SEED_FIELD.y, SEED_FIELD.w, SEED_FIELD.h, app.seedFocus ? C.dusk : C.ink);
     if (app.seedFocus) strokeRect(ctx, SEED_FIELD.x, SEED_FIELD.y, SEED_FIELD.w, SEED_FIELD.h, C.gold);
     const blink = app.seedFocus && Math.floor(app.time / 400) % 2 === 0 ? "_" : "";
@@ -596,20 +603,159 @@ export class Renderer {
         return;
       }
       text(ctx, `PV ${ch.maxHp}   Energia ${ch.maxEnergy}`, r.x + 10, r.y + 26, { color: C.lime });
+      text(ctx, `Nv ${levelFromXp(content, app.profile.xp[ch.id] ?? 0)}`, r.x + r.w - 10, r.y + 10, { align: "right", color: app.balancedMode ? C.slate : C.snow });
       const relic = ch.startingRelic ? content.relics[ch.startingRelic] : undefined;
       if (relic) {
         this.relicChip({ x: r.x + 10, y: r.y + 42, w: 14, h: 14 }, relic, false);
         text(ctx, relic.name, r.x + 30, r.y + 45, { color: C.snow, maxW: r.w - 40 });
-        wrapLines(measurer(ctx, 8, false), relic.description ?? "", r.w - 20, 4).forEach((l, k) =>
+        wrapLines(measurer(ctx, 8, false), relic.description ?? "", r.w - 20, 6).forEach((l, k) =>
           text(ctx, l, r.x + 10, r.y + 62 + k * 9, { color: C.mist }));
       }
-      text(ctx, `Baralho (${ch.starterDeck.length} cartas)`, r.x + 10, r.y + 108, { color: C.gold });
+      text(ctx, `Baralho (${ch.starterDeck.length} cartas)`, r.x + 10, r.y + 124, { color: C.gold });
       const counts = new Map<string, number>();
       for (const id of ch.starterDeck) counts.set(id, (counts.get(id) ?? 0) + 1);
       [...counts].forEach(([id, n], k) =>
-        text(ctx, `${n}x ${content.cards[id]!.name}`, r.x + 10, r.y + 120 + k * 10, { color: C.snow, maxW: r.w - 20 }));
+        text(ctx, `${n}x ${content.cards[id]!.name}`, r.x + 10, r.y + 136 + k * 10, { color: C.snow, maxW: r.w - 20 }));
     });
     this.infoAt(240, W / 2);
+  }
+
+  /** Resumo da run que acabou: o que rendeu em Essência e XP, e se o personagem subiu de nível. */
+  private summaryScreen(): void {
+    const { ctx, app } = this;
+    const s = app.lastSummary;
+    rect(ctx, 0, 0, W, H, C.sky1);
+    if (!s) return;
+    const ch = app.content.characters[s.character]!;
+    text(ctx, "RESUMO DA RUN", W / 2, 8, { size: 16, bold: true, align: "center", color: C.gold });
+    text(ctx, `${s.won ? "VITÓRIA" : "DERROTA"} — ${ch.name}${s.ascension ? `, Ascensão ${s.ascension}` : ""}`, W / 2, 30, {
+      size: 12, bold: true, align: "center", color: s.won ? C.lime : C.rose,
+    });
+    outlined(ctx, 60, 50, 360, 150, C.night);
+    const e = s.essence;
+    const rows: [string, string][] = s.balanced
+      ? [["Modo Equilibrado", "sem Essência nem XP"], ["Andares vencidos", `${s.floors}`], ["Elites derrotados", `${s.elites}`], ["Chefes derrotados", `${s.bosses}`]]
+      : [
+        [`Andares vencidos (${s.floors})`, `+${e.floors}`], [`Elites derrotados (${s.elites})`, `+${e.elites}`],
+        [`Chefes derrotados (${s.bosses})`, `+${e.bosses}`], ["Vitória da run", `+${e.victory}`],
+        ["Multiplicador de Ascensão", `x${(Math.round(e.multiplier * 10) / 10).toFixed(1)}`],
+      ];
+    rows.forEach(([a, b], i) => {
+      text(ctx, a, 72, 60 + i * 12, { color: C.snow });
+      text(ctx, b, 408, 60 + i * 12, { align: "right", color: C.gold });
+    });
+    if (!s.balanced) {
+      text(ctx, "Essência ganha", 72, 126, { size: 12, bold: true, color: C.gold });
+      text(ctx, `${e.total}`, 408, 126, { size: 12, bold: true, align: "right", color: C.gold });
+      text(ctx, "XP ganho", 72, 144, { color: C.snow });
+      text(ctx, `${s.xp}`, 408, 144, { align: "right", color: C.lime });
+    }
+    text(ctx, `Nível ${s.levelBefore} -> ${s.levelAfter}`, 72, 164, { color: s.levelAfter > s.levelBefore ? C.lime : C.mist });
+    if (s.pointsGained > 0) {
+      text(ctx, `+${s.pointsGained} Ponto${s.pointsGained > 1 ? "s" : ""} de Talento`, 408, 164, { align: "right", color: C.lime });
+    }
+    text(ctx, `Essência total: ${app.profile.essence}`, 72, 182, { color: C.mist });
+    const unlocked = app.lastUnlocked.map((u) => u.name);
+    if (unlocked.length > 0) text(ctx, `Liberado: ${unlocked.join(", ")}`, W / 2, 208, { align: "center", color: C.gold, maxW: W - 24 });
+    text(ctx, "Clique para continuar", W / 2, 236, { align: "center", color: C.mist });
+  }
+
+  /** Personagem: nível, XP, Pontos de Talento e os talentos já comprados. */
+  private characterScreen(): void {
+    const { ctx, app } = this;
+    const { content, profile } = app;
+    rect(ctx, 0, 0, W, H, C.sky1);
+    text(ctx, "PERSONAGEM", 16, 6, { size: 12, bold: true, color: C.gold });
+    this.button(BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
+    app.viewable.forEach((c, i) => this.button(charTabRect(i), c.name, c.id === app.viewed.id ? "active" : "normal"));
+    const ch = app.viewed;
+    const p = levelProgress(content, profile.xp[ch.id] ?? 0);
+    const pts = talentPoints(content, profile, ch.id);
+    outlined(ctx, 16, 44, 448, 168, C.night);
+    text(ctx, `${ch.name}  —  NÍVEL ${p.level}`, 28, 52, { size: 12, bold: true, color: C.gold });
+    // Barra de XP do nível.
+    const barW = 300;
+    rect(ctx, 28, 72, barW, 8, C.ink);
+    const frac = p.needed === null ? 1 : Math.min(1, p.into / p.needed);
+    rect(ctx, 28, 72, Math.round(barW * frac), 8, C.lime);
+    text(ctx, p.needed === null ? "Nível máximo" : `${p.into}/${p.needed} XP`, 28 + barW + 10, 72, { color: C.snow });
+    text(ctx, `Pontos de Talento: ${pts.free} livres (${pts.spent}/${pts.earned} gastos)`, 28, 88, { color: pts.free > 0 ? C.lime : C.mist });
+    text(ctx, `Run mais longe: ${profile.best[ch.id] ? `ato ${profile.best[ch.id]!.act}${profile.best[ch.id]!.won ? " (vitória)" : ""}` : "nenhuma ainda"}   Vitórias: ${profile.wins[ch.id] ?? 0}`, 28, 100, { color: C.mist });
+    text(ctx, "Talentos ativos", 28, 118, { color: C.gold });
+    const active = talentsOf(content, ch.id).filter((t) => talentLevel(profile, ch.id, t.id) > 0);
+    if (active.length === 0) text(ctx, "Nenhum ainda: gaste os pontos na árvore de talentos.", 28, 132, { color: C.mist });
+    active.forEach((t, i) => {
+      text(ctx, `${t.name} ${talentLevel(profile, ch.id, t.id)}/${t.costs.length}`, 28, 132 + i * 12, { color: C.snow, maxW: 200 });
+      text(ctx, t.description, 236, 132 + i * 12, { color: C.mist, maxW: 220 });
+    });
+    this.button(CHAR_TALENTS_BUTTON, "Árvore de talentos (T)", app.hoverAction === 0 ? "hover" : "normal");
+    this.infoAt(244, W / 2);
+  }
+
+  /** Árvore de talentos do personagem aberto: um talento por linha, com nível e custo. */
+  private talentsScreen(): void {
+    const { ctx, app } = this;
+    const { content, profile } = app;
+    const ch = app.viewed;
+    rect(ctx, 0, 0, W, H, C.sky1);
+    const pts = talentPoints(content, profile, ch.id);
+    text(ctx, `TALENTOS: ${ch.name}`, 16, 6, { size: 12, bold: true, color: C.gold });
+    text(ctx, `${pts.free} ponto${pts.free === 1 ? "" : "s"}`, 330, 8, { color: pts.free > 0 ? C.lime : C.mist, align: "right" });
+    this.button(BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
+    talentsOf(content, ch.id).forEach((t, i) => {
+      const r = unlockRowRect(i);
+      const lv = talentLevel(profile, ch.id, t.id);
+      const next = t.costs[lv];
+      outlined(ctx, r.x, r.y, r.w, r.h, lv > 0 ? C.night : C.ink);
+      if (app.hoverRow === i) strokeRect(ctx, r.x, r.y, r.w, r.h, C.gold);
+      text(ctx, `${i + 1}. ${t.name}`, r.x + 6, r.y + 3, { color: lv > 0 ? C.gold : C.snow, maxW: 250 });
+      text(ctx, `${lv}/${t.costs.length}`, r.x + 300, r.y + 3, { color: C.mist });
+      text(ctx, next === undefined ? "MÁXIMO" : `${next} ponto${next > 1 ? "s" : ""}`, r.x + r.w - 6, r.y + 3, {
+        align: "right", color: next === undefined ? C.lime : pts.free >= next ? C.lime : C.mist,
+      });
+      text(ctx, t.description, r.x + 6, r.y + 14, { color: C.mist, maxW: r.w - 12 });
+    });
+    this.infoAt(244, W / 2);
+  }
+
+  /** Oficina: melhorias compartilhadas, compradas com Essência. */
+  private workshopScreen(): void {
+    const { ctx, app } = this;
+    const { content, profile } = app;
+    rect(ctx, 0, 0, W, H, C.sky1);
+    text(ctx, "OFICINA", 16, 6, { size: 12, bold: true, color: C.gold });
+    text(ctx, `Essência: ${profile.essence}`, 330, 8, { color: C.gold, align: "right" });
+    this.button(BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
+    content.progression.workshop.forEach((w, i) => {
+      const r = unlockRowRect(i);
+      const lv = workshopLevel(profile, w.id);
+      const cost = workshopCost(profile, w);
+      outlined(ctx, r.x, r.y, r.w, r.h, lv > 0 ? C.night : C.ink);
+      if (app.hoverRow === i) strokeRect(ctx, r.x, r.y, r.w, r.h, C.gold);
+      text(ctx, `${i + 1}. ${w.name}`, r.x + 6, r.y + 3, { color: lv > 0 ? C.gold : C.snow, maxW: 250 });
+      text(ctx, `${lv}/${w.costs.length}`, r.x + 300, r.y + 3, { color: C.mist });
+      text(ctx, cost === null ? "MÁXIMO" : `${cost} essência`, r.x + r.w - 6, r.y + 3, {
+        align: "right", color: cost === null ? C.lime : profile.essence >= cost ? C.lime : C.rose,
+      });
+      text(ctx, w.description, r.x + 6, r.y + 14, { color: C.mist, maxW: r.w - 12 });
+    });
+    this.infoAt(244, W / 2);
+  }
+
+  /** Herança: escolher 1 entre algumas cartas no início da run. */
+  private heritageScreen(): void {
+    const { ctx, app } = this;
+    const cards = app.run.heritage!;
+    this.plainBackground();
+    text(ctx, "HERANÇA", W / 2, 20, { size: 16, bold: true, align: "center", color: C.gold });
+    text(ctx, "Escolha 1 carta para começar a run", W / 2, 44, { align: "center", color: C.mist });
+    cards.forEach((id, i) => {
+      const r = rewardCardRect(i, cards.length);
+      const hover = app.hoverCard === i;
+      this.bigCard(app.content.cards[id]!, r.x, hover ? r.y - 4 : r.y, REWARD_SCALE, { dim: false, selected: hover });
+      text(ctx, `${i + 1}`, r.x + r.w / 2, r.y + r.h + 5, { align: "center", color: C.mist });
+    });
+    this.infoAt(232, W / 2);
   }
 
   private rewardScreen(): void {
@@ -802,7 +948,7 @@ export class Renderer {
       const r = shopPotionRect(i);
       const def = content.potions[item.id]!;
       const hover = app.hoverShop?.kind === "potion" && app.hoverShop.index === i;
-      const full = run.potions.length >= content.run.potionSlots && !item.sold;
+      const full = run.potions.length >= potionSlotsOf(content, run) && !item.sold;
       this.shopRow(r, hover, item.sold);
       outlined(ctx, r.x + 5, r.y + 5, 10, 14, POTION_COLOR[def.target]);
       text(ctx, def.name, r.x + 22, r.y + 8, { color: item.sold || full ? C.mist : C.snow, maxW: 134 });

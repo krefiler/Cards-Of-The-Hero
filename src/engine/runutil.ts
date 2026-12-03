@@ -2,6 +2,7 @@
 import { EngineError } from "./context";
 import { createRng, nextFloat, nextInt, type RngState } from "./rng";
 import type { RunPhase, RunState } from "./run";
+import { sumModifiers } from "./modifiers";
 import type { CardDef, Content, PoolRarity, RelicDef } from "./types";
 
 /** Semente derivada estável: depende só da semente da run e de um rótulo numérico. */
@@ -59,4 +60,9 @@ export function seedFromText(text: string): number | null {
   let h = 0x811c9dc5;
   for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193);
   return h >>> 0;
+}
+
+/** Espaços de poção da run: os do jogo mais os das melhorias entre runs. */
+export function potionSlotsOf(content: Content, run: RunState): number {
+  return content.run.potionSlots + sumModifiers(run.modifiers, "potionSlots");
 }

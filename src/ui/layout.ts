@@ -294,9 +294,11 @@ export const TREASURE_BUTTON: Rect = { x: 170, y: 176, w: 140, h: 20 };
 
 /** Painel do personagem `index` (de `count`), lado a lado e centralizados. */
 export function characterPanelRect(index: number, count: number): Rect {
-  const w = 220, gap = 20;
+  // Até dois painéis largos (220); com três, eles encolhem para caber na tela com uma margem de 8.
+  const gap = count > 2 ? 8 : 20;
+  const w = Math.min(220, Math.floor((W - 16 - (count - 1) * gap) / count));
   const total = count * w + (count - 1) * gap;
-  return { x: Math.round((W - total) / 2) + index * (w + gap), y: 42, w, h: 192 };
+  return { x: Math.round((W - total) / 2) + index * (w + gap), y: 46, w, h: 188 };
 }
 
 /** Botão "Voltar" no canto de cima (escolha de personagem e desbloqueios). */
@@ -305,16 +307,37 @@ export const BACK_BUTTON: Rect = { x: 404, y: 4, w: 72, h: 14 };
 export const ASC_MINUS: Rect = { x: 112, y: 22, w: 14, h: 14 };
 export const ASC_PLUS: Rect = { x: 176, y: 22, w: 14, h: 14 };
 /** Campo da semente (opcional). */
-export const SEED_FIELD: Rect = { x: 290, y: 22, w: 130, h: 14 };
+export const SEED_FIELD: Rect = { x: 246, y: 22, w: 100, h: 14 };
+/** Liga e desliga o Modo Equilibrado. */
+export const BALANCED_BUTTON: Rect = { x: 352, y: 22, w: 124, h: 14 };
 
 // ---------- Tela inicial e desbloqueios ----------
 
 export function titleButtonRect(index: number): Rect {
-  return { x: 160, y: 72 + index * 26, w: 160, h: 20 };
+  return { x: 160, y: 54 + index * 22, w: 160, h: 18 };
 }
 
 export function titleButtonAt(count: number, x: number, y: number): number {
   for (let i = 0; i < count; i++) if (inside(titleButtonRect(i), x, y)) return i;
+  return -1;
+}
+
+/** Aba do personagem `index` na tela de personagem. */
+export function charTabRect(index: number): Rect {
+  return { x: 16 + index * 104, y: 22, w: 100, h: 16 };
+}
+
+export function charTabAt(count: number, x: number, y: number): number {
+  for (let i = 0; i < count; i++) if (inside(charTabRect(i), x, y)) return i;
+  return -1;
+}
+
+/** Botão "Talentos" da tela de personagem. */
+export const CHAR_TALENTS_BUTTON: Rect = { x: 140, y: 218, w: 200, h: 18 };
+
+/** Linha `index` das telas de desbloqueios, de talentos e da Oficina (todas usam a mesma lista). */
+export function listRowIndexAt(count: number, x: number, y: number): number {
+  for (let i = 0; i < count; i++) if (inside(unlockRowRect(i), x, y)) return i;
   return -1;
 }
 

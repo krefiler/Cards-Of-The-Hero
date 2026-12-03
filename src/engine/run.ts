@@ -3,13 +3,14 @@
 import type { CombatOptions } from "./combat";
 import { ascensionMods } from "./ascension";
 import { EngineError } from "./context";
+import { cappedHpBonus, sumModifiers } from "./modifiers";
 import { scaleDown } from "./scaling";
-import { assertPhase, cardPool, clone, deriveSeed, pickWeighted, relicPool } from "./runutil";
+import { assertPhase, cardPool, clone, deriveSeed, pickWeighted, potionSlotsOf, relicPool } from "./runutil";
 import { startEvent, startTreasure, type EventFight, type EventState, type TreasureState } from "./events";
 import { generateMap, nextRooms, nodeAt, type ActMap, type MapNode, type Position, type RoomType } from "./map";
 import { createRng, nextFloat, nextInt, type RngState } from "./rng";
 import { healAmount } from "./actions";
-import type { CombatState, Content, EncounterKind, PoolRarity } from "./types";
+import type { CombatState, Content, EncounterKind, Modifier, PoolRarity } from "./types";
 
 export interface DeckCard {
   uid: number;
@@ -45,6 +46,7 @@ export interface ShopState {
 }
 
 /**
+ * - `heritage`: escolher 1 entre algumas cartas no início da run (talento de Herança).
  * - `map`: escolher a próxima sala.
  * - `combat`: luta (combate, elite ou chefe) em andamento.
  * - `reward`: escolher a carta (ou pular) depois de vencer.
@@ -55,7 +57,7 @@ export interface ShopState {
  * - `won`: o chefe do último ato caiu.
  * - `dead`: o herói morreu.
  */
-export type RunPhase = "map" | "combat" | "reward" | "campfire" | "shop" | "event" | "treasure" | "won" | "dead";
+export type RunPhase = "heritage" | "map" | "combat" | "reward" | "campfire" | "shop" | "event" | "treasure" | "won" | "dead";
 
 export interface RunState {
   seed: number;
@@ -102,13 +104,23 @@ export interface RunState {
   ascension: number;
   /** Ids (cartas, relíquias e eventos) que ainda estão bloqueados nesta run, fixados quando ela começa. */
   locked: string[];
-  /** Contadores da run lidos pelos marcos de desbloqueio. */
+  /** Contadores da run lidos pelos marcos de desbloqueio e pela Essência. */
   stats: RunStats;
+  /** Melhorias entre runs que valem nesta run (talentos e Oficina, já multiplicados pelo nível). Vazio no Modo Equilibrado. */
+  modifiers: Modifier[];
+  /** Modo Equilibrado: nenhuma melhoria vale e a run não rende Essência nem XP (mas conta para desbloqueios). */
+  balanced: boolean;
+  /** A segunda chance desta run já foi usada. */
+  reviveUsed: boolean;
+  /** Cartas oferecidas pela Herança no início da run (null fora dessa fase). */
+  heritage: string[] | null;
 }
 
 export interface RunStats {
   /** Elites derrotados. */
   elites: number;
+  /** Chefes derrotados. */
+  bosses: number;
 }
 
 // ---------- Início ----------
@@ -117,6 +129,7 @@ const MAP_SALT = 0x0a11;
 const REWARD_SALT = 0x5eed;
 /** Cada loja tem a própria semente, derivada da run e do andar: o estoque não depende do caminho até ela. */
 const SHOP_SALT = 0x5b0b00;
+const HERITAGE_SALT = 0x4e17a6;
 
 export interface RunOptions {
   seed: number;
@@ -125,27 +138,37 @@ export interface RunOptions {
   ascension?: number;
   /** Ids bloqueados (vêm do perfil). Padrão: nada bloqueado. Um personagem bloqueado não pode começar a run. */
   locked?: string[];
+  /** Melhorias entre runs (vêm do perfil, já expandidas por nível). Ignoradas no Modo Equilibrado. */
+  modifiers?: Modifier[];
+  /** Modo Equilibrado: começa todo mundo igual, sem melhorias, Essência nem XP. */
+  balanced?: boolean;
 }
 
 export function createRun(content: Content, opts: RunOptions): RunState {
   const ch = content.characters[opts.character];
   if (!ch) throw new EngineError(`Personagem desconhecido: ${opts.character}`);
   const locked = [...(opts.locked ?? [])];
-  if (locked.includes(ch.id)) throw new EngineError(`${ch.name} está bloqueado`);
+  if (locked.includes(ch.id)) throw new EngineError(`Personagem bloqueado: ${ch.name}`);
   const ascension = opts.ascension ?? 0;
   if (!Number.isInteger(ascension) || ascension < 0 || ascension > content.ascension.length) {
     throw new EngineError(`Nível de Ascensão inválido: ${ascension}`);
   }
   const mods = ascensionMods(content, ascension);
-  const deck = [...ch.starterDeck, ...mods.startCards].map((id, i) => ({ uid: i + 1, id }));
-  const maxHp = scaleDown(ch.maxHp, mods.playerMaxHp);
-  return {
+  const balanced = opts.balanced ?? false;
+  // Melhorias entre runs entram pelo mesmo ponto da Ascensão; o Modo Equilibrado simplesmente não aplica a lista.
+  const modifiers: Modifier[] = balanced ? [] : (opts.modifiers ?? []).map((m) => ({ ...m }));
+  const extraCards = modifiers.flatMap((m) => (m.type === "startCard" ? Array<string>(m.amount).fill(m.card) : []));
+  for (const id of extraCards) if (!content.cards[id]) throw new EngineError(`Carta desconhecida: ${id}`);
+  const deck = [...ch.starterDeck, ...mods.startCards, ...extraCards].map((id, i) => ({ uid: i + 1, id }));
+  // Vida: a da Ascensão, mais os bônus das melhorias (a soma deles não passa de `hpBonusCap` da vida inicial).
+  const maxHp = scaleDown(ch.maxHp, mods.playerMaxHp) + cappedHpBonus(modifiers, ch.maxHp, content.progression.hpBonusCap);
+  const run: RunState = {
     seed: opts.seed >>> 0,
     rng: createRng(deriveSeed(opts.seed, REWARD_SALT)),
     character: ch.id,
     hp: maxHp,
     maxHp,
-    gold: content.run.startingGold,
+    gold: content.run.startingGold + sumModifiers(modifiers, "gold"),
     potions: [],
     relics: ch.startingRelic ? [ch.startingRelic] : [],
     removals: 0,
@@ -167,8 +190,37 @@ export function createRun(content: Content, opts: RunOptions): RunState {
     shop: null,
     ascension,
     locked,
-    stats: { elites: 0 },
+    stats: { elites: 0, bosses: 0 },
+    modifiers,
+    balanced,
+    reviveUsed: false,
+    heritage: null,
   };
+  // Herança: escolher 1 entre algumas cartas antes de ver o mapa.
+  const heritage = modifiers.find((m) => m.type === "heritage");
+  if (heritage && heritage.type === "heritage") {
+    const rng = createRng(deriveSeed(opts.seed, HERITAGE_SALT));
+    const pool = cardPool(content, run).filter((c) => c.rarity === heritage.rarity);
+    const offer: string[] = [];
+    while (offer.length < heritage.choices && pool.length > 0) offer.push(pool.splice(nextInt(rng, pool.length), 1)[0]!.id);
+    if (offer.length > 0) {
+      run.heritage = offer;
+      run.phase = "heritage";
+    }
+  }
+  return run;
+}
+
+/** Herança: leva uma das cartas oferecidas no início da run e segue para o mapa. */
+export function claimHeritage(run: RunState, index: number): RunState {
+  assertPhase(run, "heritage");
+  const id = run.heritage?.[index];
+  if (!id) throw new EngineError(`Não há carta ${index} na Herança`);
+  const r = clone(run);
+  r.deck.push({ uid: r.nextUid++, id });
+  r.heritage = null;
+  r.phase = "map";
+  return r;
 }
 
 // ---------- Mapa ----------
@@ -231,6 +283,9 @@ export function combatOptions(content: Content, run: RunState): CombatOptions {
     potions: run.potions,
     kind: run.eventFight ? "normal" : KIND_OF_ROOM[currentRoom(run)!.type],
     ascension: run.ascension,
+    modifiers: run.modifiers,
+    revive: run.reviveUsed ? null : sumModifiers(run.modifiers, "revive") || null,
+    potionSlots: potionSlotsOf(content, run),
   };
 }
 
@@ -249,6 +304,7 @@ export function finishCombat(content: Content, run: RunState, combat: CombatStat
   r.hp = combat.player.hp;
   r.potions = [...combat.potions]; // o que foi usado na luta saiu da bolsa
   r.gold += combat.goldGained; // ouro das relíquias (ex.: Dente de Ogro)
+  r.reviveUsed = r.reviveUsed || combat.reviveUsed;
   if (combat.phase === "lost") {
     r.phase = "dead";
     return r;
@@ -258,6 +314,7 @@ export function finishCombat(content: Content, run: RunState, combat: CombatStat
   r.event = null;
   r.fights += 1;
   if (kind === "elite") r.stats.elites += 1;
+  if (kind === "boss") r.stats.bosses += 1;
   if (kind === "boss") {
     if (r.act >= content.acts.length) {
       // Chefe final: sem ouro e sem recompensa, só a vitória.
@@ -286,10 +343,20 @@ export function finishCombat(content: Content, run: RunState, combat: CombatStat
 
 // ---------- Recompensa ----------
 
+/** Pesos com a chance de carta rara aumentada em `extra` (fração): o que sobra é tirado das outras na mesma proporção. */
+function withRareChance(w: Record<PoolRarity, number>, extra: number): Record<PoolRarity, number> {
+  const total = w.common + w.uncommon + w.rare;
+  const others = w.common + w.uncommon;
+  if (extra <= 0 || total <= 0 || others <= 0) return w;
+  const rare = Math.min(total, w.rare + extra * total);
+  const k = (total - rare) / others;
+  return { common: w.common * k, uncommon: w.uncommon * k, rare };
+}
+
 /** Sorteia cartas distintas: raridade por peso, depois uma carta daquela raridade. */
 function rollCards(content: Content, run: RunState, kind: EncounterKind, count: number): string[] {
   const pool = cardPool(content, run);
-  const weights = content.run.rarityWeights[kind];
+  const weights = withRareChance(content.run.rarityWeights[kind], sumModifiers(run.modifiers, "rareChance"));
   const chosen: string[] = [];
   for (let slot = 0; slot < count; slot++) {
     const available = pool.filter((c) => !chosen.includes(c.id));
@@ -376,7 +443,7 @@ export function claimPotion(content: Content, run: RunState): RunState {
   const reward = run.reward;
   if (!reward?.potion) throw new EngineError("Esta recompensa não tem poção");
   if (reward.potionTaken) throw new EngineError("A poção já foi pega");
-  if (run.potions.length >= content.run.potionSlots) throw new EngineError("Espaços de poção cheios");
+  if (run.potions.length >= potionSlotsOf(content, run)) throw new EngineError("Espaços de poção cheios");
   const r = clone(run);
   r.potions.push(reward.potion);
   r.reward!.potionTaken = true;
@@ -403,7 +470,7 @@ function restEffects(content: Content, run: RunState) {
 
 /** Fração da vida máxima que a fogueira cura: a do ato mais o ajuste da Ascensão. */
 export function campfireHealRate(content: Content, run: RunState): number {
-  return content.acts[run.act - 1]!.campfireHeal + ascensionMods(content, run.ascension).campfireHeal;
+  return content.acts[run.act - 1]!.campfireHeal + ascensionMods(content, run.ascension).campfireHeal + sumModifiers(run.modifiers, "campfireHeal");
 }
 
 /** Vida que o descanso recupera: ~30% da vida máxima (arredondado para baixo) mais o que as relíquias somam. */
@@ -463,7 +530,8 @@ const RARITIES: PoolRarity[] = ["common", "uncommon", "rare"];
 function rollShop(content: Content, run: RunState, floor: number): ShopState {
   const rng = createRng(deriveSeed(run.seed, SHOP_SALT + floor));
   const cfg = content.run.shop;
-  const price = ([lo, hi]: [number, number]) => lo + nextInt(rng, hi - lo + 1);
+  // O desconto da Oficina entra depois do sorteio, então o estoque e a ordem dos sorteios não mudam.
+  const price = ([lo, hi]: [number, number]) => discounted(content, run, lo + nextInt(rng, hi - lo + 1));
   const take = <T>(list: T[]): T => list.splice(nextInt(rng, list.length), 1)[0]!;
 
   const cards: ShopItem[] = [];
@@ -497,7 +565,13 @@ function rollShop(content: Content, run: RunState, floor: number): ShopState {
 
 /** Preço de remover uma carta agora: sobe a cada remoção feita na run. */
 export function removalPrice(content: Content, run: RunState): number {
-  return content.run.shop.removeBase + content.run.shop.removeStep * run.removals;
+  return discounted(content, run, content.run.shop.removeBase + content.run.shop.removeStep * run.removals);
+}
+
+/** Preço com o desconto da Oficina (arredondado, no mínimo 1). */
+function discounted(_content: Content, run: RunState, price: number): number {
+  const d = sumModifiers(run.modifiers, "shopDiscount");
+  return d > 0 ? Math.max(1, Math.round(price * (1 - d))) : price;
 }
 
 /** Cobra o item da loja e o marca como vendido. Recusa item vendido ou ouro insuficiente. */
@@ -535,7 +609,7 @@ export function buyRelic(run: RunState, index: number): RunState {
 /** Poção só cabe se houver espaço livre (a checagem vem antes de cobrar). */
 export function buyPotion(content: Content, run: RunState, index: number): RunState {
   const { r, item } = buy(run, "potions", index);
-  if (r.potions.length >= content.run.potionSlots) throw new EngineError("Espaços de poção cheios");
+  if (r.potions.length >= potionSlotsOf(content, r)) throw new EngineError("Espaços de poção cheios");
   pay(r, item.price);
   item.sold = true;
   r.potions.push(item.id);

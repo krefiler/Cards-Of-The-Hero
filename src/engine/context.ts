@@ -91,6 +91,16 @@ export function hpLostHooks(ctx: Ctx, target: EntityRef, amount: number): GameAc
   return collect(ctx, [target], (d, h) => d.onHpLost?.({ ...h, amount }));
 }
 
+/** Se o jogador guarda a mão no fim do turno (ex.: Sombra da Floresta). */
+export function keepsHand(state: CombatState): boolean {
+  return Object.keys(state.player.statuses).some((id) => STATUSES[id]?.keepsHand);
+}
+
+/** Cartas com Reter na mão. */
+export function retainedCount(ctx: Ctx): number {
+  return ctx.state.hand.filter((c) => ctx.content.cards[c.id]?.keywords?.includes("retain")).length;
+}
+
 /** Se o bloqueio do dono sobrevive ao início do turno dele (ex.: Baluarte). */
 export function keepsBlock(state: CombatState, ref: EntityRef): boolean {
   return keepsBlockAmong(entity(state, ref).statuses);

@@ -310,7 +310,7 @@ describe("Ascensão", () => {
 describe("perfil", () => {
   it("começa vazio e é separado da run", () => {
     const p = createProfile();
-    expect(p).toEqual({ runs: 0, wins: {}, best: {}, unlocked: [], ascension: {} });
+    expect(p).toEqual({ runs: 0, wins: {}, best: {}, unlocked: [], ascension: {}, essence: 0, xp: {}, talents: {}, workshop: {} });
     expect(Object.keys(createRun(content, { seed: 1, character: "guerreiro" }))).not.toContain("unlocked");
   });
 
@@ -352,26 +352,26 @@ describe("perfil", () => {
 
 // ---------------------------------------------------------------- Desbloqueios
 
-describe("os 8 marcos de desbloqueio (dados)", () => {
-  it("são 8, com condição e recompensa em JSON", () => {
-    expect(content.unlocks).toHaveLength(8);
+describe("os marcos de desbloqueio (dados)", () => {
+  it("são 9 (os 8 do documento e o da Elfa), com condição e recompensa em JSON", () => {
+    expect(content.unlocks).toHaveLength(9);
     for (const u of content.unlocks) {
       expect(["combatEnd", "runEnd"]).toContain(u.hook);
       expect(u.condition.type).toBeTruthy();
       expect(u.reward.type).toBeTruthy();
     }
     expect(content.unlocks.map((u) => u.id)).toEqual([
-      "chefe-do-ato-1", "vencer-o-ato-3", "tres-elites", "vitoria-no-limite", "cofre-cheio", "dez-cartas-em-um-turno", "cinco-reacoes", "cinco-runs",
+      "chefe-do-ato-1", "chefe-do-ato-2", "vencer-o-ato-3", "tres-elites", "vitoria-no-limite", "cofre-cheio", "dez-cartas-em-um-turno", "cinco-reacoes", "cinco-runs",
     ]);
   });
 
   it("o Mago e as recompensas começam bloqueados; o Guerreiro e o resto, não", () => {
     const locked = lockedIds(content, createProfile());
     expect(locked).toEqual(expect.arrayContaining([
-      "mago", "couraca-de-espinhos", "trovao", "coracao-teimoso", "bolsa-sem-fundo", "lamina-sedenta", "ressonancia",
+      "mago", "elfa", "couraca-de-espinhos", "trovao", "coracao-teimoso", "bolsa-sem-fundo", "lamina-sedenta", "ressonancia",
       "santuario-esquecido", "vendedor-de-pocoes",
     ]));
-    expect(locked).toHaveLength(9);
+    expect(locked).toHaveLength(10);
     expect(locked).not.toContain("guerreiro");
     expect(isCharacterUnlocked(content, createProfile(), "mago")).toBe(false);
     expect(isCharacterUnlocked(content, createProfile(), "guerreiro")).toBe(true);
@@ -396,7 +396,7 @@ describe("os 8 marcos de desbloqueio (dados)", () => {
     const p = createProfile();
     expect(ids(evaluateCombatEnd(content, p, wonCombat("normal")))).toEqual([]);
     expect(ids(evaluateCombatEnd(content, p, wonCombat("elite")))).toEqual([]);
-    expect(ids(evaluateCombatEnd(content, p, wonCombat("boss", 2)))).toEqual([]);
+    expect(ids(evaluateCombatEnd(content, p, wonCombat("boss", 3)))).toEqual([]);
     const lost = wonCombat("boss");
     lost.combat.phase = "lost";
     expect(ids(evaluateCombatEnd(content, p, lost))).toEqual([]);
@@ -442,7 +442,7 @@ describe("os 8 marcos de desbloqueio (dados)", () => {
     expect(win(inRoom(elite)).stats.elites).toBe(1);
     const fight = base.map.floors.flat().find((n) => n.type === "combat")!;
     expect(win(inRoom(fight)).stats.elites).toBe(0);
-    expect(win({ ...inRoom(elite), stats: { elites: 2 } }).stats.elites).toBe(3);
+    expect(win({ ...inRoom(elite), stats: { elites: 2, bosses: 0 } }).stats.elites).toBe(3);
   });
 
   it("4. vencer com menos de 30% de vida libera o Coração Teimoso", () => {
@@ -484,7 +484,7 @@ describe("os 8 marcos de desbloqueio (dados)", () => {
     for (let i = 0; i < 3; i++) state = playCard(content, state, 0, 0).state;
     expect(state.stats).toMatchObject({ cardsThisTurn: 3, maxCardsInTurn: 3 });
     const next = createCombat(content, { seed: 1, character: "guerreiro", encounter: "goblin" }).state;
-    expect(next.stats).toEqual({ cardsThisTurn: 0, maxCardsInTurn: 0, reactions: 0 });
+    expect(next.stats).toEqual({ cardsThisTurn: 0, maxCardsInTurn: 0, reactions: 0, attacksThisTurn: 0 });
   });
 
   it("7. provocar 5 reações em um combate (Mago) libera 1 carta rara do Mago", () => {
@@ -598,7 +598,7 @@ describe("o que está bloqueado não aparece", () => {
   it("o conjunto bloqueado é fixado quando a run começa: um marco cumprido no meio dela só vale na próxima", () => {
     const run = createRun(content, { seed: 1, character: "guerreiro", locked });
     const mid = evaluateCombatEnd(content, profile, {
-      run: { ...run, stats: { elites: 3 } },
+      run: { ...run, stats: { elites: 3, bosses: 0 } },
       combat: { ...createCombat(content, { seed: 1, character: "guerreiro", encounter: "goblin", kind: "elite" }).state, phase: "won" },
     });
     expect(ids(mid)).toContain("tres-elites");
@@ -621,12 +621,13 @@ describe("validação dos dados de desbloqueio e Ascensão", () => {
 
   it("recusa recompensa com id inexistente, gancho errado e recompensa repetida", () => {
     const u = rawContent.unlocks!;
-    expect(build({ unlocks: [{ ...u[2]!, reward: { type: "card", ids: ["carta-fantasma"] } }] })).toThrow(/não existe/);
-    expect(build({ unlocks: [{ ...u[2]!, hook: "runEnd" }] })).toThrow(/gancho/);
-    expect(build({ unlocks: [u[2]!, { ...u[5]!, reward: u[2]!.reward }] })).toThrow(/já é recompensa/);
-    expect(build({ unlocks: [u[0]!, u[0]!] })).toThrow(/duplicado/);
-    expect(build({ unlocks: [{ ...u[0]!, reward: { type: "relic", ids: ["medalha-de-ferro"] } }] })).toThrow(/inicial/);
-    expect(build({ unlocks: [{ ...u[1]!, reward: { type: "ascension", level: 9 } }] })).toThrow(/Ascensão/);
+    const by = (id: string) => u.find((x) => x.id === id)!;
+    expect(build({ unlocks: [{ ...by("tres-elites"), reward: { type: "card", ids: ["carta-fantasma"] } }] })).toThrow(/não existe/);
+    expect(build({ unlocks: [{ ...by("tres-elites"), hook: "runEnd" }] })).toThrow(/gancho/);
+    expect(build({ unlocks: [by("tres-elites"), { ...by("dez-cartas-em-um-turno"), reward: by("tres-elites").reward }] })).toThrow(/já é recompensa/);
+    expect(build({ unlocks: [by("chefe-do-ato-1"), by("chefe-do-ato-1")] })).toThrow(/duplicado/);
+    expect(build({ unlocks: [{ ...by("chefe-do-ato-1"), reward: { type: "relic", ids: ["medalha-de-ferro"] } }] })).toThrow(/inicial/);
+    expect(build({ unlocks: [{ ...by("vencer-o-ato-3"), reward: { type: "ascension", level: 9 } }] })).toThrow(/Ascensão/);
   });
 
   it("recusa Ascensão fora de ordem ou com regra inválida", () => {
@@ -684,11 +685,12 @@ function winFight(app: App): void {
 }
 
 describe("tela inicial: Continuar, Nova run e Abandonar run", () => {
-  it("começa na tela inicial, sem run: só Nova run, Desbloqueios e Importar estão ativos", () => {
+  it("começa na tela inicial, sem run: só Nova run, Personagens, Oficina, Desbloqueios e Importar estão ativos", () => {
     const app = mkApp();
     expect(app.screen).toBe("title");
     expect(app.titleButtons.map((b) => [b.id, b.enabled])).toEqual([
-      ["continue", false], ["new", true], ["abandon", false], ["unlocks", true], ["export", false], ["import", true],
+      ["continue", false], ["new", true], ["abandon", false], ["characters", true], ["workshop", true], ["unlocks", true],
+      ["export", false], ["import", true],
     ]);
   });
 
@@ -819,10 +821,12 @@ describe("tela inicial: Continuar, Nova run e Abandonar run", () => {
     g.state.phase = "lost";
     (app.game as unknown as { result: string }).result = "lost";
     app.pointerDown(5, 5);
-    expect(app.screen).toBe("title");
+    expect(app.screen).toBe("summary"); // o resumo da run vem antes do menu
     expect(app.active).toBe(false);
     expect(app.profile.runs).toBe(1);
     expect(store.getItem(SAVE_KEY)).toBeNull();
+    app.pointerDown(5, 5);
+    expect(app.screen).toBe("title");
   });
 
   it("save de outra versão: avisa na tela inicial e não apaga nem sobrescreve", () => {
@@ -1008,11 +1012,11 @@ describe("seleção de personagem com Ascensão e semente", () => {
 });
 
 describe("tela de desbloqueios", () => {
-  it("lista os 8 marcos, mostra o progresso e volta ao menu", () => {
+  it("lista os marcos, mostra o progresso e volta ao menu", () => {
     const app = mkApp();
     press(app, "unlocks");
     expect(app.screen).toBe("unlocks");
-    expect(app.content.unlocks).toHaveLength(8);
+    expect(app.content.unlocks).toHaveLength(9);
     expect(app.infoLines()[0]).toMatch(/Ascensão liberada/);
     app.keyDown("Escape");
     expect(app.screen).toBe("title");

@@ -1,6 +1,6 @@
 // Jogador robô simples. Serve para testar o motor e, depois, balancear o jogo.
 import {
-  availableRooms, buyPotion, buyRelic, buyRemoval, chooseEventOption, claimCard, combatOptions, createRun, enterRoom,
+  availableRooms, claimHeritage, potionSlotsOf, buyPotion, buyRelic, buyRemoval, chooseEventOption, claimCard, combatOptions, createRun, enterRoom,
   eventOptionBlocked, eventPickCard, eventRemoveCard, eventUpgradeCard, finishCombat, leaveEvent, leaveShop, leaveTreasure,
   openChest, removalPrice, restCampfire, skipCard, upgradeCard, upgradedId, type EventEffect, type RunOptions, type RunState,
   applyAction, cardCost, createCombat, getIntent, legalActions,
@@ -24,15 +24,16 @@ function cardValue(content: Content, state: CombatState, action: Action): number
   for (const e of def.effects) {
     if (e.type === "damage") {
       const base = e.amount + (e.scaleBlock ? block * e.scaleBlock : 0) + (e.bonus ? e.bonus.amount / 2 : 0);
-      score += base * (e.hits ?? 1) * (def.target === "allEnemies" ? alive : 1);
+      score += base * (e.hits ?? 1) * (def.target === "allEnemies" ? alive : 1) + (e.others ? base * e.others * (alive - 1) : 0);
     }
     if (e.type === "block") {
-      const gain = e.per === "hand" ? e.amount * state.hand.length : e.per === "block" ? e.amount * block : e.amount;
+      const gain = e.per === "hand" ? e.amount * state.hand.length : e.per === "block" ? e.amount * block
+        : e.per === "retained" ? e.amount * state.hand.filter((c) => content.cards[c.id]?.keywords?.includes("retain")).length : e.amount;
       score += gain * (needBlock ? 1.5 : 0.3);
     }
     if (e.type === "draw") score += e.amount * 3;
     if (e.type === "gainEnergy") score += e.amount * 4;
-    if (e.type === "applyStatus") score += e.amount * 3 * (e.to === "allEnemies" ? alive : 1);
+    if (e.type === "applyStatus") score += e.amount * 3 * (e.to === "allEnemies" ? alive : e.to === "otherEnemies" ? alive - 1 : 1);
     if (e.type === "damage" && e.scaleTargetStatus && def.target === "enemy") {
       const stacks = state.enemies[(action as { targetIndex?: number }).targetIndex ?? 0]?.statuses[e.scaleTargetStatus.status] ?? 0;
       score += stacks * e.scaleTargetStatus.mult;
@@ -136,6 +137,9 @@ export function botStep(content: Content, start: RunState): RunState {
   let run = start;
   {
     switch (run.phase) {
+      case "heritage":
+        run = claimHeritage(run, 0);
+        break;
       case "map": {
         const rooms = availableRooms(run);
         const pick =
@@ -183,7 +187,7 @@ export function botStep(content: Content, start: RunState): RunState {
           .sort((a, b) => b.r.price - a.r.price)[0];
         const potion = shop.potions.findIndex((p) => !p.sold && p.price <= run.gold);
         if (buyable) run = buyRelic(run, buyable.i);
-        else if (potion >= 0 && run.potions.length < content.run.potionSlots) run = buyPotion(content, run, potion);
+        else if (potion >= 0 && run.potions.length < potionSlotsOf(content, run)) run = buyPotion(content, run, potion);
         else {
           const strike = run.deck.find((c) => c.id === "golpe");
           run = strike && run.gold >= removalPrice(content, run) && run.deck.filter((c) => c.id === "golpe").length >= 3

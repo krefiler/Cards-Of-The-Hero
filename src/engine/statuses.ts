@@ -25,6 +25,10 @@ export interface StatusDef {
   element?: boolean;
   /** Dano extra de um ataque do jogador no dono; o status some depois do primeiro (ex.: Choque). */
   damageTakenBonus?(stacks: number): number;
+  /** Quanto do contador cada ataque consome ao dar o bônus acima (padrão: tudo, como o Choque). */
+  damageTakenConsume?(stacks: number): number;
+  /** O dono não descarta a mão no fim do turno (cartas etéreas ainda são exauridas). */
+  keepsHand?: boolean;
   /** Bônus ao aplicar outro status: o dono é quem aplica (ex.: Aura Flamejante soma 1 ao Queimar aplicado). */
   appliedBonus?(h: { status: string; stacks: number }): number;
   /** Multiplicador do dano das reações que o dono causa. */
@@ -194,6 +198,46 @@ registerStatus({
   description: "Suas reações causam 50% a mais de dano e fazem você comprar 1 carta.",
   reactionMult: (n) => 1 + 0.5 * n,
   onReaction: ({ stacks }) => [{ type: "draw", amount: stacks }],
+});
+
+// ---------- Marca (Elfa) ----------
+
+/** Cartas com Reter na mão (as que o fim do turno não descarta). */
+function retainedInHand(h: HookBase): number {
+  return h.state.hand.filter((c) => h.content.cards[c.id]?.keywords?.includes("retain")).length;
+}
+
+registerStatus({
+  id: "mark", name: "Marca", debuff: true,
+  description: "Cada ataque que atinge o alvo consome 1 Marca e causa 4 de dano a mais.",
+  damageTakenBonus: () => 4,
+  damageTakenConsume: () => 1,
+});
+
+registerStatus({
+  id: "hunter", name: "Instinto Caçador", debuff: false,
+  description: "No início do seu turno, aplica Marca a um inimigo aleatório.",
+  onTurnStart: ({ owner, stacks }) => [{ type: "applyStatus", target: 0, status: "mark", amount: stacks, source: owner, random: true }],
+});
+
+registerStatus({
+  id: "quiver", name: "Aljava Cheia", debuff: false,
+  description: "Ao jogar o 3º ataque no turno, compre cartas.",
+  onCardPlayed: ({ state, def, stacks }) => (def.type === "attack" && state.stats.attacksThisTurn === 3 ? [{ type: "draw", amount: stacks }] : []),
+});
+
+registerStatus({
+  id: "calmAim", name: "Mira Calma", debuff: false,
+  description: "No fim do turno, cada carta retida na mão dá 2 de bloqueio.",
+  onTurnEnd: (h) => {
+    const gain = retainedInHand(h) * 2 * h.stacks;
+    return gain > 0 ? [{ type: "gainBlock", target: h.owner, amount: gain }] : [];
+  },
+});
+
+registerStatus({
+  id: "shadow", name: "Sombra da Floresta", debuff: false, keepsHand: true,
+  description: "Você não descarta a mão no fim do turno.",
 });
 
 /** Algum dos status mantém o bloqueio do dono no início do turno dele? */

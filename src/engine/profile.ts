@@ -1,10 +1,11 @@
 // Perfil (meta): o que persiste de uma run para outra. É um objeto à parte da run e nunca é apagado quando ela termina.
 // Os desbloqueios são dados (`content.unlocks`: condição + recompensa) avaliados por dois ganchos,
 // `evaluateCombatEnd` (fim de cada combate) e `evaluateRunEnd` (fim da run). Não há condição de desbloqueio em nenhum outro lugar.
+import { settleRun, type RunSummary } from "./progression";
 import type { RunState } from "./run";
 import type { CombatState, Content, UnlockCondition, UnlockDef } from "./types";
 
-export const PROFILE_VERSION = 1;
+export const PROFILE_VERSION = 2;
 export const PROFILE_FORMAT = "cards-of-the-hero/profile";
 export const MAX_ASCENSION = 8;
 
@@ -26,16 +27,24 @@ export interface Profile {
   unlocked: string[];
   /** Maior nível de Ascensão liberado por personagem (0 ou ausente: nenhum). */
   ascension: Record<string, number>;
+  /** Essência: a moeda da Oficina. */
+  essence: number;
+  /** XP total por personagem (o nível sai daí). */
+  xp: Record<string, number>;
+  /** Níveis comprados na árvore de talentos, por personagem. */
+  talents: Record<string, Record<string, number>>;
+  /** Níveis comprados na Oficina (vale para todos os personagens). */
+  workshop: Record<string, number>;
 }
 
 export function createProfile(): Profile {
-  return { runs: 0, wins: {}, best: {}, unlocked: [], ascension: {} };
+  return { runs: 0, wins: {}, best: {}, unlocked: [], ascension: {}, essence: 0, xp: {}, talents: {}, workshop: {} };
 }
 
 /** Perfil com tudo liberado (marcos cumpridos e Ascensão máxima): para testes e para quem quer jogar sem bloqueios. */
 export function fullProfile(content: Content): Profile {
   return {
-    runs: 0, wins: {}, best: {}, unlocked: content.unlocks.map((u) => u.id),
+    ...createProfile(), unlocked: content.unlocks.map((u) => u.id),
     ascension: Object.fromEntries(Object.keys(content.characters).map((id) => [id, content.ascension.length])),
   };
 }
@@ -81,6 +90,11 @@ export interface UnlockResult {
   newly: UnlockDef[];
 }
 
+export interface RunEndResult extends UnlockResult {
+  /** Essência, XP e nível da run que acabou. */
+  summary: RunSummary;
+}
+
 function conditionMet(c: UnlockCondition, info: { combat?: CombatEndInfo; end?: RunEndInfo }, profile: Profile): boolean {
   const combat = info.combat;
   const end = info.end;
@@ -122,9 +136,11 @@ export function evaluateCombatEnd(content: Content, profile: Profile, info: Comb
  * Gancho de fim de run: registra a run (jogadas, vitórias, melhor resultado), libera o próximo nível de Ascensão
  * quando se vence em um nível e avalia os marcos `runEnd`. Abandonar é uma derrota (`won: false`).
  */
-export function evaluateRunEnd(content: Content, profile: Profile, info: RunEndInfo): UnlockResult {
+export function evaluateRunEnd(content: Content, profile: Profile, info: RunEndInfo): RunEndResult {
   const { run, won } = info;
-  const p: Profile = JSON.parse(JSON.stringify(profile)) as Profile;
+  // Essência e XP primeiro (o Modo Equilibrado não rende nada), depois as estatísticas e os marcos.
+  const settled = settleRun(content, profile, run, won);
+  const p: Profile = settled.profile;
   p.runs += 1;
   if (won) p.wins[run.character] = (p.wins[run.character] ?? 0) + 1;
   const result: BestResult = { won, act: run.act, floor: run.position?.floor ?? 0, ascension: run.ascension };
@@ -134,7 +150,7 @@ export function evaluateRunEnd(content: Content, profile: Profile, info: RunEndI
   if (won && run.ascension > 0) {
     p.ascension[run.character] = Math.max(p.ascension[run.character] ?? 0, Math.min(run.ascension + 1, content.ascension.length));
   }
-  return award(content, p, run, "runEnd", { end: info });
+  return { ...award(content, p, run, "runEnd", { end: info }), summary: settled.summary };
 }
 
 function rank(r: BestResult): number {
@@ -161,6 +177,13 @@ export type ProfileRestore =
 const isNumMap = (v: unknown): v is Record<string, number> =>
   typeof v === "object" && v !== null && !Array.isArray(v) && Object.values(v).every((n) => Number.isInteger(n));
 
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Perfis da versão 1 (sem Essência, XP, talentos e Oficina) ganham esses campos vazios: nada do que já tinham se perde. */
+function migrateProfile(p: Record<string, unknown>, from: number): Record<string, unknown> {
+  return from === 1 ? { ...createProfile(), ...p } : p;
+}
+
 export function restoreProfile(text: string): ProfileRestore {
   let data: unknown;
   try {
@@ -168,14 +191,17 @@ export function restoreProfile(text: string): ProfileRestore {
   } catch {
     return { ok: false, reason: "invalid", message: "O perfil salvo não é um JSON válido" };
   }
-  const d = data as { format?: unknown; version?: unknown; profile?: Partial<Profile> };
+  const d = data as { format?: unknown; version?: unknown; profile?: unknown };
   if (typeof d !== "object" || d === null || d.format !== PROFILE_FORMAT) return { ok: false, reason: "invalid", message: "Isto não é um perfil do jogo" };
-  if (d.version !== PROFILE_VERSION) {
+  if (d.version !== PROFILE_VERSION && d.version !== 1) {
     return { ok: false, reason: "version", message: `O perfil é da versão ${String(d.version)} e o jogo usa a ${PROFILE_VERSION}. Ele não foi alterado` };
   }
-  const p = d.profile;
-  if (!p || !Number.isInteger(p.runs) || !isNumMap(p.wins) || !isNumMap(p.ascension) || !Array.isArray(p.unlocked)
-    || !p.unlocked.every((x) => typeof x === "string") || typeof p.best !== "object" || p.best === null) {
+  if (!isObj(d.profile)) return { ok: false, reason: "invalid", message: "O perfil salvo está corrompido" };
+  const p = migrateProfile(d.profile, d.version as number);
+  const talentsOk = isObj(p.talents) && Object.values(p.talents).every(isNumMap);
+  if (!Number.isInteger(p.runs) || !isNumMap(p.wins) || !isNumMap(p.ascension) || !Array.isArray(p.unlocked)
+    || !(p.unlocked as unknown[]).every((x) => typeof x === "string") || !isObj(p.best)
+    || !Number.isInteger(p.essence) || !isNumMap(p.xp) || !talentsOk || !isNumMap(p.workshop)) {
     return { ok: false, reason: "invalid", message: "O perfil salvo está corrompido" };
   }
   return { ok: true, profile: JSON.parse(JSON.stringify(p)) as Profile };

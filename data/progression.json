@@ -1,0 +1,428 @@
+{
+  "essence": {
+    "perFloor": 2,
+    "perElite": 5,
+    "perBoss": 20,
+    "victory": 40,
+    "perAscension": 0.1
+  },
+  "xpPerEssence": 2,
+  "levelXp": [
+    100,
+    160,
+    220,
+    280,
+    340,
+    400,
+    460,
+    520,
+    580
+  ],
+  "hpBonusCap": 0.3,
+  "talents": [
+    {
+      "id": "pele-grossa",
+      "character": "guerreiro",
+      "name": "Pele Grossa",
+      "description": "+4 de vida máxima por nível.",
+      "costs": [
+        1,
+        1
+      ],
+      "effects": [
+        {
+          "type": "maxHp",
+          "amount": 4
+        }
+      ]
+    },
+    {
+      "id": "maos-firmes",
+      "character": "guerreiro",
+      "name": "Mãos Firmes",
+      "description": "O Golpe inicial causa +1 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "golpe",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "escudo-treinado",
+      "character": "guerreiro",
+      "name": "Escudo Treinado",
+      "description": "A Defesa inicial dá +1 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "defesa",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "veterano",
+      "character": "guerreiro",
+      "name": "Veterano",
+      "description": "Começa cada combate com 3 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "combatBlock",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "folego-de-ferro",
+      "character": "guerreiro",
+      "name": "Fôlego de Ferro",
+      "description": "A Medalha de Ferro cura +3.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "relicAmount",
+          "relic": "medalha-de-ferro",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "heranca-de-guerra",
+      "character": "guerreiro",
+      "name": "Herança de Guerra",
+      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "heritage",
+          "rarity": "uncommon",
+          "choices": 3
+        }
+      ]
+    },
+    {
+      "id": "mente-agucada",
+      "character": "mago",
+      "name": "Mente Aguçada",
+      "description": "Chama e Brisa Gélida iniciais aplicam +1 de elemento.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "chama",
+          "amount": 1
+        },
+        {
+          "type": "cardStatus",
+          "card": "brisa-gelida",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "pele-arcana",
+      "character": "mago",
+      "name": "Pele Arcana",
+      "description": "+4 de vida máxima por nível.",
+      "costs": [
+        1,
+        1
+      ],
+      "effects": [
+        {
+          "type": "maxHp",
+          "amount": 4
+        }
+      ]
+    },
+    {
+      "id": "reserva-de-mana",
+      "character": "mago",
+      "name": "Reserva de Mana",
+      "description": "O Cristal Arcano compra +1 carta.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "relicAmount",
+          "relic": "cristal-arcano",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "primeira-faisca",
+      "character": "mago",
+      "name": "Primeira Faísca",
+      "description": "A primeira carta elemental de cada combate aplica +1 de elemento.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "firstStatusBonus",
+          "element": true,
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "estudo-arcano",
+      "character": "mago",
+      "name": "Estudo Arcano",
+      "description": "Começa a run com 1 Concentração no baralho.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "startCard",
+          "card": "concentracao",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "heranca-arcana",
+      "character": "mago",
+      "name": "Herança Arcana",
+      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "heritage",
+          "rarity": "uncommon",
+          "choices": 3
+        }
+      ]
+    },
+    {
+      "id": "olhar-agucado",
+      "character": "elfa",
+      "name": "Olhar Aguçado",
+      "description": "Marcar Alvo e Tiro Rápido iniciais aplicam +1 de Marca.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "marcar-alvo",
+          "amount": 1
+        },
+        {
+          "type": "cardStatus",
+          "card": "tiro-rapido",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "pele-de-floresta",
+      "character": "elfa",
+      "name": "Pele de Floresta",
+      "description": "+4 de vida máxima por nível.",
+      "costs": [
+        1,
+        1
+      ],
+      "effects": [
+        {
+          "type": "maxHp",
+          "amount": 4
+        }
+      ]
+    },
+    {
+      "id": "aljava-maior",
+      "character": "elfa",
+      "name": "Aljava Maior",
+      "description": "A Aljava Antiga compra +1 carta.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "relicAmount",
+          "relic": "aljava-antiga",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "pes-leves",
+      "character": "elfa",
+      "name": "Pés Leves",
+      "description": "Começa cada combate com 3 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "combatBlock",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "marca-duradoura",
+      "character": "elfa",
+      "name": "Marca Duradoura",
+      "description": "A primeira Marca de cada combate dura 1 ataque a mais.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "firstStatusBonus",
+          "status": "mark",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "heranca-da-cacada",
+      "character": "elfa",
+      "name": "Herança da Caça",
+      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "heritage",
+          "rarity": "uncommon",
+          "choices": 3
+        }
+      ]
+    }
+  ],
+  "workshop": [
+    {
+      "id": "bolsa-de-viagem",
+      "name": "Bolsa de Viagem",
+      "description": "+10 de ouro inicial por nível.",
+      "costs": [
+        40,
+        80,
+        120
+      ],
+      "effects": [
+        {
+          "type": "gold",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "corpo-forte",
+      "name": "Corpo Forte",
+      "description": "+3 de vida máxima por nível.",
+      "costs": [
+        60,
+        120,
+        180
+      ],
+      "effects": [
+        {
+          "type": "maxHp",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "bolso-extra",
+      "name": "Bolso Extra",
+      "description": "+1 espaço de poção.",
+      "costs": [
+        250
+      ],
+      "effects": [
+        {
+          "type": "potionSlots",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "acampamento-melhor",
+      "name": "Acampamento Melhor",
+      "description": "A fogueira cura +5% por nível.",
+      "costs": [
+        100,
+        200
+      ],
+      "effects": [
+        {
+          "type": "campfireHeal",
+          "amount": 0.05
+        }
+      ]
+    },
+    {
+      "id": "mercador-amigo",
+      "name": "Mercador Amigo",
+      "description": "Preços da loja −5% por nível.",
+      "costs": [
+        80,
+        160,
+        240
+      ],
+      "effects": [
+        {
+          "type": "shopDiscount",
+          "amount": 0.05
+        }
+      ]
+    },
+    {
+      "id": "olho-para-raridades",
+      "name": "Olho para Raridades",
+      "description": "+3% de chance de carta rara nas recompensas por nível.",
+      "costs": [
+        120,
+        240
+      ],
+      "effects": [
+        {
+          "type": "rareChance",
+          "amount": 0.03
+        }
+      ]
+    },
+    {
+      "id": "segunda-chance",
+      "name": "Segunda Chance",
+      "description": "Uma vez por run, ao chegar a 0 de vida, volta com 20%.",
+      "costs": [
+        400
+      ],
+      "effects": [
+        {
+          "type": "revive",
+          "amount": 0.2
+        }
+      ]
+    }
+  ]
+}
