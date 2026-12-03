@@ -3,7 +3,7 @@ import {
   availableRooms, claimHeritage, potionSlotsOf, buyPotion, buyRelic, buyRemoval, chooseEventOption, claimCard, combatOptions, createRun, enterRoom,
   eventOptionBlocked, eventPickCard, eventRemoveCard, eventUpgradeCard, finishCombat, leaveEvent, leaveShop, leaveTreasure,
   openChest, removalPrice, restCampfire, skipCard, upgradeCard, upgradedId, type EventEffect, type RunOptions, type RunState,
-  applyAction, cardCost, createCombat, getIntent, legalActions,
+  applyAction, cardCost, createCombat, evalCondition, getIntent, legalActions,
   type Action, type CardDef, type CombatEvent, type CombatOptions, type CombatState, type Content,
 } from "../engine";
 
@@ -19,6 +19,85 @@ function cartasQueUsamCombo(content: Content, hand: { id: string }[]): number {
   return hand.filter((c) => content.cards[c.id]?.effects.some((e) => (e.type === "damage" && !!e.perCombo) || e.if?.type === "combo")).length;
 }
 
+// ---------- Mecânicas próprias das classes: Elementos (Mago) e Marca (Elfa) ----------
+//
+// Como cada valor foi definido (em "pontos de dano", a mesma régua do resto do robô):
+//  - Queimar n: causa n, n-1, n-2... no fim dos próximos turnos do inimigo (contamos 3 turnos) = n + (n-1) + (n-2).
+//  - Gelado n: o inimigo causa n a menos por golpe, caindo 1 por turno (3 turnos) × golpes que ele dá por turno (0,5 se não ataca).
+//  - Choque n: o próximo dano de carta que ele receber causa n a mais, uma vez só = n.
+//  - Reação: o dano e o Vulnerável (2 pontos cada) que o dado da reação causa, × inimigos vivos se for em todos. Ela consome os dois
+//    elementos, então aplicar o segundo elemento vale a reação (e só ~30% do valor do próprio elemento, que some).
+//    Manter dois ao mesmo tempo: se não há outro elemento no alvo mas há na mão uma carta de elemento diferente que dá reação e a
+//    energia paga as duas, soma 50% do valor da reação (a combinação está disponível).
+//  - Marca n: cada ataque que atinge o alvo consome 1 Marca e causa +4 = 4 por Marca, limitada aos ataques que ainda dá para jogar.
+//    Gastar Marca (Detonar Marca) custa metade do valor das Marcas que somem; o +4 por golpe em alvo marcado também entra no dano.
+const TURNOS_RESTANTES = 3;
+const ELEMENTOS = ["burn", "chill", "shock"];
+const VALOR_DA_MARCA = 4;
+
+/** n + (n-1) + (n-2): o contador que cai 1 por turno, somado nos turnos restantes. */
+function somaDecrescente(n: number): number {
+  let v = 0;
+  for (let k = 0; k < TURNOS_RESTANTES; k++) v += Math.max(0, n - k);
+  return v;
+}
+
+/** Valor de ter `n` de um status de classe no alvo (os que o robô conhece); `golpes` = golpes do inimigo por turno, `ataques` = ataques que ainda dá para jogar. */
+function valorDoStatusDeClasse(status: string, n: number, golpes: number, ataques: number): number | null {
+  if (status === "burn") return somaDecrescente(n);
+  if (status === "chill") return somaDecrescente(n) * golpes;
+  if (status === "shock") return n;
+  if (status === "mark") return VALOR_DA_MARCA * Math.min(n, ataques);
+  return null;
+}
+
+/** Valor da reação entre dois elementos (0 se não existe): o dano e o Vulnerável do dado. */
+function valorDaReacao(content: Content, a: string, b: string, vivos: number): number {
+  const r = Object.values(content.reactions).find((x) => x.elements.includes(a) && x.elements.includes(b));
+  if (!r) return 0;
+  let v = 0;
+  for (const e of r.effects) {
+    if (e.type === "damage") v += e.amount * (r.target === "allEnemies" ? vivos : 1);
+    else if (e.type === "applyStatus") v += e.amount * 2;
+  }
+  return v;
+}
+
+const ataquesNaMao = (content: Content, cartas: { id: string }[]) => cartas.filter((c) => content.cards[c.id]?.type === "attack").length;
+
+/** Golpes que o inimigo `i` dá no próximo turno (0,5 se ele não ataca, para o Gelado ainda valer algo). */
+function golpesDoInimigo(content: Content, state: CombatState, i: number): number {
+  const intent = getIntent(content, state, i);
+  return intent.damage > 0 ? intent.hits : 0.5;
+}
+
+/**
+ * Valor de aplicar `n` de `status` no inimigo `i` (Queimar, Gelado, Choque e Marca), contando a reação que isso dispara ou deixa
+ * pronta. `maisUma`: energia que sobra depois desta carta e as outras cartas da mão (para a reação disponível).
+ */
+function valorDeAplicarNoInimigo(
+  content: Content, state: CombatState, status: string, n: number, i: number, maisUma: { energia: number; mao: CardDef[] },
+): number {
+  const inimigo = state.enemies[i]!;
+  const ataques = Math.max(1, ataquesNaMao(content, state.hand));
+  const proprio = valorDoStatusDeClasse(status, n, golpesDoInimigo(content, state, i), ataques);
+  if (proprio === null) return n * 3;
+  if (!ELEMENTOS.includes(status)) return proprio;
+  const vivos = state.enemies.filter((e) => e.hp > 0).length;
+  const outro = ELEMENTOS.find((id) => id !== status && (inimigo.statuses[id] ?? 0) > 0 && valorDaReacao(content, status, id, vivos) > 0);
+  if (outro) return valorDaReacao(content, status, outro, vivos) + 0.3 * proprio; // reação já: os dois elementos se consomem
+  // Reação deixada pronta: outra carta da mão aplica um elemento diferente e a energia paga as duas.
+  let melhor = 0;
+  for (const c of maisUma.mao) {
+    if (c.cost > maisUma.energia) continue;
+    for (const e of c.effects) {
+      if (e.type !== "applyStatus" || !ELEMENTOS.includes(e.status) || e.status === status) continue;
+      melhor = Math.max(melhor, valorDaReacao(content, status, e.status, vivos));
+    }
+  }
+  return proprio + 0.5 * melhor;
+}
+
 function cardValue(content: Content, state: CombatState, action: Action): number {
   if (action.type !== "playCard") return 0;
   const def = content.cards[state.hand[action.handIndex]!.id]!;
@@ -30,12 +109,18 @@ function cardValue(content: Content, state: CombatState, action: Action): number
       return sum + intent.damage * intent.hits;
     }, 0);
   const needBlock = incoming > state.player.block;
+  const alvoRef = (action as { targetIndex?: number }).targetIndex;
+  const viva = (i: number) => state.enemies[i]!.hp > 0;
+  const inimigosAtingidos = def.target === "allEnemies" ? state.enemies.flatMap((_, i) => (viva(i) ? [i] : [])) : alvoRef !== undefined ? [alvoRef] : [];
+  const carta = state.hand[action.handIndex]!;
+  const outrasNaMao = state.hand.filter((c) => c.uid !== carta.uid).map((c) => content.cards[c.id]!);
+  const maisUma = { energia: state.player.energy - cardCost(content, state, carta), mao: outrasNaMao };
 
   let score = 0;
   const block = state.player.block;
   for (const e of def.effects) {
-    // Efeito de Combo que ainda não vale (Combo N+) não conta.
-    if (e.if?.type === "combo" && state.combo < e.if.min) continue;
+    // Efeito condicional que ainda não vale (Combo N+, alvo com Marca...) não conta.
+    if (e.if && !evalCondition(content, state, e.if, "player", alvoRef)) continue;
     if (e.type === "gainCombo") score += e.amount * (1.5 + Math.min(3, cartasQueUsamCombo(content, state.hand) * 0.8));
     if (e.type === "doubleStatus" && e.status === "arcaneCharge") score += (state.player.statuses["arcaneCharge"] ?? 0) * valorDaCarga(content, state);
     if (e.type === "removeStatus" && e.statuses.includes("arcaneCharge") && e.to !== "target") {
@@ -44,8 +129,13 @@ function cardValue(content: Content, state: CombatState, action: Action): number
     if (e.type === "damage") {
       const porCarta = (e.perCombo ?? 0) * state.combo + (e.perCardPlayed ?? 0) * (state.stats.cardsThisTurn + 1);
       const carga = e.scaleSelfStatus ? e.scaleSelfStatus.mult * (state.player.statuses[e.scaleSelfStatus.status] ?? 0) : 0;
-      const base = e.amount + porCarta + carga + (e.scaleBlock ? block * e.scaleBlock : 0) + (e.bonus ? e.bonus.amount / 2 : 0);
+      const base = e.amount + porCarta + carga + (e.scaleBlock ? block * e.scaleBlock : 0) + (e.bonus ? (alvoRef !== undefined ? (evalCondition(content, state, e.bonus.if, "player", alvoRef) ? e.bonus.amount : 0) : e.bonus.amount / 2) : 0);
       score += base * (e.hits ?? 1) * (def.target === "allEnemies" ? alive : 1) + (e.others ? base * e.others * (alive - 1) : 0);
+      // Alvo marcado: cada golpe consome 1 Marca e causa +4; alvo com Choque: o primeiro dano causa +Choque.
+      for (const i of inimigosAtingidos) {
+        score += VALOR_DA_MARCA * Math.min(e.hits ?? 1, state.enemies[i]!.statuses["mark"] ?? 0);
+        if (!e.raw) score += state.enemies[i]!.statuses["shock"] ?? 0;
+      }
     }
     if (e.type === "block") {
       const gain = e.per === "hand" ? e.amount * state.hand.length : e.per === "block" ? e.amount * block
@@ -55,7 +145,26 @@ function cardValue(content: Content, state: CombatState, action: Action): number
     if (e.type === "draw") score += e.amount * 3;
     if (e.type === "gainEnergy") score += e.amount * 4;
     if (e.type === "applyStatus" && e.status === "arcaneCharge" && e.to === "self") score += e.amount * valorDaCarga(content, state);
-    else if (e.type === "applyStatus") score += e.amount * 3 * (e.to === "allEnemies" ? alive : e.to === "otherEnemies" ? alive - 1 : 1);
+    else if (e.type === "applyStatus") {
+      const alvos = e.to === "self" ? []
+        : e.to === "allEnemies" ? state.enemies.flatMap((_, i) => (viva(i) ? [i] : []))
+        : e.to === "otherEnemies" ? state.enemies.flatMap((_, i) => (viva(i) && i !== alvoRef ? [i] : []))
+        : e.to === "randomEnemy" ? state.enemies.flatMap((_, i) => (viva(i) ? [i] : [])).slice(0, 1)
+        : inimigosAtingidos;
+      if (e.to === "self" || alvos.length === 0) score += e.amount * 3;
+      else for (const i of alvos) score += valorDeAplicarNoInimigo(content, state, e.status, e.amount, i, maisUma);
+    }
+    if (e.type === "doubleStatus" && e.status !== "arcaneCharge" && alvoRef !== undefined) {
+      const tem = state.enemies[alvoRef]!.statuses[e.status] ?? 0;
+      const v = (n: number) => valorDoStatusDeClasse(e.status, n, golpesDoInimigo(content, state, alvoRef), Math.max(1, ataquesNaMao(content, state.hand))) ?? n * 3;
+      score += v(tem * 2) - v(tem);
+    }
+    if (e.type === "removeStatus" && e.to === "target" && alvoRef !== undefined) {
+      // Gastar o que está no alvo (Combustão, Detonar Marca) custa metade do que aquilo ainda valia.
+      for (const id of e.statuses) {
+        score -= 0.5 * (valorDoStatusDeClasse(id, state.enemies[alvoRef]!.statuses[id] ?? 0, golpesDoInimigo(content, state, alvoRef), Math.max(1, ataquesNaMao(content, state.hand))) ?? 0);
+      }
+    }
     if (e.type === "damage" && e.scaleTargetStatus && def.target === "enemy") {
       const stacks = state.enemies[(action as { targetIndex?: number }).targetIndex ?? 0]?.statuses[e.scaleTargetStatus.status] ?? 0;
       score += stacks * e.scaleTargetStatus.mult;
@@ -74,11 +183,21 @@ const VALOR_ESTATICO_DA_CARGA = 6;
  * Valor de uma carta sem olhar o combate (para escolher entre as ofertas de recompensa): dano, bloqueio, compra, energia,
  * Combo e Carga contam; poderes valem a luta toda. Dividido pelo custo (+1).
  */
-export function staticCardValue(def: CardDef, andar = 6): number {
+export function staticCardValue(def: CardDef, andar = 6, contexto?: { content: Content; deck: string[] }): number {
   let v = 0;
+  // Elementos: valor de cada um + a reação que a carta forma sozinha (2 elementos) ou com o que o baralho já tem.
+  const elementosDaCarta = new Set(def.effects.flatMap((e) => (e.type === "applyStatus" && ELEMENTOS.includes(e.status) ? [e.status] : [])));
+  if (contexto && elementosDaCarta.size > 0) {
+    const reacoes = Object.values(contexto.content.reactions);
+    const media = reacoes.length ? reacoes.reduce((t, r) => t + valorDaReacao(contexto.content, r.elements[0], r.elements[1], 2), 0) / reacoes.length : 0;
+    const noBaralho = new Set(contexto.deck.flatMap((id) => (contexto.content.cards[id]?.effects ?? []).flatMap((e) => (e.type === "applyStatus" && ELEMENTOS.includes(e.status) ? [e.status] : []))));
+    const outrosNoBaralho = [...noBaralho].some((x) => !elementosDaCarta.has(x));
+    if (elementosDaCarta.size >= 2) v += media; // a própria carta forma a reação
+    else v += media * (outrosNoBaralho ? 0.6 : 0.2); // um elemento só: vale mais se o baralho já tem outro para reagir
+  }
   for (const e of def.effects) {
     if (e.type === "damage") {
-      v += (e.amount + (e.perCombo ?? 0) * 3 + (e.perCardPlayed ?? 0) * 4 + (e.scaleSelfStatus ? e.scaleSelfStatus.mult * 4 : 0) + (e.bonus?.amount ?? 0) / 2)
+      v += (e.amount + (e.perCombo ?? 0) * 3 + (e.perCardPlayed ?? 0) * 4 + (e.scaleSelfStatus ? e.scaleSelfStatus.mult * 4 : 0) + (e.scaleTargetStatus ? e.scaleTargetStatus.mult * 4 : 0) + (e.bonus?.amount ?? 0) / 2)
         * (e.hits ?? 1) * (def.target === "allEnemies" ? 2 : 1) * (e.if ? 0.7 : 1);
     } else if (e.type === "block") v += e.amount * 0.8 * (e.if ? 0.7 : 1);
     else if (e.type === "draw") v += e.amount * 4 * (e.if ? 0.6 : 1);
@@ -88,6 +207,13 @@ export function staticCardValue(def: CardDef, andar = 6): number {
     else if (e.type === "applyStatus" && e.status === "arcaneCharge" && e.to === "self") v += e.amount * VALOR_ESTATICO_DA_CARGA * (e.if ? 0.7 : 1);
     else if (e.type === "doubleStatus" && e.status === "arcaneCharge") v += 3 * VALOR_ESTATICO_DA_CARGA;
     else if (e.type === "removeStatus" && e.statuses.includes("arcaneCharge") && e.to !== "target") v -= VALOR_ESTATICO_DA_CARGA / 2;
+    else if (e.type === "applyStatus" && e.to !== "self" && valorDoStatusDeClasse(e.status, e.amount, 1.2, 3) !== null) {
+      // Queimar, Gelado, Choque e Marca: ver a explicação acima (contando 3 turnos, 1,2 golpe por turno e 3 ataques).
+      const todos = e.to === "allEnemies" || e.to === "otherEnemies" ? 1.8 : 1;
+      v += valorDoStatusDeClasse(e.status, e.amount, 1.2, 3)! * 0.9 * todos * (e.if ? 0.6 : 1);
+    }
+    else if (e.type === "doubleStatus") v += 8; // dobra ~4 de Gelado/Queimar/Choque que o alvo já tem
+    else if (e.type === "removeStatus" && e.to === "target") v -= 1;
     else if (e.type === "applyStatus") v += e.amount * (e.to === "self" ? 3 : 2.5) * (e.if ? 0.6 : 1);
     else if (e.type === "heal") v += 6;
     else if (e.type === "loseHp") v -= e.amount * 1.5;
@@ -99,11 +225,11 @@ export function staticCardValue(def: CardDef, andar = 6): number {
 }
 
 /** Qual das cartas oferecidas levar (ou null para pular): a de maior valor, se for boa o bastante. */
-export function chooseRewardCard(content: Content, offered: string[], andar = 6): number | null {
+export function chooseRewardCard(content: Content, offered: string[], andar = 6, deck: string[] = []): number | null {
   let best: number | null = null;
   let bestValue = 3; // abaixo disso, vale mais pular
   offered.forEach((id, i) => {
-    const v = staticCardValue(content.cards[id]!, andar);
+    const v = staticCardValue(content.cards[id]!, andar, { content, deck });
     if (v > bestValue) { best = i; bestValue = v; }
   });
   return best;
@@ -223,7 +349,7 @@ export function botStep(content: Content, start: RunState): RunState {
       }
       case "reward":
         {
-          const pick = run.deck.length < 18 ? chooseRewardCard(content, run.reward!.cards, run.position?.floor ?? 6) : null;
+          const pick = run.deck.length < 18 ? chooseRewardCard(content, run.reward!.cards, run.position?.floor ?? 6, run.deck.map((c) => c.id)) : null;
           run = pick !== null ? claimCard(run, pick) : skipCard(run);
         }
         break;

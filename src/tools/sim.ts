@@ -2,10 +2,25 @@
 // e menos escolhidas, e se alguma combinação de cartas de custo 0 forma um loop infinito de compra.
 // Uso: npm run sim -- [personagem] [quantidade de runs]      (padrão: espadachim, 200)
 import { content as realContent } from "../data";
-import { applyAction, createCombat, createRun, MAX_CARDS_PER_TURN, type Content, type RunState } from "../engine";
-import { botStep, chooseAction } from "./bot";
+import { applyAction, combatOptions, createCombat, createRun, finishCombat, MAX_CARDS_PER_TURN, type Content, type RunState } from "../engine";
+import { botStep, chooseAction, runBotCombat } from "./bot";
+
+/** As lutas contra o chefe do ato 1, somadas. */
+export interface ResumoDoChefe {
+  lutas: number;
+  vitorias: number;
+  /** Soma da fração de vida do herói ao entrar na luta. */
+  vidaDeEntrada: number;
+  turnosEmVitorias: number;
+  turnosEmDerrotas: number;
+  /** Dano que o herói causou ao chefe (soma de todas as lutas) e quanto ele recebeu, nos turnos jogados. */
+  danoCausado: number;
+  danoRecebido: number;
+  turnosTotais: number;
+}
 
 export interface ResumoDoAto1 {
+  chefe: ResumoDoChefe;
   character: string;
   runs: number;
   /** Runs que derrotaram o chefe do ato 1 (chegaram ao ato 2). */
@@ -29,6 +44,7 @@ export function simularAto1(content: Content, character: string, n: number, maxP
   const r: ResumoDoAto1 = {
     character, runs: n, vitorias: 0, mortes: 0, mortesPorAndar: {}, vidaMediaDosVencedores: 0, ofertas: {}, escolhas: {},
     noBaralhoVitoria: {}, noBaralhoDerrota: {}, baralhoMedio: 0,
+    chefe: { lutas: 0, vitorias: 0, vidaDeEntrada: 0, turnosEmVitorias: 0, turnosEmDerrotas: 0, danoCausado: 0, danoRecebido: 0, turnosTotais: 0 },
   };
   let vida = 0;
   let tamanho = 0;
@@ -37,7 +53,22 @@ export function simularAto1(content: Content, character: string, n: number, maxP
     for (let i = 0; i < maxPassos && run.phase !== "dead" && run.phase !== "won" && run.act < 2; i++) {
       const oferta = run.phase === "reward" && run.reward && !run.reward.resolved ? run.reward.cards : null;
       const antes = new Set(run.deck.map((c) => c.uid));
-      const proxima = botStep(content, run);
+      let proxima: RunState;
+      const opts = run.phase === "combat" ? combatOptions(content, run) : null;
+      if (opts && opts.kind === "boss") {
+        // A luta contra o chefe é jogada aqui (a mesma que o robô jogaria) para medir os turnos e o dano.
+        const luta = runBotCombat(content, opts);
+        const c = r.chefe;
+        c.lutas++;
+        c.vidaDeEntrada += run.hp / run.maxHp;
+        c.turnosTotais += luta.turns;
+        for (const e of luta.events) {
+          if (e.type === "damage") { if (e.target === "player") c.danoRecebido += e.hpLost; else c.danoCausado += e.hpLost; }
+          else if (e.type === "hpLoss" && e.target !== "player") c.danoCausado += e.amount;
+        }
+        if (luta.result === "won") { c.vitorias++; c.turnosEmVitorias += luta.turns; } else c.turnosEmDerrotas += luta.turns;
+        proxima = finishCombat(content, run, luta.state);
+      } else proxima = botStep(content, run);
       if (oferta) {
         for (const id of oferta) r.ofertas[id] = (r.ofertas[id] ?? 0) + 1;
         const nova = proxima.deck.find((c) => !antes.has(c.uid));
@@ -134,6 +165,14 @@ function main(): void {
   console.log(`Vitórias (chefe do ato 1 derrotado): ${r.vitorias}/${n} = ${pct(r.vitorias, n)}`);
   console.log(`Mortes: ${r.mortes} — por andar: ${Object.entries(r.mortesPorAndar).sort((a, b) => Number(a[0]) - Number(b[0])).map(([f, c]) => `${f}:${c}`).join("  ")}`);
   console.log(`Vida média dos vencedores ao entrar no ato 2: ${(100 * r.vidaMediaDosVencedores).toFixed(0)}%   Baralho médio no fim: ${r.baralhoMedio.toFixed(1)} cartas`);
+
+  const c = r.chefe;
+  if (c.lutas) {
+    const media = (a: number, b: number) => (b ? (a / b).toFixed(1) : "-");
+    console.log(`Chefe (Rei Ogro): ${c.lutas} lutas, vida média ao entrar ${(100 * c.vidaDeEntrada / c.lutas).toFixed(0)}%, turnos médios ${media(c.turnosTotais, c.lutas)} ` +
+      `(vitória ${media(c.turnosEmVitorias, c.vitorias)}, derrota ${media(c.turnosEmDerrotas, c.lutas - c.vitorias)}); ` +
+      `dano causado por turno ${media(c.danoCausado, c.turnosTotais)}, recebido por turno ${media(c.danoRecebido, c.turnosTotais)}`);
+  }
 
   const linhas = Object.keys(r.ofertas).map((id) => ({
     id, ofertas: r.ofertas[id]!, escolhas: r.escolhas[id] ?? 0, taxa: (r.escolhas[id] ?? 0) / r.ofertas[id]!,
