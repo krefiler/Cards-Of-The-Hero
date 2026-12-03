@@ -2,7 +2,7 @@
 // e menos escolhidas, e se alguma combinação de cartas de custo 0 forma um loop infinito de compra.
 // Uso: npm run sim -- [personagem] [quantidade de runs]      (padrão: espadachim, 200)
 import { content as realContent } from "../data";
-import { applyAction, createCombat, createRun, type Content, type RunState } from "../engine";
+import { applyAction, createCombat, createRun, MAX_CARDS_PER_TURN, type Content, type RunState } from "../engine";
 import { botStep, chooseAction } from "./bot";
 
 export interface ResumoDoAto1 {
@@ -81,7 +81,7 @@ export interface ResultadoDeLoop {
 }
 
 /** Joga só o primeiro turno com o robô (que joga tudo o que acha bom) e conta quantas cartas e compras cabem nele. */
-export function analisarLoopDeCompra(content: Content, cenario: CenarioDeLoop, sementes = 40, limite = 300): ResultadoDeLoop {
+export function analisarLoopDeCompra(content: Content, cenario: CenarioDeLoop, sementes = 40, limite = MAX_CARDS_PER_TURN): ResultadoDeLoop {
   let max = 0, soma = 0, maxCompras = 0, maxCombo = 0, limites = 0;
   for (let seed = 1; seed <= sementes; seed++) {
     let state = createCombat(content, {
@@ -141,8 +141,14 @@ function main(): void {
   }));
   const so = (a: typeof linhas) => a.map((l) => `  ${nome(l.id).padEnd(20)} oferecida ${String(l.ofertas).padStart(4)}x  escolhida ${String(l.escolhas).padStart(4)}x (${pct(l.escolhas, l.ofertas)})`).join("\n");
   const porTaxa = [...linhas].filter((l) => l.ofertas >= 10).sort((a, b) => b.taxa - a.taxa || b.escolhas - a.escolhas);
-  console.log("\nMais escolhidas (taxa de escolha quando oferecidas, mín. 10 ofertas):\n" + so(porTaxa.slice(0, 8)));
-  console.log("\nMenos escolhidas:\n" + so(porTaxa.slice(-8).reverse()));
+  if (process.argv.includes("--tudo")) {
+    // Lista completa, da maior para a menor taxa de escolha (todas as cartas oferecidas, sem mínimo de ofertas).
+    const todas = [...linhas].sort((a, b) => b.taxa - a.taxa || b.escolhas - a.escolhas);
+    console.log("\nTodas as cartas por taxa de escolha:\n" + so(todas));
+  } else {
+    console.log("\nMais escolhidas (taxa de escolha quando oferecidas, mín. 10 ofertas):\n" + so(porTaxa.slice(0, 8)));
+    console.log("\nMenos escolhidas:\n" + so(porTaxa.slice(-8).reverse()));
+  }
   const nunca = Object.values(realContent.cards).filter((c) => c.character === character && !c.upgradeOf && c.rarity !== "basic" && !(c.id in r.ofertas));
   if (nunca.length) console.log(`\nNunca oferecidas nas ${n} runs: ${nunca.map((c) => c.name).join(", ")}`);
   const nuncaPega = porTaxa.filter((l) => l.escolhas === 0).map((l) => nome(l.id));
@@ -152,7 +158,7 @@ function main(): void {
     console.log("\n=== Loop de compra (Combo com Passo Lateral e Fôlego): primeiro turno, robô joga tudo o que acha bom ===");
     for (const c of CENARIOS_DE_LOOP) {
       const x = analisarLoopDeCompra(realContent, c);
-      console.log(`- ${c.nome}\n    cartas/turno: máx ${x.maxCartas}, média ${x.mediaCartas.toFixed(1)}; compras: máx ${x.maxCompras}; Combo máx ${x.maxCombo}; turnos sem fim (limite de 300): ${x.chegouAoLimite}/${x.sementes}`);
+      console.log(`- ${c.nome}\n    cartas/turno: máx ${x.maxCartas}, média ${x.mediaCartas.toFixed(1)}; compras: máx ${x.maxCompras}; Combo máx ${x.maxCombo}; turnos que bateram na trava de ${MAX_CARDS_PER_TURN} cartas: ${x.chegouAoLimite}/${x.sementes}`);
     }
   }
 }

@@ -78,6 +78,7 @@
       "postura-arcana"
     ],
     "startingRelic": "bussola-arcana",
-    "spriteAnimado": "espadachim_arcano"
+    "spriteAnimado": "espadachim_arcano",
+    "description": "Dano em sequência: cada carta jogada reforça o Combo. Gaste Carga Arcana em golpes enormes."
   }
 ]

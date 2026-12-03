@@ -1,16 +1,11 @@
 {
   "card_selecao": {
-    "arquivo": "espadachim_arcano_card_selecao.png",
+    "arquivo": "espadachim_arcano_card_selecao_pixel.png",
     "largura": 272,
     "altura": 470
   },
-  "rosto": {
-    "96": "espadachim_arcano_rosto_96.png",
-    "48": "espadachim_arcano_rosto_48.png",
-    "icone_32": "espadachim_arcano_icone_32.png"
-  },
   "expressoes": {
-    "arquivo": "espadachim_arcano_rosto_expressoes.png",
+    "arquivo": "espadachim_arcano_rosto_expressoes_pixel.png",
     "frame": {
       "largura": 96,
       "altura": 96
@@ -20,5 +15,10 @@
       "dano": 1,
       "vitoria": 2
     }
-  }
+  },
+  "icone": {
+    "32": "espadachim_arcano_icone_pixel_32.png",
+    "48": "espadachim_arcano_icone_pixel_48.png"
+  },
+  "observacao": "O quadro 'neutro' das expressoes serve de retrato do HUD."
 }

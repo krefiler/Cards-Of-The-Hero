@@ -158,6 +158,9 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
       view.hand.push(ev.card);
       return { delay: 70, fx: [] };
 
+    case "turnLimit":
+      return { delay: 900, fx: [{ type: "banner", text: `Limite de ${ev.limit} cartas: fim do turno` }] };
+
     case "handOverflow":
       view.drawCount -= 1;
       view.discardCount += 1;

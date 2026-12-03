@@ -2963,7 +2963,7 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 5
+        "amount": 6
       },
       {
         "type": "gainCombo",
@@ -2971,7 +2971,7 @@
       }
     ],
     "character": "espadachim",
-    "description": "Cause 5 de dano. Ganhe +1 de Combo.",
+    "description": "Cause 6 de dano. Ganhe +1 de Combo.",
     "upgrade": {
       "effects": [
         {
@@ -3330,7 +3330,7 @@
     "effects": [
       {
         "type": "block",
-        "amount": 6
+        "amount": 7
       },
       {
         "type": "applyStatus",
@@ -3340,7 +3340,7 @@
       }
     ],
     "character": "espadachim",
-    "description": "Ganhe 6 de bloqueio. Ganhe 1 de Carga Arcana.",
+    "description": "Ganhe 7 de bloqueio. Ganhe 1 de Carga Arcana.",
     "upgrade": {
       "effects": [
         {
@@ -3676,7 +3676,7 @@
     "effects": [
       {
         "type": "block",
-        "amount": 10
+        "amount": 14
       },
       {
         "type": "applyStatus",
@@ -3690,12 +3690,12 @@
       }
     ],
     "character": "espadachim",
-    "description": "Ganhe 10 de bloqueio. Combo 3+: ganhe 2 de Carga Arcana.",
+    "description": "Ganhe 14 de bloqueio. Combo 3+: ganhe 2 de Carga Arcana.",
     "upgrade": {
       "effects": [
         {
           "type": "block",
-          "amount": 14
+          "amount": 18
         },
         {
           "type": "applyStatus",
@@ -3708,7 +3708,7 @@
           }
         }
       ],
-      "description": "Ganhe 14 de bloqueio. Combo 3+: ganhe 2 de Carga Arcana."
+      "description": "Ganhe 18 de bloqueio. Combo 3+: ganhe 2 de Carga Arcana."
     }
   }
 ]

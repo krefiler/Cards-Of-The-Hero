@@ -6,6 +6,8 @@ export interface CaminhosDoSprite {
   folha: string;
   /** JSON dos efeitos visuais (corte, impacto, redemoinho, estocada). */
   efeitos?: string;
+  /** JSON dos retratos (card de seleção, rostos com expressões, ícones). */
+  retratos?: string;
 }
 
 const PASTA_ESPADACHIM = "/assets/sprites/herois/espadachim_arcano/";
@@ -14,6 +16,7 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
   espadachim_arcano: {
     folha: `${PASTA_ESPADACHIM}espadachim_arcano_160_v3.json`,
     efeitos: `${PASTA_ESPADACHIM}efeitos/espadachim_efeitos.json`,
+    retratos: `${PASTA_ESPADACHIM}retratos/espadachim_arcano_retratos.json`,
   },
 };
 

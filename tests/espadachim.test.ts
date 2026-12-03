@@ -282,7 +282,7 @@ describe("Carga Arcana", () => {
     expect(dmg(canalizar.events)[0]!.amount).toBe(6);
     expect(charge(canalizar.state)).toBe(1);
     const escudo = play(hand(fresh(), ["escudo-de-energia"]), 0);
-    expect([escudo.state.player.block, charge(escudo.state)]).toEqual([6, 1]);
+    expect([escudo.state.player.block, charge(escudo.state)]).toEqual([7, 1]);
   });
 
   it("Descarga Arcana: 8 de dano mais 3 por Carga (mais o +1 de cada ponto) e perde toda a Carga", () => {
@@ -330,7 +330,7 @@ describe("Carga Arcana", () => {
     const alto = sequence(fresh(), ["guarda", "guarda", "guarda"]).state;
     alto.player.block = 0;
     const r = play(hand(alto, ["foco-de-batalha"]), 0);
-    expect([r.state.player.block, charge(r.state)]).toEqual([10, 2]);
+    expect([r.state.player.block, charge(r.state)]).toEqual([14, 2]);
   });
 });
 

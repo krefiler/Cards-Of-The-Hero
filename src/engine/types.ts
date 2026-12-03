@@ -165,6 +165,8 @@ export interface CharacterDef {
   sprite?: string;
   /** Nome do sprite animado no catálogo da tela (`SPRITES`); sem ele, vale `sprite` ou o retângulo com o nome. */
   spriteAnimado?: string;
+  /** Texto curto da classe, mostrado abaixo do card na tela de escolha do herói. */
+  description?: string;
 }
 
 /** Quando a relíquia dispara: os ganchos do combate, mais `rest` (descansar na fogueira, na run). */
@@ -635,6 +637,8 @@ export type CombatEvent =
   /** O Combo mudou (`amount` pode ser negativo no fim do turno) e agora vale `total`. */
   | { type: "combo"; amount: number; total: number }
   | { type: "flee"; enemy: number }
+  /** O jogador bateu o limite de cartas por turno (trava contra loops): o turno dele é encerrado em seguida. */
+  | { type: "turnLimit"; limit: number }
   /** Um inimigo entrou na luta, no espaço `index` (novo ou no lugar de um invocado morto). */
   | { type: "summon"; index: number; enemy: { uid: number; defId: string; name: string; hp: number; maxHp: number } }
   | { type: "phase"; enemy: number; phase: number }

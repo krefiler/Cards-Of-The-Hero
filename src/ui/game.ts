@@ -70,8 +70,18 @@ export class Game {
     return this.opts.encounter;
   }
 
+  /** Id do personagem do herói. */
+  get heroId(): string {
+    return this.opts.character;
+  }
+
   get heroName(): string {
     return this.content.characters[this.opts.character]!.name;
+  }
+
+  /** JSON dos retratos do herói (se ele tem). */
+  get heroRetratos(): string | undefined {
+    return caminhosDoSprite(this.content.characters[this.opts.character]!.spriteAnimado)?.retratos;
   }
 
   /** JSON dos efeitos visuais do herói (se ele tem). */

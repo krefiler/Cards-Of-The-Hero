@@ -225,11 +225,22 @@ export function chooseDiscard(content: Content, state: CombatState, handIndex: n
   return { state: s, events: ctx.events };
 }
 
+/** Trava de segurança: no máximo esta quantidade de cartas jogadas por turno (evita loops infinitos de compra). */
+export const MAX_CARDS_PER_TURN = 100;
+
+/** Ao bater o limite de cartas do turno (sem descarte pendente), avisa e encerra o turno do jogador. */
+function applyCardLimit(content: Content, step: StepResult): StepResult {
+  const s = step.state;
+  if (s.phase !== "player" || s.pending || s.stats.cardsThisTurn < MAX_CARDS_PER_TURN) return step;
+  const fim = endTurn(content, s);
+  return { state: fim.state, events: [...step.events, { type: "turnLimit", limit: MAX_CARDS_PER_TURN }, ...fim.events] };
+}
+
 export function applyAction(content: Content, state: CombatState, action: Action): StepResult {
-  if (action.type === "discard") return chooseDiscard(content, state, action.handIndex);
+  if (action.type === "discard") return applyCardLimit(content, chooseDiscard(content, state, action.handIndex));
   if (action.type === "endTurn") return endTurn(content, state);
   if (action.type === "usePotion") return usePotion(content, state, action.slot, action.targetIndex);
-  return playCard(content, state, action.handIndex, action.targetIndex);
+  return applyCardLimit(content, playCard(content, state, action.handIndex, action.targetIndex));
 }
 
 /** Todas as ações válidas agora (cada carta e cada poção × cada alvo possível, mais encerrar o turno). */

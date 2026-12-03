@@ -21,6 +21,8 @@ import { SpriteStore } from "./sprites";
 import { tipoDeJogada } from "../render/animacao";
 import { carregarEfeitos, type BibliotecaDeEfeitos, type EfeitoAtivo } from "../render/efeitos";
 import { FLASH_ALVO_MS, HIT_STOP_MS, emFlash, recuoDoAlvo, tremorDeTela } from "../render/impacto";
+import { caminhosDoSprite } from "../render/catalogo";
+import { carregarRetratos, expressaoAgora, type Retratos } from "../render/retratos";
 import { QUADRO_EFEITO, QUADRO_IMPACTO, TREMOR_DANO_PX, carregarSprite, type SpriteAnimado } from "../render/sprites";
 import { KEYWORD_NAMES, cardSummary, intentInfo, statusName, unlockRewardText } from "./text";
 import {
@@ -102,6 +104,13 @@ export class Renderer {
   // Sprite animado do herói (quando o personagem tem um) e o que acontece em volta dele.
   private sprites_animados = new Map<string, SpriteAnimado>();
   private heroAnim: SpriteAnimado | null = null;
+  /** Retratos dos personagens que têm (card de seleção, rostos, ícones), por id; chegam depois de carregar. */
+  private retratos = new Map<string, Retratos>();
+  private retratosPedidos = new Set<string>();
+  /** Rosto do HUD de combate: quando o herói perdeu vida pela última vez, se venceu e se morreu. */
+  private rostoDanoT0 = -1e9;
+  private rostoVenceu = false;
+  private rostoMorto = false;
   /** Efeitos visuais (corte, impacto, redemoinho, estocada) do herói; null enquanto não carregam ou se ele não tem. */
   private bib: BibliotecaDeEfeitos | null = null;
   private bibsCarregadas = new Map<string, BibliotecaDeEfeitos>();
@@ -124,6 +133,7 @@ export class Renderer {
     private ctx: CanvasRenderingContext2D, private app: App, private scale = 1,
     private carregar: (url: string) => Promise<SpriteAnimado> = carregarSprite,
     private carregarFx: (url: string) => Promise<BibliotecaDeEfeitos> = carregarEfeitos,
+    private carregarRet: (url: string) => Promise<Retratos> = carregarRetratos,
   ) {}
 
   setScale(scale: number): void {
@@ -142,6 +152,7 @@ export class Renderer {
     ctx.imageSmoothingEnabled = false;
     if ("fontKerning" in ctx) (ctx as unknown as { fontKerning: string }).fontKerning = "none";
     const app = this.app;
+    this.garantirRetratos();
     if (app.screen === "title") return this.titleScreen();
     if (app.screen === "summary") return this.summaryScreen();
     if (app.screen === "character") return this.characterScreen();
@@ -186,6 +197,17 @@ export class Renderer {
     this.tooltip();
     if (tremor !== 0) ctx.translate(-tremor / UNIT, 0);
     this.resultOverlay();
+  }
+
+  /** Pede os retratos de todos os personagens que têm (uma vez cada); eles aparecem quando chegam. */
+  private garantirRetratos(): void {
+    for (const ch of this.app.characters) {
+      const url = caminhosDoSprite(ch.spriteAnimado)?.retratos;
+      if (!url || this.retratosPedidos.has(ch.id)) continue;
+      this.retratosPedidos.add(ch.id);
+      this.carregarRet(url).then((r) => { this.retratos.set(ch.id, r); })
+        .catch((e) => console.warn(`Retratos de ${ch.name} indisponíveis: ${e instanceof Error ? e.message : String(e)}`));
+    }
   }
 
   /** Busca o sprite animado do herói (se ele tem um); enquanto não chega, o herói aparece como antes. */
@@ -251,6 +273,9 @@ export class Renderer {
 
   private reset(): void {
     this.lastSeq = 0;
+    this.rostoDanoT0 = -1e9;
+    this.rostoVenceu = false;
+    this.rostoMorto = false;
     this.bib?.limpar();
     this.bib = null;
     this.redemoinhoVitoria = null;
@@ -296,15 +321,20 @@ export class Renderer {
         }
         case "shake":
           // Dano que passou (o golpe acertou): impacto no alvo, com parada, flash, tremor de tela e recuo.
+          if (fx.target === "player") this.rostoDanoT0 = g.time;
           this.impactoEm(this.key(fx.target), true);
           if (fx.target === "player" && this.heroAnim) this.iniciarDano();
           break;
         case "lunge": this.lunges.set(this.key(fx.enemy), entry.t); break;
         case "banner": this.banner = { text: fx.text, t0: entry.t }; break;
         case "death":
-          if (fx.target === "player") this.heroAnim?.tocar("morrer");
+          if (fx.target === "player") {
+            this.heroAnim?.tocar("morrer");
+            this.rostoMorto = true;
+          }
           break;
         case "victory":
+          this.rostoVenceu = true;
           // Vitória: toca uma vez e fica no último quadro até sair do combate.
           if (this.heroAnim && this.heroAnim.nome !== "morrer") {
             this.heroAnim.tocar("vitoria");
@@ -536,6 +566,7 @@ export class Renderer {
     // O Combo aparece junto dos status do herói (primeiro), mas só para quem joga com Combo e quando ele passa de 0.
     const statusDoHeroi = game.usaCombo && view.combo > 0 ? { combo: view.combo, ...view.player.statuses } : view.player.statuses;
     this.bars(HERO, { ...view.player, statuses: statusDoHeroi }, false, "p");
+    this.rostoDoHeroi(now);
 
     // Inimigos
     view.enemies.forEach((en, i) => {
@@ -555,6 +586,21 @@ export class Renderer {
       this.bars(r, en, true, `e${i}`);
       if (!en.intentHidden) this.intent(r, intentInfo(content, state, i));
     });
+  }
+
+  /** Onde fica o rosto do herói no HUD: ao lado da barra de vida (96x96 pixels internos = 48 unidades). */
+  rostoRect(): Rect {
+    return { x: HERO.x + HERO.w + 4, y: HERO.y + HERO.h, w: 48, h: 48 };
+  }
+
+  /** O rosto com expressão ao lado da barra de vida: neutro, dano (~600 ms depois de perder vida) ou vitória. */
+  private rostoDoHeroi(now: number): void {
+    const ret = this.retratos.get(this.game.heroId);
+    if (!ret) return;
+    const r = this.rostoRect();
+    const expressao = expressaoAgora({ vitoria: this.rostoVenceu, morto: this.rostoMorto, msDesdeODano: now - this.rostoDanoT0 });
+    rect(this.ctx, r.x - 1, r.y - 1, r.w + 2, r.h + 2, C.ink);
+    ret.desenharRosto(this.ctx, expressao, r.x, r.y, 1, UNIT);
   }
 
   /** O herói animado: pés no chão do herói, olhando para a direita, com flash e tremor quando toma dano. */
@@ -803,7 +849,8 @@ export class Renderer {
     const width = Math.ceil(Math.max(bold(hot.title), ...body.map((l) => plain(l)))) + 10;
     const height = 8 + 9 * (1 + body.length) + 2;
     const avoid: Rect[] = [
-      HERO, ...(this.heroAnim ? [{ x: HERO.x - 6, y: 28, w: HERO.w + 12, h: HERO.y + HERO.h - 28 }] : []), ...game.state.enemies.flatMap((_, i) => [enemyRect(i), intentRect(i)]),
+      HERO, ...(this.heroAnim ? [{ x: HERO.x - 6, y: 28, w: HERO.w + 12, h: HERO.y + HERO.h - 28 }] : []),
+      ...(this.retratos.has(game.heroId) ? [this.rostoRect()] : []), ...game.state.enemies.flatMap((_, i) => [enemyRect(i), intentRect(i)]),
       // A barra de Poderes e as relíquias também ficam à vista.
       ...powerIcons(this.app.content, game.view.powers, game.view.player.statuses).map((_, i) => powerRect(i)),
       ...game.state.relics.map((_, i) => relicCombatRect(i)),
@@ -960,12 +1007,19 @@ export class Renderer {
       // Com quatro painéis estreitos o nome grande não cabe: cai para o tamanho pequeno.
       const rotulo = `${i + 1}. ${ch.name}`;
       const cabe = measurer(ctx, 12, true)(rotulo) <= r.w - 20;
-      text(ctx, rotulo, r.x + 10, r.y + 8, { size: cabe ? 12 : 8, bold: true, color: locked ? C.slate : C.gold, maxW: r.w - 14 });
+      // Com card de seleção o nome vai abaixo da imagem (painelComRetrato), então o rótulo do topo não é desenhado.
+      if (locked || !this.retratos.has(ch.id))
+        text(ctx, rotulo, r.x + 10, r.y + 8, { size: cabe ? 12 : 8, bold: true, color: locked ? C.slate : C.gold, maxW: r.w - 14 });
       if (locked) {
         text(ctx, "BLOQUEADO", r.x + r.w / 2, r.y + 70, { size: 12, bold: true, align: "center", color: C.mist });
         const why = app.content.unlocks.find((u) => u.reward.type !== "ascension" && u.reward.ids.includes(ch.id));
         wrapLines(measurer(ctx, 8, false), why?.description ?? "", r.w - 20, 3).forEach((l, k) =>
           text(ctx, l, r.x + r.w / 2, r.y + 92 + k * 10, { align: "center", color: C.mist }));
+        return;
+      }
+      const ret = this.retratos.get(ch.id);
+      if (ret) {
+        this.painelComRetrato(r, ch, ret);
         return;
       }
       const estreito = r.w < 150;
@@ -990,6 +1044,32 @@ export class Renderer {
     this.infoAt(240, W / 2);
   }
 
+  /**
+   * Painel de um personagem que tem card de seleção: o card (pixel art, escala 1x), com uma moldura desenhada aqui, e abaixo
+   * o nome, os números e a descrição, tudo vindo dos dados do jogo.
+   */
+  private painelComRetrato(r: Rect, ch: { name: string; maxHp: number; maxEnergy: number; description?: string; id: string }, ret: Retratos): void {
+    const { ctx, app } = this;
+    const w = ret.card.largura / UNIT, h = ret.card.altura / UNIT;
+    const x = r.x + Math.floor((r.w - w) / 2), y = r.y + 4;
+    rect(ctx, x - 2, y - 2, w + 4, h + 4, C.gold); // moldura: borda dourada e contorno escuro
+    rect(ctx, x - 1, y - 1, w + 2, h + 2, C.ink);
+    ret.desenharCard(ctx, x, y, 1, UNIT);
+    const baixo = y + h + 5;
+    text(ctx, ch.name, r.x + r.w / 2, baixo, { size: 8, bold: true, align: "center", color: C.gold, maxW: r.w - 8 });
+    const nivel = levelFromXp(app.content, app.profile.xp[ch.id] ?? 0);
+    text(ctx, `PV ${ch.maxHp} EN ${ch.maxEnergy} Nv ${nivel}`, r.x + r.w / 2, baixo + 10, { align: "center", color: C.lime, maxW: r.w - 8 });
+    wrapLines(measurer(ctx, 8, false), ch.description ?? "", r.w - 12, 6).forEach((l, k) =>
+      text(ctx, l, r.x + r.w / 2, baixo + 21 + k * 9, { align: "center", color: C.mist }));
+  }
+
+  /** O ícone do personagem (32 ou 48 pixels), se ele tem retratos; devolve o tamanho desenhado em unidades (ou 0). */
+  private iconeDe(id: string, tamanho: "32" | "48", x: number, y: number): number {
+    const ret = this.retratos.get(id);
+    if (!ret || !ret.tamanhosDeIcone.includes(tamanho)) return 0;
+    return ret.desenharIcone(this.ctx, tamanho, x, y, 1, UNIT).w;
+  }
+
   /** Resumo da run que acabou: o que rendeu em Essência e XP, e se o personagem subiu de nível. */
   private summaryScreen(): void {
     const { ctx, app } = this;
@@ -998,6 +1078,7 @@ export class Renderer {
     if (!s) return;
     const ch = app.content.characters[s.character]!;
     text(ctx, "RESUMO DA RUN", W / 2, 8, { size: 16, bold: true, align: "center", color: C.gold });
+    this.iconeDe(s.character, "48", 22, 4); // ícone do herói (48 px = 24 unidades)
     text(ctx, `${s.won ? "VITÓRIA" : "DERROTA"} — ${ch.name}${s.ascension ? `, Ascensão ${s.ascension}` : ""}`, W / 2, 30, {
       size: 12, bold: true, align: "center", color: s.won ? C.lime : C.rose,
     });
@@ -1037,7 +1118,17 @@ export class Renderer {
     rect(ctx, 0, 0, W, H, C.sky1);
     text(ctx, "PERSONAGEM", 16, 6, { size: 12, bold: true, color: C.gold });
     this.button(BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
-    app.viewable.forEach((c, i) => this.button(charTabRect(i), c.name, c.id === app.viewed.id ? "active" : "normal"));
+    app.viewable.forEach((c, i) => {
+      const t = charTabRect(i);
+      const ativo = c.id === app.viewed.id;
+      this.button(t, c.name, ativo ? "active" : "normal");
+      // O ícone do herói (32 px = 16 unidades) à esquerda da aba, quando ele tem um.
+      if (this.retratos.has(c.id)) {
+        rect(ctx, t.x + 1, t.y + 1, t.w - 2, t.h - 2, ativo ? C.gold : C.teal);
+        const w = this.iconeDe(c.id, "32", t.x + 2, t.y);
+        text(ctx, c.name, t.x + 4 + w, t.y + 4, { color: ativo ? C.ink : C.snow, maxW: t.w - 8 - w, shadow: !ativo });
+      }
+    });
     const ch = app.viewed;
     const p = levelProgress(content, profile.xp[ch.id] ?? 0);
     const pts = talentPoints(content, profile, ch.id);
