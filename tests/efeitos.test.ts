@@ -11,14 +11,14 @@ import {
   FLASH_ALVO_MS, HIT_STOP_MS, RECUO_MS, RECUO_PX, TREMOR_TELA_MS, TREMOR_TELA_PX, emFlash, recuoDoAlvo, tremorDeTela,
 } from "../src/render/impacto";
 import { carregarSprite, limparCacheDeSprites, type DepsDeCarregamento, type Fonte } from "../src/render/sprites";
+import { SPRITES } from "../src/render/catalogo";
 import { App } from "../src/ui/app";
 import { OPCOES_KEY, carregarOpcoes, guardarOpcoes } from "../src/ui/opcoes";
 import { Renderer, QUADRO_ESTOCADA, MAO_DO_HEROI_PX, DURACAO_BUFF_MS } from "../src/ui/render";
 import { MemoryStore } from "../src/ui/storage";
 
 const DIR = new URL("../public/assets/sprites/herois/espadachim_arcano/", import.meta.url);
-const URL_FX = "/assets/sprites/herois/espadachim_arcano/efeitos/espadachim_efeitos.json";
-const URL_SPRITE = "/assets/sprites/herois/espadachim_arcano/espadachim_arcano_160_v3.json";
+const URL_FX = SPRITES["espadachim_arcano"]!.efeitos!;
 const lerJson = (rel: string) => JSON.parse(readFileSync(new URL(rel, DIR), "utf8"));
 const pngSize = (rel: string) => {
   const b = readFileSync(new URL(rel, DIR));
@@ -78,8 +78,8 @@ describe("arquivos dos efeitos", () => {
     expect(pngSize("efeitos/espadachim_estocada.png")).toEqual({ w: 6 * 192, h: 192 });
   });
 
-  it("os arquivos antigos (v2, v1 e o efeito do golpe) foram apagados", () => {
-    for (const f of ["espadachim_arcano_160_v2.png", "espadachim_arcano_160_v2.json", "espadachim_arcano_efeito.png"]) {
+  it("as folhas antigas (v2) foram apagadas; só a v3 ficou", () => {
+    for (const f of ["espadachim_arcano_160_v2.png", "espadachim_arcano_160_v2.json"]) {
       expect(existsSync(new URL(f, DIR)), f).toBe(false);
     }
   });
@@ -388,8 +388,8 @@ async function combate(opcoes: { reduzir?: boolean } = {}) {
 
 describe("efeitos no combate", () => {
   it("o herói com sprite carrega os efeitos; os outros personagens não", async () => {
-    expect(C.characters["guerreiro"]!.spriteEfeitos).toBe(URL_FX);
-    expect(C.characters["mago"]!.spriteEfeitos).toBeUndefined();
+    expect(C.characters["guerreiro"]!.spriteAnimado).toBe("espadachim_arcano");
+    expect(C.characters["mago"]!.spriteAnimado).toBeUndefined();
     const c = await combate();
     expect(c.r.bib).not.toBeNull();
   });

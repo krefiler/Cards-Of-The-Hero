@@ -153,10 +153,8 @@ export interface CharacterDef {
   /** Relíquia com que o personagem começa a run. */
   startingRelic?: string;
   sprite?: string;
-  /** Endereço do JSON de um sprite animado (a tela o usa no combate; sem ele, vale `sprite` ou o retângulo com o nome). */
+  /** Nome do sprite animado no catálogo da tela (`SPRITES`); sem ele, vale `sprite` ou o retângulo com o nome. */
   spriteAnimado?: string;
-  /** Endereço do JSON dos efeitos visuais do personagem (corte, impacto, redemoinho, estocada). */
-  spriteEfeitos?: string;
 }
 
 /** Quando a relíquia dispara: os ganchos do combate, mais `rest` (descansar na fogueira, na run). */

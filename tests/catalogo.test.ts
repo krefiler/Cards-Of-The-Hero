@@ -1,0 +1,78 @@
+// Catálogo de sprites: um nome por arte, caminhos num só lugar, e tudo o que os JSON citam existe no disco.
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { content as C } from "../src/data";
+import { SPRITES, caminhosDoSprite } from "../src/render/catalogo";
+import { App } from "../src/ui/app";
+import { fullProfile } from "../src/engine";
+
+const PUBLIC = new URL("../public", import.meta.url).pathname;
+const noDisco = (url: string) => `${PUBLIC}${url}`;
+const pasta = (url: string) => url.slice(0, url.lastIndexOf("/") + 1);
+
+describe("catálogo de sprites", () => {
+  it("a troca para uma versão nova é uma linha só: o caminho do JSON está num único lugar", () => {
+    const fontes = ["src", "data", "tests"].flatMap((dir) => {
+      const raiz = new URL(`../${dir}/`, import.meta.url);
+      const lista = (d: URL): URL[] => readdirSync(d, { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory() ? lista(new URL(`${e.name}/`, d)) : [new URL(e.name, d)]);
+      return lista(raiz);
+    });
+    const citam = fontes.filter((f) => /\.(ts|json)$/.test(f.pathname) && /espadachim_arcano_160_v\d/.test(readFileSync(f, "utf8")));
+    // Só o catálogo escolhe a versão; os testes citam os arquivos para conferir o disco.
+    const fora = citam.map((f) => f.pathname.split("/").slice(-2).join("/")).filter((n) => !/^(render\/catalogo\.ts|tests\/(sprites|efeitos|catalogo)\.test\.ts)$/.test(n));
+    expect(fora).toEqual([]);
+    expect(citam.some((f) => f.pathname.endsWith("src/render/catalogo.ts"))).toBe(true);
+  });
+
+  it("todo personagem com sprite animado cita um nome que existe no catálogo", () => {
+    for (const ch of Object.values(C.characters)) {
+      if (ch.spriteAnimado === undefined) continue;
+      expect(SPRITES[ch.spriteAnimado], `${ch.id}: ${ch.spriteAnimado}`).toBeDefined();
+    }
+    expect(Object.values(C.characters).filter((c) => c.spriteAnimado).map((c) => c.spriteAnimado)).toEqual(["espadachim_arcano"]);
+  });
+
+  it("nome desconhecido ou ausente não tem caminhos (o herói cai no desenho de antes)", () => {
+    expect(caminhosDoSprite(undefined)).toBeUndefined();
+    expect(caminhosDoSprite("inexistente")).toBeUndefined();
+    const app = new App(C, { seed: 4, character: "mago", profile: fullProfile(C) }, () => 1);
+    app.run = { ...app.run, position: { floor: 1, index: 0 }, path: [{ floor: 1, index: 0 }], phase: "combat" };
+    (app as unknown as { afterChange(p: string): void }).afterChange("map");
+    expect(app.game.heroAnimado).toBeUndefined();
+    expect(app.game.heroEfeitos).toBeUndefined();
+  });
+
+  it("o jogo lê os caminhos do herói pelo catálogo", () => {
+    const app = new App(C, { seed: 4, character: "guerreiro", profile: fullProfile(C) }, () => 1);
+    app.run = { ...app.run, position: { floor: 1, index: 0 }, path: [{ floor: 1, index: 0 }], phase: "combat" };
+    (app as unknown as { afterChange(p: string): void }).afterChange("map");
+    expect(app.game.heroAnimado).toBe(SPRITES["espadachim_arcano"]!.folha);
+    expect(app.game.heroEfeitos).toBe(SPRITES["espadachim_arcano"]!.efeitos);
+  });
+
+  it("o espadachim usa a v3, e todos os arquivos que ela e os efeitos citam existem", () => {
+    const { folha, efeitos } = SPRITES["espadachim_arcano"]!;
+    expect(folha).toMatch(/espadachim_arcano_160_v3\.json$/);
+    expect(existsSync(noDisco(folha))).toBe(true);
+    expect(existsSync(noDisco(folha.replace(/\.json$/, ".png")))).toBe(true); // a folha, com o mesmo nome
+    const def = JSON.parse(readFileSync(noDisco(folha), "utf8"));
+    // O JSON v3 ainda cita o efeito antigo e o escudo (ficam na pasta).
+    for (const chave of ["efeito", "efeito_escudo"]) {
+      expect(existsSync(noDisco(pasta(folha) + def[chave].arquivo)), `${chave}: ${def[chave].arquivo}`).toBe(true);
+    }
+    expect(existsSync(noDisco(efeitos!))).toBe(true);
+    const fx = JSON.parse(readFileSync(noDisco(efeitos!), "utf8"));
+    for (const [nome, e] of Object.entries(fx.efeitos) as [string, { arquivo: string }][]) {
+      expect(existsSync(noDisco(pasta(efeitos!) + e.arquivo)), nome).toBe(true);
+    }
+    expect(Object.keys(fx.efeitos).sort()).toEqual(["corte_arcano", "estocada", "impacto", "redemoinho"]);
+  });
+
+  it("a pasta tem só uma folha do herói (v3), mais o escudo, o efeito antigo e a pasta efeitos/", () => {
+    const itens = readdirSync(noDisco(pasta(SPRITES["espadachim_arcano"]!.folha))).sort();
+    expect(itens).toEqual([
+      "efeitos", "espadachim_arcano_160_v3.json", "espadachim_arcano_160_v3.png", "espadachim_arcano_efeito.png", "espadachim_arcano_escudo.png",
+    ]);
+  });
+});

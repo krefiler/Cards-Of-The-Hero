@@ -8,6 +8,7 @@ import {
   DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EXHAUST_PILE, HERO, enemyRect, handIndexAt, inside, insideCircle,
   potionSlotAt, relicCombatRect, relicIndexAt,
 } from "./layout";
+import { caminhosDoSprite } from "../render/catalogo";
 import { KEYWORD_NAMES, cardSummary, intentInfo, statusName } from "./text";
 import {
   applyEvent, finishBatch, initialView, snapView, type Fx, type Temporizacao, type View,
@@ -75,12 +76,12 @@ export class Game {
 
   /** JSON dos efeitos visuais do herói (se ele tem). */
   get heroEfeitos(): string | undefined {
-    return this.content.characters[this.opts.character]!.spriteEfeitos;
+    return caminhosDoSprite(this.content.characters[this.opts.character]!.spriteAnimado)?.efeitos;
   }
 
   /** JSON do sprite animado do herói (se ele tem um). */
   get heroAnimado(): string | undefined {
-    return this.content.characters[this.opts.character]!.spriteAnimado;
+    return caminhosDoSprite(this.content.characters[this.opts.character]!.spriteAnimado)?.folha;
   }
 
   /** Tempos da animação do herói (a tela define quando o sprite termina de carregar). */

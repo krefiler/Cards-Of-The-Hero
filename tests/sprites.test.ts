@@ -9,11 +9,12 @@ import {
 } from "../src/render/sprites";
 import { carregarEfeitos, limparCacheDeEfeitos, type BibliotecaDeEfeitos } from "../src/render/efeitos";
 import { FLASH_ALVO_MS } from "../src/render/impacto";
+import { SPRITES, caminhosDoSprite } from "../src/render/catalogo";
 import { App } from "../src/ui/app";
 import { Renderer, ESCALA_SPRITE } from "../src/ui/render";
 
 const DIR = new URL("../public/assets/sprites/herois/espadachim_arcano/", import.meta.url);
-const URL_JSON = "/assets/sprites/herois/espadachim_arcano/espadachim_arcano_160_v3.json";
+const URL_JSON = SPRITES["espadachim_arcano"]!.folha;
 const realJson = () => JSON.parse(readFileSync(new URL("espadachim_arcano_160_v3.json", DIR), "utf8"));
 const pngSize = (name: string) => {
   const b = readFileSync(new URL(name, DIR));
@@ -64,13 +65,14 @@ beforeEach(() => { limparCacheDeSprites(); limparCacheDeEfeitos(); });
 describe("arquivos do Espadachim Arcano", () => {
   it("estão em public/assets/sprites/herois/espadachim_arcano/", () => {
     for (const f of [
-      "espadachim_arcano_160_v3.png", "espadachim_arcano_160_v3.json", "espadachim_arcano_escudo.png", "efeitos/espadachim_efeitos.json",
+      "espadachim_arcano_160_v3.png", "espadachim_arcano_160_v3.json", "espadachim_arcano_escudo.png", "espadachim_arcano_efeito.png",
+      "efeitos/espadachim_efeitos.json",
       "efeitos/espadachim_corte_arcano.png", "efeitos/espadachim_impacto.png", "efeitos/espadachim_redemoinho.png", "efeitos/espadachim_estocada.png",
     ]) {
       expect(existsSync(new URL(f, DIR)), f).toBe(true);
     }
-    // As versões antigas e o efeito do golpe antigo (substituído pelo corte arcano) foram apagados.
-    for (const f of ["espadachim_arcano_160_v2.png", "espadachim_arcano_160_v2.json", "espadachim_arcano_160.png", "espadachim_arcano_160.json", "espadachim_arcano_efeito.png"]) {
+    // A v3 é a única folha do herói: as versões antigas foram apagadas. (O efeito e o escudo, que o JSON v3 cita, ficam.)
+    for (const f of ["espadachim_arcano_160_v2.png", "espadachim_arcano_160_v2.json", "espadachim_arcano_160.png", "espadachim_arcano_160.json"]) {
       expect(existsSync(new URL(f, DIR)), f).toBe(false);
     }
   });
@@ -336,7 +338,7 @@ describe("desenhar", () => {
 // ---------------------------------------------------------------- No combate
 
 /** Combate do Guerreiro (o personagem que usa o sprite) com um carregador falso e um contexto que anota os desenhos. */
-const URL_FX = "/assets/sprites/herois/espadachim_arcano/efeitos/espadachim_efeitos.json";
+const URL_FX = SPRITES["espadachim_arcano"]!.efeitos!;
 const efeitosJson = () => JSON.parse(readFileSync(new URL("efeitos/espadachim_efeitos.json", DIR), "utf8"));
 const depsFx = (): DepsDeCarregamento => ({
   json: async () => efeitosJson(),
@@ -376,8 +378,10 @@ async function combate(carregar?: (u: string) => Promise<SpriteAnimado>, charact
 
 describe("o herói animado no combate", () => {
   it("só o personagem com sprite animado usa o sprite; os outros continuam como estão", async () => {
-    expect(C.characters["guerreiro"]!.spriteAnimado).toBe(URL_JSON); // a v3
-    expect(C.characters["guerreiro"]!.spriteEfeitos).toBe(URL_FX);
+    // Os dados citam o nome no catálogo; o catálogo aponta para a v3.
+    expect(C.characters["guerreiro"]!.spriteAnimado).toBe("espadachim_arcano");
+    expect(caminhosDoSprite("espadachim_arcano")).toEqual({ folha: URL_JSON, efeitos: URL_FX });
+    expect(URL_JSON).toMatch(/espadachim_arcano_160_v3\.json$/);
     expect(C.characters["mago"]!.spriteAnimado).toBeUndefined();
     expect(C.characters["elfa"]!.spriteAnimado).toBeUndefined();
     const guerreiro = await combate();

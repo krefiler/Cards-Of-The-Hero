@@ -1,0 +1,23 @@
+// Catálogo dos sprites animados: um nome por personagem/arte, com os caminhos dos JSON. Trocar a arte de um personagem
+// para uma versão nova (v4...) é mudar uma linha aqui; os dados dos personagens só citam o nome (`spriteAnimado`).
+
+export interface CaminhosDoSprite {
+  /** JSON da folha do herói (a imagem tem o mesmo nome, com .png, na mesma pasta). */
+  folha: string;
+  /** JSON dos efeitos visuais (corte, impacto, redemoinho, estocada). */
+  efeitos?: string;
+}
+
+const PASTA_ESPADACHIM = "/assets/sprites/herois/espadachim_arcano/";
+
+export const SPRITES: Record<string, CaminhosDoSprite> = {
+  espadachim_arcano: {
+    folha: `${PASTA_ESPADACHIM}espadachim_arcano_160_v3.json`,
+    efeitos: `${PASTA_ESPADACHIM}efeitos/espadachim_efeitos.json`,
+  },
+};
+
+/** Caminhos do sprite `nome` (o campo `spriteAnimado` do personagem), ou undefined se não existe no catálogo. */
+export function caminhosDoSprite(nome: string | undefined): CaminhosDoSprite | undefined {
+  return nome === undefined ? undefined : SPRITES[nome];
+}
