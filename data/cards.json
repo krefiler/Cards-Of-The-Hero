@@ -99,7 +99,8 @@
       ],
       "description": "Causa 6 de dano."
     },
-    "character": "guerreiro"
+    "character": "guerreiro",
+    "animacao": "estocada"
   },
   {
     "id": "golpe-duplo",

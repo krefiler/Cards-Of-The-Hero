@@ -1,0 +1,205 @@
+// Efeitos visuais de combate (corte, impacto, redemoinho, estocada): folhas horizontais de quadros iguais, descritas por um
+// JSON com as chaves em português. São desenhados com a mistura "lighter" (somam luz), sem suavização.
+//
+//   { "frame": { "largura": 192, "altura": 192 },
+//     "efeitos": { "<nome>": { "arquivo": "...png", "quadros": [0..n], "fps": 14, "loop": false } } }
+//
+// O quadro N de cada folha fica em x = N × frame.largura, e o centro do quadro (96, 96) é o ponto em que o efeito é posto.
+import { depsDoNavegador, type DepsDeCarregamento, type Fonte } from "./sprites";
+
+export interface DefEfeitoDaBiblioteca {
+  arquivo: string;
+  quadros: number[];
+  fps: number;
+  loop: boolean;
+}
+
+export interface DefBibliotecaDeEfeitos {
+  frame: { largura: number; altura: number };
+  efeitos: Record<string, DefEfeitoDaBiblioteca>;
+}
+
+/** Ponto do quadro que cai em (x, y), quando não é o centro. A estocada começa em x = 20: nasce na mão do herói. */
+export const ORIGEM_POR_EFEITO: Record<string, { x: number; y: number }> = {
+  estocada: { x: 20, y: 96 },
+};
+
+export interface OpcoesDoEfeito {
+  /** Vira o efeito para a esquerda, em torno do ponto (x, y). */
+  espelhar?: boolean;
+  /** Ponto do quadro que fica em (x, y); padrão: o centro do quadro (ou `ORIGEM_POR_EFEITO`). */
+  origem?: { x: number; y: number };
+  /** Para um efeito em loop: pára sozinho depois deste tempo (ms). */
+  duracaoMs?: number;
+}
+
+export interface EfeitoAtivo {
+  readonly nome: string;
+  readonly x: number;
+  readonly y: number;
+  /** Tempo (ms) desde que começou. */
+  tempo: number;
+  readonly espelhar: boolean;
+  readonly origem: { x: number; y: number };
+  readonly duracaoMs: number | undefined;
+  /** O efeito acabou (sem loop, no último quadro) ou foi parado. */
+  terminou: boolean;
+  /** Pára agora (para efeitos em loop, como o redemoinho da vitória). */
+  parar(): void;
+}
+
+interface Recursos {
+  def: DefBibliotecaDeEfeitos;
+  imagens: Record<string, Fonte>;
+}
+
+const cache = new Map<string, Promise<Recursos>>();
+
+export function limparCacheDeEfeitos(): void {
+  cache.clear();
+}
+
+function validar(def: unknown, url: string): DefBibliotecaDeEfeitos {
+  const fail = (msg: string): never => {
+    throw new Error(`Efeitos inválidos (${url}): ${msg}`);
+  };
+  const d = def as Partial<DefBibliotecaDeEfeitos> | null;
+  if (!d || typeof d !== "object") return fail("o JSON não é um objeto");
+  if (!d.frame || !(d.frame.largura > 0) || !(d.frame.altura > 0)) fail("frame.largura e frame.altura são obrigatórios");
+  if (!d.efeitos || Object.keys(d.efeitos).length === 0) fail("efeitos é obrigatório");
+  for (const [nome, e] of Object.entries(d.efeitos!)) {
+    if (typeof e.arquivo !== "string" || !Array.isArray(e.quadros) || e.quadros.length === 0 || !(e.fps > 0) || typeof e.loop !== "boolean") {
+      fail(`o efeito "${nome}" está incompleto`);
+    }
+  }
+  return d as DefBibliotecaDeEfeitos;
+}
+
+async function carregarRecursos(urlJson: string, deps: DepsDeCarregamento): Promise<Recursos> {
+  const def = validar(await deps.json(urlJson), urlJson);
+  const pasta = urlJson.slice(0, urlJson.lastIndexOf("/") + 1);
+  const imagens: Record<string, Fonte> = {};
+  await Promise.all(Object.entries(def.efeitos).map(async ([nome, e]) => {
+    const img = await deps.imagem(pasta + e.arquivo);
+    const maior = Math.max(...e.quadros);
+    if ((maior + 1) * def.frame.largura > img.width) {
+      throw new Error(`Efeitos inválidos (${urlJson}): "${nome}" usa o quadro ${maior}, mas a folha tem ${Math.floor(img.width / def.frame.largura)}`);
+    }
+    imagens[nome] = img;
+  }));
+  return { def, imagens };
+}
+
+/**
+ * Lê o JSON dos efeitos e as folhas (com cache) e devolve uma biblioteca nova, com a lista de efeitos tocando vazia.
+ * Os arquivos de imagem ficam ao lado do JSON.
+ */
+export async function carregarEfeitos(urlJson: string, deps: DepsDeCarregamento = depsDoNavegador): Promise<BibliotecaDeEfeitos> {
+  let recursos = cache.get(urlJson);
+  if (!recursos) {
+    recursos = carregarRecursos(urlJson, deps);
+    cache.set(urlJson, recursos);
+    recursos.catch(() => cache.delete(urlJson));
+  }
+  return new BibliotecaDeEfeitos(await recursos);
+}
+
+const quadros = (ms: number, fps: number) => Math.floor((ms * fps) / 1000 + 1e-6);
+
+export class BibliotecaDeEfeitos {
+  private tocando: EfeitoAtivo[] = [];
+
+  constructor(private recursos: Recursos) {}
+
+  get nomes(): string[] {
+    return Object.keys(this.recursos.def.efeitos);
+  }
+
+  get frame(): { largura: number; altura: number } {
+    return this.recursos.def.frame;
+  }
+
+  def(nome: string): DefEfeitoDaBiblioteca {
+    const e = this.recursos.def.efeitos[nome];
+    if (!e) throw new Error(`Efeito desconhecido: ${nome}`);
+    return e;
+  }
+
+  /** Efeitos que estão tocando agora. */
+  get ativos(): readonly EfeitoAtivo[] {
+    return this.tocando;
+  }
+
+  /** Duração (ms) de uma volta do efeito. */
+  duracaoMs(nome: string): number {
+    const e = this.def(nome);
+    return (e.quadros.length / e.fps) * 1000;
+  }
+
+  /**
+   * Começa o efeito `nome` com o centro do quadro (ou a origem dele) em (`x`, `y`), nas unidades do contexto em que for
+   * desenhado. Devolve o efeito, que `parar()` interrompe (útil para o redemoinho em loop).
+   */
+  tocarEfeito(nome: string, x: number, y: number, opcoes: OpcoesDoEfeito = {}): EfeitoAtivo {
+    const def = this.def(nome);
+    const f = this.recursos.def.frame;
+    const efeito: EfeitoAtivo = {
+      nome, x, y, tempo: 0, espelhar: opcoes.espelhar ?? false, duracaoMs: opcoes.duracaoMs,
+      origem: opcoes.origem ?? ORIGEM_POR_EFEITO[nome] ?? { x: f.largura / 2, y: f.altura / 2 },
+      terminou: false,
+      parar() {
+        this.terminou = true;
+      },
+    };
+    void def;
+    this.tocando.push(efeito);
+    return efeito;
+  }
+
+  /** Avança o relógio dos efeitos e tira os que acabaram. */
+  atualizar(dtMs: number): void {
+    if (dtMs > 0) {
+      for (const e of this.tocando) {
+        if (e.terminou) continue;
+        e.tempo += dtMs;
+        const def = this.recursos.def.efeitos[e.nome]!;
+        if (e.duracaoMs !== undefined && e.tempo >= e.duracaoMs) e.terminou = true;
+        else if (!def.loop && quadros(e.tempo, def.fps) >= def.quadros.length) e.terminou = true;
+      }
+    }
+    this.tocando = this.tocando.filter((e) => !e.terminou);
+  }
+
+  /** Quadro (da folha) de um efeito agora. */
+  quadroDe(e: EfeitoAtivo): number {
+    const def = this.recursos.def.efeitos[e.nome]!;
+    const n = quadros(e.tempo, def.fps);
+    return def.quadros[def.loop ? n % def.quadros.length : Math.min(n, def.quadros.length - 1)]!;
+  }
+
+  /** Para todos os efeitos (ao trocar de combate). */
+  limpar(): void {
+    this.tocando = [];
+  }
+
+  /**
+   * Desenha os efeitos que estão tocando, somando luz ("lighter"), sem suavização.
+   * `escala`: pixels internos por pixel do efeito (inteiro). `pixelsPorUnidade`: pixels internos por unidade do contexto.
+   */
+  desenhar(ctx: CanvasRenderingContext2D, escala = 1, pixelsPorUnidade = 1): void {
+    if (!Number.isInteger(escala) || escala < 1) throw new Error(`A escala dos efeitos deve ser um inteiro >= 1 (veio ${escala})`);
+    const { largura, altura } = this.recursos.def.frame;
+    const k = escala / pixelsPorUnidade;
+    const snap = (v: number) => Math.round(v * pixelsPorUnidade) / pixelsPorUnidade;
+    for (const e of this.tocando) {
+      const img = this.recursos.imagens[e.nome]!;
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.globalCompositeOperation = "lighter";
+      ctx.translate(snap(e.x), snap(e.y));
+      if (e.espelhar) ctx.scale(-1, 1);
+      ctx.drawImage(img, this.quadroDe(e) * largura, 0, largura, altura, -e.origem.x * k, -e.origem.y * k, largura * k, altura * k);
+      ctx.restore();
+    }
+  }
+}

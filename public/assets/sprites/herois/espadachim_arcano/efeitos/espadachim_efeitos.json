@@ -1,0 +1,64 @@
+{
+  "frame": {
+    "largura": 192,
+    "altura": 192
+  },
+  "efeitos": {
+    "corte_arcano": {
+      "arquivo": "espadachim_corte_arcano.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "impacto": {
+      "arquivo": "espadachim_impacto.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "redemoinho": {
+      "arquivo": "espadachim_redemoinho.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": true
+    },
+    "estocada": {
+      "arquivo": "espadachim_estocada.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 14,
+      "loop": false
+    }
+  }
+}

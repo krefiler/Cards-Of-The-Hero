@@ -1,0 +1,140 @@
+{
+  "frame": {
+    "largura": 160,
+    "altura": 160
+  },
+  "ancora": {
+    "x": 80,
+    "y": 152
+  },
+  "animacoes": {
+    "parado": {
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 6,
+      "loop": true
+    },
+    "atacar": {
+      "quadros": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "dano": {
+      "quadros": [
+        14,
+        15,
+        16
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "morrer": {
+      "quadros": [
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "fps": 8,
+      "loop": false
+    },
+    "defesa": {
+      "quadros": [
+        25,
+        26,
+        27,
+        28,
+        29,
+        30
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "vitoria": {
+      "quadros": [
+        31,
+        32,
+        33,
+        34,
+        35,
+        36
+      ],
+      "fps": 8,
+      "loop": false
+    },
+    "habilidade": {
+      "quadros": [
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44
+      ],
+      "fps": 12,
+      "loop": false
+    }
+  },
+  "efeito": {
+    "arquivo": "espadachim_arcano_efeito.png",
+    "quadros": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "fps": 12,
+    "loop": false
+  },
+  "efeito_escudo": {
+    "arquivo": "espadachim_arcano_escudo.png",
+    "quadros": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "fps": 10,
+    "loop": false
+  },
+  "efeito_corte_dimensional": {
+    "arquivo": "espadachim_arcano_corte_dimensional.png",
+    "quadros": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "fps": 12,
+    "loop": false
+  }
+}

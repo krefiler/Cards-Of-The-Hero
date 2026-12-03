@@ -43,6 +43,7 @@ try {
 const app = new App(content, {
   seed, character: "guerreiro", chooseCharacter: true, title: true, storage: store,
   exportText: downloadSave, requestImport: pickSaveFile,
+  prefereMenosMovimento: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
 });
 const renderer = new Renderer(ctx, app);
 
@@ -99,7 +100,32 @@ canvas.addEventListener("mousemove", guarded((e: MouseEvent) => { const p = toGa
 canvas.addEventListener("mousedown", guarded((e: MouseEvent) => { const p = toGame(e); app.pointerMove(p.x, p.y); app.pointerDown(p.x, p.y, e.button); }));
 canvas.addEventListener("wheel", (e) => { e.preventDefault(); guarded(() => app.wheel(e.deltaY))(); }, { passive: false });
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
-window.addEventListener("keydown", guarded((e: KeyboardEvent) => app.keyDown(e.key)));
+/**
+ * Depuração dos sprites e efeitos: abra o jogo com `?debug` no endereço e, no combate (nesse modo estas teclas não
+ * escolhem cartas nem mexem no resto):
+ *   1 a 7: animações do herói (parado, atacar, dano, morrer, defesa, vitoria, habilidade)
+ *   Q, W, E, R: efeitos (corte_arcano, impacto, redemoinho, estocada)
+ * A tecla M (em qualquer modo) liga e desliga "reduzir movimento".
+ */
+const debug = params.has("debug");
+const ANIMACOES_DEBUG = ["parado", "atacar", "dano", "morrer", "defesa", "vitoria", "habilidade"] as const;
+const EFEITOS_DEBUG: Record<string, "corte_arcano" | "impacto" | "redemoinho" | "estocada"> = {
+  q: "corte_arcano", w: "impacto", e: "redemoinho", r: "estocada",
+};
+window.addEventListener("keydown", guarded((e: KeyboardEvent) => {
+  if (debug && app.screen === "combat") {
+    if (/^[1-7]$/.test(e.key)) {
+      renderer.debugAnimacao(ANIMACOES_DEBUG[Number(e.key) - 1]!);
+      return;
+    }
+    const efeito = EFEITOS_DEBUG[e.key.toLowerCase()];
+    if (efeito) {
+      renderer.debugEfeito(efeito);
+      return;
+    }
+  }
+  app.keyDown(e.key);
+}));
 window.addEventListener("error", (e) => report(e.error ?? e.message));
 resize();
 

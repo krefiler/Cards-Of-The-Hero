@@ -18,6 +18,10 @@ import {
   shopPotionRect, shopRelicRect, intentRect, placeTooltip, powerRect, previewRect, POWER_ICON, type Rect,
 } from "./layout";
 import { SpriteStore } from "./sprites";
+import { tipoDeJogada } from "../render/animacao";
+import { carregarEfeitos, type BibliotecaDeEfeitos, type EfeitoAtivo } from "../render/efeitos";
+import { FLASH_ALVO_MS, HIT_STOP_MS, emFlash, recuoDoAlvo, tremorDeTela } from "../render/impacto";
+import { QUADRO_EFEITO, QUADRO_IMPACTO, TREMOR_DANO_PX, carregarSprite, type SpriteAnimado } from "../render/sprites";
 import { KEYWORD_NAMES, cardSummary, intentInfo, statusName, unlockRewardText } from "./text";
 import {
   CHIP_H, CHIP_ICON, GLYPHS, PLAY_FLIGHT_MS, TooltipTimer, destinationOf, layoutChips, powerCounter, powerIcons, statusStyle,
@@ -53,6 +57,18 @@ const INTENT_COLOR = { attack: C.rose, defend: C.ice, buff: C.gold, debuff: C.co
 
 interface Pt { x: number; y: number }
 
+/** Quadro da folha em que a estocada sai do herói (a estocada do sprite começa um quadro antes da estocada do dano). */
+export const QUADRO_ESTOCADA = 9;
+/** A mão do herói (de onde nasce a estocada), em pixels internos a partir do ponto do chão dele (x para a frente, y para cima). */
+export const MAO_DO_HEROI_PX = { x: 30, y: -42 };
+/** Altura do meio do corpo do herói acima do chão (pixels internos): onde o redemoinho gira. */
+export const CORPO_DO_HEROI_PX = 70;
+/** Uma volta do redemoinho dura isto quando ele reforça o herói (ms); na vitória ele gira até sair do combate. */
+export const DURACAO_BUFF_MS = 800;
+
+/** Pixels internos por pixel do sprite do herói (1 = tamanho original do desenho, sempre inteiro). */
+export const ESCALA_SPRITE = 1;
+
 /** De onde sai a carta quando não se sabe onde ela estava (o baralho). */
 const HAND_FALLBACK: Pt = { x: DRAW_PILE.x, y: DRAW_PILE.y };
 
@@ -76,9 +92,34 @@ export class Renderer {
   private lastTime = 0;
 
   private lastGame: Game | null = null;
+  private lastEpoch = -1;
 
-  /** `scale`: pixels físicos por pixel interno (o canvas tem 960x540 vezes isso). */
-  constructor(private ctx: CanvasRenderingContext2D, private app: App, private scale = 1) {}
+  // Sprite animado do herói (quando o personagem tem um) e o que acontece em volta dele.
+  private sprites_animados = new Map<string, SpriteAnimado>();
+  private heroAnim: SpriteAnimado | null = null;
+  /** Efeitos visuais (corte, impacto, redemoinho, estocada) do herói; null enquanto não carregam ou se ele não tem. */
+  private bib: BibliotecaDeEfeitos | null = null;
+  private bibsCarregadas = new Map<string, BibliotecaDeEfeitos>();
+  /** Redemoinho da vitória (em loop até sair do combate). */
+  private redemoinhoVitoria: EfeitoAtivo | null = null;
+  /** Instante (tempo do jogo) do último impacto em cada alvo e a direção do recuo dele. */
+  private impactos = new Map<string, { t0: number; dir: 1 | -1 }>();
+  /** Instante do último tremor de tela. */
+  private tremorTelaT0 = -1e9;
+  /** Escudos (efeito da defesa) abertos sobre o herói: quando começaram. */
+  private escudos: number[] = [];
+  private flashAte = 0;
+  private tremorAte = 0;
+
+  /**
+   * `scale`: pixels físicos por pixel interno (o canvas tem 960x540 vezes isso).
+   * `carregar` e `carregarFx`: como buscar o sprite animado e os efeitos (os testes passam falsos).
+   */
+  constructor(
+    private ctx: CanvasRenderingContext2D, private app: App, private scale = 1,
+    private carregar: (url: string) => Promise<SpriteAnimado> = carregarSprite,
+    private carregarFx: (url: string) => Promise<BibliotecaDeEfeitos> = carregarEfeitos,
+  ) {}
 
   setScale(scale: number): void {
     this.scale = Math.max(1, Math.floor(scale));
@@ -112,15 +153,21 @@ export class Renderer {
     if (app.screen === "treasure") return this.treasureScreen();
     if (app.screen === "map" || app.screen === "won") return this.mapScreen();
     const g = this.game;
-    if (g !== this.lastGame) { this.lastGame = g; this.reset(); this.lastTime = g.time; }
+    if (g !== this.lastGame || g.epoch !== this.lastEpoch) { this.lastGame = g; this.lastEpoch = g.epoch; this.reset(); this.lastTime = g.time; this.carregarHeroi(g); }
     const dt = Math.min(50, g.time - this.lastTime);
     this.lastTime = g.time;
     this.consumeFx();
+    this.heroAnim?.atualizar(dt);
+    this.bib?.atualizar(dt);
     this.forgetCardsOutsideHand();
     this.hotspots = [];
+    // Tremor de tela do golpe (3 px; nada com "reduzir movimento"): a cena inteira se desloca.
+    const tremor = tremorDeTela(g.time - this.tremorTelaT0, this.app.opcoes.reduzirMovimento);
+    if (tremor !== 0) ctx.translate(tremor / UNIT, 0);
     this.background();
     this.topBar();
     this.entities();
+    this.bib?.desenhar(ctx, ESCALA_SPRITE, UNIT);
     this.drawFloats();
     this.piles();
     this.energy();
@@ -132,7 +179,60 @@ export class Renderer {
     this.drawBanner();
     this.discardPrompt();
     this.tooltip();
+    if (tremor !== 0) ctx.translate(-tremor / UNIT, 0);
     this.resultOverlay();
+  }
+
+  /** Busca o sprite animado do herói (se ele tem um); enquanto não chega, o herói aparece como antes. */
+  private carregarHeroi(g: Game): void {
+    const fx = g.heroEfeitos;
+    if (fx) {
+      const pronta = this.bibsCarregadas.get(fx);
+      if (pronta) this.bib = pronta;
+      else {
+        this.carregarFx(fx).then((b) => {
+          this.bibsCarregadas.set(fx, b);
+          if (this.lastGame === g) this.bib = b;
+        }).catch((e) => console.warn(`Efeitos do herói indisponíveis: ${e instanceof Error ? e.message : String(e)}`));
+      }
+    }
+    const url = g.heroAnimado;
+    if (!url) return;
+    const pronto = this.sprites_animados.get(url);
+    if (pronto) {
+      this.usarSprite(g, pronto);
+      return;
+    }
+    this.carregar(url).then((s) => {
+      this.sprites_animados.set(url, s);
+      if (this.lastGame === g) this.usarSprite(g, s);
+    }).catch((e) => console.warn(`Sprite do herói indisponível: ${e instanceof Error ? e.message : String(e)}`));
+  }
+
+  private usarSprite(g: Game, s: SpriteAnimado): void {
+    s.tocar("parado");
+    this.heroAnim = s;
+    // O dano do ataque só acontece na estocada, e a morte espera a animação.
+    g.tempo = { impactoMs: s.duracaoMs("atacar", QUADRO_IMPACTO), morteMs: s.duracaoMs("morrer") };
+  }
+
+  /** Atalho de depuração: toca uma das 7 animações do herói (parado, atacar, dano, morrer, defesa, vitoria, habilidade). */
+  debugAnimacao(nome: "parado" | "atacar" | "dano" | "morrer" | "defesa" | "vitoria" | "habilidade"): void {
+    const s = this.heroAnim;
+    if (!s) return;
+    if (nome === "atacar") this.iniciarAtaque("ataque", this.game.view.enemies.flatMap((e, i) => (e.dead ? [] : [i])).slice(0, 1), 0);
+    else if (nome === "dano") this.iniciarDano(true);
+    else if (nome === "defesa") this.iniciarDefesa(0, true);
+    else s.tocar(nome);
+  }
+
+  /** Atalho de depuração: toca um efeito (corte_arcano, impacto, redemoinho, estocada) no lugar em que ele é usado no jogo. */
+  debugEfeito(nome: "corte_arcano" | "impacto" | "redemoinho" | "estocada"): void {
+    const alvo = this.game.view.enemies.findIndex((e) => !e.dead);
+    if (nome === "estocada") this.efeitoEstocada();
+    else if (nome === "redemoinho") this.efeitoRedemoinho(2000);
+    else if (nome === "impacto") this.impactoEm(alvo >= 0 ? `e${alvo}` : "p", false);
+    else this.efeitoSobreAlvos([alvo >= 0 ? alvo : 0], nome);
   }
 
   /** Enquanto o jogo espera um descarte, um aviso fixo no alto da cena. */
@@ -146,6 +246,15 @@ export class Renderer {
 
   private reset(): void {
     this.lastSeq = 0;
+    this.bib?.limpar();
+    this.bib = null;
+    this.redemoinhoVitoria = null;
+    this.impactos.clear();
+    this.tremorTelaT0 = -1e9;
+    this.escudos = [];
+    this.flashAte = 0;
+    this.tremorAte = 0;
+    this.heroAnim = null;
     this.cardPos.clear();
     this.launched.clear();
     this.flying = [];
@@ -180,10 +289,34 @@ export class Renderer {
           this.floats.push({ x: r.x + r.w / 2, y: r.y - 22 - n * 10, text: fx.text, color: FX_COLOR[fx.color], t0: entry.t });
           break;
         }
-        case "shake": this.shakes.set(this.key(fx.target), entry.t + 260); break;
+        case "shake":
+          // Dano que passou (o golpe acertou): impacto no alvo, com parada, flash, tremor de tela e recuo.
+          this.impactoEm(this.key(fx.target), true);
+          if (fx.target === "player" && this.heroAnim) this.iniciarDano();
+          break;
         case "lunge": this.lunges.set(this.key(fx.enemy), entry.t); break;
         case "banner": this.banner = { text: fx.text, t0: entry.t }; break;
+        case "death":
+          if (fx.target === "player") this.heroAnim?.tocar("morrer");
+          break;
+        case "victory":
+          // Vitória: toca uma vez e fica no último quadro até sair do combate.
+          if (this.heroAnim && this.heroAnim.nome !== "morrer") {
+            this.heroAnim.tocar("vitoria");
+            this.redemoinhoVitoria?.parar();
+            this.redemoinhoVitoria = this.efeitoRedemoinho(); // gira em volta do herói enquanto dura a vitória
+          }
+          break;
         case "cardPlay": {
+          const jogada = this.app.content.cards[fx.card.id];
+          const tipo = jogada ? tipoDeJogada(jogada) : null;
+          const vivos = g.view.enemies.flatMap((e, i) => (e.dead ? [] : [i]));
+          const passou = g.time - entry.t;
+          if (this.heroAnim && tipo) {
+            if (tipo === "ataque" || tipo === "estocada") this.iniciarAtaque(tipo, fx.target !== undefined ? [fx.target] : vivos, passou);
+            else if (tipo === "defesa") this.iniciarDefesa(passou);
+            else this.iniciarHabilidade(tipo === "buff");
+          }
           // A carta sai da mão direto para o destino (descarte, exaustão ou barra de Poderes), sem parar no campo.
           const def = this.app.content.cards[fx.card.id]!;
           const from = this.cardPos.get(fx.card.uid) ?? { x: HAND_FALLBACK.x, y: HAND_FALLBACK.y };
@@ -207,6 +340,91 @@ export class Renderer {
           break;
         }
       }
+    }
+  }
+
+  /** Pontos do herói, em unidades: o chão (onde fica a âncora), a mão (de onde nasce a estocada) e o meio do corpo. */
+  private pontosDoHeroi() {
+    const chao = { x: HERO.x + HERO.w / 2, y: HERO.y + HERO.h - 2 };
+    return {
+      chao,
+      mao: { x: chao.x + MAO_DO_HEROI_PX.x / UNIT, y: chao.y + MAO_DO_HEROI_PX.y / UNIT },
+      corpo: { x: chao.x, y: chao.y - CORPO_DO_HEROI_PX / UNIT },
+    };
+  }
+
+  /** Um efeito (corte_arcano, impacto...) com o centro sobre cada inimigo alvo. */
+  private efeitoSobreAlvos(alvos: number[], nome: string): void {
+    if (!this.bib) return;
+    for (const i of alvos) {
+      const r = enemyRect(i);
+      this.bib.tocarEfeito(nome, r.x + r.w / 2, r.y + r.h / 2);
+    }
+  }
+
+  /** A estocada sai da mão do herói, para a frente. */
+  private efeitoEstocada(): void {
+    const mao = this.pontosDoHeroi().mao;
+    this.bib?.tocarEfeito("estocada", mao.x, mao.y);
+  }
+
+  /** O redemoinho em volta do herói: uma volta (buff) ou até sair do combate (vitória, com `duracaoMs` indefinida). */
+  private efeitoRedemoinho(duracaoMs?: number): EfeitoAtivo | null {
+    const corpo = this.pontosDoHeroi().corpo;
+    return this.bib?.tocarEfeito("redemoinho", corpo.x, corpo.y, duracaoMs === undefined ? {} : { duracaoMs }) ?? null;
+  }
+
+  /**
+   * O herói ataca: toca "atacar". Ataque comum abre o corte arcano sobre o alvo no quadro do efeito; a estocada sai da mão
+   * do herói. O impacto vem depois, quando o dano acontece (ver `impactoEm`).
+   */
+  private iniciarAtaque(tipo: "ataque" | "estocada", alvos: number[], jaPassouMs: number): void {
+    const s = this.heroAnim;
+    if (!s) return;
+    s.tocar("atacar", undefined, tipo === "estocada"
+      ? { [QUADRO_ESTOCADA]: () => this.efeitoEstocada() }
+      : { [QUADRO_EFEITO]: () => this.efeitoSobreAlvos(alvos, "corte_arcano") });
+    if (jaPassouMs > 0) s.atualizar(jaPassouMs);
+  }
+
+  /** Cartas de reforço e especiais: a animação "habilidade", com o redemoinho em volta do herói quando é um buff. */
+  private iniciarHabilidade(buff: boolean): void {
+    const s = this.heroAnim;
+    if (!s || s.nome === "morrer") return;
+    s.tocar("habilidade");
+    if (buff) this.efeitoRedemoinho(DURACAO_BUFF_MS);
+  }
+
+  private iniciarDefesa(jaPassouMs: number, forcar = false): void {
+    const s = this.heroAnim;
+    if (!s || (s.nome === "morrer" && !forcar)) return;
+    s.tocar("defesa");
+    if (jaPassouMs > 0) s.atualizar(jaPassouMs);
+    if (s.temEscudo) this.escudos.push(this.game.time - Math.max(0, jaPassouMs));
+  }
+
+  private iniciarDano(forcar = false): void {
+    const s = this.heroAnim;
+    if (!s || (s.nome === "morrer" && !forcar)) return;
+    s.tocar("dano");
+    this.flashAte = this.game.time + FLASH_ALVO_MS;
+    this.tremorAte = this.game.time + s.duracaoMs("dano");
+  }
+
+  /**
+   * O golpe acertou o alvo `chave` ("p" ou "e<i>"): o efeito de impacto sobre ele, a parada de 60 ms, o flash branco de
+   * 80 ms, o tremor de tela de 3 px e o recuo de 4 px (os dois últimos param com "reduzir movimento").
+   */
+  private impactoEm(chave: string, completo: boolean): void {
+    const g = this.game;
+    const heroi = chave === "p";
+    const r = heroi ? HERO : enemyRect(Number(chave.slice(1)));
+    this.bib?.tocarEfeito("impacto", r.x + r.w / 2, r.y + r.h / 2, { espelhar: heroi });
+    this.impactos.set(chave, { t0: g.time, dir: heroi ? -1 : 1 });
+    if (heroi && this.heroAnim) this.flashAte = g.time + FLASH_ALVO_MS;
+    if (completo) {
+      this.tremorTelaT0 = g.time;
+      g.congelar(HIT_STOP_MS);
     }
   }
 
@@ -239,7 +457,7 @@ export class Renderer {
     const { ctx, game } = this;
     text(ctx, `Turno ${game.view.turn}`, 6, 4, { color: C.gold });
     text(ctx, `Semente ${game.seed}`, W - 6, 4, { align: "right", color: C.mist });
-    text(ctx, `Ouro ${this.app.run.gold}   Baralho ${this.app.run.deck.length}`, W / 2, 4, { align: "center", color: C.gold });
+    text(ctx, `Ouro ${this.app.run.gold}   Baralho ${this.app.run.deck.length}${this.app.opcoes.reduzirMovimento ? "   Mov. reduzido" : ""}`, W / 2, 4, { align: "center", color: C.gold });
     // Relíquias (esquerda) e espaços de poção (direita)
     game.state.relics.forEach((id, i) => {
       const def = this.app.content.relics[id]!;
@@ -299,8 +517,8 @@ export class Renderer {
     const now = game.time;
 
     // Herói
-    const hero = this.offset("p", HERO, now, false);
-    this.sprite(hero, C.blue, game.heroName, game.heroSprite, false);
+    if (this.heroAnim) this.heroAnimado(now);
+    else this.sprite(this.offset("p", HERO, now, false), C.blue, game.heroName, game.heroSprite, false);
     this.bars(HERO, view.player, false, "p");
 
     // Inimigos
@@ -316,17 +534,39 @@ export class Renderer {
       const pos = this.offset(`e${i}`, r, now, true);
       const color = ENEMY_COLORS[(en.defId.length + en.defId.charCodeAt(0)) % ENEMY_COLORS.length]!;
       this.sprite(pos, color, en.name, def.sprite, game.isTargetable(i));
+      const golpe = this.impactos.get(`e${i}`);
+      if (golpe && emFlash(now - golpe.t0)) rect(ctx, pos.x, pos.y, pos.w, pos.h - 2, "rgba(255,255,255,0.9)"); // flash branco de 80 ms
       this.bars(r, en, true, `e${i}`);
       if (!en.intentHidden) this.intent(r, intentInfo(content, state, i));
     });
   }
 
+  /** O herói animado: pés no chão do herói, olhando para a direita, com flash e tremor quando toma dano. */
+  private heroAnimado(now: number): void {
+    const { ctx } = this;
+    const s = this.heroAnim!;
+    rect(ctx, HERO.x + 1, HERO.y + HERO.h - 3, HERO.w - 2, 4, "rgba(26,28,44,0.5)"); // sombra, como a dos outros
+    const reduzir = this.app.opcoes.reduzirMovimento;
+    const tremor = !reduzir && now < this.tremorAte ? (Math.floor(now / 40) % 2 === 0 ? 1 : -1) * (TREMOR_DANO_PX / UNIT) : 0;
+    const impacto = this.impactos.get("p");
+    const recuo = impacto ? recuoDoAlvo(now - impacto.t0, impacto.dir, reduzir) / UNIT : 0;
+    const chao = { x: HERO.x + HERO.w / 2 + tremor + recuo, y: HERO.y + HERO.h - 2 };
+    s.desenhar(ctx, chao.x, chao.y, ESCALA_SPRITE, { pixelsPorUnidade: UNIT, flash: now < this.flashAte });
+    // Escudos da defesa: na frente do herói, com a mesma âncora dele.
+    this.escudos = this.escudos.filter((t0) => now - t0 < s.duracaoEscudoMs);
+    for (const t0 of this.escudos) s.desenharEscudo(ctx, chao.x, chao.y, ESCALA_SPRITE, now - t0, { pixelsPorUnidade: UNIT });
+  }
+
   private offset(key: string, r: Rect, now: number, enemy: boolean): Rect {
     let dx = 0, dy = 0;
+    const reduzir = this.app.opcoes.reduzirMovimento;
     const shakeEnd = this.shakes.get(key);
     if (shakeEnd !== undefined && now < shakeEnd) dx += Math.round(Math.sin(now / 18) * 2);
+    // Recuo do golpe: o alvo é empurrado 4 px para longe de quem bateu e volta.
+    const impacto = this.impactos.get(key);
+    if (impacto) dx += recuoDoAlvo(now - impacto.t0, impacto.dir, reduzir) / UNIT;
     const lunge = this.lunges.get(key);
-    if (lunge !== undefined && now - lunge < 420) {
+    if (lunge !== undefined && now - lunge < 420 && !reduzir) {
       const t = (now - lunge) / 420;
       dx += Math.round(-Math.sin(t * Math.PI) * 14 * (enemy ? 1 : -1));
     }
@@ -547,7 +787,7 @@ export class Renderer {
     const width = Math.ceil(Math.max(bold(hot.title), ...body.map((l) => plain(l)))) + 10;
     const height = 8 + 9 * (1 + body.length) + 2;
     const avoid: Rect[] = [
-      HERO, ...game.state.enemies.flatMap((_, i) => [enemyRect(i), intentRect(i)]),
+      HERO, ...(this.heroAnim ? [{ x: HERO.x - 6, y: 28, w: HERO.w + 12, h: HERO.y + HERO.h - 28 }] : []), ...game.state.enemies.flatMap((_, i) => [enemyRect(i), intentRect(i)]),
       // A barra de Poderes e as relíquias também ficam à vista.
       ...powerIcons(this.app.content, game.view.powers, game.view.player.statuses).map((_, i) => powerRect(i)),
       ...game.state.relics.map((_, i) => relicCombatRect(i)),

@@ -105,6 +105,8 @@ export interface CardDef {
   upgradeOf?: string;
   /** Se existir, só esse personagem encontra a carta nas recompensas. Sem ele, é incolor. */
   character?: string;
+  /** Dica visual para a tela: como o herói anima esta carta (sem ela, a tela decide pelo tipo e pelos efeitos). */
+  animacao?: "ataque" | "estocada" | "defesa" | "buff" | "habilidade";
 }
 
 export interface EnemyActionDef {
@@ -151,6 +153,10 @@ export interface CharacterDef {
   /** Relíquia com que o personagem começa a run. */
   startingRelic?: string;
   sprite?: string;
+  /** Endereço do JSON de um sprite animado (a tela o usa no combate; sem ele, vale `sprite` ou o retângulo com o nome). */
+  spriteAnimado?: string;
+  /** Endereço do JSON dos efeitos visuais do personagem (corte, impacto, redemoinho, estocada). */
+  spriteEfeitos?: string;
 }
 
 /** Quando a relíquia dispara: os ganchos do combate, mais `rest` (descansar na fogueira, na run). */

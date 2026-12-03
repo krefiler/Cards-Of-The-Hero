@@ -1,0 +1,673 @@
+// Sprite animado (Espadachim Arcano): carregamento com cache, animações, âncora, efeito do golpe e a integração no combate.
+import { readFileSync, existsSync } from "node:fs";
+import { beforeEach, describe, expect, it } from "vitest";
+import { fullProfile } from "../src/engine";
+import { content as C } from "../src/data";
+import {
+  AJUSTE_Y_POR_ANIMACAO, OFFSET_ESCUDO, QUADRO_EFEITO, QUADRO_IMPACTO, SpriteAnimado, TREMOR_DANO_PX, carregarSprite, limparCacheDeSprites,
+  type DepsDeCarregamento, type Fonte,
+} from "../src/render/sprites";
+import { carregarEfeitos, limparCacheDeEfeitos, type BibliotecaDeEfeitos } from "../src/render/efeitos";
+import { FLASH_ALVO_MS } from "../src/render/impacto";
+import { App } from "../src/ui/app";
+import { Renderer, ESCALA_SPRITE } from "../src/ui/render";
+
+const DIR = new URL("../public/assets/sprites/herois/espadachim_arcano/", import.meta.url);
+const URL_JSON = "/assets/sprites/herois/espadachim_arcano/espadachim_arcano_160_v3.json";
+const realJson = () => JSON.parse(readFileSync(new URL("espadachim_arcano_160_v3.json", DIR), "utf8"));
+const pngSize = (name: string) => {
+  const b = readFileSync(new URL(name, DIR));
+  return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+};
+
+/** Imagem de mentira com o tamanho da de verdade. */
+const folha = (): Fonte => ({ width: 45 * 160, height: 160, nome: "folha" } as unknown as Fonte);
+const efeitoImg = (): Fonte => ({ width: 960, height: 160, nome: "efeito" } as unknown as Fonte);
+const escudoImg = (): Fonte => ({ width: 960, height: 160, nome: "escudo" } as unknown as Fonte);
+
+function deps(over: Partial<DepsDeCarregamento> = {}) {
+  const chamadas = { json: 0, imagem: [] as string[] };
+  const d: DepsDeCarregamento = {
+    json: async () => { chamadas.json++; return realJson(); },
+    imagem: async (url) => { chamadas.imagem.push(url); return url.endsWith("efeito.png") ? efeitoImg() : url.endsWith("escudo.png") ? escudoImg() : folha(); },
+    criarCanvas: (w, h) => fakeTinta(w, h),
+    ...over,
+  };
+  return { d, chamadas };
+}
+
+interface Chamada { fn: string; args: unknown[] }
+/** Contexto que só anota as chamadas. */
+function fakeCtx() {
+  const calls: Chamada[] = [];
+  const store: Record<string | symbol, unknown> = {};
+  const ctx = new Proxy(store, {
+    get(t, p) {
+      if (p in t) return t[p];
+      if (p === "measureText") return (s: string) => ({ width: s.length * 6 });
+      return (...args: unknown[]) => { calls.push({ fn: String(p), args }); };
+    },
+    set(t, p, v) { t[p] = v; return true; },
+  }) as unknown as CanvasRenderingContext2D;
+  return { ctx, calls, store };
+}
+function fakeTinta(w: number, h: number) {
+  const { ctx, calls } = fakeCtx();
+  return { width: w, height: h, getContext: () => ctx, calls, nome: "tinta" } as never;
+}
+const draws = (calls: Chamada[]) => calls.filter((c) => c.fn === "drawImage");
+
+beforeEach(() => { limparCacheDeSprites(); limparCacheDeEfeitos(); });
+
+// ---------------------------------------------------------------- Arquivos
+
+describe("arquivos do Espadachim Arcano", () => {
+  it("estão em public/assets/sprites/herois/espadachim_arcano/", () => {
+    for (const f of [
+      "espadachim_arcano_160_v3.png", "espadachim_arcano_160_v3.json", "espadachim_arcano_escudo.png", "efeitos/espadachim_efeitos.json",
+      "efeitos/espadachim_corte_arcano.png", "efeitos/espadachim_impacto.png", "efeitos/espadachim_redemoinho.png", "efeitos/espadachim_estocada.png",
+    ]) {
+      expect(existsSync(new URL(f, DIR)), f).toBe(true);
+    }
+    // As versões antigas e o efeito do golpe antigo (substituído pelo corte arcano) foram apagados.
+    for (const f of ["espadachim_arcano_160_v2.png", "espadachim_arcano_160_v2.json", "espadachim_arcano_160.png", "espadachim_arcano_160.json", "espadachim_arcano_efeito.png"]) {
+      expect(existsSync(new URL(f, DIR)), f).toBe(false);
+    }
+  });
+
+  it("o JSON tem exatamente o formato combinado (chaves em português)", () => {
+    expect(realJson()).toEqual({
+      frame: { largura: 160, altura: 160 },
+      ancora: { x: 80, y: 152 },
+      animacoes: {
+        parado: { quadros: [0, 1, 2, 3, 4, 5], fps: 6, loop: true },
+        atacar: { quadros: [6, 7, 8, 9, 10, 11, 12, 13], fps: 12, loop: false },
+        dano: { quadros: [14, 15, 16], fps: 10, loop: false },
+        morrer: { quadros: [17, 18, 19, 20, 21, 22, 23, 24], fps: 8, loop: false },
+        defesa: { quadros: [25, 26, 27, 28, 29, 30], fps: 10, loop: false },
+        vitoria: { quadros: [31, 32, 33, 34, 35, 36], fps: 8, loop: false },
+        habilidade: { quadros: [37, 38, 39, 40, 41, 42, 43, 44], fps: 12, loop: false },
+      },
+      efeito: { arquivo: "espadachim_arcano_efeito.png", quadros: [0, 1, 2, 3, 4, 5], fps: 12, loop: false },
+      efeito_escudo: { arquivo: "espadachim_arcano_escudo.png", quadros: [0, 1, 2, 3, 4, 5], fps: 10, loop: false },
+      efeito_corte_dimensional: { arquivo: "espadachim_arcano_corte_dimensional.png", quadros: [0, 1, 2, 3, 4, 5, 6, 7], fps: 12, loop: false },
+    });
+  });
+
+  it("a folha é horizontal, com os 45 quadros de 160x160; o escudo tem 6", () => {
+    expect(pngSize("espadachim_arcano_160_v3.png")).toEqual({ w: 45 * 160, h: 160 });
+    expect(pngSize("espadachim_arcano_escudo.png")).toEqual({ w: 6 * 160, h: 160 });
+  });
+});
+
+// ---------------------------------------------------------------- Carregamento e cache
+
+describe("carregarSprite", () => {
+  it("carrega o JSON, a folha (mesmo nome, .png) e o escudo (da pasta do JSON), uma vez só", async () => {
+    const { d, chamadas } = deps();
+    const a = await carregarSprite(URL_JSON, d);
+    const b = await carregarSprite(URL_JSON, d);
+    expect(chamadas.json).toBe(1);
+    // O efeito do golpe antigo não é mais carregado (o corte arcano o substitui); o escudo continua.
+    expect(chamadas.imagem).toEqual([
+      "/assets/sprites/herois/espadachim_arcano/espadachim_arcano_160_v3.png",
+      "/assets/sprites/herois/espadachim_arcano/espadachim_arcano_escudo.png",
+    ]);
+    expect(a).not.toBe(b); // cada um tem o seu estado de animação
+    expect(a.def.frame).toEqual({ largura: 160, altura: 160 });
+    a.tocar("atacar");
+    expect(b.nome).toBe("parado");
+  });
+
+  it("carregamentos ao mesmo tempo dividem a mesma busca", async () => {
+    const { d, chamadas } = deps();
+    await Promise.all([carregarSprite(URL_JSON, d), carregarSprite(URL_JSON, d), carregarSprite(URL_JSON, d)]);
+    expect(chamadas.json).toBe(1);
+  });
+
+  it("um erro não fica no cache: dá para tentar de novo", async () => {
+    let falhar = true;
+    const { d, chamadas } = deps({ json: async () => { if (falhar) throw new Error("rede"); return realJson(); } });
+    await expect(carregarSprite(URL_JSON, d)).rejects.toThrow("rede");
+    falhar = false;
+    await expect(carregarSprite(URL_JSON, d)).resolves.toBeInstanceOf(SpriteAnimado);
+    expect(chamadas.imagem.length).toBeGreaterThan(0);
+  });
+
+  it("recusa JSON incompleto ou com quadros que a folha não tem", async () => {
+    const mal = (patch: (j: Record<string, unknown>) => void) => {
+      const j = realJson();
+      patch(j);
+      return deps({ json: async () => j }).d;
+    };
+    await expect(carregarSprite("/a/x.json", mal((j) => { delete j["ancora"]; }))).rejects.toThrow(/ancora/);
+    await expect(carregarSprite("/b/x.json", mal((j) => { delete (j["animacoes"] as Record<string, unknown>)["parado"]; }))).rejects.toThrow(/parado/);
+    await expect(carregarSprite("/c/x.json", mal((j) => { (j["animacoes"] as Record<string, { fps: number }>)["atacar"]!.fps = 0; }))).rejects.toThrow(/atacar/);
+    await expect(carregarSprite("/d/x.json", mal((j) => { (j["animacoes"] as Record<string, { quadros: number[] }>)["morrer"]!.quadros = [50]; }))).rejects.toThrow(/quadros/);
+  });
+});
+
+// ---------------------------------------------------------------- Animações
+
+async function novo(): Promise<SpriteAnimado> {
+  return carregarSprite(URL_JSON, deps().d);
+}
+
+describe("animações", () => {
+  it("começa em 'parado', em loop: 6 quadros a 6 fps, 1 segundo por volta", async () => {
+    const s = await novo();
+    expect(s.nome).toBe("parado");
+    const vistos: number[] = [];
+    for (let i = 0; i < 12; i++) { vistos.push(s.quadro); s.atualizar(1000 / 6); }
+    expect(vistos).toEqual([0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5]);
+    expect(s.terminou).toBe(false);
+  });
+
+  it("'atacar' toca os quadros 6 a 13 a 12 fps, avisa ao terminar e volta sozinha para 'parado'", async () => {
+    const s = await novo();
+    let avisos = 0;
+    s.tocar("atacar", () => avisos++);
+    const vistos: number[] = [];
+    for (let i = 0; i < 8; i++) { vistos.push(s.quadro); s.atualizar(1000 / 12); }
+    expect(vistos).toEqual([6, 7, 8, 9, 10, 11, 12, 13]);
+    expect(avisos).toBe(1);
+    expect(s.nome).toBe("parado");
+    expect(s.quadro).toBe(0);
+    s.atualizar(5000);
+    expect(avisos).toBe(1); // só uma vez
+  });
+
+  it("'dano' (14 a 16 a 10 fps) também volta para 'parado'", async () => {
+    const s = await novo();
+    s.tocar("dano");
+    s.atualizar(100);
+    expect(s.quadro).toBe(15);
+    s.atualizar(200);
+    expect(s.nome).toBe("parado");
+  });
+
+  it("'morrer' (17 a 24 a 8 fps) para no último quadro e fica congelada", async () => {
+    const s = await novo();
+    let avisos = 0;
+    s.tocar("morrer", () => avisos++);
+    s.atualizar(1000 / 8 * 7.5);
+    expect([s.nome, s.quadro, s.terminou]).toEqual(["morrer", 24, false]);
+    s.atualizar(1000);
+    expect([s.nome, s.quadro, s.terminou, avisos]).toEqual(["morrer", 24, true, 1]);
+    s.atualizar(60_000);
+    expect([s.nome, s.quadro]).toEqual(["morrer", 24]);
+  });
+
+  it("sem loop, para no último quadro antes de terminar e só chama o aviso depois dele", async () => {
+    const s = await novo();
+    let avisos = 0;
+    s.tocar("atacar", () => avisos++);
+    s.atualizar(7 * (1000 / 12) + 10); // dentro do último quadro
+    expect([s.quadro, avisos]).toEqual([13, 0]);
+    s.atualizar(100);
+    expect(avisos).toBe(1);
+  });
+
+  it("o aviso pode escolher outra animação (e ela não é trocada por 'parado')", async () => {
+    const s = await novo();
+    s.tocar("atacar", () => s.tocar("dano"));
+    s.atualizar(2000);
+    expect(s.nome).toBe("dano");
+  });
+
+  it("tocar de novo recomeça do primeiro quadro", async () => {
+    const s = await novo();
+    s.tocar("atacar");
+    s.atualizar(300);
+    s.tocar("atacar");
+    expect(s.quadro).toBe(6);
+  });
+
+  it("gatilhos disparam uma vez, quando o quadro entra (mesmo pulando quadros)", async () => {
+    const s = await novo();
+    const log: string[] = [];
+    s.tocar("atacar", undefined, { [QUADRO_EFEITO]: () => log.push("efeito"), [QUADRO_IMPACTO]: () => log.push("impacto") });
+    s.atualizar(1000 / 12 * 1.5);
+    expect(log).toEqual([]);
+    s.atualizar(1000 / 12); // chegou ao quadro 8
+    expect(log).toEqual(["efeito"]);
+    s.atualizar(30_000); // passa direto por todo o resto
+    expect(log).toEqual(["efeito", "impacto"]);
+    s.tocar("atacar", undefined, { 6: () => log.push("primeiro") });
+    expect(log.at(-1)).toBe("primeiro"); // quadro 0 da animação dispara já
+  });
+
+  it("os tempos que o combate usa: a estocada (quadro 10) a 333 ms; morrer leva 1 s", async () => {
+    const s = await novo();
+    expect(QUADRO_EFEITO).toBe(8); // o corte arcano abre aqui
+    expect(QUADRO_IMPACTO).toBe(10);
+    expect(s.duracaoMs("atacar", QUADRO_IMPACTO)).toBeCloseTo(333.33, 1);
+    expect(s.duracaoMs("atacar", QUADRO_EFEITO)).toBeCloseTo(166.67, 1);
+    expect(s.duracaoMs("morrer")).toBe(1000);
+    expect(() => s.duracaoMs("dança")).toThrow(/desconhecida/);
+    expect(() => s.duracaoMs("dano", 6)).toThrow(/quadro/);
+    expect(() => s.tocar("dança")).toThrow(/desconhecida/);
+  });
+});
+
+// ---------------------------------------------------------------- Desenho
+
+describe("desenhar", () => {
+  it("põe a âncora (80, 152) no ponto do chão e recorta o quadro N em x = N × 160", async () => {
+    const s = await novo();
+    const { ctx, calls, store } = fakeCtx();
+    s.tocar("atacar");
+    s.atualizar(4 * (1000 / 12) + 1); // quadro 10
+    s.desenhar(ctx, 100, 200, 1);
+    const [img, sx, sy, sw, sh, dx, dy, dw, dh] = draws(calls)[0]!.args as number[];
+    expect((img as unknown as { nome: string }).nome).toBe("folha");
+    expect([sx, sy, sw, sh]).toEqual([10 * 160, 0, 160, 160]);
+    expect([dx, dy, dw, dh]).toEqual([-80, -152, 160, 160]); // relativo ao ponto: a tradução leva ao chão
+    expect(calls.find((c) => c.fn === "translate")!.args).toEqual([100, 200]);
+    expect(store["imageSmoothingEnabled"]).toBe(false);
+  });
+
+  it("os pés ficam no mesmo lugar em todos os quadros e animações", async () => {
+    const s = await novo();
+    const destinos = new Set<string>();
+    for (const nome of ["parado", "atacar", "dano", "morrer"]) {
+      s.tocar(nome);
+      for (let i = 0; i < 10; i++) {
+        const { ctx, calls } = fakeCtx();
+        s.desenhar(ctx, 68, 100, 1, { pixelsPorUnidade: 2 });
+        const a = draws(calls)[0]!.args as number[];
+        destinos.add(JSON.stringify([calls.find((c) => c.fn === "translate")!.args, a.slice(5)]));
+        s.atualizar(60);
+      }
+    }
+    expect(destinos.size).toBe(1);
+  });
+
+  it("no jogo (1 unidade = 2 pixels internos) o sprite mede 80x80 unidades e a âncora cai no ponto", async () => {
+    const s = await novo();
+    const { ctx, calls } = fakeCtx();
+    s.desenhar(ctx, 68, 100, ESCALA_SPRITE, { pixelsPorUnidade: 2 });
+    const [, , , , , dx, dy, dw, dh] = draws(calls)[0]!.args as number[];
+    expect([dx, dy, dw, dh]).toEqual([-40, -76, 80, 80]);
+  });
+
+  it("a escala é sempre inteira: 2x dobra o tamanho, 1,5 e 0 são recusadas", async () => {
+    const s = await novo();
+    const { ctx, calls } = fakeCtx();
+    s.desenhar(ctx, 0, 0, 2, { pixelsPorUnidade: 2 });
+    const [, , , , , dx, dy, dw] = draws(calls)[0]!.args as number[];
+    expect([dx, dy, dw]).toEqual([-80, -152, 160]);
+    for (const ruim of [1.5, 0, -1, Number.NaN]) expect(() => s.desenhar(ctx, 0, 0, ruim)).toThrow(/inteiro/);
+  });
+
+  it("a posição vai para um pixel interno inteiro", async () => {
+    const s = await novo();
+    const { ctx, calls } = fakeCtx();
+    s.desenhar(ctx, 68.3, 100.1, 1, { pixelsPorUnidade: 2 });
+    expect(calls.find((c) => c.fn === "translate")!.args).toEqual([68.5, 100]);
+  });
+
+  it("o herói olha para a direita; espelhar=true vira para a esquerda em torno do ponto do chão", async () => {
+    const s = await novo();
+    const normal = fakeCtx();
+    s.desenhar(normal.ctx, 50, 90, 1);
+    expect(normal.calls.some((c) => c.fn === "scale")).toBe(false);
+    const espelhado = fakeCtx();
+    s.desenhar(espelhado.ctx, 50, 90, 1, { espelhar: true });
+    expect(espelhado.calls.find((c) => c.fn === "scale")!.args).toEqual([-1, 1]);
+    expect(draws(espelhado.calls)[0]!.args.slice(5)).toEqual(draws(normal.calls)[0]!.args.slice(5)); // a âncora continua no ponto
+  });
+
+  it("o flash desenha o quadro em branco (silhueta) por um canvas de apoio; sem ele, é ignorado", async () => {
+    const s = await novo();
+    const { ctx, calls } = fakeCtx();
+    s.desenhar(ctx, 0, 0, 1, { flash: true });
+    const d = draws(calls)[0]!.args as unknown[];
+    expect((d[0] as { nome: string }).nome).toBe("tinta");
+    expect(d[1]).toBe(0);
+    const semTinta = await carregarSprite("/x/y.json", deps({ criarCanvas: undefined, json: async () => realJson() }).d);
+    const outro = fakeCtx();
+    semTinta.desenhar(outro.ctx, 0, 0, 1, { flash: true });
+    expect((draws(outro.calls)[0]!.args[0] as { nome: string }).nome).toBe("folha");
+  });
+
+});
+
+// ---------------------------------------------------------------- No combate
+
+/** Combate do Guerreiro (o personagem que usa o sprite) com um carregador falso e um contexto que anota os desenhos. */
+const URL_FX = "/assets/sprites/herois/espadachim_arcano/efeitos/espadachim_efeitos.json";
+const efeitosJson = () => JSON.parse(readFileSync(new URL("efeitos/espadachim_efeitos.json", DIR), "utf8"));
+const depsFx = (): DepsDeCarregamento => ({
+  json: async () => efeitosJson(),
+  imagem: async (url) => ({ width: 8 * 192, height: 192, nome: url.split("/").pop()!.replace(".png", "") } as unknown as Fonte),
+});
+
+async function combate(carregar?: (u: string) => Promise<SpriteAnimado>, character = "guerreiro", carregarFx?: (u: string) => Promise<BibliotecaDeEfeitos>) {
+  const app = new App(C, { seed: 4, character, profile: fullProfile(C) }, () => 1);
+  app.run = { ...app.run, position: { floor: 1, index: 0 }, path: [{ floor: 1, index: 0 }], phase: "combat" };
+  (app as unknown as { afterChange(p: string): void }).afterChange("map");
+  app.update(100_000);
+  const g = app.game as unknown as {
+    state: { hand: { uid: number; id: string }[]; player: { energy: number; hp: number }; enemies: { hp: number; maxHp: number }[] };
+    view: { hand: unknown[]; enemies: { hp: number }[]; player: { hp: number } };
+    tempo: { impactoMs: number; morteMs: number } | null; result: string | null; busy: boolean;
+    dispatch(a: unknown): void;
+  };
+  g.state.enemies.forEach((e) => { e.hp = e.maxHp = 999; });
+  g.view.enemies.forEach((e) => { e.hp = 999; });
+  const { ctx, calls } = fakeCtx();
+  const renderer = new Renderer(ctx, app, 1, carregar ?? ((u) => carregarSprite(u, deps().d)), carregarFx ?? ((u) => carregarEfeitos(u, depsFx())));
+  const frames = (n: number, ms = 16) => { for (let i = 0; i < n; i++) { app.update(ms); renderer.frame(); } };
+  const mao = (...ids: string[]) => {
+    g.state.hand = ids.map((id, i) => ({ uid: 9000 + i, id }));
+    g.view.hand = g.state.hand.map((c) => ({ ...c }));
+    g.state.player.energy = 5;
+  };
+  frames(1);
+  await new Promise((r) => setTimeout(r, 20)); // o carregamento falso termina
+  frames(1);
+  const anim = () => (renderer as unknown as { heroAnim: SpriteAnimado | null }).heroAnim;
+  const bib = () => (renderer as unknown as { bib: BibliotecaDeEfeitos | null }).bib;
+  /** Nomes dos efeitos que estão tocando agora. */
+  const efeitos = () => (bib()?.ativos ?? []).map((e) => e.nome);
+  return { app, g, renderer, calls, frames, mao, anim, efeitos, bib };
+}
+
+describe("o herói animado no combate", () => {
+  it("só o personagem com sprite animado usa o sprite; os outros continuam como estão", async () => {
+    expect(C.characters["guerreiro"]!.spriteAnimado).toBe(URL_JSON); // a v3
+    expect(C.characters["guerreiro"]!.spriteEfeitos).toBe(URL_FX);
+    expect(C.characters["mago"]!.spriteAnimado).toBeUndefined();
+    expect(C.characters["elfa"]!.spriteAnimado).toBeUndefined();
+    const guerreiro = await combate();
+    expect(guerreiro.anim()).not.toBeNull();
+    expect(draws(guerreiro.calls).some((c) => (c.args[0] as { nome?: string }).nome === "folha")).toBe(true);
+    const mago = await combate(undefined, "mago");
+    expect(mago.anim()).toBeNull();
+    expect(draws(mago.calls).some((c) => (c.args[0] as { nome?: string }).nome === "folha")).toBe(false);
+  });
+
+  it("enquanto o sprite não chega (ou se falhar), o herói aparece como antes e o jogo segue", async () => {
+    const falha = await combate(() => Promise.reject(new Error("sem rede")));
+    expect(falha.anim()).toBeNull();
+    falha.mao("golpe");
+    falha.g.dispatch({ type: "playCard", handIndex: 0, targetIndex: 0 });
+    falha.frames(40);
+    expect(falha.g.view.enemies[0]!.hp).toBe(993); // dano sem esperar a estocada
+  });
+
+  it("parado em loop: o quadro muda com o tempo", async () => {
+    const c = await combate();
+    const q = new Set<number>();
+    for (let i = 0; i < 30; i++) { q.add(c.anim()!.quadro); c.frames(1, 40); }
+    expect(c.anim()!.nome).toBe("parado");
+    expect(q.size).toBe(6);
+  });
+
+  it("atacar: a carta de ataque toca 'atacar', o corte arcano abre no quadro 8 sobre o inimigo e o dano só vem no quadro 10", async () => {
+    const c = await combate();
+    expect(c.g.tempo!.impactoMs).toBeCloseTo(333.33, 0);
+    c.mao("golpe", "defesa");
+    c.g.dispatch({ type: "playCard", handIndex: 0, targetIndex: 0 });
+    c.frames(1);
+    expect(c.anim()!.nome).toBe("atacar");
+    expect(c.efeitos()).toEqual([]);
+    expect(c.g.view.enemies[0]!.hp).toBe(999);
+    c.frames(8, 16); // ~144 ms: antes do quadro 8
+    expect(c.efeitos()).toEqual([]);
+    c.frames(4, 16); // ~208 ms: o quadro 8 entrou
+    expect(c.efeitos()).toEqual(["corte_arcano"]);
+    expect(c.g.view.enemies[0]!.hp).toBe(999); // ainda sem dano
+    expect(c.anim()!.quadro).toBeLessThan(QUADRO_IMPACTO);
+    c.frames(12, 16); // passou de 333 ms: o dano apareceu, com o impacto sobre o alvo
+    expect(c.g.view.enemies[0]!.hp).toBe(993);
+    expect(c.anim()!.quadro).toBeGreaterThanOrEqual(QUADRO_IMPACTO);
+    expect(c.efeitos()).toContain("impacto");
+  });
+
+  it("o corte arcano é desenhado sobre o inimigo (somando luz) e some sozinho", async () => {
+    const c = await combate();
+    c.mao("golpe");
+    c.g.dispatch({ type: "playCard", handIndex: 0, targetIndex: 0 });
+    c.frames(14, 16);
+    expect(draws(c.calls).some((d) => (d.args[0] as { nome?: string }).nome === "espadachim_corte_arcano")).toBe(true);
+    c.frames(90, 16);
+    expect(c.efeitos()).toEqual([]);
+  });
+
+  it("uma habilidade não faz o herói atacar: nada de efeito de golpe (a defesa é outra animação)", async () => {
+    const c = await combate();
+    c.mao("defesa");
+    c.g.dispatch({ type: "playCard", handIndex: 0 });
+    c.frames(8);
+    expect(c.anim()!.nome).toBe("defesa");
+    expect(c.efeitos()).toEqual([]);
+    c.frames(60);
+    expect(c.anim()!.nome).toBe("parado");
+  });
+
+  it("depois do ataque o herói volta a 'parado' sozinho", async () => {
+    const c = await combate();
+    c.mao("golpe");
+    c.g.dispatch({ type: "playCard", handIndex: 0, targetIndex: 0 });
+    c.frames(80, 16);
+    expect(c.anim()!.nome).toBe("parado");
+  });
+
+  it("dano no herói: animação 'dano', flash branco de 80 ms e tremor de 2 px", async () => {
+    expect(FLASH_ALVO_MS).toBe(80);
+    expect(TREMOR_DANO_PX).toBe(2);
+    const c = await combate();
+    c.renderer.debugAnimacao("dano");
+    expect(c.anim()!.nome).toBe("dano");
+    c.calls.length = 0;
+    c.frames(1, 16);
+    expect(draws(c.calls).some((d) => (d.args[0] as { nome?: string }).nome === "tinta")).toBe(true); // flash
+    c.frames(6, 16); // ~110 ms
+    c.calls.length = 0;
+    c.frames(1, 16);
+    expect(draws(c.calls).some((d) => (d.args[0] as { nome?: string }).nome === "tinta")).toBe(false); // o flash acabou
+    expect(c.anim()!.nome).toBe("dano");
+    c.frames(30, 16);
+    expect(c.anim()!.nome).toBe("parado");
+  });
+
+  it("dano de verdade (um inimigo bate no herói) dispara a animação de dano", async () => {
+    const c = await combate();
+    c.g.state.hand = [];
+    c.g.dispatch({ type: "endTurn" });
+    let viu = false;
+    for (let i = 0; i < 200; i++) { c.frames(1, 16); if (c.anim()!.nome === "dano") viu = true; }
+    expect(viu).toBe(true);
+  });
+
+  it("morrer: toca uma vez e fica congelada no último quadro; a derrota espera a animação", async () => {
+    const c = await combate();
+    c.g.state.player.hp = 1;
+    c.g.state.hand = [];
+    c.g.dispatch({ type: "endTurn" });
+    for (let i = 0; i < 400 && c.g.result === null; i++) c.frames(1, 16);
+    expect(c.anim()!.nome).toBe("morrer");
+    expect(c.g.result).toBe("lost");
+    c.frames(200, 16);
+    expect([c.anim()!.nome, c.anim()!.quadro]).toEqual(["morrer", 24]);
+  });
+
+  it("atalho de depuração: tocar parado, atacar, dano e morrer", async () => {
+    const c = await combate();
+    for (const nome of ["atacar", "dano", "morrer", "defesa", "vitoria", "parado"] as const) {
+      c.renderer.debugAnimacao(nome);
+      expect(c.anim()!.nome).toBe(nome);
+    }
+    c.renderer.debugAnimacao("atacar");
+    c.frames(14, 16);
+    expect(c.efeitos()).toContain("corte_arcano"); // o atalho de ataque também abre o efeito
+  });
+
+  it("cada combate novo começa o herói 'parado'", async () => {
+    const c = await combate();
+    c.renderer.debugAnimacao("morrer");
+    c.g.dispatch({ type: "endTurn" });
+    (c.app as unknown as { game: { restart(): void } }).game.restart();
+    c.frames(2);
+    await new Promise((r) => setTimeout(r, 20));
+    c.frames(2);
+    expect(c.anim()!.nome).toBe("parado");
+  });
+
+  it("a escala do sprite no jogo é inteira", () => {
+    expect(Number.isInteger(ESCALA_SPRITE)).toBe(true);
+    expect(ESCALA_SPRITE).toBeGreaterThanOrEqual(1);
+  });
+});
+
+// ---------------------------------------------------------------- v2: defesa, vitória e escudo
+
+describe("animações da v2: defesa e vitória", () => {
+  it("'defesa' toca os quadros 25 a 30 a 10 fps e volta sozinha para 'parado'", async () => {
+    const s = await novo();
+    let avisos = 0;
+    s.tocar("defesa", () => avisos++);
+    const vistos: number[] = [];
+    for (let i = 0; i < 6; i++) { vistos.push(s.quadro); s.atualizar(100); }
+    expect(vistos).toEqual([25, 26, 27, 28, 29, 30]);
+    expect(avisos).toBe(1);
+    expect(s.nome).toBe("parado");
+  });
+
+  it("'vitoria' toca os quadros 31 a 36 a 8 fps e congela no último, sem voltar a 'parado'", async () => {
+    const s = await novo();
+    s.tocar("vitoria");
+    s.atualizar(1000 / 8 * 5.5);
+    expect([s.nome, s.quadro]).toEqual(["vitoria", 36]);
+    s.atualizar(60_000);
+    expect([s.nome, s.quadro, s.terminou]).toEqual(["vitoria", 36, true]);
+  });
+
+  it("o ajuste de -1 px em y vale só para 'defesa' e 'vitoria' (os pés ficam no lugar)", async () => {
+    expect(AJUSTE_Y_POR_ANIMACAO).toEqual({ defesa: -1, vitoria: -1 });
+    const s = await novo();
+    const pe = (nome: string) => {
+      s.tocar(nome);
+      const { ctx, calls } = fakeCtx();
+      s.desenhar(ctx, 68, 100, 1, { pixelsPorUnidade: 2 });
+      return calls.find((c) => c.fn === "translate")!.args as number[];
+    };
+    expect(pe("parado")).toEqual([68, 100]);
+    expect(pe("atacar")).toEqual([68, 100]);
+    expect(pe("dano")).toEqual([68, 100]);
+    expect(pe("morrer")).toEqual([68, 100]);
+    expect(pe("defesa")).toEqual([68, 99.5]); // 1 pixel interno = meia unidade para cima
+    expect(pe("vitoria")).toEqual([68, 99.5]);
+  });
+
+  it("o ajuste acompanha a escala (2x sobe 2 pixels internos)", async () => {
+    const s = await novo();
+    s.tocar("defesa");
+    const { ctx, calls } = fakeCtx();
+    s.desenhar(ctx, 0, 100, 2, { pixelsPorUnidade: 2 });
+    expect(calls.find((c) => c.fn === "translate")!.args).toEqual([0, 99]);
+  });
+});
+
+describe("efeito do escudo", () => {
+  it("6 quadros a 10 fps (0,6 s), com a mesma âncora do personagem (o escudo aparece na frente dele)", async () => {
+    const s = await novo();
+    expect(s.temEscudo).toBe(true);
+    expect(s.duracaoEscudoMs).toBe(600);
+    for (const [t, n] of [[0, 0], [150, 1], [450, 4], [590, 5]] as const) {
+      const { ctx, calls } = fakeCtx();
+      expect(s.desenharEscudo(ctx, 68, 100, 1, t, { pixelsPorUnidade: 2 })).toBe(true);
+      const a = draws(calls)[0]!.args as number[];
+      expect((a[0] as unknown as { nome: string }).nome).toBe("escudo");
+      expect(a[1]).toBe(n * 160);
+      expect(calls.find((c) => c.fn === "translate")!.args).toEqual([68 + OFFSET_ESCUDO.x / 2, 100 + OFFSET_ESCUDO.y / 2]);
+      expect(a.slice(5)).toEqual([-40, -76, 80, 80]); // âncora (80, 152) no ponto: igual ao do herói
+    }
+    const fim = fakeCtx();
+    expect(s.desenharEscudo(fim.ctx, 0, 0, 1, 600)).toBe(false);
+    expect(draws(fim.calls)).toHaveLength(0);
+  });
+
+  it("sem o efeito_escudo no JSON, não desenha nada (e o sprite v1 continua válido)", async () => {
+    const semEscudo = await carregarSprite("/v1/x.json", deps({ json: async () => { const j = realJson(); delete j.efeito_escudo; return j; } }).d);
+    expect(semEscudo.temEscudo).toBe(false);
+    const { ctx, calls } = fakeCtx();
+    expect(semEscudo.desenharEscudo(ctx, 0, 0, 1, 10)).toBe(false);
+    expect(draws(calls)).toHaveLength(0);
+  });
+});
+
+describe("defesa e vitória no combate", () => {
+  const escudos = (c: Awaited<ReturnType<typeof combate>>) => (c.renderer as unknown as { escudos: number[] }).escudos;
+
+  it("carta que dá Bloqueio: o herói toca 'defesa' e o escudo abre sobre ele ao mesmo tempo; depois volta a 'parado'", async () => {
+    const c = await combate();
+    c.mao("defesa", "golpe");
+    c.g.dispatch({ type: "playCard", handIndex: 0 });
+    c.frames(1);
+    expect(c.anim()!.nome).toBe("defesa");
+    expect(escudos(c)).toHaveLength(1);
+    c.calls.length = 0;
+    c.frames(5, 16);
+    expect(draws(c.calls).some((d) => (d.args[0] as { nome?: string }).nome === "escudo")).toBe(true);
+    c.frames(60, 16);
+    expect(c.anim()!.nome).toBe("parado");
+    expect(escudos(c)).toHaveLength(0);
+  });
+
+  it("ataque não faz o herói se defender; Bloqueio de um ataque com bloqueio não troca a animação de golpe", async () => {
+    const c = await combate();
+    c.mao("golpe");
+    c.g.dispatch({ type: "playCard", handIndex: 0, targetIndex: 0 });
+    c.frames(2);
+    expect(c.anim()!.nome).toBe("atacar");
+    expect(escudos(c)).toHaveLength(0);
+  });
+
+  it("carta sem Bloqueio e sem ataque não anima o herói", async () => {
+    const c = await combate();
+    c.mao("provocacao");
+    c.g.dispatch({ type: "playCard", handIndex: 0, targetIndex: 0 });
+    c.frames(3);
+    expect(c.anim()!.nome).toBe("parado");
+    expect(escudos(c)).toHaveLength(0);
+  });
+
+  it("vencer o combate: toca 'vitoria' e congela no último quadro (até a tela de recompensa)", async () => {
+    const c = await combate();
+    c.g.state.enemies.forEach((e) => { e.hp = 1; });
+    c.g.view.enemies.forEach((e) => { e.hp = 1; });
+    c.mao("golpe");
+    c.g.dispatch({ type: "playCard", handIndex: 0, targetIndex: 0 });
+    for (let i = 0; i < 300 && c.anim()!.nome !== "vitoria"; i++) c.frames(1, 16);
+    expect(c.anim()!.nome).toBe("vitoria");
+    c.frames(120, 16);
+    expect([c.anim()!.nome, c.anim()!.quadro]).toEqual(["vitoria", 36]);
+    expect(c.g.result).toBe("won");
+  });
+
+  it("perder não toca 'vitoria'", async () => {
+    const c = await combate();
+    c.g.state.player.hp = 1;
+    c.g.state.hand = [];
+    c.g.dispatch({ type: "endTurn" });
+    for (let i = 0; i < 400 && c.g.result === null; i++) c.frames(1, 16);
+    c.frames(100, 16);
+    expect(c.anim()!.nome).toBe("morrer");
+  });
+
+  it("o atalho de depuração dispara as 7 animações (1 a 7)", async () => {
+    const c = await combate();
+    const ordem = ["parado", "atacar", "dano", "morrer", "defesa", "vitoria", "habilidade"] as const;
+    for (const nome of ordem) {
+      c.renderer.debugAnimacao(nome);
+      expect(c.anim()!.nome).toBe(nome);
+    }
+    expect(escudos(c).length).toBeGreaterThanOrEqual(1); // a defesa do atalho também abre o escudo
+    const fonte = readFileSync(new URL("../src/ui/main.ts", import.meta.url), "utf8");
+    expect(fonte).toContain('["parado", "atacar", "dano", "morrer", "defesa", "vitoria", "habilidade"]');
+    expect(fonte).toContain("/^[1-7]$/");
+  });
+});

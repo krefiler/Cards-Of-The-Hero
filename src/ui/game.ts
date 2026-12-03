@@ -10,7 +10,7 @@ import {
 } from "./layout";
 import { KEYWORD_NAMES, cardSummary, intentInfo, statusName } from "./text";
 import {
-  applyEvent, finishBatch, initialView, snapView, type Fx, type View,
+  applyEvent, finishBatch, initialView, snapView, type Fx, type Temporizacao, type View,
 } from "./view";
 
 export interface FxEntry { seq: number; t: number; fx: Fx }
@@ -73,6 +73,19 @@ export class Game {
     return this.content.characters[this.opts.character]!.name;
   }
 
+  /** JSON dos efeitos visuais do herói (se ele tem). */
+  get heroEfeitos(): string | undefined {
+    return this.content.characters[this.opts.character]!.spriteEfeitos;
+  }
+
+  /** JSON do sprite animado do herói (se ele tem um). */
+  get heroAnimado(): string | undefined {
+    return this.content.characters[this.opts.character]!.spriteAnimado;
+  }
+
+  /** Tempos da animação do herói (a tela define quando o sprite termina de carregar). */
+  tempo: Temporizacao | null = null;
+
   get heroSprite(): string | undefined {
     return this.content.characters[this.opts.character]!.sprite;
   }
@@ -102,13 +115,31 @@ export class Game {
 
   // ---------- Animação ----------
 
+  /** Tempo que ainda falta de parada (hit-stop): o relógio do combate e das animações fica parado. */
+  private paradoMs = 0;
+
+  /** Pára o combate por `ms` milissegundos (a sensação de peso do golpe). Paradas seguidas não se somam além da maior. */
+  congelar(ms: number): void {
+    this.paradoMs = Math.max(this.paradoMs, ms);
+  }
+
+  get parado(): boolean {
+    return this.paradoMs > 0;
+  }
+
   update(dtMs: number): void {
+    if (this.paradoMs > 0) {
+      const usado = Math.min(dtMs, this.paradoMs);
+      this.paradoMs -= usado;
+      dtMs -= usado;
+      if (dtMs <= 0) return;
+    }
     this.time += dtMs;
     this.wait -= dtMs;
     while (this.pending.length > 0 && this.wait <= 0) {
       const item = this.pending.shift()!;
       const step = item.kind === "event"
-        ? applyEvent(this.view, item.ev, this.content)
+        ? applyEvent(this.view, item.ev, this.content, this.tempo)
         : finishBatch(this.view);
       for (const fx of step.fx) this.fx.push({ seq: ++this.seq, t: this.time, fx });
       this.wait += step.delay;

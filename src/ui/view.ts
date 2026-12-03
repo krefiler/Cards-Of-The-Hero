@@ -48,7 +48,9 @@ export type Fx =
   | { type: "float"; target: EntityRef; text: string; color: FxColor }
   | { type: "shake"; target: EntityRef }
   | { type: "lunge"; enemy: number }
-  | { type: "cardPlay"; card: CardInstance }
+  | { type: "cardPlay"; card: CardInstance; /** Inimigo alvo (se a carta tem um só). */ target?: number }
+  | { type: "death"; target: EntityRef }
+  | { type: "victory" }
   | { type: "cardGone"; card: CardInstance; to: "discard" | "exhaust" }
   | { type: "banner"; text: string };
 
@@ -121,7 +123,15 @@ function entity(view: View, ref: EntityRef): ViewEntity {
 const none: Step = { delay: 0, fx: [] };
 
 /** Aplica um evento do motor ao modelo de visão e diz que efeitos tocar e quanto esperar. */
-export function applyEvent(view: View, ev: CombatEvent, content: Content): Step {
+/** Tempos que a animação do herói impõe ao combate: o ataque causa o dano na estocada, e a morte leva um tempo. */
+export interface Temporizacao {
+  /** Do início da animação de ataque até o quadro da estocada (ms). */
+  impactoMs: number;
+  /** Duração da animação de morrer (ms). */
+  morteMs: number;
+}
+
+export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo: Temporizacao | null = null): Step {
   switch (ev.type) {
     case "combatStart":
     case "intent":
@@ -152,7 +162,11 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content): Step 
     case "cardPlayed":
       view.hand = view.hand.filter((c) => c.uid !== ev.card.uid);
       view.limbo.push(ev.card);
-      return { delay: 220, fx: [{ type: "cardPlay", card: ev.card }] };
+      // Com o herói animado, o ataque espera a estocada: o dano (e os números) só aparecem nesse quadro.
+      return {
+        delay: tempo && content.cards[ev.card.id]?.type === "attack" ? Math.max(220, tempo.impactoMs) : 220,
+        fx: [{ type: "cardPlay", card: ev.card, ...(ev.targetIndex !== undefined ? { target: ev.targetIndex } : {}) }],
+      };
 
     case "energy":
       view.energy = ev.total;
@@ -266,7 +280,7 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content): Step 
 
     case "death":
       if (ev.target !== "player") view.enemies[ev.target]!.dead = true;
-      return { delay: 320, fx: [] };
+      return { delay: ev.target === "player" && tempo ? Math.max(320, tempo.morteMs) : 320, fx: [{ type: "death", target: ev.target }] };
 
     case "discardHand": {
       // Cartas com Reter ficam; com um status que guarda a mão (Sombra da Floresta), todas ficam.
@@ -286,7 +300,7 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content): Step 
     }
 
     case "combatEnd":
-      return { delay: 300, fx: [] };
+      return { delay: 300, fx: ev.result === "won" ? [{ type: "victory" }] : [] };
   }
 }
 

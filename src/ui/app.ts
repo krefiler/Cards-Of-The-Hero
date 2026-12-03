@@ -16,6 +16,7 @@ import {
   ASC_MINUS, ASC_PLUS, BACK_BUTTON, DECK_CLOSE, REWARD_DECK, RESET_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, charTabAt, listRowIndexAt, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
   inside, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
+import { carregarOpcoes, guardarOpcoes, type Opcoes } from "./opcoes";
 import { Persistence, type KeyValueStore } from "./storage";
 import { cardSummary, unlockRewardText } from "./text";
 
@@ -91,6 +92,9 @@ export class App {
   hoverAction = -1;
 
   private persistence: Persistence | null = null;
+  /** Opções do jogador (tecla M liga e desliga "reduzir movimento"). */
+  opcoes: Opcoes;
+  private armazenamento: KeyValueStore | null;
 
   /**
    * `chooseCharacter`: começa (e recomeça, depois de vitória ou derrota) pela tela de escolha do personagem.
@@ -105,9 +109,13 @@ export class App {
       exportText?: (text: string) => void;
       /** Pede um arquivo de save ao jogador; ele volta por `importSave`. */
       requestImport?: () => void;
+      /** A preferência do sistema por menos movimento (padrão de `opcoes.reduzirMovimento` sem opção guardada). */
+      prefereMenosMovimento?: boolean;
     },
     private nextSeed: () => number = () => Date.now() >>> 0,
   ) {
+    this.armazenamento = opts.storage ?? null;
+    this.opcoes = carregarOpcoes(this.armazenamento, opts.prefereMenosMovimento ?? false);
     if (opts.storage) this.persistence = new Persistence(opts.storage, content);
     this.profile = opts.profile ?? fullProfile(content);
     if (!opts.profile && this.persistence) {
@@ -741,7 +749,18 @@ export class App {
     if (this.mode !== from) this.confirmReset = false;
   }
 
+  /** Liga e desliga "reduzir movimento" (tecla M, no menu e no combate) e guarda a escolha. */
+  alternarReduzirMovimento(): void {
+    this.opcoes = { ...this.opcoes, reduzirMovimento: !this.opcoes.reduzirMovimento };
+    guardarOpcoes(this.armazenamento, this.opcoes);
+    this.notice = `Reduzir movimento: ${this.opcoes.reduzirMovimento ? "ligado" : "desligado"}`;
+  }
+
   private handleKeyDown(key: string): void {
+    if (key.toLowerCase() === "m" && !this.seedFocus && (this.mode === "title" || this.screen === "combat")) {
+      this.alternarReduzirMovimento();
+      return;
+    }
     if (this.mode === "title") {
       if (/^[1-9]$/.test(key)) this.pressTitle(Number(key) - 1);
       else if (key === "Enter" && this.active) this.pressTitle(0);

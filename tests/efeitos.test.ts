@@ -1,0 +1,585 @@
+// Efeitos visuais do herói (corte arcano, impacto, redemoinho, estocada), sensação de impacto e opção "reduzir movimento".
+import { readFileSync, existsSync } from "node:fs";
+import { beforeEach, describe, expect, it } from "vitest";
+import { fullProfile } from "../src/engine";
+import { content as C } from "../src/data";
+import { tipoDeJogada } from "../src/render/animacao";
+import {
+  BibliotecaDeEfeitos, ORIGEM_POR_EFEITO, carregarEfeitos, limparCacheDeEfeitos,
+} from "../src/render/efeitos";
+import {
+  FLASH_ALVO_MS, HIT_STOP_MS, RECUO_MS, RECUO_PX, TREMOR_TELA_MS, TREMOR_TELA_PX, emFlash, recuoDoAlvo, tremorDeTela,
+} from "../src/render/impacto";
+import { carregarSprite, limparCacheDeSprites, type DepsDeCarregamento, type Fonte } from "../src/render/sprites";
+import { App } from "../src/ui/app";
+import { OPCOES_KEY, carregarOpcoes, guardarOpcoes } from "../src/ui/opcoes";
+import { Renderer, QUADRO_ESTOCADA, MAO_DO_HEROI_PX, DURACAO_BUFF_MS } from "../src/ui/render";
+import { MemoryStore } from "../src/ui/storage";
+
+const DIR = new URL("../public/assets/sprites/herois/espadachim_arcano/", import.meta.url);
+const URL_FX = "/assets/sprites/herois/espadachim_arcano/efeitos/espadachim_efeitos.json";
+const URL_SPRITE = "/assets/sprites/herois/espadachim_arcano/espadachim_arcano_160_v3.json";
+const lerJson = (rel: string) => JSON.parse(readFileSync(new URL(rel, DIR), "utf8"));
+const pngSize = (rel: string) => {
+  const b = readFileSync(new URL(rel, DIR));
+  return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+};
+
+function depsFx(over: Partial<DepsDeCarregamento> = {}) {
+  const chamadas = { json: 0, imagens: [] as string[] };
+  const d: DepsDeCarregamento = {
+    json: async () => { chamadas.json++; return lerJson("efeitos/espadachim_efeitos.json"); },
+    imagem: async (url) => {
+      chamadas.imagens.push(url);
+      return { width: 8 * 192, height: 192, nome: url.split("/").pop()!.replace(".png", "") } as unknown as Fonte;
+    },
+    ...over,
+  };
+  return { d, chamadas };
+}
+
+interface Chamada { fn: string; args: unknown[] }
+function fakeCtx() {
+  const calls: Chamada[] = [];
+  const store: Record<string | symbol, unknown> = {};
+  const ctx = new Proxy(store, {
+    get(t, p) {
+      if (p in t) return t[p];
+      if (p === "measureText") return (s: string) => ({ width: s.length * 6 });
+      return (...args: unknown[]) => { calls.push({ fn: String(p), args }); };
+    },
+    set(t, p, v) { t[p] = v; return true; },
+  }) as unknown as CanvasRenderingContext2D;
+  return { ctx, calls, store };
+}
+const draws = (calls: Chamada[]) => calls.filter((c) => c.fn === "drawImage");
+
+beforeEach(() => { limparCacheDeEfeitos(); limparCacheDeSprites(); });
+
+// ---------------------------------------------------------------- Arquivos e carregador
+
+describe("arquivos dos efeitos", () => {
+  it("o JSON dos efeitos tem os quatro efeitos com quadros de 192x192", () => {
+    expect(lerJson("efeitos/espadachim_efeitos.json")).toEqual({
+      frame: { largura: 192, altura: 192 },
+      efeitos: {
+        corte_arcano: { arquivo: "espadachim_corte_arcano.png", quadros: [0, 1, 2, 3, 4, 5, 6, 7], fps: 14, loop: false },
+        impacto: { arquivo: "espadachim_impacto.png", quadros: [0, 1, 2, 3, 4, 5], fps: 14, loop: false },
+        redemoinho: { arquivo: "espadachim_redemoinho.png", quadros: [0, 1, 2, 3, 4, 5, 6, 7], fps: 10, loop: true },
+        estocada: { arquivo: "espadachim_estocada.png", quadros: [0, 1, 2, 3, 4, 5], fps: 14, loop: false },
+      },
+    });
+  });
+
+  it("as folhas têm um quadro de 192 px por quadro do JSON", () => {
+    expect(pngSize("efeitos/espadachim_corte_arcano.png")).toEqual({ w: 8 * 192, h: 192 });
+    expect(pngSize("efeitos/espadachim_impacto.png")).toEqual({ w: 6 * 192, h: 192 });
+    expect(pngSize("efeitos/espadachim_redemoinho.png")).toEqual({ w: 8 * 192, h: 192 });
+    expect(pngSize("efeitos/espadachim_estocada.png")).toEqual({ w: 6 * 192, h: 192 });
+  });
+
+  it("os arquivos antigos (v2, v1 e o efeito do golpe) foram apagados", () => {
+    for (const f of ["espadachim_arcano_160_v2.png", "espadachim_arcano_160_v2.json", "espadachim_arcano_efeito.png"]) {
+      expect(existsSync(new URL(f, DIR)), f).toBe(false);
+    }
+  });
+});
+
+describe("carregarEfeitos", () => {
+  it("lê o JSON e as 4 folhas (da pasta do JSON), uma vez só (cache)", async () => {
+    const { d, chamadas } = depsFx();
+    const a = await carregarEfeitos(URL_FX, d);
+    const b = await carregarEfeitos(URL_FX, d);
+    expect(chamadas.json).toBe(1);
+    expect(chamadas.imagens.sort()).toEqual([
+      "corte_arcano", "estocada", "impacto", "redemoinho",
+    ].map((n) => `/assets/sprites/herois/espadachim_arcano/efeitos/espadachim_${n}.png`));
+    expect(a).not.toBe(b); // cada biblioteca tem a sua lista de efeitos tocando
+    expect(a.nomes.sort()).toEqual(["corte_arcano", "estocada", "impacto", "redemoinho"]);
+    expect(a.frame).toEqual({ largura: 192, altura: 192 });
+  });
+
+  it("recusa JSON incompleto ou folha menor que os quadros, e um erro não fica no cache", async () => {
+    const ruim = (patch: (j: Record<string, unknown>) => void) => {
+      const j = lerJson("efeitos/espadachim_efeitos.json");
+      patch(j);
+      return depsFx({ json: async () => j }).d;
+    };
+    await expect(carregarEfeitos("/a/x.json", ruim((j) => { delete j["frame"]; }))).rejects.toThrow(/frame/);
+    await expect(carregarEfeitos("/b/x.json", ruim((j) => { j["efeitos"] = {}; }))).rejects.toThrow(/efeitos/);
+    await expect(carregarEfeitos("/c/x.json", ruim((j) => { (j["efeitos"] as Record<string, { fps: number }>)["impacto"]!.fps = 0; }))).rejects.toThrow(/impacto/);
+    await expect(carregarEfeitos("/d/x.json", depsFx({ imagem: async () => ({ width: 192, height: 192 } as unknown as Fonte) }).d)).rejects.toThrow(/quadro/);
+    let falha = true;
+    const { d } = depsFx({ json: async () => { if (falha) throw new Error("rede"); return lerJson("efeitos/espadachim_efeitos.json"); } });
+    await expect(carregarEfeitos("/e/x.json", d)).rejects.toThrow("rede");
+    falha = false;
+    await expect(carregarEfeitos("/e/x.json", d)).resolves.toBeInstanceOf(BibliotecaDeEfeitos);
+  });
+});
+
+// ---------------------------------------------------------------- tocarEfeito
+
+async function biblioteca() {
+  return carregarEfeitos(URL_FX, depsFx().d);
+}
+
+describe("tocarEfeito", () => {
+  it("o corte arcano toca os 8 quadros a 14 fps e some; o impacto, os 6", async () => {
+    const b = await biblioteca();
+    const e = b.tocarEfeito("corte_arcano", 100, 60);
+    const vistos: number[] = [];
+    for (let i = 0; i < 8; i++) { vistos.push(b.quadroDe(e)); b.atualizar(1000 / 14); if (i < 7) expect(b.ativos).toHaveLength(1); }
+    expect(vistos).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(b.ativos).toHaveLength(0);
+    expect(b.duracaoMs("impacto")).toBeCloseTo(428.6, 0);
+    expect(b.duracaoMs("corte_arcano")).toBeCloseTo(571.4, 0);
+  });
+
+  it("desenha somando luz ('lighter'), sem suavização, o quadro N em x = N × 192, centrado no ponto", async () => {
+    const b = await biblioteca();
+    b.tocarEfeito("impacto", 120, 70);
+    b.atualizar(1000 / 14 * 2.5); // quadro 2
+    const { ctx, calls, store } = fakeCtx();
+    b.desenhar(ctx, 1, 2);
+    const d = draws(calls)[0]!.args as number[];
+    expect((d[0] as unknown as { nome: string }).nome).toBe("espadachim_impacto");
+    expect([d[1], d[2], d[3], d[4]]).toEqual([2 * 192, 0, 192, 192]);
+    expect(d.slice(5)).toEqual([-48, -48, 96, 96]); // 192 px internos = 96 unidades, com o meio (96, 96) no ponto
+    expect(calls.find((c) => c.fn === "translate")!.args).toEqual([120, 70]);
+    // A mistura e a suavização foram ligadas e o contexto restaurado depois.
+    expect(calls.map((c) => c.fn)).toEqual(expect.arrayContaining(["save", "translate", "drawImage", "restore"]));
+    expect(store["globalCompositeOperation"]).toBe("lighter");
+    expect(store["imageSmoothingEnabled"]).toBe(false);
+  });
+
+  it("espelhar=true vira o efeito para a esquerda em torno do ponto", async () => {
+    const b = await biblioteca();
+    b.tocarEfeito("impacto", 50, 50, { espelhar: true });
+    const { ctx, calls } = fakeCtx();
+    b.desenhar(ctx, 1, 2);
+    expect(calls.find((c) => c.fn === "scale")!.args).toEqual([-1, 1]);
+    const normal = await biblioteca();
+    normal.tocarEfeito("impacto", 50, 50);
+    const outro = fakeCtx();
+    normal.desenhar(outro.ctx, 1, 2);
+    expect(outro.calls.some((c) => c.fn === "scale")).toBe(false);
+  });
+
+  it("a estocada começa em x = 20 do quadro: a mão do herói fica nesse ponto", async () => {
+    expect(ORIGEM_POR_EFEITO["estocada"]).toEqual({ x: 20, y: 96 });
+    const b = await biblioteca();
+    b.tocarEfeito("estocada", 80, 80);
+    const { ctx, calls } = fakeCtx();
+    b.desenhar(ctx, 1, 2);
+    expect(draws(calls)[0]!.args.slice(5)).toEqual([-10, -48, 96, 96]); // x = 20 px internos = 10 unidades à esquerda do ponto
+    const centro = await biblioteca();
+    centro.tocarEfeito("corte_arcano", 80, 80);
+    const c2 = fakeCtx();
+    centro.desenhar(c2.ctx, 1, 2);
+    expect(draws(c2.calls)[0]!.args.slice(5)).toEqual([-48, -48, 96, 96]);
+  });
+
+  it("o redemoinho gira em loop até parar(); com duracaoMs pára sozinho", async () => {
+    const b = await biblioteca();
+    const e = b.tocarEfeito("redemoinho", 0, 0);
+    const vistos = new Set<number>();
+    for (let i = 0; i < 60; i++) { vistos.add(b.quadroDe(e)); b.atualizar(50); }
+    expect(b.ativos).toHaveLength(1); // 3 s depois, ainda girando
+    expect(vistos).toEqual(new Set([0, 1, 2, 3, 4, 5, 6, 7]));
+    e.parar();
+    b.atualizar(16);
+    expect(b.ativos).toHaveLength(0);
+    const curto = b.tocarEfeito("redemoinho", 0, 0, { duracaoMs: 800 });
+    b.atualizar(700);
+    expect(b.ativos).toContain(curto);
+    b.atualizar(150);
+    expect(b.ativos).toHaveLength(0);
+  });
+
+  it("vários efeitos ao mesmo tempo, cada um com o seu relógio; limpar() tira todos", async () => {
+    const b = await biblioteca();
+    b.tocarEfeito("impacto", 0, 0);
+    b.atualizar(100);
+    b.tocarEfeito("impacto", 10, 0);
+    expect(b.ativos.map((e) => e.tempo)).toEqual([100, 0]);
+    b.limpar();
+    expect(b.ativos).toHaveLength(0);
+  });
+
+  it("efeito desconhecido e escala não inteira são recusados", async () => {
+    const b = await biblioteca();
+    expect(() => b.tocarEfeito("raio", 0, 0)).toThrow(/desconhecido/);
+    expect(() => b.desenhar(fakeCtx().ctx, 1.5, 2)).toThrow(/inteiro/);
+  });
+
+  it("a posição vai para um pixel interno inteiro", async () => {
+    const b = await biblioteca();
+    b.tocarEfeito("impacto", 10.3, 20.1);
+    const { ctx, calls } = fakeCtx();
+    b.desenhar(ctx, 1, 2);
+    expect(calls.find((c) => c.fn === "translate")!.args).toEqual([10.5, 20]);
+  });
+});
+
+// ---------------------------------------------------------------- Sensação de impacto
+
+describe("impacto: parada, flash, tremor e recuo", () => {
+  it("valores combinados: parada 60 ms, flash 80 ms, tremor de tela 3 px, recuo 4 px", () => {
+    expect(HIT_STOP_MS).toBe(60);
+    expect(FLASH_ALVO_MS).toBe(80);
+    expect(TREMOR_TELA_PX).toBe(3);
+    expect(RECUO_PX).toBe(4);
+  });
+
+  it("flash: só nos primeiros 80 ms", () => {
+    expect(emFlash(-1)).toBe(false);
+    expect(emFlash(0)).toBe(true);
+    expect(emFlash(79)).toBe(true);
+    expect(emFlash(80)).toBe(false);
+  });
+
+  it("tremor de tela: no máximo 3 px, acaba em ~120 ms, e some com 'reduzir movimento'", () => {
+    const valores = Array.from({ length: TREMOR_TELA_MS }, (_, t) => tremorDeTela(t, false));
+    expect(Math.max(...valores.map(Math.abs))).toBe(TREMOR_TELA_PX);
+    expect(valores.some((v) => v > 0) && valores.some((v) => v < 0)).toBe(true);
+    expect(tremorDeTela(TREMOR_TELA_MS, false)).toBe(0);
+    expect(tremorDeTela(-5, false)).toBe(0);
+    for (let t = 0; t < TREMOR_TELA_MS; t++) expect(tremorDeTela(t, true)).toBe(0);
+  });
+
+  it("recuo: sai de 4 px para longe do golpe e volta a 0; a direção vale o sinal; sem movimento, 0", () => {
+    expect(recuoDoAlvo(0, 1, false)).toBe(RECUO_PX);
+    expect(recuoDoAlvo(0, -1, false)).toBe(-RECUO_PX);
+    expect(recuoDoAlvo(RECUO_MS / 2, 1, false)).toBe(2);
+    expect(recuoDoAlvo(RECUO_MS, 1, false)).toBe(0);
+    for (let t = 0; t < RECUO_MS; t += 10) expect(Math.abs(recuoDoAlvo(t, 1, false))).toBeLessThanOrEqual(RECUO_PX);
+    for (let t = 0; t < RECUO_MS; t += 10) expect(recuoDoAlvo(t, 1, true)).toBe(0);
+  });
+});
+
+describe("Game.congelar (hit-stop)", () => {
+  it("pára o relógio do combate pelo tempo pedido e depois segue", () => {
+    const app = new App(C, { seed: 4, character: "mago", profile: fullProfile(C) }, () => 1);
+    app.run = { ...app.run, position: { floor: 1, index: 0 }, path: [{ floor: 1, index: 0 }], phase: "combat" };
+    (app as unknown as { afterChange(p: string): void }).afterChange("map");
+    app.update(100_000);
+    const g = app.game;
+    const t0 = g.time;
+    g.congelar(60);
+    expect(g.parado).toBe(true);
+    app.update(40);
+    expect(g.time).toBe(t0);
+    app.update(40); // 20 ms de parada e 20 ms de tempo
+    expect(g.time).toBeCloseTo(t0 + 20, 5);
+    expect(g.parado).toBe(false);
+    g.congelar(60);
+    g.congelar(30); // não encurta
+    app.update(50);
+    expect(g.time).toBeCloseTo(t0 + 20, 5);
+  });
+});
+
+// ---------------------------------------------------------------- Opção "reduzir movimento"
+
+describe("reduzir movimento", () => {
+  it("segue a preferência do sistema, e a escolha guardada vale mais", () => {
+    const store = new MemoryStore();
+    expect(carregarOpcoes(store, false)).toEqual({ reduzirMovimento: false });
+    expect(carregarOpcoes(store, true)).toEqual({ reduzirMovimento: true });
+    guardarOpcoes(store, { reduzirMovimento: false });
+    expect(carregarOpcoes(store, true)).toEqual({ reduzirMovimento: false });
+    store.setItem(OPCOES_KEY, "lixo");
+    expect(carregarOpcoes(store, true)).toEqual({ reduzirMovimento: true });
+    expect(carregarOpcoes(null, false)).toEqual({ reduzirMovimento: false });
+  });
+
+  it("a tecla M liga e desliga, no menu e no combate, e a escolha fica guardada", () => {
+    const store = new MemoryStore();
+    const app = new App(C, { seed: 4, character: "guerreiro", chooseCharacter: true, title: true, storage: store, profile: fullProfile(C) }, () => 1);
+    expect(app.opcoes.reduzirMovimento).toBe(false);
+    app.keyDown("m");
+    expect(app.opcoes.reduzirMovimento).toBe(true);
+    expect(JSON.parse(store.getItem(OPCOES_KEY)!)).toEqual({ reduzirMovimento: true });
+    expect(app.notice).toMatch(/ligado/);
+    const outro = new App(C, { seed: 4, character: "guerreiro", chooseCharacter: true, title: true, storage: store, profile: fullProfile(C) }, () => 1);
+    expect(outro.opcoes.reduzirMovimento).toBe(true); // lembrou
+    outro.keyDown("M");
+    expect(outro.opcoes.reduzirMovimento).toBe(false);
+  });
+
+  it("digitar 'm' na semente não liga a opção", () => {
+    const app = new App(C, { seed: 4, character: "guerreiro", chooseCharacter: true, title: true, profile: fullProfile(C) }, () => 1);
+    app.pressTitle(app.titleButtons.findIndex((b) => b.id === "new"));
+    app.keyDown("s");
+    app.keyDown("m");
+    expect(app.seedText).toBe("m");
+    expect(app.opcoes.reduzirMovimento).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------- Que animação cada carta dispara
+
+describe("tipoDeJogada", () => {
+  it("ataque comum, estocada (escolha da carta), defesa, buff, poder e carta sem animação", () => {
+    expect(tipoDeJogada(C.cards["golpe"]!)).toBe("ataque");
+    expect(tipoDeJogada(C.cards["estocada"]!)).toBe("estocada");
+    expect(tipoDeJogada(C.cards["estocada+"]!)).toBe("estocada"); // a melhorada herda
+    expect(tipoDeJogada(C.cards["defesa"]!)).toBe("defesa");
+    expect(tipoDeJogada(C.cards["rugido"]!)).toBe("buff"); // reforça o próprio herói
+    expect(tipoDeJogada(C.cards["foco-tatico"]!)).toBe("buff"); // poder
+    expect(tipoDeJogada(C.cards["respirar"]!)).toBeNull();
+    expect(tipoDeJogada(C.cards["provocacao"]!)).toBeNull(); // debuff no inimigo
+    expect(tipoDeJogada(C.cards["adrenalina"]!)).toBeNull();
+    expect(tipoDeJogada({ ...C.cards["respirar"]!, animacao: "habilidade" })).toBe("habilidade"); // carta especial
+    expect(tipoDeJogada({ ...C.cards["golpe"]!, animacao: "estocada" })).toBe("estocada");
+  });
+
+  it("um ataque que também dá bloqueio é um ataque", () => {
+    expect(tipoDeJogada(C.cards["retaliar"]!)).toBe("ataque");
+  });
+});
+
+// ---------------------------------------------------------------- No combate
+
+const depsSprite = (): DepsDeCarregamento => ({
+  json: async () => lerJson("espadachim_arcano_160_v3.json"),
+  imagem: async (url) => ({ width: url.endsWith("escudo.png") ? 960 : 45 * 160, height: 160, nome: url.endsWith("escudo.png") ? "escudo" : "folha" } as unknown as Fonte),
+  criarCanvas: (w, h) => ({ width: w, height: h, getContext: () => fakeCtx().ctx, nome: "tinta" }) as never,
+});
+
+async function combate(opcoes: { reduzir?: boolean } = {}) {
+  const store = new MemoryStore();
+  if (opcoes.reduzir) guardarOpcoes(store, { reduzirMovimento: true });
+  const app = new App(C, { seed: 4, character: "guerreiro", profile: fullProfile(C), storage: store }, () => 1);
+  app.run = { ...app.run, position: { floor: 1, index: 0 }, path: [{ floor: 1, index: 0 }], phase: "combat" };
+  (app as unknown as { afterChange(p: string): void }).afterChange("map");
+  app.update(100_000);
+  const g = app.game as unknown as {
+    state: { hand: { uid: number; id: string }[]; player: { energy: number; hp: number }; enemies: { hp: number; maxHp: number }[] };
+    view: { hand: unknown[]; enemies: { hp: number }[] };
+    time: number; parado: boolean; result: string | null; dispatch(a: unknown): void;
+  };
+  g.state.enemies.forEach((e) => { e.hp = e.maxHp = 999; });
+  g.view.enemies.forEach((e) => { e.hp = 999; });
+  const { ctx, calls } = fakeCtx();
+  const renderer = new Renderer(ctx, app, 1, (u) => carregarSprite(u, depsSprite()), (u) => carregarEfeitos(u, depsFx().d));
+  const frames = (n: number, ms = 16) => { for (let i = 0; i < n; i++) { app.update(ms); renderer.frame(); } };
+  const mao = (...ids: string[]) => {
+    g.state.hand = ids.map((id, i) => ({ uid: 9000 + i, id }));
+    g.view.hand = g.state.hand.map((c) => ({ ...c }));
+    g.state.player.energy = 5;
+  };
+  frames(1);
+  await new Promise((r) => setTimeout(r, 20));
+  frames(1);
+  const r = renderer as unknown as {
+    bib: BibliotecaDeEfeitos | null; heroAnim: { nome: string; quadro: number } | null; tremorTelaT0: number;
+    impactos: Map<string, { t0: number; dir: number }>;
+  };
+  const efeitos = () => (r.bib?.ativos ?? []).map((e) => e.nome);
+  const joga = (carta: string, alvo: number | undefined = 0) => {
+    mao(carta);
+    g.dispatch({ type: "playCard", handIndex: 0, ...(alvo !== undefined ? { targetIndex: alvo } : {}) });
+  };
+  /** Avança até `fn` ser verdadeira (no máximo `max` quadros). */
+  const ate = (fn: () => boolean, max = 400) => { for (let i = 0; i < max && !fn(); i++) frames(1); return fn(); };
+  return { app, g, renderer, r, calls, frames, mao, efeitos, joga, ate };
+}
+
+describe("efeitos no combate", () => {
+  it("o herói com sprite carrega os efeitos; os outros personagens não", async () => {
+    expect(C.characters["guerreiro"]!.spriteEfeitos).toBe(URL_FX);
+    expect(C.characters["mago"]!.spriteEfeitos).toBeUndefined();
+    const c = await combate();
+    expect(c.r.bib).not.toBeNull();
+  });
+
+  it("ataque comum: corte arcano sobre o alvo e, quando o dano acontece, o impacto sobre ele", async () => {
+    const c = await combate();
+    c.joga("golpe");
+    expect(c.ate(() => c.efeitos().includes("corte_arcano"))).toBe(true);
+    expect(c.g.view.enemies[0]!.hp).toBe(999); // o corte vem antes do dano
+    expect(c.ate(() => c.efeitos().includes("impacto"))).toBe(true);
+    expect(c.g.view.enemies[0]!.hp).toBe(993); // o impacto chega junto do dano
+    // O corte usa o centro do inimigo alvo.
+    const r0 = c.r.bib!.ativos.find((e) => e.nome === "impacto")!;
+    expect(r0.espelhar).toBe(false);
+  });
+
+  it("estocada: a carta de investida faz a estocada sair da mão do herói (e depois o impacto)", async () => {
+    expect(QUADRO_ESTOCADA).toBe(9);
+    const c = await combate();
+    c.joga("estocada");
+    expect(c.ate(() => c.efeitos().includes("estocada"))).toBe(true);
+    expect(c.efeitos()).not.toContain("corte_arcano");
+    const e = c.r.bib!.ativos.find((x) => x.nome === "estocada")!;
+    expect(e.x).toBeCloseTo(68 + MAO_DO_HEROI_PX.x / 2, 5); // a mão, para a frente do herói
+    expect(e.y).toBeCloseTo(100 + MAO_DO_HEROI_PX.y / 2, 5);
+    expect(c.ate(() => c.efeitos().includes("impacto"))).toBe(true);
+  });
+
+  it("buff: uma volta do redemoinho em volta do herói, com a animação de habilidade", async () => {
+    const c = await combate();
+    c.joga("rugido", undefined);
+    expect(c.ate(() => c.efeitos().includes("redemoinho"))).toBe(true);
+    expect(c.r.heroAnim!.nome).toBe("habilidade");
+    const e = c.r.bib!.ativos.find((x) => x.nome === "redemoinho")!;
+    expect(e.duracaoMs).toBe(DURACAO_BUFF_MS);
+    expect(e.x).toBeCloseTo(68, 5);
+    c.frames(Math.ceil((DURACAO_BUFF_MS + 100) / 16));
+    expect(c.efeitos()).not.toContain("redemoinho"); // acabou
+    expect(c.r.heroAnim!.nome).toBe("parado");
+  });
+
+  it("um poder também é um buff (animação de habilidade e redemoinho)", async () => {
+    const c = await combate();
+    c.joga("foco-tatico", undefined);
+    c.frames(2);
+    expect(c.r.heroAnim!.nome).toBe("habilidade");
+    expect(c.efeitos()).toContain("redemoinho");
+  });
+
+  it("vitória: o redemoinho gira em loop em volta do herói até sair do combate", async () => {
+    const c = await combate();
+    c.g.state.enemies.forEach((e) => { e.hp = 1; });
+    c.g.view.enemies.forEach((e) => { e.hp = 1; });
+    c.joga("golpe");
+    expect(c.ate(() => c.r.heroAnim!.nome === "vitoria")).toBe(true);
+    c.frames(10);
+    expect(c.efeitos()).toContain("redemoinho");
+    c.frames(300); // bem depois da animação de vitória
+    expect(c.efeitos()).toContain("redemoinho"); // segue girando
+    expect(c.r.heroAnim!.quadro).toBe(36);
+    // Ao começar outro combate, o efeito acaba.
+    (c.app.game as unknown as { restart(): void }).restart();
+    c.frames(3);
+    expect(c.efeitos()).not.toContain("redemoinho");
+  });
+
+  it("perder não gira o redemoinho", async () => {
+    const c = await combate();
+    c.g.state.player.hp = 1;
+    c.g.state.hand = [];
+    c.g.dispatch({ type: "endTurn" });
+    c.ate(() => c.g.result !== null);
+    c.frames(60);
+    expect(c.efeitos()).not.toContain("redemoinho");
+  });
+
+  it("a animação 'habilidade' (quadros 37 a 44) volta sozinha para 'parado'", async () => {
+    const c = await combate();
+    c.renderer.debugAnimacao("habilidade");
+    expect(c.r.heroAnim!.nome).toBe("habilidade");
+    c.frames(60);
+    expect(c.r.heroAnim!.nome).toBe("parado");
+  });
+
+  it("os efeitos são desenhados com a mistura 'lighter' e sem suavização", async () => {
+    const c = await combate();
+    c.joga("golpe");
+    c.ate(() => c.efeitos().length > 0);
+    c.calls.length = 0;
+    c.frames(1);
+    expect(draws(c.calls).some((d) => (d.args[0] as { nome?: string }).nome?.startsWith("espadachim_"))).toBe(true);
+  });
+
+  it("os atalhos de depuração disparam cada efeito (Q, W, E, R)", async () => {
+    const c = await combate();
+    for (const [nome, esperado] of [["corte_arcano", "corte_arcano"], ["impacto", "impacto"], ["redemoinho", "redemoinho"], ["estocada", "estocada"]] as const) {
+      c.r.bib!.limpar();
+      c.renderer.debugEfeito(nome);
+      expect(c.efeitos(), nome).toContain(esperado);
+    }
+    const fonte = readFileSync(new URL("../src/ui/main.ts", import.meta.url), "utf8");
+    expect(fonte).toContain('q: "corte_arcano", w: "impacto", e: "redemoinho", r: "estocada"');
+  });
+});
+
+describe("impacto no combate", () => {
+  it("ao acertar: hit-stop de 60 ms, flash no alvo, tremor de tela e recuo", async () => {
+    const c = await combate();
+    c.joga("golpe");
+    expect(c.ate(() => c.g.view.enemies[0]!.hp === 993)).toBe(true);
+    const golpe = c.r.impactos.get("e0")!;
+    expect(golpe).toBeDefined();
+    expect(golpe.dir).toBe(1); // o inimigo recua para a direita, para longe do herói
+    expect(c.g.parado).toBe(true); // a parada de 60 ms
+    expect(c.r.tremorTelaT0).toBeGreaterThan(-1e8); // o tremor de tela
+    // A parada acaba depois de ~60 ms de relógio de verdade.
+    const t = c.g.time;
+    c.frames(2, 16);
+    expect(c.g.time).toBe(t);
+    c.frames(6, 16);
+    expect(c.g.parado).toBe(false);
+    expect(c.g.time).toBeGreaterThan(t);
+  });
+
+  it("o flash branco do alvo dura 80 ms: o inimigo é coberto por um quadrado branco nesse tempo", async () => {
+    const c = await combate();
+    c.joga("golpe");
+    c.ate(() => c.g.view.enemies[0]!.hp === 993);
+    c.calls.length = 0;
+    c.frames(1, 16);
+    const brancos = () => c.calls.filter((x) => x.fn === "fillRect").length;
+    const durante = brancos();
+    c.frames(30, 16);
+    c.calls.length = 0;
+    c.frames(1, 16);
+    expect(durante).toBeGreaterThan(brancos()); // depois do flash, um retângulo a menos por quadro
+  });
+
+  it("com 'reduzir movimento': sem tremor de tela nem recuo (o resto do impacto continua)", async () => {
+    const c = await combate({ reduzir: true });
+    expect(c.app.opcoes.reduzirMovimento).toBe(true);
+    c.joga("golpe");
+    c.ate(() => c.g.view.enemies[0]!.hp === 993);
+    // A tela e o recuo são calculados com a opção ligada: tudo zero.
+    const g = c.r.impactos.get("e0")!;
+    expect(recuoDoAlvo(c.g.time - g.t0, 1, true)).toBe(0);
+    expect(tremorDeTela(c.g.time - c.r.tremorTelaT0, true)).toBe(0);
+    expect(c.g.parado || c.efeitos().includes("impacto")).toBe(true); // hit-stop e efeito seguem
+    c.calls.length = 0;
+    c.frames(1);
+    expect(c.calls.some((x) => x.fn === "translate" && typeof x.args[0] === "number" && Math.abs(x.args[0] as number) === TREMOR_TELA_PX / 2)).toBe(false);
+  });
+
+  it("sem a opção, a cena inteira se desloca no tremor (3 px = 1,5 unidade)", async () => {
+    const c = await combate();
+    c.joga("golpe");
+    c.ate(() => c.g.view.enemies[0]!.hp === 993);
+    let visto = false;
+    for (let i = 0; i < 12 && !visto; i++) {
+      c.calls.length = 0;
+      c.frames(1, 10);
+      visto = c.calls.some((x) => x.fn === "translate" && Math.abs(x.args[0] as number) > 0 && Math.abs(x.args[0] as number) <= TREMOR_TELA_PX / 2 && x.args[1] === 0);
+    }
+    expect(visto).toBe(true);
+  });
+
+  it("o inimigo que bate no herói também causa impacto nele (com o recuo para a esquerda)", async () => {
+    const c = await combate();
+    c.g.state.hand = [];
+    c.g.dispatch({ type: "endTurn" });
+    expect(c.ate(() => c.r.impactos.has("p"), 600)).toBe(true);
+    expect(c.r.impactos.get("p")!.dir).toBe(-1);
+    expect(c.r.heroAnim!.nome).toBe("dano");
+  });
+
+  it("sem sprite animado (outro personagem) o impacto também vale, sem os efeitos da biblioteca", async () => {
+    const app = new App(C, { seed: 4, character: "mago", profile: fullProfile(C) }, () => 1);
+    app.run = { ...app.run, position: { floor: 1, index: 0 }, path: [{ floor: 1, index: 0 }], phase: "combat" };
+    (app as unknown as { afterChange(p: string): void }).afterChange("map");
+    app.update(100_000);
+    const g = app.game;
+    g.state.enemies.forEach((e) => { e.hp = e.maxHp = 999; });
+    g.view.enemies.forEach((e) => { e.hp = 999; });
+    const renderer = new Renderer(fakeCtx().ctx, app, 1);
+    g.state.hand = [{ uid: 9000, id: "centelha" }];
+    g.view.hand = [{ uid: 9000, id: "centelha" }];
+    g.state.player.energy = 3;
+    (g as unknown as { dispatch(a: unknown): void }).dispatch({ type: "playCard", handIndex: 0, targetIndex: 0 });
+    for (let i = 0; i < 80; i++) { app.update(16); renderer.frame(); }
+    expect((renderer as unknown as { impactos: Map<string, unknown> }).impactos.has("e0")).toBe(true);
+    expect((renderer as unknown as { bib: unknown }).bib).toBeNull();
+  });
+});

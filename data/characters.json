@@ -17,7 +17,9 @@
       "defesa",
       "provocacao"
     ],
-    "startingRelic": "medalha-de-ferro"
+    "startingRelic": "medalha-de-ferro",
+    "spriteAnimado": "/assets/sprites/herois/espadachim_arcano/espadachim_arcano_160_v3.json",
+    "spriteEfeitos": "/assets/sprites/herois/espadachim_arcano/efeitos/espadachim_efeitos.json"
   },
   {
     "id": "mago",
