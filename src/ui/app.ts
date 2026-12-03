@@ -11,16 +11,18 @@ import {
   type Content, type RunState,
 } from "../engine";
 import { Game } from "./game";
+import { ControladorDeConta, type TelaDeConta } from "./conta";
+import type { RepositorioDeSaves, ServicoDeConta } from "../nuvem/tipos";
 import {
   CAMP_REST, CAMP_UPGRADE, EVENT_CONTINUE, MAP_POTION, REWARD_POTION, REWARD_RELIC, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
-  ASC_MINUS, ASC_PLUS, BACK_BUTTON, DECK_CLOSE, REWARD_DECK, RESET_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, charTabAt, listRowIndexAt, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
+  ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, DECK_CLOSE, REWARD_DECK, RESET_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, charTabAt, listRowIndexAt, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
   inside, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
 import { carregarOpcoes, guardarOpcoes, type Opcoes } from "./opcoes";
 import { Persistence, type KeyValueStore } from "./storage";
 import { cardSummary, unlockRewardText } from "./text";
 
-export type Screen = "title" | "unlocks" | "summary" | "character" | "talents" | "workshop" | "select" | "heritage" | "map" | "combat" | "reward" | "campfire" | "shop" | "event" | "treasure" | "won";
+export type Screen = "title" | "unlocks" | "summary" | "character" | "talents" | "workshop" | "conta" | "select" | "heritage" | "map" | "combat" | "reward" | "campfire" | "shop" | "event" | "treasure" | "won";
 export type Button = "skip" | "rest" | "upgrade" | "potion" | "relic" | "deck" | null;
 
 export const ROOM_NAMES = {
@@ -59,7 +61,7 @@ export class App {
    * Tela de fora da run: `title` (Continuar / Nova run / Abandonar run...), `unlocks` ou `select` (escolha do herói,
    * da Ascensão e da semente). null: jogando a run.
    */
-  mode: "title" | "unlocks" | "summary" | "character" | "talents" | "workshop" | "select" | null;
+  mode: "title" | "unlocks" | "summary" | "character" | "talents" | "workshop" | "conta" | "select" | null;
   /** Há uma run em andamento (que "Continuar" retoma). */
   active = true;
   /** Perfil: o que persiste entre runs. */
@@ -71,6 +73,8 @@ export class App {
   /** Botão da tela inicial sob o mouse, ou -1. */
   hoverTitle = -1;
   hoverBack = false;
+  /** O mouse está no botão Conta da tela inicial. */
+  hoverConta = false;
   /** Linha da tela de desbloqueios sob o mouse, ou -1. */
   hoverUnlock = -1;
   /** Nível de Ascensão escolhido para a próxima run. */
@@ -90,6 +94,9 @@ export class App {
   hoverRow = -1;
   /** Botão sob o mouse nas telas de personagem (0 = talentos, 1 = voltar), ou -1. */
   hoverAction = -1;
+
+  /** Conta e save na nuvem (null se o jogo roda sem nuvem). */
+  conta: ControladorDeConta | null = null;
 
   private persistence: Persistence | null = null;
   /** Opções do jogador (tecla M liga e desliga "reduzir movimento"). */
@@ -111,12 +118,24 @@ export class App {
       requestImport?: () => void;
       /** A preferência do sistema por menos movimento (padrão de `opcoes.reduzirMovimento` sem opção guardada). */
       prefereMenosMovimento?: boolean;
+      /** Conta (login) e save na nuvem. Sem isto o jogo funciona como antes, só com o save local. */
+      nuvem?: { conta: ServicoDeConta; saves: RepositorioDeSaves; agora?: () => string };
     },
     private nextSeed: () => number = () => Date.now() >>> 0,
   ) {
     this.armazenamento = opts.storage ?? null;
     this.opcoes = carregarOpcoes(this.armazenamento, opts.prefereMenosMovimento ?? false);
     if (opts.storage) this.persistence = new Persistence(opts.storage, content);
+    if (opts.nuvem && opts.storage) {
+      this.conta = new ControladorDeConta({
+        conta: opts.nuvem.conta, saves: opts.nuvem.saves, store: opts.storage, content, relogio: () => this.time, agora: opts.nuvem.agora,
+        aoVoltar: () => { if (this.mode === "conta") this.mode = this.opts.title ? "title" : this.mode; },
+        aoPedirTela: () => { if (this.mode === "title" || this.mode === "conta") this.mode = "conta"; else this.notice = "Abra Conta na tela inicial"; },
+        aoBaixar: () => this.recarregarDoArmazenamento(),
+        aviso: (t) => { this.notice = t; },
+      });
+      this.persistence!.aoGravar = () => this.conta?.aoMudarLocal();
+    }
     this.profile = opts.profile ?? fullProfile(content);
     if (!opts.profile && this.persistence) {
       const loaded = this.persistence.loadProfile();
@@ -125,17 +144,55 @@ export class App {
     }
     this.run = createRun(content, { seed: opts.seed, character: opts.character, locked: this.lockedNow() });
     this.mode = opts.title ? "title" : opts.chooseCharacter ? "select" : null;
-    if (opts.title) {
-      this.active = false;
-      const saved = this.persistence?.loadRun();
-      if (saved?.ok) {
-        this.run = saved.run;
-        this.active = true;
-        this.startGameIfCombat();
-      } else if (saved) {
-        this.notice = saved.message; // o save fica guardado: só avisamos
-      }
+    if (opts.title) this.carregarRun();
+  }
+
+  /** Lê o save da run guardado (se há): a tela inicial oferece "Continuar". */
+  private carregarRun(): void {
+    this.active = false;
+    const saved = this.persistence?.loadRun();
+    if (saved?.ok) {
+      this.run = saved.run;
+      this.active = true;
+      this.startGameIfCombat();
+    } else if (saved) {
+      this.notice = saved.message; // o save fica guardado: só avisamos
     }
+  }
+
+  /** O save local foi trocado pelo da nuvem: lê de novo o perfil e a run guardados. */
+  private recarregarDoArmazenamento(): void {
+    if (!this.persistence) return;
+    this.persistence.profileLocked = false;
+    const loaded = this.persistence.loadProfile();
+    this.profile = loaded.profile;
+    this.notice = loaded.error ?? "";
+    this.upgrading = false;
+    this.removing = false;
+    if (this.opts.title) this.carregarRun();
+  }
+
+  /** Abre a tela de Conta (Entrar, Conta ou o conflito de save pendente). */
+  openConta(): void {
+    if (!this.conta) { this.notice = "A conta online não está disponível aqui"; return; }
+    this.notice = "";
+    this.conta.abrir();
+    this.mode = "conta";
+  }
+
+  /** Ao abrir o jogo: retoma a sessão da conta e sincroniza. */
+  iniciarNuvem(): Promise<void> {
+    return this.conta?.iniciar() ?? Promise.resolve();
+  }
+
+  /** O navegador voltou a ter rede. */
+  reconectar(): Promise<void> {
+    return this.conta?.reconectar() ?? Promise.resolve();
+  }
+
+  /** Texto colado (Ctrl+V) nos campos das telas de conta. */
+  colar(texto: string): void {
+    if (this.mode === "conta") this.conta?.colar(texto);
   }
 
   /** Ids bloqueados agora, pelo perfil. */
@@ -519,8 +576,10 @@ export class App {
   // ---------- Entrada ----------
 
   pointerMove(x: number, y: number): void {
+    if (this.mode === "conta") { this.conta?.mover(x, y); return; }
     if (this.mode === "title") {
       this.hoverTitle = titleButtonAt(this.titleButtons.length, x, y);
+      this.hoverConta = !!this.conta && inside(CONTA_BUTTON, x, y);
       return;
     }
     if (this.mode === "unlocks") {
@@ -612,7 +671,12 @@ export class App {
   }
 
   private handlePointerDown(x: number, y: number, button: number): void {
+    if (button === 0 && this.mode === "conta") {
+      this.conta?.clicar(x, y);
+      return;
+    }
     if (button === 0 && this.mode === "title") {
+      if (this.conta && inside(CONTA_BUTTON, x, y)) { this.openConta(); return; }
       const i = titleButtonAt(this.titleButtons.length, x, y);
       if (i >= 0) this.pressTitle(i);
       return;
@@ -757,6 +821,8 @@ export class App {
   }
 
   private handleKeyDown(key: string): void {
+    if (this.mode === "conta") { this.conta?.tecla(key); return; }
+    if (this.mode === "title" && key.toLowerCase() === "c" && this.conta) { this.openConta(); return; }
     if (key.toLowerCase() === "m" && !this.seedFocus && (this.mode === "title" || this.screen === "combat")) {
       this.alternarReduzirMovimento();
       return;

@@ -1,0 +1,443 @@
+// Controlador das telas de conta (Entrar, Criar conta, Esqueci a senha, Nova senha, Conta e Conflito de save) e do save na nuvem.
+// Não desenha nada: o Renderer lê o estado daqui. Fala com a nuvem só pelas interfaces ServicoDeConta e RepositorioDeSaves.
+import {
+  APELIDO_MAX, SENHA_MIN, apelidoValido, emailValido,
+} from "../nuvem/conta";
+import { ErroDeNuvem, type RepositorioDeSaves, type ServicoDeConta, type Usuario } from "../nuvem/tipos";
+import { ArmazenamentoLocalDoNavegador } from "../nuvem/local";
+import { Sincronizador, type Conflito, type EstadoDaNuvem, type ResultadoDeSincronia } from "../nuvem/sincronia";
+import { traduzirErro } from "../nuvem/erros";
+import { restoreProfile, serializeProfile, createProfile, type Content } from "../engine";
+import { contaLayout, inside, type LayoutDeConta } from "./layout";
+import type { KeyValueStore } from "./storage";
+
+export type TelaDeConta = "entrar" | "criar" | "esqueci" | "novaSenha" | "conta" | "conflito";
+
+export interface CampoDeForm {
+  id: "apelido" | "email" | "senha" | "senha2";
+  rotulo: string;
+  senha: boolean;
+  max: number;
+  valor: string;
+}
+
+export interface BotaoDeForm {
+  id: string;
+  label: string;
+}
+
+export interface Mensagem {
+  texto: string;
+  tipo: "erro" | "info";
+}
+
+/** Texto curto de privacidade da tela Criar conta. */
+export const TEXTO_DE_PRIVACIDADE = [
+  "Guardamos seu e-mail, apelido e saves",
+  "só para a sua conta e o save na nuvem.",
+  "Você apaga tudo no menu Conta.",
+];
+
+/** Aviso discreto do canto da tela. */
+export interface AvisoDaNuvem {
+  texto: string;
+  /** Até quando mostrar (no relógio da tela, em ms). */
+  ate: number;
+}
+
+export interface DepsDaConta {
+  conta: ServicoDeConta;
+  saves: RepositorioDeSaves;
+  store: KeyValueStore;
+  content: Content;
+  /** Relógio da tela (ms), para os avisos. */
+  relogio: () => number;
+  /** Data e hora agora (ISO). */
+  agora?: () => string;
+  /** A tela de conta quer voltar para a tela inicial. */
+  aoVoltar: () => void;
+  /** Alguma coisa pede a tela de conta (ex.: link de recuperação, conflito de save). */
+  aoPedirTela: (tela: TelaDeConta) => void;
+  /** O save local foi trocado pelo da nuvem. */
+  aoBaixar: () => void;
+  /** Mensagem curta para a tela inicial. */
+  aviso: (texto: string) => void;
+}
+
+const CAMPOS: Record<"entrar" | "criar" | "esqueci" | "novaSenha", CampoDeForm[]> = {
+  entrar: [
+    { id: "email", rotulo: "E-mail", senha: false, max: 64, valor: "" },
+    { id: "senha", rotulo: "Senha", senha: true, max: 72, valor: "" },
+  ],
+  criar: [
+    { id: "apelido", rotulo: "Apelido (3 a 16: letras, dígitos, _)", senha: false, max: APELIDO_MAX, valor: "" },
+    { id: "email", rotulo: "E-mail", senha: false, max: 64, valor: "" },
+    { id: "senha", rotulo: "Senha (mínimo 8)", senha: true, max: 72, valor: "" },
+  ],
+  esqueci: [{ id: "email", rotulo: "E-mail da conta", senha: false, max: 64, valor: "" }],
+  novaSenha: [
+    { id: "senha", rotulo: "Senha nova (mínimo 8)", senha: true, max: 72, valor: "" },
+    { id: "senha2", rotulo: "Repita a senha", senha: true, max: 72, valor: "" },
+  ],
+};
+
+export class ControladorDeConta {
+  usuario: Usuario | null = null;
+  tela: TelaDeConta = "entrar";
+  campos: CampoDeForm[] = [];
+  foco = 0;
+  aceite = false;
+  mensagem: Mensagem | null = null;
+  ocupado = false;
+  confirmarApagar = false;
+  conflito: Conflito | null = null;
+  estadoNuvem: EstadoDaNuvem = "inativo";
+  aviso: AvisoDaNuvem | null = null;
+  /** Botão e campo sob o mouse (-1: nenhum). */
+  hoverBotao = -1;
+  /** A última ação assíncrona (testes esperam por ela). */
+  pendente: Promise<void> = Promise.resolve();
+
+  readonly sincronizador: Sincronizador;
+  private desligarSessao: () => void = () => undefined;
+
+  constructor(private d: DepsDaConta) {
+    this.sincronizador = new Sincronizador(d.saves, new ArmazenamentoLocalDoNavegador(d.store), {
+      agora: d.agora,
+      nivelOficina: (texto) => {
+        const r = restoreProfile(texto, d.content);
+        return r.ok ? Object.values(r.profile.workshop).reduce((t, n) => t + n, 0) : null;
+      },
+      perfilVazio: () => serializeProfile(createProfile()),
+      aoMudarEstado: (e) => this.aoMudarEstado(e),
+      aoBaixar: () => d.aoBaixar(),
+    });
+    this.irPara("entrar");
+  }
+
+  // ---------- Estado e avisos ----------
+
+  private aoMudarEstado(e: EstadoDaNuvem): void {
+    this.estadoNuvem = e;
+    const agora = this.d.relogio();
+    if (e === "salvo") this.aviso = { texto: "Salvo na nuvem", ate: agora + 2500 };
+    else if (e === "sem-conexao") this.aviso = { texto: "Sem conexão", ate: agora + 4000 };
+    else if (e === "erro") this.aviso = { texto: "Erro ao salvar na nuvem", ate: agora + 4000 };
+  }
+
+  /** O aviso do canto da tela agora (null depois que passa o tempo). */
+  avisoAgora(): string | null {
+    return this.aviso && this.d.relogio() < this.aviso.ate ? this.aviso.texto : null;
+  }
+
+  /** O save local mudou (combate, fim de run, Oficina): sobe para a nuvem se há conta ligada. */
+  aoMudarLocal(): void {
+    this.sincronizador.aoMudarLocal();
+  }
+
+  // ---------- Entrada e saída da tela ----------
+
+  /** A conta tem sessão aberta e a tela inicial mostra o apelido. */
+  get rotuloDoBotao(): string {
+    return this.usuario ? (this.usuario.apelido ?? "Conta") : "Entrar / Conta";
+  }
+
+  /** Abre a tela certa: o conflito pendente, a Conta (logado) ou Entrar. */
+  abrir(): void {
+    this.mensagem = null;
+    this.confirmarApagar = false;
+    if (this.conflito) this.irPara("conflito");
+    else this.irPara(this.usuario ? "conta" : "entrar");
+  }
+
+  irPara(tela: TelaDeConta): void {
+    this.tela = tela;
+    this.foco = 0;
+    this.aceite = false;
+    this.hoverBotao = -1;
+    this.confirmarApagar = false;
+    this.mensagem = null;
+    this.campos = tela in CAMPOS ? (CAMPOS as Record<string, CampoDeForm[]>)[tela]!.map((c) => ({ ...c, valor: "" })) : [];
+  }
+
+  /** Botões da tela atual, de cima para baixo. */
+  get botoes(): BotaoDeForm[] {
+    switch (this.tela) {
+      case "entrar":
+        return [{ id: "entrar", label: "Entrar" }, { id: "criar", label: "Criar conta" }, { id: "esqueci", label: "Esqueci a senha" }, { id: "voltar", label: "Voltar (Esc)" }];
+      case "criar":
+        return [{ id: "criar", label: "Criar conta" }, { id: "voltar", label: "Voltar (Esc)" }];
+      case "esqueci":
+        return [{ id: "enviar", label: "Enviar link por e-mail" }, { id: "voltar", label: "Voltar (Esc)" }];
+      case "novaSenha":
+        return [{ id: "salvar", label: "Salvar senha nova" }];
+      case "conta":
+        return [
+          { id: "sincronizar", label: "Sincronizar agora" }, { id: "sair", label: "Sair da conta" },
+          { id: "apagar", label: this.confirmarApagar ? "Confirmar: apagar a conta" : "Apagar conta" }, { id: "voltar", label: "Voltar (Esc)" },
+        ];
+      case "conflito":
+        return [{ id: "nuvem", label: "Usar o save da nuvem" }, { id: "local", label: "Usar o save deste aparelho" }];
+    }
+  }
+
+  get layout(): LayoutDeConta {
+    return contaLayout(this.campos.length, this.tela === "criar", this.botoes.length, this.tela === "conta" ? 4 : this.tela === "conflito" ? 7 : 0);
+  }
+
+  // ---------- Mouse e teclado ----------
+
+  mover(x: number, y: number): void {
+    const l = this.layout;
+    this.hoverBotao = l.botoes.findIndex((r) => inside(r, x, y));
+  }
+
+  clicar(x: number, y: number): void {
+    if (this.ocupado) return;
+    const l = this.layout;
+    const campo = l.campos.findIndex((r) => inside(r, x, y));
+    if (campo >= 0) { this.foco = campo; return; }
+    if (l.aceite && inside({ x: l.aceite.x, y: l.aceite.y, w: 150, h: l.aceite.h }, x, y)) { this.aceite = !this.aceite; return; }
+    const b = l.botoes.findIndex((r) => inside(r, x, y));
+    if (b >= 0) this.pressionar(this.botoes[b]!.id);
+  }
+
+  tecla(key: string): void {
+    if (this.ocupado) return;
+    if (key === "Escape") {
+      if (this.tela === "criar" || this.tela === "esqueci") this.irPara("entrar");
+      else if (this.tela === "entrar" || this.tela === "conta") this.d.aoVoltar();
+      return;
+    }
+    if (this.campos.length > 0) {
+      if (key === "Tab") { this.foco = (this.foco + 1) % this.campos.length; return; }
+      if (key === "ArrowDown") { this.foco = Math.min(this.campos.length - 1, this.foco + 1); return; }
+      if (key === "ArrowUp") { this.foco = Math.max(0, this.foco - 1); return; }
+      const campo = this.campos[this.foco]!;
+      if (key === "Backspace") { campo.valor = campo.valor.slice(0, -1); return; }
+      if (key === "Enter") {
+        if (this.foco < this.campos.length - 1) this.foco++;
+        else this.pressionar(this.botoes[0]!.id);
+        return;
+      }
+      if (key.length === 1) this.digitar(campo, key);
+      return;
+    }
+    if (key === "Enter" && this.tela === "conta") this.pressionar("sincronizar");
+  }
+
+  /** Cola texto (Ctrl+V) no campo em foco. */
+  colar(texto: string): void {
+    if (this.ocupado || this.campos.length === 0) return;
+    for (const ch of texto) this.digitar(this.campos[this.foco]!, ch);
+  }
+
+  private digitar(campo: CampoDeForm, ch: string): void {
+    if (campo.valor.length >= campo.max) return;
+    if (campo.id === "apelido" ? !/[A-Za-z0-9_]/.test(ch) : campo.id === "email" ? !/[^\s]/.test(ch) : ch < " " || ch === "\u007f") return;
+    campo.valor += ch;
+  }
+
+  private valor(id: CampoDeForm["id"]): string {
+    return this.campos.find((c) => c.id === id)?.valor.trim() ?? "";
+  }
+
+  private erro(texto: string): void {
+    this.mensagem = { texto, tipo: "erro" };
+  }
+
+  // ---------- Ações ----------
+
+  /** Aperta um botão da tela atual. As ações de rede rodam em segundo plano (`pendente`). */
+  pressionar(id: string): void {
+    if (this.ocupado) return;
+    if (id !== "apagar") this.confirmarApagar = false;
+    switch (id) {
+      case "voltar":
+        if (this.tela === "criar" || this.tela === "esqueci") this.irPara("entrar");
+        else this.d.aoVoltar();
+        return;
+      case "criar":
+        if (this.tela === "entrar") { this.mensagem = null; this.irPara("criar"); return; }
+        this.rodar(() => this.criarConta());
+        return;
+      case "esqueci":
+        this.mensagem = null;
+        this.irPara("esqueci");
+        return;
+      case "entrar":
+        this.rodar(() => this.entrar());
+        return;
+      case "enviar":
+        this.rodar(() => this.enviarLink());
+        return;
+      case "salvar":
+        this.rodar(() => this.salvarSenha());
+        return;
+      case "sincronizar":
+        this.rodar(async () => {
+          if (!this.usuario) return;
+          this.mostrarResultado(await this.sincronizador.sincronizar(this.usuario.id));
+        });
+        return;
+      case "sair":
+        this.rodar(() => this.sair());
+        return;
+      case "apagar":
+        if (!this.confirmarApagar) {
+          this.confirmarApagar = true;
+          this.mensagem = { texto: "Isto apaga a conta e os saves da nuvem. Clique de novo para confirmar", tipo: "erro" };
+          return;
+        }
+        this.rodar(() => this.apagar());
+        return;
+      case "nuvem":
+      case "local":
+        this.rodar(async () => {
+          await this.sincronizador.resolver(id);
+          this.conflito = null;
+          this.d.aviso(id === "nuvem" ? "Save da nuvem carregado" : "Save deste aparelho enviado para a nuvem");
+          this.d.aoVoltar();
+        });
+        return;
+    }
+  }
+
+  /** Roda uma ação assíncrona com a tela "ocupada" e qualquer erro vira mensagem. */
+  private rodar(acao: () => Promise<void>): void {
+    this.ocupado = true;
+    this.mensagem = null;
+    this.pendente = acao()
+      .catch((e) => this.erro(traduzirErro(e).message))
+      .finally(() => { this.ocupado = false; });
+  }
+
+  private async entrar(): Promise<void> {
+    const email = this.valor("email"), senha = this.campos.find((c) => c.id === "senha")!.valor;
+    if (!emailValido(email)) return this.erro("Digite um e-mail válido");
+    if (senha.length === 0) return this.erro("Digite a senha");
+    this.usuario = await this.d.conta.entrar(email, senha);
+    await this.aposEntrar(true);
+  }
+
+  private async criarConta(): Promise<void> {
+    const apelido = this.valor("apelido"), email = this.valor("email"), senha = this.campos.find((c) => c.id === "senha")!.valor;
+    if (!apelidoValido(apelido)) return this.erro("Apelido: 3 a 16 letras, dígitos ou _");
+    if (!emailValido(email)) return this.erro("Digite um e-mail válido");
+    if (senha.length < SENHA_MIN) return this.erro(`A senha precisa de pelo menos ${SENHA_MIN} caracteres`);
+    if (!this.aceite) return this.erro("Aceite a privacidade para criar a conta");
+    const r = await this.d.conta.criarConta({ apelido, email, senha });
+    if (r.precisaConfirmarEmail || !r.usuario) {
+      this.irPara("entrar");
+      this.mensagem = { texto: "Conta criada! Confirme o e-mail e entre", tipo: "info" };
+      return;
+    }
+    this.usuario = r.usuario;
+    await this.aposEntrar(false);
+  }
+
+  private async enviarLink(): Promise<void> {
+    const email = this.valor("email");
+    if (!emailValido(email)) return this.erro("Digite um e-mail válido");
+    await this.d.conta.recuperarSenha(email);
+    // Não revelamos se o e-mail tem conta: a resposta é a mesma.
+    this.mensagem = { texto: "Se houver uma conta com esse e-mail, enviamos o link", tipo: "info" };
+  }
+
+  private async salvarSenha(): Promise<void> {
+    const a = this.campos.find((c) => c.id === "senha")!.valor, b = this.campos.find((c) => c.id === "senha2")!.valor;
+    if (a.length < SENHA_MIN) return this.erro(`A senha precisa de pelo menos ${SENHA_MIN} caracteres`);
+    if (a !== b) return this.erro("As senhas não são iguais");
+    await this.d.conta.definirNovaSenha(a);
+    this.usuario ??= await this.d.conta.usuarioAtual();
+    this.d.aviso("Senha alterada");
+    if (this.usuario) await this.aposEntrar(true);
+    else this.d.aoVoltar();
+  }
+
+  /** Depois de entrar (ou criar): compara os saves; se não há conflito, volta à tela inicial. */
+  private async aposEntrar(bemVindo: boolean): Promise<void> {
+    if (!this.usuario) return;
+    const r = await this.sincronizador.sincronizar(this.usuario.id);
+    if (r.tipo === "conflito") {
+      this.conflito = r.conflito;
+      this.irPara("conflito");
+      return;
+    }
+    this.d.aviso(`${bemVindo ? "Bem-vindo" : "Conta criada"}, ${this.usuario.apelido ?? this.usuario.email}!`);
+    this.d.aoVoltar();
+  }
+
+  private mostrarResultado(r: ResultadoDeSincronia): void {
+    if (r.tipo === "conflito") {
+      this.conflito = r.conflito;
+      this.irPara("conflito");
+    } else if (r.tipo === "offline") this.mensagem = { texto: "Sem conexão: tente de novo depois", tipo: "erro" };
+    else if (r.tipo === "erro") this.mensagem = { texto: "Não foi possível sincronizar", tipo: "erro" };
+    else this.mensagem = { texto: "Tudo sincronizado", tipo: "info" };
+  }
+
+  private async sair(): Promise<void> {
+    await this.d.conta.sair();
+    this.usuario = null;
+    this.conflito = null;
+    this.sincronizador.desativar();
+    this.d.aviso("Você saiu da conta. O jogo continua com o save deste aparelho");
+    this.irPara("entrar");
+    this.d.aoVoltar();
+  }
+
+  private async apagar(): Promise<void> {
+    await this.d.conta.apagarConta();
+    this.usuario = null;
+    this.conflito = null;
+    this.sincronizador.desativar();
+    this.d.aviso("Conta apagada. O save deste aparelho continua aqui");
+    this.irPara("entrar");
+    this.d.aoVoltar();
+  }
+
+  // ---------- Início do jogo e eventos de fora ----------
+
+  /** Ao abrir o jogo: retoma a sessão (se há), compara os saves e passa a ouvir o link de recuperação de senha. */
+  iniciar(): Promise<void> {
+    this.desligarSessao();
+    this.desligarSessao = this.d.conta.aoMudarSessao((evento, usuario) => {
+      if (evento === "recuperacao-de-senha") {
+        this.usuario = usuario ?? this.usuario;
+        this.irPara("novaSenha");
+        this.d.aoPedirTela("novaSenha");
+      }
+    });
+    this.pendente = (async () => {
+      try {
+        this.usuario = await this.d.conta.usuarioAtual();
+      } catch (e) {
+        if (!(e instanceof ErroDeNuvem && e.codigo === "rede")) this.mensagem = { texto: traduzirErro(e).message, tipo: "erro" };
+        return;
+      }
+      if (!this.usuario) return;
+      const r = await this.sincronizador.sincronizar(this.usuario.id);
+      if (r.tipo === "conflito") {
+        this.conflito = r.conflito;
+        this.irPara("conflito");
+        this.d.aoPedirTela("conflito");
+      }
+    })().catch(() => undefined);
+    return this.pendente;
+  }
+
+  /** O navegador voltou a ter rede: sincroniza o que ficou pendente. */
+  reconectar(): Promise<void> {
+    if (!this.usuario || this.conflito) return Promise.resolve();
+    const id = this.usuario.id;
+    this.pendente = this.sincronizador.sincronizar(id).then((r) => {
+      if (r.tipo === "conflito") {
+        this.conflito = r.conflito;
+        this.irPara("conflito");
+        this.d.aoPedirTela("conflito");
+      }
+    }).catch(() => undefined);
+    return this.pendente;
+  }
+}

@@ -25,6 +25,8 @@ export class MemoryStore implements KeyValueStore {
 export class Persistence {
   /** Verdadeiro se o perfil guardado não pôde ser lido (outra versão): então não o sobrescrevemos. */
   profileLocked = false;
+  /** Chamado depois de cada gravação do save ou do perfil (o jogo usa para subir para a nuvem). */
+  aoGravar: (() => void) | null = null;
 
   constructor(private store: KeyValueStore, private content: Content) {}
 
@@ -41,14 +43,17 @@ export class Persistence {
 
   saveRun(run: RunState): void {
     this.safe(() => this.store.setItem(SAVE_KEY, serializeRun(run)));
+    this.aoGravar?.();
   }
 
   saveText(text: string): void {
     this.safe(() => this.store.setItem(SAVE_KEY, text));
+    this.aoGravar?.();
   }
 
   clearRun(): void {
     this.safe(() => this.store.removeItem(SAVE_KEY));
+    this.aoGravar?.();
   }
 
   /** O perfil guardado; novo se não há. Se não pôde ser lido, devolve um novo só para esta sessão e avisa em `error`. */
@@ -69,6 +74,7 @@ export class Persistence {
   saveProfile(profile: Profile): void {
     if (this.profileLocked) return;
     this.safe(() => this.store.setItem(PROFILE_KEY, serializeProfile(profile)));
+    this.aoGravar?.();
   }
 
   /** Storage cheio ou bloqueado não pode derrubar o jogo. */

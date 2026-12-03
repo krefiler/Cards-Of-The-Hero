@@ -2,6 +2,9 @@ import "@fontsource/silkscreen/latin-400.css";
 import "@fontsource/silkscreen/latin-700.css";
 import { content } from "../data";
 import { App } from "./app";
+import { clienteCompartilhado } from "../nuvem/cliente";
+import { ContaSupabase } from "../nuvem/conta";
+import { SavesSupabase } from "../nuvem/saves";
 import { W, displayMetrics, toGameCoords } from "./layout";
 import { Renderer } from "./render";
 
@@ -40,8 +43,19 @@ try {
   store = undefined;
 }
 
+/** Conta e save na nuvem. Sem as variáveis do .env o jogo roda normalmente, só com o save local. */
+let nuvem: { conta: ContaSupabase; saves: SavesSupabase } | undefined;
+if (store) {
+  try {
+    const cliente = clienteCompartilhado();
+    nuvem = { conta: new ContaSupabase(cliente, () => location.origin + location.pathname), saves: new SavesSupabase(cliente) };
+  } catch (e) {
+    console.warn(`Conta online desligada: ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
 const app = new App(content, {
-  seed, character: "guerreiro", chooseCharacter: true, title: true, storage: store,
+  seed, character: "guerreiro", chooseCharacter: true, title: true, storage: store, nuvem,
   exportText: downloadSave, requestImport: pickSaveFile,
   prefereMenosMovimento: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
 });
@@ -126,8 +140,12 @@ window.addEventListener("keydown", guarded((e: KeyboardEvent) => {
   }
   app.keyDown(e.key);
 }));
+// Texto colado nos campos de e-mail e senha, e volta da rede: sincroniza o que ficou pendente.
+window.addEventListener("paste", guarded((e: ClipboardEvent) => { const t = e.clipboardData?.getData("text"); if (t) app.colar(t); }));
+window.addEventListener("online", guarded(() => { void app.reconectar(); }));
 window.addEventListener("error", (e) => report(e.error ?? e.message));
 resize();
+void app.iniciarNuvem();
 
 // Com 8 UI de texto no mínimo, a fonte precisa estar pronta antes do primeiro quadro (senão aparece a reserva por um instante).
 void Promise.all([

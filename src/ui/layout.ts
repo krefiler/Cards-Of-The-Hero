@@ -421,3 +421,40 @@ export function characterPanelAt(count: number, x: number, y: number): number {
   for (let i = 0; i < count; i++) if (inside(characterPanelRect(i, count), x, y)) return i;
   return -1;
 }
+
+// ---------- Conta (login e save na nuvem) ----------
+
+/** Botão "Conta" no canto da tela inicial. */
+export const CONTA_BUTTON: Rect = { x: 372, y: 4, w: 104, h: 14 };
+
+export interface LayoutDeConta {
+  /** Caixas dos campos de texto (o rótulo fica 10 unidades acima). */
+  campos: Rect[];
+  /** Caixa de seleção do aceite da privacidade (null se a tela não tem). */
+  aceite: Rect | null;
+  /** Área do texto de privacidade (acima da caixa de seleção), ou null. */
+  textoDePrivacidade: Rect | null;
+  botoes: Rect[];
+  /** Onde as linhas de texto livre da tela (mensagens, dados da conta) começam. */
+  linhasY: number;
+}
+
+/** Posição de tudo numa tela de formulário: `nCampos` campos, aceite opcional e `nBotoes` botões, de cima para baixo. */
+export function contaLayout(nCampos: number, comAceite: boolean, nBotoes: number, linhasAntes = 0): LayoutDeConta {
+  let y = 36 + linhasAntes * 10;
+  const campos: Rect[] = [];
+  for (let i = 0; i < nCampos; i++) {
+    campos.push({ x: 130, y: y + 10, w: 220, h: 16 });
+    y += 34;
+  }
+  let textoDePrivacidade: Rect | null = null;
+  let aceite: Rect | null = null;
+  if (comAceite) {
+    textoDePrivacidade = { x: 130, y: y + 2, w: 220, h: 36 };
+    aceite = { x: 130, y: y + 40, w: 12, h: 12 };
+    y += 58;
+  }
+  const botoes: Rect[] = [];
+  for (let i = 0; i < nBotoes; i++) botoes.push({ x: 150, y: y + i * 20, w: 180, h: 16 });
+  return { campos, aceite, textoDePrivacidade, botoes, linhasY: y + nBotoes * 20 + 2 };
+}

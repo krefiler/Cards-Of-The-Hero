@@ -14,7 +14,7 @@ import {
   CARD_H, CARD_W, CAMP_REST, CAMP_UPGRADE, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EVENT_CONTINUE, EXHAUST_PILE, GRID,
   H, HERO, MAP_POTION, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, RESET_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
-  ASC_MINUS, ASC_PLUS, BACK_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, charTabRect, characterPanelRect, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
+  ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, charTabRect, characterPanelRect, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
   shopPotionRect, shopRelicRect, intentRect, placeTooltip, powerRect, previewRect, POWER_ICON, type Rect,
 } from "./layout";
 import { SpriteStore } from "./sprites";
@@ -22,6 +22,7 @@ import { tipoDeJogada } from "../render/animacao";
 import { carregarEfeitos, type BibliotecaDeEfeitos, type EfeitoAtivo } from "../render/efeitos";
 import { FLASH_ALVO_MS, HIT_STOP_MS, emFlash, recuoDoAlvo, tremorDeTela } from "../render/impacto";
 import { caminhosDoSprite } from "../render/catalogo";
+import { TEXTO_DE_PRIVACIDADE } from "./conta";
 import { carregarRetratos, expressaoAgora, type Retratos } from "../render/retratos";
 import { QUADRO_EFEITO, QUADRO_IMPACTO, TREMOR_DANO_PX, carregarSprite, type SpriteAnimado } from "../render/sprites";
 import { KEYWORD_NAMES, cardSummary, intentInfo, statusName, unlockRewardText } from "./text";
@@ -148,6 +149,11 @@ export class Renderer {
   }
 
   frame(): void {
+    this.quadro();
+    this.avisoDaNuvem();
+  }
+
+  private quadro(): void {
     const { ctx } = this;
     // O contexto perde a configuração quando o canvas muda de tamanho: refaz tudo a cada quadro.
     ctx.setTransform(this.scale * UNIT, 0, 0, this.scale * UNIT, 0, 0);
@@ -157,6 +163,7 @@ export class Renderer {
     const app = this.app;
     this.garantirRetratos();
     if (app.screen === "title") return this.titleScreen();
+    if (app.screen === "conta") return this.contaScreen();
     if (app.screen === "summary") return this.summaryScreen();
     if (app.screen === "character") return this.characterScreen();
     if (app.screen === "talents") return this.talentsScreen();
@@ -970,7 +977,71 @@ export class Renderer {
       const hover = app.hoverTitle === i;
       this.button(titleButtonRect(i), `${i + 1}. ${b.label}`, !b.enabled ? "off" : hover ? "hover" : "normal");
     });
+    if (app.conta) this.button(CONTA_BUTTON, app.conta.rotuloDoBotao, app.hoverConta ? "hover" : "normal");
     this.infoAt(238, W / 2);
+  }
+
+  /** Aviso discreto da nuvem ("Salvo na nuvem", "Sem conexão") no canto de baixo, em qualquer tela. */
+  private avisoDaNuvem(): void {
+    const aviso = this.app.conta?.avisoAgora();
+    if (!aviso) return;
+    const { ctx } = this;
+    ctx.setTransform(this.scale * UNIT, 0, 0, this.scale * UNIT, 0, 0);
+    ctx.globalAlpha = 1;
+    const erro = this.app.conta!.estadoNuvem === "sem-conexao" || this.app.conta!.estadoNuvem === "erro";
+    text(ctx, aviso, W - 4, H - 10, { align: "right", color: erro ? C.coral : C.lime });
+  }
+
+  /** Telas de conta: Entrar, Criar conta, Esqueci a senha, Nova senha, Conta e o conflito de save. */
+  private contaScreen(): void {
+    const { ctx } = this;
+    const c = this.app.conta!;
+    rect(ctx, 0, 0, W, H, C.sky1);
+    const titulos: Record<string, string> = {
+      entrar: "ENTRAR", criar: "CRIAR CONTA", esqueci: "ESQUECI A SENHA", novaSenha: "SENHA NOVA", conta: "CONTA", conflito: "SAVES DIFERENTES",
+    };
+    text(ctx, titulos[c.tela]!, W / 2, 8, { size: 16, bold: true, align: "center", color: C.gold });
+    const l = c.layout;
+    c.campos.forEach((campo, i) => {
+      const r = l.campos[i]!;
+      text(ctx, campo.rotulo, r.x, r.y - 10, { color: C.mist, maxW: r.w });
+      outlined(ctx, r.x, r.y, r.w, r.h, C.ink);
+      if (c.foco === i) strokeRect(ctx, r.x, r.y, r.w, r.h, C.gold);
+      const mostrado = campo.senha ? "*".repeat(campo.valor.length) : campo.valor;
+      // Mostra o fim do texto se ele não cabe (cada caractere tem ~6 unidades).
+      const cabem = Math.floor((r.w - 10) / 6);
+      const visivel = mostrado.length > cabem ? mostrado.slice(mostrado.length - cabem) : mostrado;
+      const cursor = c.foco === i && Math.floor(this.app.time / 400) % 2 === 0 ? "_" : "";
+      text(ctx, visivel + cursor, r.x + 4, r.y + 4, { color: C.snow, shadow: false });
+    });
+    if (l.textoDePrivacidade && l.aceite) {
+      TEXTO_DE_PRIVACIDADE.forEach((linha, i) => text(ctx, linha, l.textoDePrivacidade!.x, l.textoDePrivacidade!.y + i * 10, { color: C.mist, maxW: l.textoDePrivacidade!.w }));
+      outlined(ctx, l.aceite.x, l.aceite.y, l.aceite.w, l.aceite.h, C.ink);
+      if (c.aceite) rect(ctx, l.aceite.x + 3, l.aceite.y + 3, l.aceite.w - 6, l.aceite.h - 6, C.gold);
+      text(ctx, "Li e aceito a privacidade", l.aceite.x + 18, l.aceite.y + 2, { color: C.snow });
+    }
+    if (c.tela === "conta") {
+      text(ctx, `Apelido: ${c.usuario?.apelido ?? "(não definido)"}`, 130, 36, { color: C.gold });
+      text(ctx, `E-mail: ${c.usuario?.email ?? ""}`, 130, 46, { color: C.snow, maxW: 220 });
+      const estados: Record<string, string> = { inativo: "Nuvem: desligada", salvando: "Nuvem: salvando...", salvo: "Nuvem: salvo", "sem-conexao": "Nuvem: sem conexão", erro: "Nuvem: erro ao salvar", conflito: "Nuvem: conflito" };
+      text(ctx, estados[c.estadoNuvem]!, 130, 56, { color: c.estadoNuvem === "salvo" ? C.lime : C.mist });
+    }
+    if (c.tela === "conflito" && c.conflito) {
+      text(ctx, "O save deste aparelho e o da nuvem são diferentes.", W / 2, 30, { align: "center", color: C.snow, maxW: W - 20 });
+      const coluna = (x: number, titulo: string, d: { atualizadoEm: string | null; nivelOficina: number | null; temRun: boolean }) => {
+        text(ctx, titulo, x, 44, { color: C.gold, bold: true });
+        text(ctx, `Data: ${formatarData(d.atualizadoEm)}`, x, 56, { color: C.snow });
+        text(ctx, `Oficina: nível ${d.nivelOficina ?? "?"}`, x, 66, { color: C.snow });
+        text(ctx, d.temRun ? "Com run em andamento" : "Sem run em andamento", x, 76, { color: C.mist });
+      };
+      coluna(40, "ESTE APARELHO", c.conflito.local);
+      coluna(250, "NUVEM", c.conflito.nuvem);
+      text(ctx, "Escolha qual manter. O outro será substituído.", W / 2, 96, { align: "center", color: C.coral, maxW: W - 20 });
+    }
+    c.botoes.forEach((b, i) => this.button(l.botoes[i]!, b.label, c.ocupado ? "off" : c.hoverBotao === i ? "hover" : "normal"));
+    const y = l.linhasY;
+    if (c.ocupado) text(ctx, "Aguarde...", W / 2, y, { align: "center", color: C.mist });
+    else if (c.mensagem) text(ctx, c.mensagem.texto, W / 2, y, { align: "center", color: c.mensagem.tipo === "erro" ? C.coral : C.lime, maxW: W - 16 });
   }
 
   /** Marcos de desbloqueio: nome, estado, o que falta e a recompensa. */
@@ -1623,6 +1694,15 @@ export class Renderer {
 // ---------- Primitivas ----------
 
 const ease = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
+
+/** "dd/mm/aaaa hh:mm" (horário local), ou um traço se a data não é conhecida. */
+export function formatarData(iso: string | null): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
 
 function rect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string): void {
   ctx.fillStyle = color;
