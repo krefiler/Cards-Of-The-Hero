@@ -3,7 +3,7 @@
 import {
   EngineError, availableRooms, potionSlotsOf, ascensionLevels, evaluateCombatEnd, evaluateRunEnd, fullProfile, isCharacterUnlocked,
   lockedIds, maxAscension, restoreRun, seedFromText, serializeRun, unlockProgress,
-  type Profile, type RunSummary, type UnlockDef, activeModifiers, buyTalent, buyWorkshop, claimHeritage, levelProgress, talentPoints, talentsOf, talentLevel,
+  type Profile, type RunSummary, type UnlockDef, activeModifiers, buyTalent, buyWorkshop, resetTalents, resetWorkshop, workshopSpent, claimHeritage, levelProgress, talentPoints, talentsOf, talentLevel,
   workshopCost, workshopLevel, buyCard, buyPotion, buyRelic, buyRemoval, campfireHealAmount, campfireHealRate, chooseEventOption, claimCard,
   claimPotion, createRun, discardPotion, enterRoom, eventOptionBlocked, eventPickCard, eventRemoveCard, eventUpgradeCard,
   finishCombat, leaveEvent, leaveShop, leaveTreasure, openChest, removalPrice, restCampfire, skipCard, upgradeCard,
@@ -13,14 +13,14 @@ import {
 import { Game } from "./game";
 import {
   CAMP_REST, CAMP_UPGRADE, EVENT_CONTINUE, MAP_POTION, REWARD_POTION, REWARD_RELIC, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
-  ASC_MINUS, ASC_PLUS, BACK_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, charTabAt, listRowIndexAt, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
+  ASC_MINUS, ASC_PLUS, BACK_BUTTON, DECK_CLOSE, REWARD_DECK, RESET_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, charTabAt, listRowIndexAt, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
   inside, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
 import { Persistence, type KeyValueStore } from "./storage";
 import { cardSummary, unlockRewardText } from "./text";
 
 export type Screen = "title" | "unlocks" | "summary" | "character" | "talents" | "workshop" | "select" | "heritage" | "map" | "combat" | "reward" | "campfire" | "shop" | "event" | "treasure" | "won";
-export type Button = "skip" | "rest" | "upgrade" | "potion" | "relic" | null;
+export type Button = "skip" | "rest" | "upgrade" | "potion" | "relic" | "deck" | null;
 
 export const ROOM_NAMES = {
   combat: "Combate", elite: "Elite", rest: "Fogueira", shop: "Loja", event: "Evento", treasure: "Tesouro", boss: "Chefe",
@@ -47,6 +47,10 @@ export class App {
   hoverPotion = -1;
   /** Sala do mapa sob o mouse. */
   hoverRoom: { floor: number; index: number } | null = null;
+  /** O primeiro clique em "Resetar" só pede confirmação (nas telas de talentos e da Oficina). */
+  confirmReset = false;
+  /** Na recompensa (ou na Herança): vendo a lista das cartas do baralho. */
+  viewingDeck = false;
   /** Aviso curto vindo do motor (ex.: "Espaços de poção cheios"). */
   notice = "";
 
@@ -175,6 +179,7 @@ export class App {
     this.active = true;
     this.lastUnlocked = [];
     this.lastSummary = null;
+    this.hoverRoom = null;
     this.upgrading = false;
     this.removing = false;
     this.notice = "";
@@ -336,6 +341,7 @@ export class App {
 
   /** Compra o talento `index` do personagem aberto (a árvore dele, na ordem dos dados). */
   buyTalentAt(index: number): void {
+    this.confirmReset = false;
     const talent = talentsOf(this.content, this.viewed.id)[index];
     if (!talent) return;
     this.tryProfile(() => buyTalent(this.content, this.profile, this.viewed.id, talent.id));
@@ -343,19 +349,39 @@ export class App {
 
   /** Compra o próximo nível da melhoria `index` da Oficina. */
   buyWorkshopAt(index: number): void {
+    this.confirmReset = false;
     const def = this.content.progression.workshop[index];
     if (!def) return;
     this.tryProfile(() => buyWorkshop(this.content, this.profile, def.id));
   }
 
-  private tryProfile(fn: () => Profile): void {
+  /** Resetar talentos do personagem aberto ou a Oficina: pede confirmação antes (a devolução é total, mas é um clique a mais). */
+  pressReset(): void {
+    if (!this.confirmReset) {
+      this.confirmReset = true;
+      this.notice = this.mode === "talents"
+        ? `Resetar os talentos de ${this.viewed.name} devolve todos os pontos. Clique de novo para confirmar`
+        : `Resetar a Oficina devolve ${workshopSpent(this.content, this.profile)} de Essência. Clique de novo para confirmar`;
+      return;
+    }
+    this.confirmReset = false;
+    const talents = this.mode === "talents";
+    const done = this.tryProfile(() => (talents
+      ? resetTalents(this.content, this.profile, this.viewed.id)
+      : resetWorkshop(this.content, this.profile)));
+    if (done) this.notice = talents ? `Talentos de ${this.viewed.name} resetados: pontos devolvidos` : "Oficina resetada: Essência devolvida";
+  }
+
+  private tryProfile(fn: () => Profile): boolean {
     try {
       this.profile = fn();
       this.notice = "";
       this.savePlayerProfile();
+      return true;
     } catch (e) {
       if (!(e instanceof EngineError)) throw e;
       this.notice = e.message;
+      return false;
     }
   }
 
@@ -421,6 +447,18 @@ export class App {
     this.scroll = 0;
     this.hoverCard = -1;
     this.hoverShop = null;
+    this.hoverRoom = null; // o mapa pode ser outro (novo ato)
+    this.viewingDeck = false;
+  }
+
+  /** Quantas cartas do baralho da run são esta (a base ou a melhorada). */
+  ownedCount(id: string): number {
+    return this.run.deck.filter((c) => c.id === id || c.id === `${id}+`).length;
+  }
+
+  /** Reward e Herança têm a lista do baralho; com ela aberta, os cliques e as teclas são dela. */
+  private get deckPicker(): boolean {
+    return this.screen === "reward" || this.screen === "heritage";
   }
 
   private attempt(fn: () => RunState): boolean {
@@ -484,7 +522,7 @@ export class App {
     }
     if (this.mode === "character" || this.mode === "talents" || this.mode === "workshop") {
       this.hoverBack = inside(BACK_BUTTON, x, y);
-      this.hoverAction = this.mode === "character" && inside(CHAR_TALENTS_BUTTON, x, y) ? 0 : -1;
+      this.hoverAction = this.mode === "character" && inside(CHAR_TALENTS_BUTTON, x, y) ? 0 : inside(RESET_BUTTON, x, y) ? 1 : -1;
       const rows = this.mode === "talents" ? talentsOf(this.content, this.viewed.id).length
         : this.mode === "workshop" ? this.content.progression.workshop.length : 0;
       this.hoverRow = listRowIndexAt(rows, x, y);
@@ -509,12 +547,24 @@ export class App {
         break;
       }
       case "heritage":
+        if (this.viewingDeck) {
+          this.hoverCard = gridIndexAt(this.run.deck.length, this.scroll, x, y);
+          this.hoverButton = inside(DECK_CLOSE, x, y) ? "skip" : null;
+          break;
+        }
         this.hoverCard = rewardIndexAt(this.run.heritage!.length, x, y);
+        this.hoverButton = inside(REWARD_DECK, x, y) ? "deck" : null;
         break;
       case "reward":
+        if (this.viewingDeck) {
+          this.hoverCard = gridIndexAt(this.run.deck.length, this.scroll, x, y);
+          this.hoverButton = inside(DECK_CLOSE, x, y) ? "skip" : null;
+          break;
+        }
         this.hoverCard = rewardIndexAt(this.run.reward!.cards.length, x, y);
         this.hoverPotion = potionChipAt(this.run.potions.length, "reward", x, y);
         this.hoverButton = inside(REWARD_SKIP, x, y) ? "skip"
+          : inside(REWARD_DECK, x, y) ? "deck"
           : inside(REWARD_POTION, x, y) && this.potionOffered ? "potion"
           : inside(REWARD_RELIC, x, y) && this.run.reward!.relic ? "relic" : null;
         break;
@@ -550,6 +600,7 @@ export class App {
     this.handlePointerDown(x, y, button);
     // Sair de uma tela de menu leva o aviso dela embora (ex.: "Essência insuficiente").
     if (from !== null && from !== "title" && this.mode !== from) this.notice = "";
+    if (this.mode !== from) this.confirmReset = false;
   }
 
   private handlePointerDown(x: number, y: number, button: number): void {
@@ -575,11 +626,13 @@ export class App {
     }
     if (button === 0 && this.mode === "talents") {
       if (inside(BACK_BUTTON, x, y)) this.mode = "character";
+      else if (inside(RESET_BUTTON, x, y)) this.pressReset();
       else this.buyTalentAt(listRowIndexAt(talentsOf(this.content, this.viewed.id).length, x, y));
       return;
     }
     if (button === 0 && this.mode === "workshop") {
       if (inside(BACK_BUTTON, x, y)) this.mode = "title";
+      else if (inside(RESET_BUTTON, x, y)) this.pressReset();
       else this.buyWorkshopAt(listRowIndexAt(this.content.progression.workshop.length, x, y));
       return;
     }
@@ -619,11 +672,13 @@ export class App {
         return;
       }
       case "heritage": {
+        if (this.deckClick(x, y, button)) return;
         const i = button === 0 ? rewardIndexAt(this.run.heritage!.length, x, y) : -1;
         if (i >= 0) this.attempt(() => claimHeritage(this.run, i));
         return;
       }
       case "reward": {
+        if (this.deckClick(x, y, button)) return;
         if (button !== 0) return;
         const count = this.run.reward!.cards.length;
         const i = rewardIndexAt(count, x, y);
@@ -683,6 +738,7 @@ export class App {
     const from = this.mode;
     this.handleKeyDown(key);
     if (from !== null && from !== "title" && this.mode !== from) this.notice = "";
+    if (this.mode !== from) this.confirmReset = false;
   }
 
   private handleKeyDown(key: string): void {
@@ -704,11 +760,13 @@ export class App {
       else if (key === "ArrowRight") this.cycleViewed(1);
       else if (this.mode === "character" && (key === "Enter" || key.toLowerCase() === "t")) this.mode = "talents";
       else if (this.mode === "talents" && /^[1-9]$/.test(key)) this.buyTalentAt(Number(key) - 1);
+      else if (this.mode === "talents" && key.toLowerCase() === "r") this.pressReset();
       else if (key === "Escape") this.mode = this.mode === "talents" ? "character" : "title";
       return;
     }
     if (this.mode === "workshop") {
       if (/^[1-9]$/.test(key)) this.buyWorkshopAt(Number(key) - 1);
+      else if (key.toLowerCase() === "r") this.pressReset();
       else if (key === "Escape") this.mode = "title";
       return;
     }
@@ -750,9 +808,11 @@ export class App {
         return;
       }
       case "heritage":
+        if (this.deckKey(key)) return;
         if (/^[1-9]$/.test(key) && Number(key) <= this.run.heritage!.length) this.attempt(() => claimHeritage(this.run, Number(key) - 1));
         return;
       case "reward":
+        if (this.deckKey(key)) return;
         if (/^[1-9]$/.test(key) && Number(key) <= this.run.reward!.cards.length) this.attempt(() => claimCard(this.run, Number(key) - 1));
         else if (k === "s" || key === "Escape") this.attempt(() => skipCard(this.run));
         else if (k === "p") this.takePotion();
@@ -779,8 +839,46 @@ export class App {
   /** Rola o baralho (em linhas) na fogueira. */
   wheel(rows: number): void {
     const eventGrid = this.screen === "event" && (this.run.event!.prompt?.type === "removeCard" || this.run.event!.prompt?.type === "upgradeCard");
-    if (this.screen !== "campfire" && !(this.screen === "shop" && this.removing) && !eventGrid) return;
+    if (this.screen !== "campfire" && !(this.screen === "shop" && this.removing) && !eventGrid && !(this.deckPicker && this.viewingDeck)) return;
     this.scroll = Math.min(maxScrollRows(this.run.deck.length), Math.max(0, this.scroll + Math.sign(rows)));
+  }
+
+  /** Cliques da lista do baralho: abrir, fechar. Devolve se o clique foi dela (com a lista aberta, tudo é dela). */
+  private deckClick(x: number, y: number, button: number): boolean {
+    if (this.viewingDeck) {
+      if (button === 0 && inside(DECK_CLOSE, x, y)) this.closeDeck();
+      return true;
+    }
+    if (button === 0 && inside(REWARD_DECK, x, y)) {
+      this.viewingDeck = true;
+      this.scroll = 0;
+      this.hoverCard = -1;
+      return true;
+    }
+    return false;
+  }
+
+  /** Teclas da lista do baralho: D abre e fecha, Esc fecha, setas rolam. Devolve se a tecla foi dela. */
+  private deckKey(key: string): boolean {
+    const k = key.toLowerCase();
+    if (this.viewingDeck) {
+      if (k === "d" || key === "Escape") this.closeDeck();
+      else if (key === "ArrowDown" || key === "PageDown") this.wheel(1);
+      else if (key === "ArrowUp" || key === "PageUp") this.wheel(-1);
+      return true;
+    }
+    if (k === "d") {
+      this.viewingDeck = true;
+      this.scroll = 0;
+      return true;
+    }
+    return false;
+  }
+
+  private closeDeck(): void {
+    this.viewingDeck = false;
+    this.scroll = 0;
+    this.hoverCard = -1;
   }
 
   // ---------- Decisões (todas passam pelo motor) ----------
@@ -898,10 +996,17 @@ export class App {
     if (this.mode === "workshop") return this.workshopInfo();
     if (this.mode === "select") return this.selectInfo();
     if (this.screen === "combat") return this.game.infoLines();
-    if (this.screen === "heritage") {
-      const def = this.content.cards[this.run.heritage![this.hoverCard] ?? ""];
+    if (this.deckPicker && this.viewingDeck) {
+      const card = this.run.deck[this.hoverCard];
+      const def = card ? this.content.cards[card.id] : undefined;
       return def ? [`${def.name} (custo ${def.cost})`, def.description ?? cardSummary(def).join(", ")]
-        : ["Herança: escolha 1 carta para começar a run (teclas 1-3)", ""];
+        : [`Seu baralho: ${this.run.deck.length} cartas`, "D ou Esc volta à escolha"];
+    }
+    if (this.screen === "heritage") {
+      const id = this.run.heritage![this.hoverCard] ?? "";
+      const def = this.content.cards[id];
+      return def ? [`${def.name} (custo ${def.cost})${this.ownedNote(id)}`, def.description ?? cardSummary(def).join(", ")]
+        : ["Herança: escolha 1 carta para começar a run (teclas 1-3)", "D mostra o seu baralho"];
     }
     const { content, run } = this;
     if (this.notice) return [this.notice];
@@ -932,8 +1037,8 @@ export class App {
     if (this.screen === "reward") {
       const id = run.reward!.cards[this.hoverCard];
       const def = id ? content.cards[id] : undefined;
-      if (def) return [`${def.name} (custo ${def.cost})`, def.description ?? cardSummary(def).join(", ")];
-      return ["Escolha 1 carta para o baralho ou pule (um baralho menor costuma ser mais forte)"];
+      if (def) return [`${def.name} (custo ${def.cost})${this.ownedNote(def.id)}`, def.description ?? cardSummary(def).join(", ")];
+      return ["Escolha 1 carta para o baralho ou pule (um baralho menor costuma ser mais forte)", "D mostra o seu baralho"];
     }
     // fogueira
     const card = run.deck[this.hoverCard];
@@ -986,6 +1091,12 @@ export class App {
     return [`Ascensão liberada: ${asc}`, `Runs terminadas: ${this.profile.runs}`];
   }
 
+  /** " — você tem N" quando a carta oferecida já está no baralho. */
+  private ownedNote(id: string): string {
+    const n = this.ownedCount(id);
+    return n > 0 ? ` — você tem ${n}` : "";
+  }
+
   private characterInfo(): string[] {
     if (this.notice) return [this.notice];
     const ch = this.viewed;
@@ -1000,7 +1111,7 @@ export class App {
     const ch = this.viewed;
     const t = talentsOf(this.content, ch.id)[this.hoverRow];
     const pts = talentPoints(this.content, this.profile, ch.id);
-    if (!t) return [`${ch.name}: ${pts.free} Ponto${pts.free === 1 ? "" : "s"} de Talento livre${pts.free === 1 ? "" : "s"}`, "Clique num talento (ou tecla 1-6) para comprar o próximo nível"];
+    if (!t) return [`${ch.name}: ${pts.free} Ponto${pts.free === 1 ? "" : "s"} de Talento livre${pts.free === 1 ? "" : "s"}`, "Clique num talento (ou tecla 1-6) para comprar o próximo nível; R reseta"];
     const lv = talentLevel(this.profile, ch.id, t.id);
     return [`${t.name} (nível ${lv}/${t.costs.length})`, t.description];
   }
@@ -1008,7 +1119,7 @@ export class App {
   private workshopInfo(): string[] {
     if (this.notice) return [this.notice];
     const w = this.content.progression.workshop[this.hoverRow];
-    if (!w) return [`Essência: ${this.profile.essence}`, "Clique numa melhoria (ou tecla 1-7) para comprar o próximo nível"];
+    if (!w) return [`Essência: ${this.profile.essence}`, "Clique numa melhoria (ou tecla 1-7) para comprar o próximo nível; R reseta"];
     const cost = workshopCost(this.profile, w);
     return [`${w.name} (nível ${workshopLevel(this.profile, w.id)}/${w.costs.length})`,
       cost === null ? `${w.description} (nível máximo)` : `${w.description} Custa ${cost} de Essência`];
@@ -1093,9 +1204,12 @@ export class App {
         this.lastUnlocked.length > 0 ? `Liberado: ${this.lastUnlocked.map((u) => u.name).join(", ")}` : ""];
     }
     if (this.hoverRoom) {
-      const node = run.map.floors[this.hoverRoom.floor - 1]![this.hoverRoom.index]!;
-      const reachable = availableRooms(run).some((n) => n.floor === node.floor && n.index === node.index);
-      return [`Andar ${node.floor}: ${ROOM_NAMES[node.type]}`, reachable ? "Clique para entrar" : "Fora de alcance"];
+      // O mapa pode ter mudado desde o último movimento do mouse (novo ato, nova run): a sala sob o mouse pode não existir mais.
+      const node = run.map.floors[this.hoverRoom.floor - 1]?.[this.hoverRoom.index];
+      if (node) {
+        const reachable = availableRooms(run).some((n) => n.floor === node.floor && n.index === node.index);
+        return [`Andar ${node.floor}: ${ROOM_NAMES[node.type]}`, reachable ? "Clique para entrar" : "Fora de alcance"];
+      }
     }
     if (run.position) return ["Escolha a próxima sala (clique ou tecla 1-4)", this.opts.title ? "Esc: menu (a run fica guardada)" : ""];
     return [run.act > 1

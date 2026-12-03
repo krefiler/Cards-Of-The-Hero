@@ -392,12 +392,40 @@ describe("reações elementais", () => {
     expect(hp(state, 1)).toBe(40);
   });
 
-  it("a ordem das cartas importa: o dano de uma carta consome o Choque antes de o Gelado ser aplicado", () => {
-    // A Lança causa dano (gasta o Choque, +4) e só depois aplica Gelado: já não há Choque para reagir.
+  it("Choque e depois uma carta que bate e aplica outro elemento: o golpe soma o Choque e a reação acontece", () => {
+    // A Lança causa dano (soma o Choque, +4) e aplica Gelado: o Choque ainda está no alvo, então o Estilhaço dispara.
     const { state, events } = apply(open("slime-e-morcego"), "carga-estatica", "lanca-de-gelo");
-    expect(kinds(events, "reaction")).toHaveLength(0);
-    expect(hp(state, 0)).toBe(40 - 11);
-    expect([status(state, 0, "chill"), status(state, 0, "shock")]).toEqual([2, 0]);
+    expect(kinds(events, "reaction").map((e) => (e as { id: string }).id)).toEqual(["estilhaco"]);
+    expect([status(state, 0, "chill"), status(state, 0, "shock")]).toEqual([0, 0]); // os dois foram consumidos
+  });
+
+  it("Faísca (dano e Choque) e depois Chama ou Brisa Gélida: Explosão e Estilhaço, em qualquer ordem", () => {
+    for (const [first, second, reaction] of [
+      ["faisca", "chama", "explosao"], ["chama", "faisca", "explosao"],
+      ["faisca", "brisa-gelida", "estilhaco"], ["brisa-gelida", "faisca", "estilhaco"],
+    ] as const) {
+      const { state, events } = apply(open("slime-e-morcego"), first, second);
+      expect(kinds(events, "reaction").map((e) => (e as { id: string }).id), `${first} + ${second}`).toEqual([reaction]);
+      expect([status(state, 0, "burn"), status(state, 0, "chill"), status(state, 0, "shock")]).toEqual([0, 0, 0]);
+    }
+  });
+
+  it("o Choque soma o dano uma vez só, mesmo que o golpe dê vários acertos antes de ele sair", () => {
+    const s = open("ogro");
+    s.enemies[0]!.statuses = { shock: 5 };
+    const { events, state } = apply(s, "cadeia-de-raios");
+    const hits = events.filter((e) => e.type === "damage" && e.target === 0) as { amount: number }[];
+    expect(hits.reduce((n, e) => n + e.amount, 0)).toBeGreaterThanOrEqual(6); // o bônus entra num dos golpes
+    expect(status(state, 0, "shock")).toBe(0); // e o Choque sai no fim da ação
+  });
+
+  it("sem reação, o Choque ainda some depois do golpe (uma vez usado, acabou)", () => {
+    const s = open("ogro");
+    s.enemies[0]!.statuses = { shock: 3 };
+    const { state, events } = apply(s, "centelha", "centelha");
+    expect(status(state, 0, "shock")).toBe(0);
+    const hits = events.filter((e) => e.type === "damage") as { amount: number }[];
+    expect(hits.map((e) => e.amount)).toEqual([5 + 3, 5]); // o segundo golpe já não tem Choque
   });
 
   it("consome os dois status por inteiro, não só a parte aplicada", () => {

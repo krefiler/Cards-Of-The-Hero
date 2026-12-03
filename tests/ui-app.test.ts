@@ -4,7 +4,7 @@ import { content } from "../src/data";
 import { chooseAction } from "../src/tools/bot";
 import { App } from "../src/ui/app";
 import {
-  CAMP_REST, CAMP_UPGRADE, EVENT_CONTINUE, GRID, MAP_POTION, TREASURE_BUTTON, TREASURE_CHEST, eventOptionRect, REWARD_POTION, REWARD_RELIC, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, gridRect,
+  CAMP_REST, CAMP_UPGRADE, DECK_CLOSE, REWARD_DECK, EVENT_CONTINUE, GRID, MAP_POTION, TREASURE_BUTTON, TREASURE_CHEST, eventOptionRect, REWARD_POTION, REWARD_RELIC, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, gridRect,
   maxScrollRows, mapNodeAt, nodeCenter, nodeRect, potionChipRect, relicBarRect, rewardCardRect, shopCardRect, shopPotionRect,
   shopRelicRect,
 } from "../src/ui/layout";
@@ -885,5 +885,105 @@ describe("mapa dos atos 2 e 3 na tela", () => {
     app.pointerDown(c.x, c.y);
     expect(app.screen).not.toBe("map");
     expect(app.run.position).toEqual({ floor: 1, index: 0 });
+  });
+});
+
+describe("sala sob o mouse num mapa que mudou", () => {
+  it("trocar de ato ou de run com o mouse parado num andar que não existe mais não quebra a tela", () => {
+    const app = newApp();
+    app.hoverRoom = { floor: 12, index: 3 }; // sala do mapa anterior que o novo mapa não tem
+    expect(() => app.infoLines()).not.toThrow();
+    expect(app.infoLines()[0]).toMatch(/Escolha a sala/);
+    // Ao mudar de ato (ou começar outra run) o destaque some.
+    app.hoverRoom = { floor: 12, index: 3 };
+    (app as unknown as { afterChange(b: string): void }).afterChange("reward");
+    expect(app.hoverRoom).toBeNull();
+  });
+});
+
+describe("ver o baralho e quantas cartas já tem, na hora de escolher a recompensa", () => {
+  it("o botão (ou a tecla D) abre a lista do baralho e fecha de novo, sem escolher nada", () => {
+    const app = newApp();
+    toReward(app);
+    expect(app.viewingDeck).toBe(false);
+    app.pointerMove(...at(REWARD_DECK));
+    expect(app.hoverButton).toBe("deck");
+    app.pointerDown(...at(REWARD_DECK));
+    expect(app.viewingDeck).toBe(true);
+    expect(app.screen).toBe("reward");
+    app.pointerDown(...at(DECK_CLOSE));
+    expect(app.viewingDeck).toBe(false);
+    app.keyDown("d");
+    expect(app.viewingDeck).toBe(true);
+    app.keyDown("Escape"); // fecha a lista, não pula a carta
+    expect(app.viewingDeck).toBe(false);
+    expect(app.screen).toBe("reward");
+    expect(app.run.reward!.resolved).toBe(false);
+  });
+
+  it("com a lista aberta, números e cliques nas cartas não escolhem a recompensa", () => {
+    const app = newApp();
+    toReward(app);
+    const deck = app.run.deck.length;
+    app.keyDown("d");
+    app.keyDown("1");
+    app.keyDown("s");
+    app.pointerDown(...at(rewardCardRect(0, 3)));
+    expect(app.screen).toBe("reward");
+    expect(app.run.deck).toHaveLength(deck);
+    app.keyDown("d");
+    app.keyDown("1");
+    expect(app.run.deck).toHaveLength(deck + 1); // depois de fechar, a escolha volta a valer
+  });
+
+  it("passar o mouse numa carta da lista mostra o texto dela; o título conta as cartas", () => {
+    const app = newApp();
+    toReward(app);
+    app.keyDown("d");
+    expect(app.infoLines()[0]).toContain(`${app.run.deck.length} cartas`);
+    app.pointerMove(...at(gridRect(0)));
+    expect(app.hoverCard).toBe(0);
+    expect(app.infoLines()[0]).toContain(content.cards[app.run.deck[0]!.id]!.name);
+  });
+
+  it("a lista rola quando o baralho passa de 14 cartas", () => {
+    const app = newApp();
+    toReward(app);
+    for (let i = 0; i < 8; i++) app.run.deck.push({ uid: 900 + i, id: "golpe" });
+    app.keyDown("d");
+    app.wheel(1);
+    expect(app.scroll).toBe(1);
+    app.keyDown("ArrowUp");
+    expect(app.scroll).toBe(0);
+  });
+
+  it("ownedCount conta as cópias da carta no baralho (a base e a melhorada)", () => {
+    const app = newApp();
+    expect(app.ownedCount("golpe")).toBe(5);
+    expect(app.ownedCount("defesa")).toBe(4);
+    expect(app.ownedCount("ira")).toBe(0);
+    app.run.deck[0]!.id = "golpe+";
+    expect(app.ownedCount("golpe")).toBe(5); // a melhorada também conta
+    app.run.deck.push({ uid: 777, id: "ira" });
+    expect(app.ownedCount("ira")).toBe(1);
+  });
+
+  it("a informação da carta oferecida avisa quando você já tem cópias", () => {
+    const app = newApp();
+    toReward(app);
+    app.run.reward!.cards = ["golpe", "ira", "golpe-duplo"];
+    app.pointerMove(...at(rewardCardRect(0, 3)));
+    expect(app.infoLines()[0]).toContain("você tem 5");
+    app.pointerMove(...at(rewardCardRect(1, 3)));
+    expect(app.infoLines()[0]).not.toContain("você tem");
+  });
+
+  it("a lista fecha sozinha ao sair da recompensa (e na Herança também existe)", () => {
+    const app = newApp();
+    toReward(app);
+    app.keyDown("d");
+    app.viewingDeck = true;
+    (app as unknown as { afterChange(b: string): void }).afterChange("reward");
+    expect(app.viewingDeck).toBe(false);
   });
 });

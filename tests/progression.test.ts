@@ -785,3 +785,110 @@ function atShop(seed: number, modifiers: Modifier[]): RunState {
   const pos = { floor: parent.floor, index: parent.index };
   return enterRoom(C, { ...base, position: pos, path: [pos] }, node.index);
 }
+
+// ---------------------------------------------------------------- Resetar talentos e Oficina
+
+import { resetTalents, resetWorkshop, workshopSpent } from "../src/engine";
+import { RESET_BUTTON } from "../src/ui/layout";
+
+describe("resetar talentos e Oficina", () => {
+  const spent = profile({
+    xp: { guerreiro: 400, mago: 260 }, essence: 20,
+    talents: { guerreiro: { "pele-grossa": 2, veterano: 1 }, mago: { "pele-arcana": 1 } },
+    workshop: { "bolsa-de-viagem": 3, "corpo-forte": 1, "segunda-chance": 1 },
+  });
+
+  it("talentos: zera só os do personagem e devolve os pontos (o nível não muda)", () => {
+    const before = talentPoints(C, spent, "guerreiro");
+    expect(before.spent).toBe(3);
+    const r = resetTalents(C, spent, "guerreiro");
+    expect(r.talents.guerreiro).toBeUndefined();
+    expect(r.talents.mago).toEqual({ "pele-arcana": 1 }); // o do outro personagem fica
+    const after = talentPoints(C, r, "guerreiro");
+    expect(after).toEqual({ earned: before.earned, spent: 0, free: before.earned });
+    expect(r.xp).toEqual(spent.xp);
+    expect(spent.talents.guerreiro).toEqual({ "pele-grossa": 2, veterano: 1 }); // o perfil original não muda
+    expect(activeModifiers(C, r, "guerreiro")).toEqual(activeModifiers(C, profile({ ...spent, talents: {} }), "guerreiro"));
+  });
+
+  it("talentos: depois de resetar dá para gastar os pontos de outro jeito", () => {
+    const r = buyTalent(C, resetTalents(C, spent, "guerreiro"), "guerreiro", "maos-firmes");
+    expect(r.talents.guerreiro).toEqual({ "maos-firmes": 1 });
+  });
+
+  it("talentos: sem nada comprado, recusa", () => {
+    expect(() => resetTalents(C, spent, "elfa")).toThrow(/Não há talentos/);
+    expect(() => resetTalents(C, createProfile(), "guerreiro")).toThrow(EngineError);
+    expect(() => resetTalents(C, spent, "fantasma")).toThrow(/desconhecido/);
+  });
+
+  it("Oficina: devolve toda a Essência gasta e zera os níveis", () => {
+    expect(workshopSpent(C, spent)).toBe(40 + 80 + 120 + 60 + 400);
+    const r = resetWorkshop(C, spent);
+    expect(r.essence).toBe(20 + 700);
+    expect(r.workshop).toEqual({});
+    expect(spent.essence).toBe(20);
+    expect(workshopSpent(C, r)).toBe(0);
+  });
+
+  it("Oficina: comprar e resetar não cria nem perde Essência", () => {
+    let p = profile({ essence: 500 });
+    p = buyWorkshop(C, p, "bolsa-de-viagem");
+    p = buyWorkshop(C, p, "bolsa-de-viagem");
+    p = buyWorkshop(C, p, "corpo-forte");
+    expect(p.essence).toBe(500 - 40 - 80 - 60);
+    expect(resetWorkshop(C, p).essence).toBe(500);
+    expect(() => resetWorkshop(C, createProfile())).toThrow(/Não há melhorias/);
+  });
+
+  it("pela tela: o botão pede confirmação, devolve os pontos e guarda o perfil", () => {
+    const store = new MemoryStore();
+    const app = new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: store, profile: spent }, () => 9);
+    app.pressTitle(app.titleButtons.findIndex((b) => b.id === "characters"));
+    app.keyDown("t");
+    expect(app.screen).toBe("talents");
+    app.pointerDown(RESET_BUTTON.x + 3, RESET_BUTTON.y + 3);
+    expect(app.confirmReset).toBe(true);
+    expect(app.profile.talents.guerreiro).toEqual({ "pele-grossa": 2, veterano: 1 }); // ainda não
+    expect(app.notice).toMatch(/Clique de novo/);
+    app.keyDown("r"); // segunda vez (tecla)
+    expect(app.profile.talents.guerreiro).toBeUndefined();
+    expect(app.confirmReset).toBe(false);
+    expect(app.notice).toMatch(/resetados/);
+    expect(JSON.parse(store.getItem(PROFILE_KEY)!).profile.talents.guerreiro).toBeUndefined();
+    app.keyDown("r");
+    app.keyDown("r"); // nada mais para resetar
+    expect(app.notice).toMatch(/Não há talentos/);
+  });
+
+  it("pela tela: confirmar pede de novo se mudou de ideia (comprar ou sair cancela)", () => {
+    const app = new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: new MemoryStore(), profile: { ...spent, essence: 1000 } }, () => 9);
+    app.pressTitle(app.titleButtons.findIndex((b) => b.id === "workshop"));
+    expect(app.screen).toBe("workshop");
+    app.keyDown("r");
+    expect(app.confirmReset).toBe(true);
+    expect(app.notice).toMatch(/700 de Essência/);
+    app.keyDown("2"); // comprar outra coisa cancela a confirmação
+    expect(app.confirmReset).toBe(false);
+    expect(app.profile.workshop["corpo-forte"]).toBe(2);
+    app.keyDown("r");
+    app.keyDown("Escape");
+    expect(app.confirmReset).toBe(false); // sair cancela
+    app.pressTitle(app.titleButtons.findIndex((b) => b.id === "workshop"));
+    const total = workshopSpent(C, app.profile) + app.profile.essence;
+    app.keyDown("r");
+    app.keyDown("r");
+    expect(app.profile.workshop).toEqual({});
+    expect(app.profile.essence).toBe(total);
+    expect(app.notice).toMatch(/Oficina resetada/);
+  });
+
+  it("uma run que já começou não muda ao resetar (as melhorias dela estão guardadas)", () => {
+    const run = createRun(C, { seed: 1, character: "guerreiro", modifiers: activeModifiers(C, spent, "guerreiro") });
+    const mods = JSON.stringify(run.modifiers);
+    resetTalents(C, spent, "guerreiro");
+    resetWorkshop(C, spent);
+    expect(JSON.stringify(run.modifiers)).toBe(mods);
+    expect(run.maxHp).toBeGreaterThan(75);
+  });
+});

@@ -560,6 +560,8 @@ export interface CombatState {
   reviveUsed: boolean;
   /** Espaços de poção. */
   potionSlots: number;
+  /** Status gastos por um golpe (Choque) que saem do alvo quando a ação termina, se nenhuma reação os consumiu antes. */
+  spent: { target: EntityRef; status: string }[];
 }
 
 export interface CombatStats {

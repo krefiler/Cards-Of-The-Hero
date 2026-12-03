@@ -38,6 +38,8 @@ export class Game {
   hoverEnergy = false;
   /** Relíquia e poção sob o mouse (-1 se nenhuma). */
   hoverRelic = -1;
+  /** Posição do mouse na grade de 480x270 (as dicas usam). */
+  mouse = { x: -1, y: -1 };
   hoverPotion = -1;
   /** Poção escolhida que espera um alvo (poções de inimigo único com mais de um inimigo vivo). */
   selectedPotion: number | null = null;
@@ -203,6 +205,7 @@ export class Game {
   }
 
   pointerMove(x: number, y: number): void {
+    this.mouse = { x, y };
     this.hoverCard = this.busy ? -1 : handIndexAt(this.view.hand.length, x, y, this.hoverCard);
     this.hoverEnemy = this.enemyAt(x, y);
     this.hoverHero = inside(HERO, x, y);
@@ -273,7 +276,7 @@ export class Game {
   }
 
   /** Texto da carta: o da descrição, ou o resumo calculado quando uma melhoria mudou os números. */
-  private cardText(id: string): string {
+  cardText(id: string): string {
     const base = this.content.cards[id]!;
     const def = this.cardDef(id);
     return def === base ? base.description ?? cardSummary(base).join(", ") : cardSummary(def).join(", ");

@@ -172,6 +172,19 @@ export function drain(ctx: Ctx): void {
     checkEnd(ctx);
   }
   ctx.queue.length = 0;
+  flushSpent(ctx);
+}
+
+/** Tira dos alvos os status "gastos" por um golpe (Choque) que nenhuma reação consumiu antes: o fim da ação os leva. */
+function flushSpent(ctx: Ctx): void {
+  const { state } = ctx;
+  for (const { target, status } of state.spent.splice(0)) {
+    const statuses = entity(state, target).statuses;
+    const had = statuses[status];
+    if (!had) continue; // uma reação já consumiu
+    delete statuses[status];
+    ctx.events.push({ type: "status", target, status, amount: -had, total: 0 });
+  }
 }
 
 /** Bloqueio com que o combate começa (melhorias entre runs). */
@@ -469,17 +482,25 @@ function execute(ctx: Ctx, a: GameAction): void {
 
 /** Choque, Marca e afins: soma o dano extra de ataques do jogador no alvo e consome (parte d)o status. */
 function consumeDamageBonus(ctx: Ctx, target: EntityRef): number {
+  const { state } = ctx;
   const statuses = entity(ctx.state, target).statuses;
   let extra = 0;
   for (const id of Object.keys(statuses)) {
     const def = STATUSES[id];
     const bonus = def?.damageTakenBonus?.(statuses[id]!);
     if (bonus === undefined) continue;
-    extra += bonus;
     const had = statuses[id]!;
     const used = Math.min(had, def!.damageTakenConsume?.(had) ?? had); // o Choque some todo; a Marca gasta 1 por golpe
-    if (had - used === 0) delete statuses[id];
-    else statuses[id] = had - used;
+    if (used >= had) {
+      // Gasto total (Choque): o bônus vale uma vez, mas o status só sai no fim da ação. Assim a carta que bate e depois
+      // aplica um elemento (Chama, Brisa Gélida...) ainda encontra o Choque no alvo e provoca a reação.
+      if (state.spent.some((s) => s.target === target && s.status === id)) continue;
+      state.spent.push({ target, status: id });
+      extra += bonus;
+      continue;
+    }
+    extra += bonus;
+    statuses[id] = had - used;
     ctx.events.push({ type: "status", target, status: id, amount: -used, total: had - used });
   }
   return extra;

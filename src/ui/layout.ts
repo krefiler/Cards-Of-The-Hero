@@ -22,17 +22,80 @@ export const HAND_HOVER_Y = 182;
 export const HAND_CENTER_X = 215;
 export const HAND_MAX_W = 320;
 
-export const HERO: Rect = { x: 40, y: 66, w: 56, h: 52 };
+export const HERO: Rect = { x: 40, y: 50, w: 56, h: 52 };
 export const END_TURN: Rect = { x: 384, y: 166, w: 90, h: 20 };
 export const DRAW_PILE: Rect = { x: 4, y: 226, w: 50, h: 40 };
 export const DISCARD_PILE: Rect = { x: 426, y: 226, w: 50, h: 40 };
 export const EXHAUST_PILE: Rect = { x: 374, y: 226, w: 50, h: 40 };
 export const ENERGY_ORB = { cx: 24, cy: 202, r: 16 };
-/** Onde a carta jogada fica enquanto os efeitos resolvem. */
-export const PLAY_ZONE: Rect = { x: 186, y: 84, w: CARD_W, h: CARD_H };
-
 export function enemyRect(index: number): Rect {
-  return { x: 150 + index * 62, y: 66, w: 56, h: 52 };
+  return { x: 150 + index * 62, y: 50, w: 56, h: 52 };
+}
+
+/** Faixa da intenção do inimigo `index`: logo acima dele. */
+export function intentRect(index: number): Rect {
+  const r = enemyRect(index);
+  return { x: r.x - 4, y: r.y - 13, w: r.w + 8, h: 13 };
+}
+
+// ---------- Carta ampliada (só ao passar o mouse na mão) ----------
+
+export const PREVIEW_W = 90;
+export const PREVIEW_H = 118;
+
+/** A carta ampliada da mão: centrada na carta sob o mouse, encostada na base da tela, sem passar do botão de encerrar o turno. */
+export function previewRect(card: Rect): Rect {
+  const x = Math.round(card.x + card.w / 2 - PREVIEW_W / 2);
+  return { x: Math.max(4, Math.min(x, END_TURN.x - 4 - PREVIEW_W)), y: H - PREVIEW_H, w: PREVIEW_W, h: PREVIEW_H };
+}
+
+// ---------- Poderes ativos ----------
+
+export const POWER_ICON = 16;
+
+/** Ícone do Poder `index`: fileira sob o contador de turno, à esquerda (16 unidades = 32 pixels internos). */
+export function powerRect(index: number): Rect {
+  return { x: 6 + index * (POWER_ICON + 3), y: 17, w: POWER_ICON, h: POWER_ICON };
+}
+
+// ---------- Dicas (tooltips) ----------
+
+function overlap(a: Rect, b: Rect): boolean {
+  return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+}
+
+/**
+ * Onde pôr uma dica de `size` junto do elemento `anchor`: embaixo, em cima, à direita ou à esquerda, na primeira
+ * posição que cabe na tela sem cobrir nenhum retângulo de `avoid` (personagens, inimigos, intenções). Se nenhuma
+ * serve, usa a que cobre menos (a primeira dentro da tela).
+ */
+export function placeTooltip(anchor: Rect, size: { w: number; h: number }, avoid: Rect[]): Rect {
+  const clampX = (x: number) => Math.max(2, Math.min(W - size.w - 2, x));
+  const cx = anchor.x + anchor.w / 2 - size.w / 2;
+  const cy = anchor.y + anchor.h / 2 - size.h / 2;
+  const candidates: Rect[] = [
+    { x: clampX(cx), y: anchor.y + anchor.h + 2, ...size },
+    { x: clampX(cx), y: anchor.y - size.h - 2, ...size },
+    { x: anchor.x + anchor.w + 2, y: Math.max(2, Math.min(H - size.h - 2, cy)), ...size },
+    { x: anchor.x - size.w - 2, y: Math.max(2, Math.min(H - size.h - 2, cy)), ...size },
+  ];
+  const fits = (r: Rect) => r.x >= 0 && r.y >= 0 && r.x + r.w <= W && r.y + r.h <= H;
+  const free = (r: Rect) => fits(r) && !overlap(r, anchor) && !avoid.some((a) => overlap(r, a));
+  const direct = candidates.find(free);
+  if (direct) return direct;
+  // Nenhuma posição colada ao elemento serve: procura a posição livre mais próxima dele.
+  const ax = anchor.x + anchor.w / 2, ay = anchor.y + anchor.h / 2;
+  let best: Rect | null = null;
+  let bestDist = Infinity;
+  for (let y = 0; y <= H - size.h; y += 2) {
+    for (let x = 0; x <= W - size.w; x += 2) {
+      const r = { x, y, ...size };
+      if (!free(r)) continue;
+      const d = (x + size.w / 2 - ax) ** 2 + (y + size.h / 2 - ay) ** 2;
+      if (d < bestDist) { best = r; bestDist = d; }
+    }
+  }
+  return best ?? candidates.find(fits) ?? candidates[0]!;
 }
 
 export function entityRect(ref: "player" | number): Rect {
@@ -112,6 +175,10 @@ export const REWARD_SCALE = 1.5;
 export const REWARD_CARD_W = CARD_W * REWARD_SCALE;
 export const REWARD_CARD_H = CARD_H * REWARD_SCALE;
 export const REWARD_SKIP: Rect = { x: 150, y: 204, w: 100, h: 20 };
+/** Abre a lista das cartas do baralho na hora de escolher a recompensa. */
+export const REWARD_DECK: Rect = { x: 8, y: 204, w: 134, h: 20 };
+/** Fecha a lista do baralho. */
+export const DECK_CLOSE: Rect = { x: 396, y: 22, w: 80, h: 18 };
 
 /** Cartas da recompensa, lado a lado e centralizadas (em tamanho 2x). */
 export function rewardCardRect(index: number, count: number): Rect {
@@ -217,9 +284,9 @@ export function relicBarRect(index: number): Rect {
   return { x: 60 + index * 15, y: 2, w: RELIC_SIZE, h: RELIC_SIZE };
 }
 
-/** Relíquias no combate: fileira sob a barra do topo, à esquerda. */
+/** Relíquias no combate: fileira sob os Poderes, à esquerda. */
 export function relicCombatRect(index: number): Rect {
-  return { x: 6 + index * 15, y: 17, w: RELIC_SIZE, h: RELIC_SIZE };
+  return { x: 6 + index * 15, y: 36, w: RELIC_SIZE, h: RELIC_SIZE };
 }
 
 export function relicIndexAt(count: number, rectOf: (i: number) => Rect, x: number, y: number): number {
@@ -334,6 +401,9 @@ export function charTabAt(count: number, x: number, y: number): number {
 
 /** Botão "Talentos" da tela de personagem. */
 export const CHAR_TALENTS_BUTTON: Rect = { x: 140, y: 218, w: 200, h: 18 };
+
+/** Botão de resetar, no alto das telas de talentos e da Oficina. */
+export const RESET_BUTTON: Rect = { x: 296, y: 4, w: 104, h: 14 };
 
 /** Linha `index` das telas de desbloqueios, de talentos e da Oficina (todas usam a mesma lista). */
 export function listRowIndexAt(count: number, x: number, y: number): number {

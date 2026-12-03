@@ -59,7 +59,7 @@ export function createCombat(content: Content, opts: CombatOptions): StepResult 
     kind: opts.kind ?? "normal", ascension: opts.ascension ?? 0,
     stats: { cardsThisTurn: 0, maxCardsInTurn: 0, reactions: 0, attacksThisTurn: 0 },
     modifiers: [...(opts.modifiers ?? [])], modsUsed: [], revive: opts.revive ?? null, reviveUsed: false,
-    potionSlots: opts.potionSlots ?? content.run.potionSlots,
+    potionSlots: opts.potionSlots ?? content.run.potionSlots, spent: [],
   };
   for (const id of state.relics) if (!content.relics[id]) throw new EngineError(`Relíquia desconhecida: ${id}`);
   for (const id of state.potions) if (!content.potions[id]) throw new EngineError(`Poção desconhecida: ${id}`);

@@ -113,6 +113,15 @@ export function buyTalent(content: Content, profile: Profile, character: string,
   return p;
 }
 
+/** Tira todos os talentos do personagem e devolve os pontos (eles vêm do nível, que não muda). Falha se não há nenhum. */
+export function resetTalents(content: Content, profile: Profile, character: string): Profile {
+  if (!content.characters[character]) throw new EngineError(`Personagem desconhecido: ${character}`);
+  if (Object.values(profile.talents[character] ?? {}).every((lv) => lv === 0)) throw new EngineError("Não há talentos para resetar");
+  const p = JSON.parse(JSON.stringify(profile)) as Profile;
+  delete p.talents[character];
+  return p;
+}
+
 // ---------- Oficina ----------
 
 export function workshopLevel(profile: Profile, id: string): number {
@@ -134,6 +143,21 @@ export function buyWorkshop(content: Content, profile: Profile, id: string): Pro
   const p = JSON.parse(JSON.stringify(profile)) as Profile;
   p.essence -= cost;
   p.workshop[id] = workshopLevel(profile, id) + 1;
+  return p;
+}
+
+/** Essência gasta nas melhorias já compradas da Oficina. */
+export function workshopSpent(content: Content, profile: Profile): number {
+  return content.progression.workshop.reduce((sum, w) => sum + w.costs.slice(0, workshopLevel(profile, w.id)).reduce((a, b) => a + b, 0), 0);
+}
+
+/** Desfaz todas as compras da Oficina e devolve toda a Essência gasta. Falha se não há nenhuma compra. */
+export function resetWorkshop(content: Content, profile: Profile): Profile {
+  const spent = workshopSpent(content, profile);
+  if (spent === 0) throw new EngineError("Não há melhorias da Oficina para resetar");
+  const p = JSON.parse(JSON.stringify(profile)) as Profile;
+  p.essence += spent;
+  p.workshop = {};
   return p;
 }
 

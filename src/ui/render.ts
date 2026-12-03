@@ -12,13 +12,17 @@ import { ROOM_NAMES, type App } from "./app";
 import { POTION_KEYS, type Game } from "./game";
 import {
   CARD_H, CARD_W, CAMP_REST, CAMP_UPGRADE, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EVENT_CONTINUE, EXHAUST_PILE, GRID,
-  H, HERO, MAP_POTION, PLAY_ZONE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
+  H, HERO, MAP_POTION, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, RESET_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
   ASC_MINUS, ASC_PLUS, BACK_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, charTabRect, characterPanelRect, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
-  shopPotionRect, shopRelicRect, type Rect,
+  shopPotionRect, shopRelicRect, intentRect, placeTooltip, powerRect, previewRect, POWER_ICON, type Rect,
 } from "./layout";
 import { SpriteStore } from "./sprites";
-import { cardSummary, intentInfo, statusAbbr, unlockRewardText } from "./text";
+import { KEYWORD_NAMES, cardSummary, intentInfo, statusName, unlockRewardText } from "./text";
+import {
+  CHIP_H, CHIP_ICON, GLYPHS, PLAY_FLIGHT_MS, TooltipTimer, destinationOf, layoutChips, powerCounter, powerIcons, statusStyle,
+  type CardDestination,
+} from "./statusicons";
 import { FONT_FAMILY, ellipsize, fitLine, snapPos, snapSize, wrapLines, type Measure } from "./typography";
 import type { FxColor, ViewEntity } from "./view";
 
@@ -30,6 +34,8 @@ const C = {
   blue: "#3b5dc9", sky: "#41a6f6", ice: "#73eff7", plum: "#5d275d", rose: "#ff6b81", floor: "#3a3358",
   sky1: "#1d2146", sky2: "#232a5c", sky3: "#2c3a7a",
 };
+const TYPE_NAME: Record<CardDef["type"], string> = { attack: "Ataque", skill: "Habilidade", power: "Poder", status: "Estado", curse: "Maldição" };
+const RARITY_NAME: Record<CardDef["rarity"], string> = { basic: "inicial", common: "comum", uncommon: "incomum", rare: "rara" };
 const RARITY: Record<CardDef["rarity"], string> = { basic: C.mist, common: C.snow, uncommon: C.sky, rare: C.gold };
 const TYPE_COLOR: Record<CardDef["type"], string> = { attack: C.red, skill: C.blue, power: C.plum, status: C.slate, curse: C.night };
 const TYPE_LABEL: Record<CardDef["type"], string> = { attack: "ATQ", skill: "HAB", power: "PDR", status: "EST", curse: "MLD" };
@@ -47,11 +53,21 @@ const INTENT_COLOR = { attack: C.rose, defend: C.ice, buff: C.gold, debuff: C.co
 
 interface Pt { x: number; y: number }
 
+/** De onde sai a carta quando não se sabe onde ela estava (o baralho). */
+const HAND_FALLBACK: Pt = { x: DRAW_PILE.x, y: DRAW_PILE.y };
+
+/** Um elemento da tela que tem dica: onde ele está e o que dizer. */
+interface Hotspot { key: string; rect: Rect; title: string; body: string; color: string }
+
 export class Renderer {
   private sprites = new SpriteStore();
   private cardPos = new Map<number, Pt>();
-  private inPlay = new Map<number, { card: CardInstance; from: Pt; t0: number }>();
-  private flying: { card: CardInstance; from: Pt; to: Pt; t0: number }[] = [];
+  /** Cartas que já saíram voando para o destino quando foram jogadas (o `cardGone` delas não repete a viagem). */
+  private launched = new Set<number>();
+  private flying: { card: CardInstance; from: Pt; to: Pt; t0: number; dur: number; shrink: number }[] = [];
+  /** Elementos com dica, montados a cada quadro (o que a tela desenhou e o mouse pode apontar). */
+  private hotspots: Hotspot[] = [];
+  private tip = new TooltipTimer();
   private floats: { x: number; y: number; text: string; color: string; t0: number }[] = [];
   private shakes = new Map<string, number>();
   private lunges = new Map<string, number>();
@@ -85,6 +101,7 @@ export class Renderer {
     if (app.screen === "character") return this.characterScreen();
     if (app.screen === "talents") return this.talentsScreen();
     if (app.screen === "workshop") return this.workshopScreen();
+    if ((app.screen === "reward" || app.screen === "heritage") && app.viewingDeck) return this.deckScreen();
     if (app.screen === "heritage") return this.heritageScreen();
     if (app.screen === "unlocks") return this.unlocksScreen();
     if (app.screen === "select") return this.selectScreen();
@@ -100,6 +117,7 @@ export class Renderer {
     this.lastTime = g.time;
     this.consumeFx();
     this.forgetCardsOutsideHand();
+    this.hotspots = [];
     this.background();
     this.topBar();
     this.entities();
@@ -109,9 +127,11 @@ export class Renderer {
     this.endButton();
     this.info();
     this.hand(dt);
+    this.preview();
     this.drawFlying();
     this.drawBanner();
     this.discardPrompt();
+    this.tooltip();
     this.resultOverlay();
   }
 
@@ -127,7 +147,7 @@ export class Renderer {
   private reset(): void {
     this.lastSeq = 0;
     this.cardPos.clear();
-    this.inPlay.clear();
+    this.launched.clear();
     this.flying = [];
     this.floats = [];
     this.shakes.clear();
@@ -164,20 +184,25 @@ export class Renderer {
         case "lunge": this.lunges.set(this.key(fx.enemy), entry.t); break;
         case "banner": this.banner = { text: fx.text, t0: entry.t }; break;
         case "cardPlay": {
-          const from = this.cardPos.get(fx.card.uid) ?? { x: PLAY_ZONE.x, y: PLAY_ZONE.y };
-          this.inPlay.set(fx.card.uid, { card: fx.card, from, t0: entry.t });
+          // A carta sai da mão direto para o destino (descarte, exaustão ou barra de Poderes), sem parar no campo.
+          const def = this.app.content.cards[fx.card.id]!;
+          const from = this.cardPos.get(fx.card.uid) ?? { x: HAND_FALLBACK.x, y: HAND_FALLBACK.y };
+          const dest = destinationOf(def);
+          const to = this.destinationPoint(dest, def.id);
+          this.launched.add(fx.card.uid);
+          this.flying.push({ card: fx.card, from, to, t0: entry.t, dur: PLAY_FLIGHT_MS, shrink: dest === "power" ? 1 - POWER_ICON / CARD_W : 0 });
           break;
         }
         case "cardGone": {
-          const played = this.inPlay.get(fx.card.uid);
-          const from = played ? this.playPos(played.from, played.t0, entry.t) : this.cardPos.get(fx.card.uid) ?? { x: PLAY_ZONE.x, y: PLAY_ZONE.y };
-          this.inPlay.delete(fx.card.uid);
+          const from = this.cardPos.get(fx.card.uid) ?? { x: HAND_FALLBACK.x, y: HAND_FALLBACK.y };
           this.cardPos.delete(fx.card.uid);
+          // Carta jogada: a viagem já começou quando ela foi jogada.
+          if (this.launched.delete(fx.card.uid)) break;
           const pile = fx.to === "exhaust" ? EXHAUST_PILE : DISCARD_PILE;
           this.flying.push({
             card: fx.card, from,
             to: { x: pile.x + (pile.w - CARD_W) / 2, y: pile.y + (pile.h - CARD_H) / 2 },
-            t0: entry.t,
+            t0: entry.t, dur: 260, shrink: 0,
           });
           break;
         }
@@ -185,9 +210,16 @@ export class Renderer {
     }
   }
 
-  private playPos(from: Pt, t0: number, now: number): Pt {
-    const k = ease(Math.min(1, (now - t0) / 180));
-    return { x: from.x + (PLAY_ZONE.x - from.x) * k, y: from.y + (PLAY_ZONE.y - from.y) * k };
+  /** Ponto (canto da carta) em que a carta jogada chega: no centro da pilha, ou no ícone do Poder que ela vai ocupar. */
+  private destinationPoint(dest: CardDestination, cardId: string): Pt {
+    if (dest === "power") {
+      const icons = powerIcons(this.app.content, this.game.view.powers, this.game.view.player.statuses);
+      const at = icons.findIndex((p) => p.card === this.app.content.cards[cardId]!.id);
+      const slot = powerRect(at >= 0 ? at : icons.length);
+      return { x: slot.x + (slot.w - CARD_W) / 2, y: slot.y + (slot.h - CARD_H) / 2 };
+    }
+    const pile = dest === "exhaust" ? EXHAUST_PILE : DISCARD_PILE;
+    return { x: pile.x + (pile.w - CARD_W) / 2, y: pile.y + (pile.h - CARD_H) / 2 };
   }
 
   // ---------- Cenário e interface ----------
@@ -195,10 +227,10 @@ export class Renderer {
   private background(): void {
     const { ctx } = this;
     rect(ctx, 0, 0, W, 36, C.sky1);
-    rect(ctx, 0, 36, W, 36, C.sky2);
-    rect(ctx, 0, 72, W, 46, C.sky3);
-    rect(ctx, 0, 118, W, 70, C.floor);
-    rect(ctx, 0, 118, W, 1, C.slate);
+    rect(ctx, 0, 36, W, 30, C.sky2);
+    rect(ctx, 0, 66, W, 38, C.sky3);
+    rect(ctx, 0, 104, W, 84, C.floor);
+    rect(ctx, 0, 104, W, 1, C.slate);
     rect(ctx, 0, 188, W, 82, C.dusk);
     rect(ctx, 0, 188, W, 1, C.ink);
   }
@@ -209,7 +241,12 @@ export class Renderer {
     text(ctx, `Semente ${game.seed}`, W - 6, 4, { align: "right", color: C.mist });
     text(ctx, `Ouro ${this.app.run.gold}   Baralho ${this.app.run.deck.length}`, W / 2, 4, { align: "center", color: C.gold });
     // Relíquias (esquerda) e espaços de poção (direita)
-    game.state.relics.forEach((id, i) => this.relicChip(relicCombatRect(i), this.app.content.relics[id]!, game.hoverRelic === i));
+    game.state.relics.forEach((id, i) => {
+      const def = this.app.content.relics[id]!;
+      this.relicChip(relicCombatRect(i), def, game.hoverRelic === i);
+      this.hotspots.push({ key: `r:${id}`, rect: relicCombatRect(i), title: def.name, body: def.description ?? "", color: C.gold });
+    });
+    this.powerBar();
     const slots = this.game.state.potionSlots;
     for (let i = 0; i < slots; i++) {
       const r = potionSlotRect(i, slots);
@@ -224,6 +261,21 @@ export class Renderer {
       text(ctx, def.name.charAt(0), r.x + r.w / 2, r.y + 5, { bold: true, align: "center", color: active ? C.ink : C.snow, shadow: !active });
       text(ctx, POTION_KEYS[i]!.toUpperCase(), r.x + r.w / 2, r.y + r.h + 2, { align: "center", color: C.mist });
     }
+  }
+
+  /** Barra de Poderes ativos: um ícone de 16 unidades (32 pixels internos) por Poder, sob o contador de turno. */
+  private powerBar(): void {
+    const { ctx, game } = this;
+    const icons = powerIcons(this.app.content, game.view.powers, game.view.player.statuses);
+    icons.forEach((p, i) => {
+      const r = powerRect(i);
+      rect(ctx, r.x, r.y, r.w, r.h, p.style.color);
+      rect(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, C.ink);
+      this.glyph(p.style.glyph, r.x + 4, r.y + 4, p.style.color);
+      const count = powerCounter(p);
+      if (count !== null) text(ctx, `${count}`, r.x + r.w - 1, r.y + r.h - 8, { align: "right", color: C.snow });
+      this.hotspots.push({ key: `w:${p.card}`, rect: r, title: p.name, body: this.game.cardText(p.card), color: p.style.color });
+    });
   }
 
   /** Ícone de relíquia: quadrado na cor da raridade com a inicial (ou o sprite, se existir). */
@@ -249,7 +301,7 @@ export class Renderer {
     // Herói
     const hero = this.offset("p", HERO, now, false);
     this.sprite(hero, C.blue, game.heroName, game.heroSprite, false);
-    this.bars(HERO, view.player, false);
+    this.bars(HERO, view.player, false, "p");
 
     // Inimigos
     view.enemies.forEach((en, i) => {
@@ -264,7 +316,7 @@ export class Renderer {
       const pos = this.offset(`e${i}`, r, now, true);
       const color = ENEMY_COLORS[(en.defId.length + en.defId.charCodeAt(0)) % ENEMY_COLORS.length]!;
       this.sprite(pos, color, en.name, def.sprite, game.isTargetable(i));
-      this.bars(r, en, true);
+      this.bars(r, en, true, `e${i}`);
       if (!en.intentHidden) this.intent(r, intentInfo(content, state, i));
     });
   }
@@ -299,7 +351,7 @@ export class Renderer {
     }
   }
 
-  private bars(r: Rect, e: ViewEntity, enemy: boolean): void {
+  private bars(r: Rect, e: ViewEntity, enemy: boolean, key: string): void {
     const { ctx } = this;
     const cx = r.x + r.w / 2;
     const bw = r.w - 4;
@@ -312,28 +364,29 @@ export class Renderer {
       outlined(ctx, r.x - 8, r.y + r.h - 18, 20, 12, C.blue);
       text(ctx, `${e.block}`, r.x + 2, r.y + r.h - 16, { align: "center", color: C.snow });
     }
-    // Status: fichas com sigla e contador, em linhas centralizadas
+    // Status: ícones pequenos (símbolo na cor do tipo) com o número ao lado; a dica completa vem ao passar o mouse.
     const measure = measurer(ctx, 8, false);
-    const chips = Object.entries(e.statuses).map(([id, n]) => {
-      const label = `${statusAbbr(id)}${n}`;
-      return { id, label, w: Math.ceil(measure(label)) + 4 };
+    for (const chip of layoutChips(e.statuses, cx, y + 22, measure)) this.statusChip(chip.rect, chip.id, chip.n, key);
+  }
+
+  /** Um ícone de status: moldura e símbolo na cor do tipo, fundo escuro (contraste), o número em branco ao lado. */
+  private statusChip(r: Rect, id: string, n: number, owner: string): void {
+    const { ctx } = this;
+    const style = statusStyle(id);
+    rect(ctx, r.x, r.y, CHIP_ICON, CHIP_H, style.color);
+    rect(ctx, r.x + 1, r.y + 1, CHIP_ICON - 2, CHIP_H - 2, C.ink);
+    this.glyph(style.glyph, r.x + 2, r.y + 2, style.color);
+    text(ctx, `${n}`, r.x + CHIP_ICON + 2, r.y + 2, { color: C.snow });
+    const def = STATUSES[id];
+    this.hotspots.push({
+      key: `s:${owner}:${id}`, rect: r, title: `${statusName(id)} ${n}`, body: def?.description ?? "", color: style.color,
     });
-    const rows: (typeof chips)[] = [[]];
-    let used = 0;
-    for (const chip of chips) {
-      if (used + chip.w > 58 && rows[rows.length - 1]!.length > 0) { rows.push([]); used = 0; }
-      rows[rows.length - 1]!.push(chip);
-      used += chip.w + 2;
-    }
-    rows.forEach((row, ri) => {
-      let x = Math.round(cx - (row.reduce((sum, c) => sum + c.w + 2, 0) - 2) / 2);
-      for (const chip of row) {
-        const cy = y + 22 + ri * 12;
-        outlined(ctx, x, cy, chip.w, 11, STATUSES[chip.id]?.debuff ? C.plum : C.teal);
-        text(ctx, chip.label, x + 2, cy + 2, { color: C.snow, shadow: false });
-        x += chip.w + 2;
-      }
-    });
+  }
+
+  /** Símbolo de 7x7 pixels na posição dada. */
+  private glyph(name: string, x: number, y: number, color: string): void {
+    const rows = GLYPHS[name] ?? GLYPHS["star"]!;
+    rows.forEach((row, ry) => [...row].forEach((c, rx) => { if (c === "1") rect(this.ctx, x + rx, y + ry, 1, 1, color); }));
   }
 
   private intent(r: Rect, info: ReturnType<typeof intentInfo>): void {
@@ -400,7 +453,9 @@ export class Renderer {
   }
 
   private info(): void {
-    this.infoAt(165, 215);
+    // Com uma carta da mão sob o mouse, a carta ampliada já mostra o texto dela.
+    if (this.game.hoverCard >= 0 && !this.game.busy && this.game.discardPending === 0) return;
+    this.infoAt(152, 215);
   }
 
   private infoAt(y: number, cx: number): void {
@@ -436,20 +491,72 @@ export class Renderer {
         dim: !playable && !discarding, selected: game.selected === i || (discarding && game.hoverCard === i), index: i, cost,
       });
     }
-    // Cartas jogadas, paradas na zona de jogo
-    for (const { card, from, t0 } of this.inPlay.values()) {
-      const p = this.playPos(from, t0, game.time);
-      this.card(game.cardDef(card.id), Math.round(p.x), Math.round(p.y), { dim: false, selected: false });
+  }
+
+  /** Cartas em viagem (jogadas, descartadas, exauridas): do lugar onde estavam até o destino, em `dur` ms. */
+  private drawFlying(): void {
+    const { game } = this;
+    this.flying = this.flying.filter((f) => game.time - f.t0 < f.dur);
+    for (const f of this.flying) {
+      const k = ease((game.time - f.t0) / f.dur);
+      const x = f.from.x + (f.to.x - f.from.x) * k;
+      const y = f.from.y + (f.to.y - f.from.y) * k;
+      const scale = 1 - f.shrink * k; // a carta que vira Poder encolhe até o tamanho do ícone
+      const def = game.cardDef(f.card.id);
+      if (scale >= 0.999) this.card(def, Math.round(x), Math.round(y), { dim: false, selected: false });
+      else this.bigCard(def, Math.round(x + (CARD_W * (1 - scale)) / 2), Math.round(y + (CARD_H * (1 - scale)) / 2), scale, { dim: false, selected: false });
     }
   }
 
-  private drawFlying(): void {
-    const { game } = this;
-    this.flying = this.flying.filter((f) => game.time - f.t0 < 260);
-    for (const f of this.flying) {
-      const k = ease((game.time - f.t0) / 260);
-      this.card(game.cardDef(f.card.id), Math.round(f.from.x + (f.to.x - f.from.x) * k), Math.round(f.from.y + (f.to.y - f.from.y) * k), { dim: false, selected: false });
-    }
+  /** A carta ampliada: só aparece com o mouse sobre uma carta da mão, encostada na base da tela (não cobre ninguém). */
+  private preview(): void {
+    const { ctx, game } = this;
+    const i = game.hoverCard;
+    const card = game.view.hand[i];
+    if (!card || game.busy) return;
+    const def = game.cardDef(card.id);
+    const r = previewRect(handRects(game.view.hand.length, i)[i]!);
+    const cost = cardCostFor(def, game.view.player);
+    rect(ctx, r.x - 1, r.y - 1, r.w + 2, r.h + 2, C.ink);
+    rect(ctx, r.x, r.y, r.w, r.h, RARITY[def.rarity]);
+    rect(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, TYPE_COLOR[def.type]);
+    // Cabeçalho: custo e nome
+    disc(ctx, r.x + 11, r.y + 12, 8, C.ink);
+    disc(ctx, r.x + 11, r.y + 12, 7, C.gold);
+    text(ctx, `${cost}`, r.x + 11, r.y + 8, { bold: true, align: "center", color: C.ink, shadow: false });
+    wrapLines(measurer(ctx, 8, true), def.name, r.w - 26, 2).forEach((l, k) =>
+      text(ctx, l, r.x + 22, r.y + 5 + k * 10, { bold: true, color: C.snow }));
+    text(ctx, `${TYPE_NAME[def.type]}  ${RARITY_NAME[def.rarity]}`, r.x + 5, r.y + 27, { color: C.mist, maxW: r.w - 8 });
+    // Texto da carta
+    rect(ctx, r.x + 3, r.y + 38, r.w - 6, r.h - 42, C.ink);
+    const body = game.cardText(def.id);
+    const kws = (def.keywords ?? []).map((k) => KEYWORD_NAMES[k]).join(", ");
+    const lines = wrapLines(measurer(ctx, 8, false), kws && !body.includes(kws) ? `${body} [${kws}]` : body, r.w - 12, 8);
+    lines.forEach((l, k) => text(ctx, l, r.x + 6, r.y + 42 + k * 9, { color: C.snow }));
+  }
+
+  /** Dica do elemento sob o mouse: aparece depois de um pequeno atraso e some sozinha; nunca cobre personagens nem intenções. */
+  private tooltip(): void {
+    const { ctx, game } = this;
+    const { x, y } = game.mouse;
+    const hot = this.hotspots.find((h) => x >= h.rect.x && x < h.rect.x + h.rect.w && y >= h.rect.y && y < h.rect.y + h.rect.h);
+    if (!this.tip.update(hot?.key ?? null, game.time) || !hot) return;
+    const bold = measurer(ctx, 8, true);
+    const plain = measurer(ctx, 8, false);
+    const body = wrapLines(plain, hot.body, 132, 6);
+    const width = Math.ceil(Math.max(bold(hot.title), ...body.map((l) => plain(l)))) + 10;
+    const height = 8 + 9 * (1 + body.length) + 2;
+    const avoid: Rect[] = [
+      HERO, ...game.state.enemies.flatMap((_, i) => [enemyRect(i), intentRect(i)]),
+      // A barra de Poderes e as relíquias também ficam à vista.
+      ...powerIcons(this.app.content, game.view.powers, game.view.player.statuses).map((_, i) => powerRect(i)),
+      ...game.state.relics.map((_, i) => relicCombatRect(i)),
+    ];
+    const box = placeTooltip(hot.rect, { w: width, h: height }, avoid);
+    rect(ctx, box.x - 1, box.y - 1, box.w + 2, box.h + 2, hot.color);
+    rect(ctx, box.x, box.y, box.w, box.h, C.ink);
+    text(ctx, hot.title, box.x + 5, box.y + 4, { bold: true, color: hot.color });
+    body.forEach((l, k) => text(ctx, l, box.x + 5, box.y + 4 + 9 * (k + 1), { color: C.snow }));
   }
 
   /** Desenha a carta ampliada (1,5x: cada pixel dela vira 3 pixels internos, ainda inteiros). */
@@ -700,7 +807,8 @@ export class Renderer {
     rect(ctx, 0, 0, W, H, C.sky1);
     const pts = talentPoints(content, profile, ch.id);
     text(ctx, `TALENTOS: ${ch.name}`, 16, 6, { size: 12, bold: true, color: C.gold });
-    text(ctx, `${pts.free} ponto${pts.free === 1 ? "" : "s"}`, 330, 8, { color: pts.free > 0 ? C.lime : C.mist, align: "right" });
+    text(ctx, `${pts.free} ponto${pts.free === 1 ? "" : "s"}`, 290, 8, { color: pts.free > 0 ? C.lime : C.mist, align: "right" });
+    this.button(RESET_BUTTON, app.confirmReset ? "Confirmar? (R)" : "Resetar (R)", app.confirmReset ? "active" : app.hoverAction === 1 ? "hover" : "normal");
     this.button(BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
     talentsOf(content, ch.id).forEach((t, i) => {
       const r = unlockRowRect(i);
@@ -724,7 +832,8 @@ export class Renderer {
     const { content, profile } = app;
     rect(ctx, 0, 0, W, H, C.sky1);
     text(ctx, "OFICINA", 16, 6, { size: 12, bold: true, color: C.gold });
-    text(ctx, `Essência: ${profile.essence}`, 330, 8, { color: C.gold, align: "right" });
+    text(ctx, `Essência: ${profile.essence}`, 290, 8, { color: C.gold, align: "right" });
+    this.button(RESET_BUTTON, app.confirmReset ? "Confirmar? (R)" : "Resetar (R)", app.confirmReset ? "active" : app.hoverAction === 1 ? "hover" : "normal");
     this.button(BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
     content.progression.workshop.forEach((w, i) => {
       const r = unlockRowRect(i);
@@ -742,6 +851,35 @@ export class Renderer {
     this.infoAt(244, W / 2);
   }
 
+  /** Lista das cartas do baralho, aberta na hora de escolher uma carta (reward e Herança). */
+  private deckScreen(): void {
+    const { ctx, app } = this;
+    const run = app.run;
+    this.plainBackground();
+    text(ctx, `SEU BARALHO (${run.deck.length} cartas)`, 6, 22, { size: 12, bold: true, color: C.gold });
+    this.button(DECK_CLOSE, "Fechar (D)", app.hoverButton === "skip" ? "hover" : "normal");
+    const visible = GRID.cols * GRID.rows;
+    for (let slot = 0; slot < visible; slot++) {
+      const index = app.scroll * GRID.cols + slot;
+      const card = run.deck[index];
+      if (!card) break;
+      const r = gridRect(slot);
+      this.card(app.content.cards[card.id]!, r.x, r.y, { dim: false, selected: app.hoverCard === index });
+    }
+    this.scrollHint(run.deck.length);
+    this.infoAt(248, W / 2);
+  }
+
+  /** Selo "Você tem N" na base da carta oferecida, quando já há cópias no baralho da run. */
+  private ownedBadge(r: Rect, id: string): void {
+    const n = this.app.ownedCount(id);
+    if (n === 0) return;
+    const { ctx } = this;
+    rect(ctx, r.x + 2, r.y + r.h - 14, r.w - 4, 12, C.ink);
+    strokeRect(ctx, r.x + 2, r.y + r.h - 14, r.w - 4, 12, C.gold);
+    text(ctx, `Você tem ${n}`, r.x + r.w / 2, r.y + r.h - 12, { align: "center", color: C.gold, maxW: r.w - 8, shadow: false });
+  }
+
   /** Herança: escolher 1 entre algumas cartas no início da run. */
   private heritageScreen(): void {
     const { ctx, app } = this;
@@ -753,8 +891,10 @@ export class Renderer {
       const r = rewardCardRect(i, cards.length);
       const hover = app.hoverCard === i;
       this.bigCard(app.content.cards[id]!, r.x, hover ? r.y - 4 : r.y, REWARD_SCALE, { dim: false, selected: hover });
+      this.ownedBadge({ ...r, y: hover ? r.y - 4 : r.y }, id);
       text(ctx, `${i + 1}`, r.x + r.w / 2, r.y + r.h + 5, { align: "center", color: C.mist });
     });
+    this.button(REWARD_DECK, "Ver baralho (D)", app.hoverButton === "deck" ? "hover" : "normal");
     this.infoAt(232, W / 2);
   }
 
@@ -770,8 +910,10 @@ export class Renderer {
       const r = rewardCardRect(i, reward.cards.length);
       const hover = app.hoverCard === i;
       this.bigCard(app.content.cards[id]!, r.x, hover ? r.y - 4 : r.y, REWARD_SCALE, { dim: false, selected: hover });
+      this.ownedBadge({ ...r, y: hover ? r.y - 4 : r.y }, id);
       text(ctx, `${i + 1}`, r.x + r.w / 2, r.y + r.h + 5, { align: "center", color: C.mist });
     });
+    this.button(REWARD_DECK, "Ver baralho (D)", app.hoverButton === "deck" ? "hover" : "normal");
     this.button(REWARD_SKIP, "Pular (S)", app.hoverButton === "skip" ? "hover" : "normal");
     if (reward.relic) {
       const def = app.content.relics[reward.relic]!;

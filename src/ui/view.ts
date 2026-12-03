@@ -32,6 +32,8 @@ export interface View {
   exhaustCount: number;
   /** Poderes já jogados nesta luta. */
   powerCount: number;
+  /** As cartas desses Poderes, em ordem (a barra de Poderes ativos). */
+  powers: CardInstance[];
   /** Cartas jogadas cuja resolução ainda não terminou. */
   limbo: CardInstance[];
   /** Poções nos espaços (a tela tira a poção no instante em que o evento chega). */
@@ -83,6 +85,7 @@ export function initialView(state: CombatState, opening: CombatEvent[] = []): Vi
     discardCount: 0,
     exhaustCount: 0,
     powerCount: 0,
+    powers: [],
     limbo: [],
     potions: [...state.potions],
     pendingDiscards: 0,
@@ -105,6 +108,7 @@ export function snapView(view: View, state: CombatState): void {
   view.discardCount = state.discardPile.length;
   view.exhaustCount = state.exhaustPile.length;
   view.powerCount = state.powerPile.length;
+  view.powers = state.powerPile.map((c) => ({ ...c }));
   view.limbo = [];
   view.potions = [...state.potions];
   view.pendingDiscards = state.pending?.count ?? 0;
@@ -205,6 +209,7 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content): Step 
 
     case "power":
       view.powerCount += 1;
+      view.powers.push(ev.card);
       view.limbo = view.limbo.filter((c) => c.uid !== ev.card.uid);
       return { delay: 200, fx: [{ type: "banner", text: "Poder ativo" }] };
 
