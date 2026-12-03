@@ -98,6 +98,87 @@ function valorDeAplicarNoInimigo(
   return proprio + 0.5 * melhor;
 }
 
+// ---------- Defesa ----------
+//
+// Em luta: bloquear vale 1 ponto por ponto de dano que ainda seria recebido (as intenções que o jogador vê), até o total das
+// intenções; acima disso vale 0. Se o dano previsto é letal, bloquear tem prioridade sobre atacar.
+// Em recompensa: bloqueio útil por turno = min(bloqueio da carta, dano médio por turno dos inimigos do ato). Esse dano médio pesa
+// os combates comuns 1, os elites 2 e o chefe 3 (do chefe, a última fase, com a Força que ele ganha).
+
+export interface DanoDoAto {
+  /** Dano médio por turno: dos combates comuns, dos elites, do chefe (última fase) e a média ponderada 1:2:3. */
+  comum: number;
+  elite: number;
+  chefe: number;
+  ponderado: number;
+  /** Golpes por turno (média ponderada do mesmo jeito): para o valor do Gelado. */
+  golpes: number;
+}
+
+/** Dano e golpes médios por turno de um inimigo (o ciclo ou as opções ponderadas; só a última fase; a Força que ele ganha conta no dano). */
+function danoDoInimigo(content: Content, id: string): { dano: number; golpes: number } {
+  const def = content.enemies[id]!;
+  const comportamento = def.phases?.length ? def.phases[def.phases.length - 1]!.behavior : def.behavior;
+  const acao = (a: string) => def.actions.find((x) => x.id === a)!;
+  const forca = def.actions.flatMap((a) => a.effects).reduce((t, e) => t + (e.type === "applyStatus" && e.status === "strength" && e.to === "self" ? e.amount : 0), 0);
+  const lista = comportamento.type === "cycle"
+    ? comportamento.order.map((a) => ({ a: acao(a), peso: 1 / comportamento.order.length }))
+    : comportamento.options.map((o) => ({ a: acao(o.action), peso: o.weight / comportamento.options.reduce((t, x) => t + x.weight, 0) }));
+  let dano = 0, golpes = 0;
+  for (const { a, peso } of lista) {
+    for (const e of a.effects) if (e.type === "damage") { const h = e.hits ?? 1; dano += peso * h * (e.amount + forca); golpes += peso * h; }
+  }
+  return { dano, golpes };
+}
+
+const cacheDoAto = new WeakMap<Content, Map<number, DanoDoAto>>();
+
+/** Dano médio por turno dos inimigos de um ato (1 = ato 1), como o robô o usa para valorar bloqueio. */
+export function danoMedioDoAto(content: Content, ato = 1): DanoDoAto {
+  const guardado = cacheDoAto.get(content)?.get(ato);
+  if (guardado) return guardado;
+  const cfg = content.acts[ato - 1]!;
+  const doEncontro = (enc: string) => content.encounters[enc]!.enemies.reduce((t, id) => {
+    const d = danoDoInimigo(content, id);
+    return { dano: t.dano + d.dano, golpes: t.golpes + d.golpes };
+  }, { dano: 0, golpes: 0 });
+  const media = (ids: string[]) => {
+    const v = ids.map(doEncontro);
+    return { dano: v.reduce((t, x) => t + x.dano, 0) / v.length, golpes: v.reduce((t, x) => t + x.golpes, 0) / v.length };
+  };
+  const comum = media([...cfg.easy, ...cfg.hard]), elite = media(cfg.elites), chefe = doEncontro(cfg.boss);
+  const r: DanoDoAto = {
+    comum: comum.dano, elite: elite.dano, chefe: chefe.dano,
+    ponderado: (comum.dano + 2 * elite.dano + 3 * chefe.dano) / 6,
+    golpes: (comum.golpes + 2 * elite.golpes + 3 * chefe.golpes) / 6,
+  };
+  if (!cacheDoAto.has(content)) cacheDoAto.set(content, new Map());
+  cacheDoAto.get(content)!.set(ato, r);
+  return r;
+}
+
+/** Bloqueio que a carta daria agora (soma dos efeitos de bloqueio que valem). */
+function bloqueioDaCarta(content: Content, state: CombatState, def: CardDef, alvoRef?: number): number {
+  const block = state.player.block;
+  let gain = 0;
+  for (const e of def.effects) {
+    if (e.type !== "block") continue;
+    if (e.if && !evalCondition(content, state, e.if, "player", alvoRef)) continue;
+    gain += e.per === "hand" ? e.amount * state.hand.length : e.per === "block" ? e.amount * block
+      : e.per === "retained" ? e.amount * state.hand.filter((c) => content.cards[c.id]?.keywords?.includes("retain")).length : e.amount;
+  }
+  return gain;
+}
+
+/** Dano que as intenções visíveis causariam agora no jogador (soma de dano × golpes). */
+function danoPrevisto(content: Content, state: CombatState): number {
+  return state.enemies.reduce((sum, e, i) => {
+    if (e.hp <= 0) return sum;
+    const intent = getIntent(content, state, i);
+    return sum + intent.damage * intent.hits;
+  }, 0);
+}
+
 function cardValue(content: Content, state: CombatState, action: Action): number {
   if (action.type !== "playCard") return 0;
   const def = content.cards[state.hand[action.handIndex]!.id]!;
@@ -108,7 +189,7 @@ function cardValue(content: Content, state: CombatState, action: Action): number
       const intent = getIntent(content, state, i);
       return sum + intent.damage * intent.hits;
     }, 0);
-  const needBlock = incoming > state.player.block;
+  let blocoContado = false;
   const alvoRef = (action as { targetIndex?: number }).targetIndex;
   const viva = (i: number) => state.enemies[i]!.hp > 0;
   const inimigosAtingidos = def.target === "allEnemies" ? state.enemies.flatMap((_, i) => (viva(i) ? [i] : [])) : alvoRef !== undefined ? [alvoRef] : [];
@@ -137,10 +218,10 @@ function cardValue(content: Content, state: CombatState, action: Action): number
         if (!e.raw) score += state.enemies[i]!.statuses["shock"] ?? 0;
       }
     }
-    if (e.type === "block") {
-      const gain = e.per === "hand" ? e.amount * state.hand.length : e.per === "block" ? e.amount * block
-        : e.per === "retained" ? e.amount * state.hand.filter((c) => content.cards[c.id]?.keywords?.includes("retain")).length : e.amount;
-      score += gain * (needBlock ? 1.5 : 0.3);
+    if (e.type === "block" && !blocoContado) {
+      // 1 ponto por ponto de dano que ainda seria recebido, até o total das intenções; acima disso, 0.
+      blocoContado = true;
+      score += Math.min(bloqueioDaCarta(content, state, def, alvoRef), Math.max(0, incoming - block));
     }
     if (e.type === "draw") score += e.amount * 3;
     if (e.type === "gainEnergy") score += e.amount * 4;
@@ -183,8 +264,9 @@ const VALOR_ESTATICO_DA_CARGA = 6;
  * Valor de uma carta sem olhar o combate (para escolher entre as ofertas de recompensa): dano, bloqueio, compra, energia,
  * Combo e Carga contam; poderes valem a luta toda. Dividido pelo custo (+1).
  */
-export function staticCardValue(def: CardDef, andar = 6, contexto?: { content: Content; deck: string[] }): number {
+export function staticCardValue(def: CardDef, andar = 6, contexto?: { content: Content; deck: string[]; ato?: number }): number {
   let v = 0;
+  const defesa = contexto ? danoMedioDoAto(contexto.content, contexto.ato ?? 1) : null;
   // Elementos: valor de cada um + a reação que a carta forma sozinha (2 elementos) ou com o que o baralho já tem.
   const elementosDaCarta = new Set(def.effects.flatMap((e) => (e.type === "applyStatus" && ELEMENTOS.includes(e.status) ? [e.status] : [])));
   if (contexto && elementosDaCarta.size > 0) {
@@ -199,7 +281,10 @@ export function staticCardValue(def: CardDef, andar = 6, contexto?: { content: C
     if (e.type === "damage") {
       v += (e.amount + (e.perCombo ?? 0) * 3 + (e.perCardPlayed ?? 0) * 4 + (e.scaleSelfStatus ? e.scaleSelfStatus.mult * 4 : 0) + (e.scaleTargetStatus ? e.scaleTargetStatus.mult * 4 : 0) + (e.bonus?.amount ?? 0) / 2)
         * (e.hits ?? 1) * (def.target === "allEnemies" ? 2 : 1) * (e.if ? 0.7 : 1);
-    } else if (e.type === "block") v += e.amount * 0.8 * (e.if ? 0.7 : 1);
+    } else if (e.type === "block") {
+      // Bloqueio útil por turno contra o dano médio por turno dos inimigos do ato (elites e chefe com peso maior).
+      v += (defesa ? Math.min(e.amount, defesa.ponderado) : e.amount * 0.8) * (e.if ? 0.7 : 1);
+    }
     else if (e.type === "draw") v += e.amount * 4 * (e.if ? 0.6 : 1);
     else if (e.type === "gainEnergy") v += e.amount * 5;
     else if (e.type === "gainCombo") v += e.amount * 2.5;
@@ -207,10 +292,16 @@ export function staticCardValue(def: CardDef, andar = 6, contexto?: { content: C
     else if (e.type === "applyStatus" && e.status === "arcaneCharge" && e.to === "self") v += e.amount * VALOR_ESTATICO_DA_CARGA * (e.if ? 0.7 : 1);
     else if (e.type === "doubleStatus" && e.status === "arcaneCharge") v += 3 * VALOR_ESTATICO_DA_CARGA;
     else if (e.type === "removeStatus" && e.statuses.includes("arcaneCharge") && e.to !== "target") v -= VALOR_ESTATICO_DA_CARGA / 2;
-    else if (e.type === "applyStatus" && e.to !== "self" && valorDoStatusDeClasse(e.status, e.amount, 1.2, 3) !== null) {
+    // Mitigação: Fraco nos inimigos tira 25% do dano deles; remover Vulnerável de si evita +50% de dano nos turnos em que ele pesa (~30%).
+    else if (defesa && e.type === "applyStatus" && e.status === "weak" && e.to !== "self") {
+      v += 0.25 * defesa.ponderado * Math.min(e.amount, 2) * (e.to === "allEnemies" || e.to === "otherEnemies" ? 1.8 : 1) * (e.if ? 0.6 : 1);
+    } else if (defesa && e.type === "removeStatus" && e.to !== "target" && e.statuses.includes("vulnerable")) {
+      v += 0.15 * defesa.ponderado;
+    }
+    else if (e.type === "applyStatus" && e.to !== "self" && valorDoStatusDeClasse(e.status, e.amount, defesa?.golpes ?? 1.2, 3) !== null) {
       // Queimar, Gelado, Choque e Marca: ver a explicação acima (contando 3 turnos, 1,2 golpe por turno e 3 ataques).
       const todos = e.to === "allEnemies" || e.to === "otherEnemies" ? 1.8 : 1;
-      v += valorDoStatusDeClasse(e.status, e.amount, 1.2, 3)! * 0.9 * todos * (e.if ? 0.6 : 1);
+      v += valorDoStatusDeClasse(e.status, e.amount, defesa?.golpes ?? 1.2, 3)! * 0.9 * todos * (e.if ? 0.6 : 1);
     }
     else if (e.type === "doubleStatus") v += 8; // dobra ~4 de Gelado/Queimar/Choque que o alvo já tem
     else if (e.type === "removeStatus" && e.to === "target") v -= 1;
@@ -225,11 +316,11 @@ export function staticCardValue(def: CardDef, andar = 6, contexto?: { content: C
 }
 
 /** Qual das cartas oferecidas levar (ou null para pular): a de maior valor, se for boa o bastante. */
-export function chooseRewardCard(content: Content, offered: string[], andar = 6, deck: string[] = []): number | null {
+export function chooseRewardCard(content: Content, offered: string[], andar = 6, deck: string[] = [], ato = 1): number | null {
   let best: number | null = null;
   let bestValue = 3; // abaixo disso, vale mais pular
   offered.forEach((id, i) => {
-    const v = staticCardValue(content.cards[id]!, andar, { content, deck });
+    const v = staticCardValue(content.cards[id]!, andar, { content, deck, ato });
     if (v > bestValue) { best = i; bestValue = v; }
   });
   return best;
@@ -269,6 +360,24 @@ export function chooseAction(content: Content, state: CombatState): Action {
   if (potion) return potion;
   let best: Action = { type: "endTurn" };
   let bestScore = 0;
+  // Dano previsto letal: bloquear vem antes de atacar (a carta que mais bloqueia; empate: a mais barata). Só quando o bloqueio
+  // que a energia paga consegue evitar a morte: se ela é inevitável, vale mais atacar.
+  if (danoPrevisto(content, state) - state.player.block >= state.player.hp) {
+    const blocos = actions.flatMap((a) => {
+      if (a.type !== "playCard") return [];
+      const carta = state.hand[a.handIndex]!;
+      return [{ a, ganho: bloqueioDaCarta(content, state, content.cards[carta.id]!, a.targetIndex), custo: cardCost(content, state, carta), uid: carta.uid }];
+    }).filter((x) => x.ganho > 0);
+    // O máximo de bloqueio que a energia paga (cartas de maior bloqueio por energia primeiro; uma vez cada carta).
+    let energia = state.player.energy, total = state.player.block;
+    for (const x of [...blocos].sort((p, q) => q.ganho / (q.custo + 0.5) - p.ganho / (p.custo + 0.5))) {
+      if (x.custo <= energia) { energia -= x.custo; total += x.ganho; }
+    }
+    if (blocos.length && danoPrevisto(content, state) - total < state.player.hp) {
+      const melhor = blocos.reduce((m, x) => (x.ganho > m.ganho || (x.ganho === m.ganho && x.custo < m.custo) ? x : m));
+      return melhor.a;
+    }
+  }
   for (const a of actions) {
     if (a.type !== "playCard") continue;
     // Entre alvos, prefere o inimigo com menos vida (desempate pela ordem).
@@ -349,7 +458,7 @@ export function botStep(content: Content, start: RunState): RunState {
       }
       case "reward":
         {
-          const pick = run.deck.length < 18 ? chooseRewardCard(content, run.reward!.cards, run.position?.floor ?? 6, run.deck.map((c) => c.id)) : null;
+          const pick = run.deck.length < 18 ? chooseRewardCard(content, run.reward!.cards, run.position?.floor ?? 6, run.deck.map((c) => c.id), run.act) : null;
           run = pick !== null ? claimCard(run, pick) : skipCard(run);
         }
         break;

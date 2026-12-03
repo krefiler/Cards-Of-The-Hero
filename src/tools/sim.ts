@@ -1,6 +1,6 @@
 // Robô de balanceamento: joga muitas runs de um personagem (só o Ato 1) e mostra a taxa de vitória, quais cartas são mais
 // e menos escolhidas, e se alguma combinação de cartas de custo 0 forma um loop infinito de compra.
-// Uso: npm run sim -- [personagem] [quantidade de runs]      (padrão: espadachim, 200)
+// Uso: npm run sim -- [personagem] [--runs N] [--tudo]      (padrão: espadachim, 500)
 import { content as realContent } from "../data";
 import { applyAction, combatOptions, createCombat, createRun, finishCombat, MAX_CARDS_PER_TURN, type Content, type RunState } from "../engine";
 import { botStep, chooseAction, runBotCombat } from "./bot";
@@ -151,18 +151,25 @@ export const CENARIOS_DE_LOOP: CenarioDeLoop[] = [
   { nome: "Absurdo: só Passo Lateral (12 cópias)", baralho: rep("passo-lateral-esp", 12) },
 ];
 
+/** Margem de erro de 95% (em pontos percentuais) da taxa `k`/`n`: 1,96 × raiz(p(1-p)/n). */
+export function margemDeErro(k: number, n: number): number {
+  const p = k / n;
+  return 100 * 1.96 * Math.sqrt((p * (1 - p)) / n);
+}
+
 function pct(n: number, d: number): string {
   return `${((100 * n) / d).toFixed(1)}%`;
 }
 
 function main(): void {
   const character = process.argv[2] ?? "espadachim";
-  const n = Number(process.argv[3] ?? 200);
+  const i = process.argv.indexOf("--runs");
+  const n = Number(i >= 0 ? process.argv[i + 1] : /^\d+$/.test(process.argv[3] ?? "") ? process.argv[3] : 500);
   const nome = (id: string) => realContent.cards[id]?.name ?? id;
   const t0 = Date.now();
   const r = simularAto1(realContent, character, n);
   console.log(`\n=== ${realContent.characters[character]!.name}: ${n} runs, só o Ato 1 (${((Date.now() - t0) / 1000).toFixed(1)} s) ===`);
-  console.log(`Vitórias (chefe do ato 1 derrotado): ${r.vitorias}/${n} = ${pct(r.vitorias, n)}`);
+  console.log(`Vitórias (chefe do ato 1 derrotado): ${r.vitorias}/${n} = ${pct(r.vitorias, n)} ± ${margemDeErro(r.vitorias, n).toFixed(1)} pontos (95%)`);
   console.log(`Mortes: ${r.mortes} — por andar: ${Object.entries(r.mortesPorAndar).sort((a, b) => Number(a[0]) - Number(b[0])).map(([f, c]) => `${f}:${c}`).join("  ")}`);
   console.log(`Vida média dos vencedores ao entrar no ato 2: ${(100 * r.vidaMediaDosVencedores).toFixed(0)}%   Baralho médio no fim: ${r.baralhoMedio.toFixed(1)} cartas`);
 

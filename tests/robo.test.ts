@@ -2,8 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { content as C } from "../src/data";
 import { createCombat, type Action, type CombatState } from "../src/engine";
-import { chooseAction, chooseRewardCard, staticCardValue } from "../src/tools/bot";
-import { simularAto1 } from "../src/tools/sim";
+import { chooseAction, chooseRewardCard, danoMedioDoAto, staticCardValue } from "../src/tools/bot";
+import { margemDeErro, simularAto1 } from "../src/tools/sim";
 
 function luta(character: string, mao: string[], statuses: Record<string, number> = {}, energia = 3): CombatState {
   const { state } = createCombat(C, { seed: 5, character, encounter: "slime-verde", relics: [], hp: 80, maxHp: 80 });
@@ -77,5 +77,71 @@ describe("sim: lutas contra o chefe", () => {
     expect(c.vidaDeEntrada / c.lutas).toBeGreaterThan(0);
     expect(c.vidaDeEntrada / c.lutas).toBeLessThanOrEqual(1);
     expect(r.vitorias).toBe(c.vitorias); // vencer o chefe é vencer o ato 1
+  });
+});
+
+describe("margem de erro do sim", () => {
+  it("95%: 1,96 × raiz(p(1-p)/n), em pontos percentuais", () => {
+    expect(margemDeErro(250, 500)).toBeCloseTo(4.38, 2); // 50% com 500 runs
+    expect(margemDeErro(100, 200)).toBeCloseTo(6.93, 2);
+    expect(margemDeErro(0, 500)).toBe(0);
+    expect(margemDeErro(500, 500)).toBe(0);
+  });
+});
+
+describe("robô: defesa", () => {
+  const contra = (character: string, mao: string[], hp: number, acao: string, energia = 3): CombatState => {
+    const s = luta(character, mao, {}, energia);
+    s.enemies = createCombat(C, { seed: 5, character, encounter: "ogro", relics: [] }).state.enemies;
+    s.enemies[0]!.nextAction = acao; // a intenção que o jogador vê
+    s.player.hp = hp;
+    return s;
+  };
+
+  it("sem dano previsto, bloquear vale 0 e o robô ataca", () => {
+    expect(jogada(contra("guerreiro", ["defesa", "golpe"], 70, "grito"))).toBe("golpe");
+  });
+
+  it("bloquear vale 1 ponto por ponto de dano previsto, até o total das intenções", () => {
+    // Ogro anuncia 12 de dano: Defesa (5) vale 5 e passa na frente de um ataque fraco; sobrando mais que o dano, o ataque volta a vencer.
+    const s = contra("guerreiro", ["defesa", "golpe"], 70, "pancada");
+    s.player.block = 12; // já cobre tudo: mais bloqueio vale 0
+    expect(jogada(s)).toBe("golpe");
+  });
+
+  it("dano previsto letal: bloquear tem prioridade sobre atacar (quando dá para sobreviver)", () => {
+    // 12 de dano contra 10 de vida: com a Defesa (5) sobra 7 < 10, então ela vem antes do Golpe.
+    expect(jogada(contra("guerreiro", ["golpe", "defesa"], 10, "pancada"))).toBe("defesa");
+  });
+
+  it("se a morte é inevitável mesmo bloqueando tudo, o robô ataca", () => {
+    expect(jogada(contra("guerreiro", ["golpe", "defesa"], 3, "pancada", 3))).toBe("golpe");
+  });
+});
+
+describe("robô: bloqueio nas recompensas", () => {
+  it("dano médio por turno do ato 1: comuns, elites e chefe (fase 2 do Rei Ogro, com a Força), ponderados 1:2:3", () => {
+    const d = danoMedioDoAto(C, 1);
+    expect(d.chefe).toBeCloseTo((24 + 24 + 20 + 3 * 7) / 3, 5); // (rajada 8×3 + rajada 8×3 + demolidor 20, com +3 de Força por golpe)
+    expect(d.ponderado).toBeCloseTo((d.comum + 2 * d.elite + 3 * d.chefe) / 6, 5);
+    expect(d.chefe).toBeGreaterThan(d.elite);
+    expect(d.golpes).toBeGreaterThan(1);
+  });
+
+  it("o bloqueio útil por turno é limitado pelo dano médio do ato", () => {
+    const d = danoMedioDoAto(C, 1).ponderado;
+    const v = (id: string) => staticCardValue(C.cards[id]!, 6, { content: C, deck: [], ato: 1 });
+    expect(v("defesa")).toBeCloseTo(5 / 2, 5); // 5 de bloqueio, custo 1
+    expect(d).toBeGreaterThan(14); // o maior bloqueio comum (14) não é cortado no ato 1
+    expect(v("muro-de-gelo")).toBeCloseTo(14 / 3, 5);
+  });
+
+  it("mitiga: Fraco nos inimigos e remover Vulnerável valem por uma fração do dano médio", () => {
+    const d = danoMedioDoAto(C, 1).ponderado;
+    const sem = staticCardValue(C.cards["camuflagem"]!, 6);
+    const com = staticCardValue(C.cards["camuflagem"]!, 6, { content: C, deck: [], ato: 1 });
+    expect(com).toBeGreaterThan(sem); // 25% do dano médio por inimigo enfraquecido (x1,8 em todos) passa dos 2,5 por ponto do valor genérico
+    expect(staticCardValue(C.cards["dissipar"]!, 6, { content: C, deck: [], ato: 1 })).toBeGreaterThan(staticCardValue(C.cards["dissipar"]!, 6));
+    expect(d).toBeGreaterThan(0);
   });
 });
