@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { content as C } from "../src/data";
 import { campfireHealRate, createCombat, createRun, type Action, type CombatState } from "../src/engine";
 import { chooseAction, chooseRewardCard, danoMedioDoAto, staticCardValue } from "../src/tools/bot";
-import { comVariacao, margemDeErro, simularAto1 } from "../src/tools/sim";
+import { comVariacao, margemDeErro, simularAto1, simularRunCompleta } from "../src/tools/sim";
 
 function luta(character: string, mao: string[], statuses: Record<string, number> = {}, energia = 3): CombatState {
   const { state } = createCombat(C, { seed: 5, character, encounter: "slime-verde", relics: [], hp: 80, maxHp: 80 });
@@ -169,5 +169,24 @@ describe("sim: experimentos e se (--hp e --cura-fogueira)", () => {
     const base = simularAto1(C, "mago", 60).vitorias;
     const mais = simularAto1(comVariacao(C, "mago", { hp: 120 }), "mago", 60).vitorias;
     expect(mais).toBeGreaterThanOrEqual(base);
+  });
+});
+
+describe("sim: run completa (3 atos)", () => {
+  it("cada run acaba em vitória ou morte (sem travar) e os funis são coerentes", () => {
+    const r = simularRunCompleta(C, "espadachim", 40);
+    const mortes = Object.values(r.mortes).reduce((t, x) => t + x, 0);
+    expect(r.travadas).toBe(0);
+    expect(mortes + r.venceu).toBe(40);
+    expect(r.chegouAoAto2).toBeGreaterThanOrEqual(r.chegouAoAto3);
+    expect(r.chegouAoAto3).toBeGreaterThanOrEqual(r.chegouAoChefeFinal);
+    expect(r.chegouAoChefeFinal).toBeGreaterThanOrEqual(r.venceu);
+    for (const chave of Object.keys(r.mortes)) expect(chave).toMatch(/^[123]:\d+$/);
+  });
+
+  it("com os mesmos dados, o ato 1 da run completa bate com o sim do ato 1 (mesmas sementes)", () => {
+    const completa = simularRunCompleta(C, "guerreiro", 40);
+    const ato1 = simularAto1(C, "guerreiro", 40);
+    expect(completa.chegouAoAto2).toBe(ato1.vitorias);
   });
 });

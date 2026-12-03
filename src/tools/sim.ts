@@ -1,6 +1,6 @@
 // Robô de balanceamento: joga muitas runs de um personagem (só o Ato 1) e mostra a taxa de vitória, quais cartas são mais
 // e menos escolhidas, e se alguma combinação de cartas de custo 0 forma um loop infinito de compra.
-// Uso: npm run sim -- [personagem] [--runs N] [--tudo] [--hp N] [--cura-fogueira F]      (padrão: espadachim, 500)
+// Uso: npm run sim -- [personagem] [--runs N] [--tudo] [--hp N] [--cura-fogueira F] [--ato 3]      (padrão: espadachim, 500)
 import { content as realContent } from "../data";
 import { applyAction, combatOptions, createCombat, createRun, finishCombat, MAX_CARDS_PER_TURN, type Content, type RunState } from "../engine";
 import { botStep, chooseAction, runBotCombat } from "./bot";
@@ -111,6 +111,47 @@ export function simularAto1(content: Content, character: string, n: number, maxP
   return r;
 }
 
+/** Resumo de runs completas (os 3 atos), com o robô de sempre e os dados atuais. */
+export interface ResumoDaRun {
+  character: string;
+  runs: number;
+  chegouAoAto2: number;
+  chegouAoAto3: number;
+  /** Entrou na luta contra o chefe do último ato. */
+  chegouAoChefeFinal: number;
+  venceu: number;
+  /** Mortes por ato e andar ("2:7" = ato 2, andar 7). */
+  mortes: Record<string, number>;
+  /** Runs que o robô não terminou (limite de passos): deveria ser 0. */
+  travadas: number;
+}
+
+/** Joga `n` runs inteiras (sementes 1 a n) até vencer o chefe do último ato ou morrer. */
+export function simularRunCompleta(content: Content, character: string, n: number, maxPassos = 4000): ResumoDaRun {
+  const r: ResumoDaRun = { character, runs: n, chegouAoAto2: 0, chegouAoAto3: 0, chegouAoChefeFinal: 0, venceu: 0, mortes: {}, travadas: 0 };
+  const ultimo = content.acts.length;
+  for (let seed = 1; seed <= n; seed++) {
+    let run: RunState = createRun(content, { seed, character });
+    let maxAto = 1, chefeFinal = false;
+    for (let i = 0; i < maxPassos && run.phase !== "dead" && run.phase !== "won"; i++) {
+      maxAto = Math.max(maxAto, run.act);
+      if (run.phase === "combat" && run.act === ultimo && combatOptions(content, run).kind === "boss") chefeFinal = true;
+      const antes = run;
+      run = botStep(content, run);
+      if (run.phase === "dead") run = { ...run, act: antes.act, position: antes.position }; // onde ele morreu
+    }
+    if (maxAto >= 2) r.chegouAoAto2++;
+    if (maxAto >= 3) r.chegouAoAto3++;
+    if (chefeFinal) r.chegouAoChefeFinal++;
+    if (run.phase === "won") r.venceu++;
+    else if (run.phase === "dead") {
+      const chave = `${run.act}:${run.position?.floor ?? 0}`;
+      r.mortes[chave] = (r.mortes[chave] ?? 0) + 1;
+    } else r.travadas++;
+  }
+  return r;
+}
+
 export interface CenarioDeLoop {
   nome: string;
   baralho: string[];
@@ -190,6 +231,16 @@ function main(): void {
   const variacao: Variacao = { hp: opcao("--hp"), curaFogueira: opcao("--cura-fogueira") };
   const conteudo = comVariacao(realContent, character, variacao);
   const t0 = Date.now();
+  const ia = process.argv.indexOf("--ato");
+  if (ia >= 0 && process.argv[ia + 1] === "3") {
+    const x = simularRunCompleta(conteudo, character, n);
+    const p = (k: number) => `${pct(k, n)} ± ${margemDeErro(k, n).toFixed(1)}`;
+    console.log(`\n=== ${realContent.characters[character]!.name}: ${n} runs completas, 3 atos (${((Date.now() - t0) / 1000).toFixed(1)} s) ===`);
+    console.log(`Chega ao Ato 2: ${p(x.chegouAoAto2)}   Ato 3: ${p(x.chegouAoAto3)}   Chefe final: ${p(x.chegouAoChefeFinal)}   Vence a run: ${p(x.venceu)}`);
+    const por = Object.entries(x.mortes).sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }));
+    console.log(`Mortes (Ato.andar = quantas): ${por.map(([k, v]) => `${k.replace(":", ".")}=${v}`).join("  ") || "nenhuma"}${x.travadas ? `   TRAVADAS: ${x.travadas}` : ""}`);
+    return;
+  }
   const r = simularAto1(conteudo, character, n);
   console.log(`\n=== ${realContent.characters[character]!.name}: ${n} runs, só o Ato 1${variacao.hp !== undefined ? `, PV ${variacao.hp}` : ""}${variacao.curaFogueira !== undefined ? `, fogueira ${Math.round(variacao.curaFogueira * 100)}%` : ""} (${((Date.now() - t0) / 1000).toFixed(1)} s) ===`);
   console.log(`Vitórias (chefe do ato 1 derrotado): ${r.vitorias}/${n} = ${pct(r.vitorias, n)} ± ${margemDeErro(r.vitorias, n).toFixed(1)} pontos (95%)`);
