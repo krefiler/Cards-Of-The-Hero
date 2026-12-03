@@ -1,9 +1,9 @@
 // Robô de balanceamento: valor das mecânicas próprias do Mago (Queimar, Gelado, Choque, reações) e da Elfa (Marca) e as medidas do chefe.
 import { describe, expect, it } from "vitest";
 import { content as C } from "../src/data";
-import { createCombat, type Action, type CombatState } from "../src/engine";
+import { campfireHealRate, createCombat, createRun, type Action, type CombatState } from "../src/engine";
 import { chooseAction, chooseRewardCard, danoMedioDoAto, staticCardValue } from "../src/tools/bot";
-import { margemDeErro, simularAto1 } from "../src/tools/sim";
+import { comVariacao, margemDeErro, simularAto1 } from "../src/tools/sim";
 
 function luta(character: string, mao: string[], statuses: Record<string, number> = {}, energia = 3): CombatState {
   const { state } = createCombat(C, { seed: 5, character, encounter: "slime-verde", relics: [], hp: 80, maxHp: 80 });
@@ -143,5 +143,31 @@ describe("robô: bloqueio nas recompensas", () => {
     expect(com).toBeGreaterThan(sem); // 25% do dano médio por inimigo enfraquecido (x1,8 em todos) passa dos 2,5 por ponto do valor genérico
     expect(staticCardValue(C.cards["dissipar"]!, 6, { content: C, deck: [], ato: 1 })).toBeGreaterThan(staticCardValue(C.cards["dissipar"]!, 6));
     expect(d).toBeGreaterThan(0);
+  });
+});
+
+describe("sim: experimentos e se (--hp e --cura-fogueira)", () => {
+  it("--hp muda só a vida máxima inicial daquele personagem, sem tocar nos dados", () => {
+    const v = comVariacao(C, "mago", { hp: 80 });
+    expect(createRun(v, { seed: 1, character: "mago" }).maxHp).toBe(80);
+    expect(createRun(v, { seed: 1, character: "elfa" }).maxHp).toBe(C.characters["elfa"]!.maxHp);
+    expect(C.characters["mago"]!.maxHp).toBe(65); // o original não muda
+    expect(createRun(C, { seed: 1, character: "mago" }).maxHp).toBe(65);
+  });
+
+  it("--cura-fogueira troca a fração do ato 1 (30% nos dados) e só dele", () => {
+    const run = createRun(C, { seed: 1, character: "mago" });
+    expect(campfireHealRate(C, run)).toBeCloseTo(0.3, 5);
+    const v = comVariacao(C, "mago", { curaFogueira: 0.4 });
+    expect(campfireHealRate(v, createRun(v, { seed: 1, character: "mago" }))).toBeCloseTo(0.4, 5);
+    expect(v.acts[1]!.campfireHeal).toBe(C.acts[1]!.campfireHeal);
+    expect(C.acts[0]!.campfireHeal).toBeCloseTo(0.3, 5);
+  });
+
+  it("sem variação o conteúdo é o mesmo, e com mais vida a mesma semente não piora", () => {
+    expect(comVariacao(C, "mago", {}).characters).toBe(C.characters);
+    const base = simularAto1(C, "mago", 60).vitorias;
+    const mais = simularAto1(comVariacao(C, "mago", { hp: 120 }), "mago", 60).vitorias;
+    expect(mais).toBeGreaterThanOrEqual(base);
   });
 });

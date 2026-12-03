@@ -1,6 +1,6 @@
 // Robô de balanceamento: joga muitas runs de um personagem (só o Ato 1) e mostra a taxa de vitória, quais cartas são mais
 // e menos escolhidas, e se alguma combinação de cartas de custo 0 forma um loop infinito de compra.
-// Uso: npm run sim -- [personagem] [--runs N] [--tudo]      (padrão: espadachim, 500)
+// Uso: npm run sim -- [personagem] [--runs N] [--tudo] [--hp N] [--cura-fogueira F]      (padrão: espadachim, 500)
 import { content as realContent } from "../data";
 import { applyAction, combatOptions, createCombat, createRun, finishCombat, MAX_CARDS_PER_TURN, type Content, type RunState } from "../engine";
 import { botStep, chooseAction, runBotCombat } from "./bot";
@@ -37,6 +37,23 @@ export interface ResumoDoAto1 {
   noBaralhoDerrota: Record<string, number>;
   /** Tamanho médio do baralho no fim. */
   baralhoMedio: number;
+}
+
+/** Experimentos "e se": a vida máxima inicial do personagem e/ou a cura da fogueira do ato 1 (fração da vida máxima). Não toca nos dados. */
+export interface Variacao {
+  hp?: number;
+  curaFogueira?: number;
+}
+
+/** Uma cópia do conteúdo com a variação aplicada (os dados originais não mudam). */
+export function comVariacao(content: Content, character: string, v: Variacao): Content {
+  const ch = content.characters[character];
+  if (!ch) throw new Error(`Personagem desconhecido: ${character}`);
+  return {
+    ...content,
+    characters: v.hp === undefined ? content.characters : { ...content.characters, [character]: { ...ch, maxHp: v.hp } },
+    acts: v.curaFogueira === undefined ? content.acts : content.acts.map((a, i) => (i === 0 ? { ...a, campfireHeal: v.curaFogueira! } : a)),
+  };
 }
 
 /** Joga `n` runs (sementes 1 a n) até derrotar o chefe do ato 1 ou morrer. */
@@ -166,9 +183,15 @@ function main(): void {
   const i = process.argv.indexOf("--runs");
   const n = Number(i >= 0 ? process.argv[i + 1] : /^\d+$/.test(process.argv[3] ?? "") ? process.argv[3] : 500);
   const nome = (id: string) => realContent.cards[id]?.name ?? id;
+  const opcao = (nome: string): number | undefined => {
+    const k = process.argv.indexOf(nome);
+    return k >= 0 ? Number(process.argv[k + 1]) : undefined;
+  };
+  const variacao: Variacao = { hp: opcao("--hp"), curaFogueira: opcao("--cura-fogueira") };
+  const conteudo = comVariacao(realContent, character, variacao);
   const t0 = Date.now();
-  const r = simularAto1(realContent, character, n);
-  console.log(`\n=== ${realContent.characters[character]!.name}: ${n} runs, só o Ato 1 (${((Date.now() - t0) / 1000).toFixed(1)} s) ===`);
+  const r = simularAto1(conteudo, character, n);
+  console.log(`\n=== ${realContent.characters[character]!.name}: ${n} runs, só o Ato 1${variacao.hp !== undefined ? `, PV ${variacao.hp}` : ""}${variacao.curaFogueira !== undefined ? `, fogueira ${Math.round(variacao.curaFogueira * 100)}%` : ""} (${((Date.now() - t0) / 1000).toFixed(1)} s) ===`);
   console.log(`Vitórias (chefe do ato 1 derrotado): ${r.vitorias}/${n} = ${pct(r.vitorias, n)} ± ${margemDeErro(r.vitorias, n).toFixed(1)} pontos (95%)`);
   console.log(`Mortes: ${r.mortes} — por andar: ${Object.entries(r.mortesPorAndar).sort((a, b) => Number(a[0]) - Number(b[0])).map(([f, c]) => `${f}:${c}`).join("  ")}`);
   console.log(`Vida média dos vencedores ao entrar no ato 2: ${(100 * r.vidaMediaDosVencedores).toFixed(0)}%   Baralho médio no fim: ${r.baralhoMedio.toFixed(1)} cartas`);
