@@ -27,6 +27,10 @@ export interface StatusDef {
   damageTakenBonus?(stacks: number): number;
   /** Quanto do contador cada ataque consome ao dar o bônus acima (padrão: tudo, como o Choque). */
   damageTakenConsume?(stacks: number): number;
+  /** Enquanto o dono tem o status, a próxima carta que jogar custa 0 (o status perde 1 ao pagá-la). */
+  playsFree?: boolean;
+  /** Dispara no dono quando o Combo do turno muda (`antes` e `depois`). */
+  onComboChange?(h: HookBase & { antes: number; depois: number }): GameAction[];
   /** O dono não descarta a mão no fim do turno (cartas etéreas ainda são exauridas). */
   keepsHand?: boolean;
   /** Bônus ao aplicar outro status: o dono é quem aplica (ex.: Aura Flamejante soma 1 ao Queimar aplicado). */
@@ -238,6 +242,63 @@ registerStatus({
 registerStatus({
   id: "shadow", name: "Sombra da Floresta", debuff: false, keepsHand: true,
   description: "Você não descarta a mão no fim do turno.",
+});
+
+// ---------- Combo e Carga Arcana (Espadachim) ----------
+
+// O Combo não é um status guardado no herói (é o contador `combo` do combate); este registro só dá o nome e o texto da dica.
+registerStatus({
+  id: "combo", name: "Combo", debuff: false,
+  description: "Sobe 1 a cada carta jogada e zera no fim do turno. Cartas com Combo N+ ganham um efeito extra.",
+});
+
+registerStatus({
+  id: "arcaneCharge", name: "Carga Arcana", debuff: false,
+  description: "Dura até o fim do combate. Cada ponto faz seus ataques causarem +1 de dano.",
+  damageDealtAdd: (n) => n,
+});
+
+registerStatus({
+  id: "rhythm", name: "Ritmo Perfeito", debuff: false,
+  description: "No início de cada turno, comece com 2 de Combo.",
+  onTurnStart: ({ stacks }) => [{ type: "gainCombo", amount: 2 * stacks }],
+});
+
+registerStatus({
+  id: "comboMaster", name: "Mestre de Combos", debuff: false,
+  description: "Quando o Combo chega a 5, ganhe 1 de energia (1 vez por turno).",
+  onComboChange: ({ state, antes, depois, stacks }) => {
+    if (antes >= 5 || depois < 5 || state.turnUsed.includes("comboMaster")) return [];
+    state.turnUsed.push("comboMaster");
+    return [{ type: "gainEnergy", amount: stacks }];
+  },
+});
+
+registerStatus({
+  id: "turquoiseAura", name: "Aura Turquesa", debuff: false,
+  description: "No fim do turno, ganhe 1 de Carga Arcana.",
+  onTurnEnd: ({ owner, stacks }) => [{ type: "applyStatus", target: owner, status: "arcaneCharge", amount: stacks, source: owner }],
+});
+
+registerStatus({
+  id: "livingBlade", name: "Espada Viva", debuff: false,
+  description: "Sempre que jogar um ataque, ganhe 1 de Carga Arcana.",
+  onCardPlayed: ({ owner, def, stacks }) =>
+    def.type === "attack" ? [{ type: "applyStatus", target: owner, status: "arcaneCharge", amount: stacks, source: owner }] : [],
+});
+
+registerStatus({
+  id: "freeNext", name: "Próxima de Graça", debuff: false, playsFree: true,
+  description: "Sua próxima carta custa 0.",
+});
+
+registerStatus({
+  id: "retaliate", name: "Contra-Ataque", debuff: false,
+  description: "Quem atacar você neste turno recebe esse dano de volta.",
+  onDamageTaken: ({ owner, source, stacks }) =>
+    source === owner ? [] : [{ type: "damage", source: owner, target: source, amount: stacks, raw: true }],
+  // Vale só até o começo do seu próximo turno.
+  onTurnStart: ({ owner, stacks }) => [{ type: "applyStatus", target: owner, status: "retaliate", amount: -stacks }],
 });
 
 /** Algum dos status mantém o bloqueio do dono no início do turno dele? */

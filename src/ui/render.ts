@@ -59,6 +59,11 @@ interface Pt { x: number; y: number }
 
 /** Quadro da folha em que a estocada sai do herói (a estocada do sprite começa um quadro antes da estocada do dano). */
 export const QUADRO_ESTOCADA = 9;
+/**
+ * Quadro da folha em que o golpe especial (investida e corte dimensional, que usam a animação "habilidade") acontece.
+ * TODO: confirmar com a arte da "habilidade" (quadros 37-44) qual quadro é o do golpe; 41 é o meio da animação.
+ */
+export const QUADRO_GOLPE_HABILIDADE = 41;
 /** A mão do herói (de onde nasce a estocada), em pixels internos a partir do ponto do chão dele (x para a frente, y para cima). */
 export const MAO_DO_HEROI_PX = { x: 30, y: -42 };
 /** Altura do meio do corpo do herói acima do chão (pixels internos): onde o redemoinho gira. */
@@ -313,7 +318,9 @@ export class Renderer {
           const vivos = g.view.enemies.flatMap((e, i) => (e.dead ? [] : [i]));
           const passou = g.time - entry.t;
           if (this.heroAnim && tipo) {
-            if (tipo === "ataque" || tipo === "estocada") this.iniciarAtaque(tipo, fx.target !== undefined ? [fx.target] : vivos, passou);
+            if (tipo === "ataque" || tipo === "estocada" || tipo === "investida" || tipo === "dimensional") {
+              this.iniciarAtaque(tipo, fx.target !== undefined ? [fx.target] : vivos, passou);
+            }
             else if (tipo === "defesa") this.iniciarDefesa(passou);
             else this.iniciarHabilidade(tipo === "buff");
           }
@@ -353,9 +360,14 @@ export class Renderer {
     };
   }
 
-  /** Um efeito (corte_arcano, impacto...) com o centro sobre cada inimigo alvo. */
+  /**
+   * Um efeito (corte_arcano, impacto...) com o centro sobre cada inimigo alvo.
+   * TODO: o `corte_dimensional` ainda não tem arte (o JSON do herói o cita, mas a folha não foi entregue): enquanto a
+   * biblioteca não o tiver, usa o corte arcano no lugar.
+   */
   private efeitoSobreAlvos(alvos: number[], nome: string): void {
     if (!this.bib) return;
+    if (!this.bib.nomes.includes(nome)) nome = "corte_arcano";
     for (const i of alvos) {
       const r = enemyRect(i);
       this.bib.tocarEfeito(nome, r.x + r.w / 2, r.y + r.h / 2);
@@ -375,15 +387,17 @@ export class Renderer {
   }
 
   /**
-   * O herói ataca: toca "atacar". Ataque comum abre o corte arcano sobre o alvo no quadro do efeito; a estocada sai da mão
-   * do herói. O impacto vem depois, quando o dano acontece (ver `impactoEm`).
+   * O herói ataca. Ataque comum: "atacar" e o corte arcano sobre o alvo no quadro do efeito. Estocada: a estocada sai da
+   * mão do herói. Investida (Investida Etérea, Eclipse): a animação "habilidade" e a estocada. Dimensional (Corte
+   * Dimensional): "habilidade" e o corte dimensional sobre todos os alvos. O impacto vem depois, quando o dano acontece.
    */
-  private iniciarAtaque(tipo: "ataque" | "estocada", alvos: number[], jaPassouMs: number): void {
+  private iniciarAtaque(tipo: "ataque" | "estocada" | "investida" | "dimensional", alvos: number[], jaPassouMs: number): void {
     const s = this.heroAnim;
     if (!s) return;
-    s.tocar("atacar", undefined, tipo === "estocada"
-      ? { [QUADRO_ESTOCADA]: () => this.efeitoEstocada() }
-      : { [QUADRO_EFEITO]: () => this.efeitoSobreAlvos(alvos, "corte_arcano") });
+    if (tipo === "ataque") s.tocar("atacar", undefined, { [QUADRO_EFEITO]: () => this.efeitoSobreAlvos(alvos, "corte_arcano") });
+    else if (tipo === "estocada") s.tocar("atacar", undefined, { [QUADRO_ESTOCADA]: () => this.efeitoEstocada() });
+    else if (tipo === "investida") s.tocar("habilidade", undefined, { [QUADRO_GOLPE_HABILIDADE]: () => this.efeitoEstocada() });
+    else s.tocar("habilidade", undefined, { [QUADRO_GOLPE_HABILIDADE]: () => this.efeitoSobreAlvos(alvos, "corte_dimensional") });
     if (jaPassouMs > 0) s.atualizar(jaPassouMs);
   }
 
@@ -519,7 +533,9 @@ export class Renderer {
     // Herói
     if (this.heroAnim) this.heroAnimado(now);
     else this.sprite(this.offset("p", HERO, now, false), C.blue, game.heroName, game.heroSprite, false);
-    this.bars(HERO, view.player, false, "p");
+    // O Combo aparece junto dos status do herói (primeiro), mas só para quem joga com Combo e quando ele passa de 0.
+    const statusDoHeroi = game.usaCombo && view.combo > 0 ? { combo: view.combo, ...view.player.statuses } : view.player.statuses;
+    this.bars(HERO, { ...view.player, statuses: statusDoHeroi }, false, "p");
 
     // Inimigos
     view.enemies.forEach((en, i) => {
@@ -941,7 +957,10 @@ export class Renderer {
       const locked = !isCharacterUnlocked(content, app.profile, ch.id);
       outlined(ctx, r.x, r.y, r.w, r.h, locked ? C.ink : hover ? C.dusk : C.night);
       if (hover) strokeRect(ctx, r.x, r.y, r.w, r.h, locked ? C.slate : C.gold);
-      text(ctx, `${i + 1}. ${ch.name}`, r.x + 10, r.y + 8, { size: 12, bold: true, color: locked ? C.slate : C.gold });
+      // Com quatro painéis estreitos o nome grande não cabe: cai para o tamanho pequeno.
+      const rotulo = `${i + 1}. ${ch.name}`;
+      const cabe = measurer(ctx, 12, true)(rotulo) <= r.w - 20;
+      text(ctx, rotulo, r.x + 10, r.y + 8, { size: cabe ? 12 : 8, bold: true, color: locked ? C.slate : C.gold, maxW: r.w - 14 });
       if (locked) {
         text(ctx, "BLOQUEADO", r.x + r.w / 2, r.y + 70, { size: 12, bold: true, align: "center", color: C.mist });
         const why = app.content.unlocks.find((u) => u.reward.type !== "ascension" && u.reward.ids.includes(ch.id));
@@ -949,20 +968,24 @@ export class Renderer {
           text(ctx, l, r.x + r.w / 2, r.y + 92 + k * 10, { align: "center", color: C.mist }));
         return;
       }
-      text(ctx, `PV ${ch.maxHp}   Energia ${ch.maxEnergy}`, r.x + 10, r.y + 26, { color: C.lime });
-      text(ctx, `Nv ${levelFromXp(content, app.profile.xp[ch.id] ?? 0)}`, r.x + r.w - 10, r.y + 10, { align: "right", color: app.balancedMode ? C.slate : C.snow });
+      const estreito = r.w < 150;
+      text(ctx, estreito ? `PV ${ch.maxHp}  EN ${ch.maxEnergy}` : `PV ${ch.maxHp}   Energia ${ch.maxEnergy}`, r.x + 10, r.y + 26, { color: C.lime });
+      const nivel = `Nv ${levelFromXp(content, app.profile.xp[ch.id] ?? 0)}`;
+      if (estreito) text(ctx, nivel, r.x + 10, r.y + 36, { color: app.balancedMode ? C.slate : C.snow });
+      else text(ctx, nivel, r.x + r.w - 10, r.y + 10, { align: "right", color: app.balancedMode ? C.slate : C.snow });
       const relic = ch.startingRelic ? content.relics[ch.startingRelic] : undefined;
+      const dy = estreito ? 8 : 0; // o nível ocupa uma linha a mais nos painéis estreitos
       if (relic) {
-        this.relicChip({ x: r.x + 10, y: r.y + 42, w: 14, h: 14 }, relic, false);
-        text(ctx, relic.name, r.x + 30, r.y + 45, { color: C.snow, maxW: r.w - 40 });
+        this.relicChip({ x: r.x + 10, y: r.y + 42 + dy, w: 14, h: 14 }, relic, false);
+        text(ctx, relic.name, r.x + 30, r.y + 45 + dy, { color: C.snow, maxW: r.w - 40 });
         wrapLines(measurer(ctx, 8, false), relic.description ?? "", r.w - 20, 6).forEach((l, k) =>
-          text(ctx, l, r.x + 10, r.y + 62 + k * 9, { color: C.mist }));
+          text(ctx, l, r.x + 10, r.y + 62 + dy + k * 9, { color: C.mist }));
       }
-      text(ctx, `Baralho (${ch.starterDeck.length} cartas)`, r.x + 10, r.y + 124, { color: C.gold });
+      text(ctx, `Baralho (${ch.starterDeck.length} cartas)`, r.x + 10, r.y + 124 + dy, { color: C.gold, maxW: r.w - 14 });
       const counts = new Map<string, number>();
       for (const id of ch.starterDeck) counts.set(id, (counts.get(id) ?? 0) + 1);
       [...counts].forEach(([id, n], k) =>
-        text(ctx, `${n}x ${content.cards[id]!.name}`, r.x + 10, r.y + 136 + k * 10, { color: C.snow, maxW: r.w - 20 }));
+        text(ctx, `${n}x ${content.cards[id]!.name}`, r.x + 10, r.y + 136 + dy + k * 10, { color: C.snow, maxW: r.w - 14 }));
     });
     this.infoAt(240, W / 2);
   }

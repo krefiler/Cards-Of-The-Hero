@@ -30,6 +30,8 @@ export interface View {
   drawCount: number;
   discardCount: number;
   exhaustCount: number;
+  /** Combo do turno. */
+  combo: number;
   /** Poderes já jogados nesta luta. */
   powerCount: number;
   /** As cartas desses Poderes, em ordem (a barra de Poderes ativos). */
@@ -86,6 +88,7 @@ export function initialView(state: CombatState, opening: CombatEvent[] = []): Vi
     drawCount: total,
     discardCount: 0,
     exhaustCount: 0,
+    combo: 0,
     powerCount: 0,
     powers: [],
     limbo: [],
@@ -109,6 +112,7 @@ export function snapView(view: View, state: CombatState): void {
   view.drawCount = state.drawPile.length;
   view.discardCount = state.discardPile.length;
   view.exhaustCount = state.exhaustPile.length;
+  view.combo = state.combo;
   view.powerCount = state.powerPile.length;
   view.powers = state.powerPile.map((c) => ({ ...c }));
   view.limbo = [];
@@ -251,6 +255,10 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
     case "heal":
       entity(view, ev.target).hp = ev.hp;
       return { delay: 200, fx: [{ type: "float", target: ev.target, text: `+${ev.amount}`, color: "heal" }] };
+
+    case "combo":
+      view.combo = ev.total;
+      return none;
 
     case "gold":
       return { delay: 120, fx: [{ type: "float", target: "player", text: `+${ev.amount} ouro`, color: "buff" }] };

@@ -35,7 +35,7 @@ describe("jogar cartas", () => {
     expect(state.enemies[0]!.hp).toBe(24);
     expect(state.hand.map((c) => c.id)).toEqual(["def"]);
     expect(state.discardPile.map((c) => c.id)).toEqual(["hit"]);
-    expect(types(events)).toEqual(["cardPlayed", "energy", "damage"]);
+    expect(types(events)).toEqual(["cardPlayed", "energy", "combo", "damage"]); // jogar uma carta sobe o Combo
   });
 
   it("não altera o estado recebido", () => {

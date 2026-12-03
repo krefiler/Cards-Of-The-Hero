@@ -361,9 +361,10 @@ export const TREASURE_BUTTON: Rect = { x: 170, y: 176, w: 140, h: 20 };
 
 /** Painel do personagem `index` (de `count`), lado a lado e centralizados. */
 export function characterPanelRect(index: number, count: number): Rect {
-  // Até dois painéis largos (220); com três, eles encolhem para caber na tela com uma margem de 8.
-  const gap = count > 2 ? 8 : 20;
-  const w = Math.min(220, Math.floor((W - 16 - (count - 1) * gap) / count));
+  // Até dois painéis largos (220); com mais, eles encolhem para caber na tela (margem de 8, ou de 4 com quatro).
+  const gap = count > 3 ? 4 : count > 2 ? 8 : 20;
+  const margin = count > 3 ? 4 : 8;
+  const w = Math.min(220, Math.floor((W - 2 * margin - (count - 1) * gap) / count));
   const total = count * w + (count - 1) * gap;
   return { x: Math.round((W - total) / 2) + index * (w + gap), y: 46, w, h: 188 };
 }

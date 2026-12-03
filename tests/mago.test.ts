@@ -839,21 +839,22 @@ describe("seleção de personagem (motor)", () => {
 describe("tela de escolha do personagem", () => {
   const newApp = (chooseCharacter = true) => new App(C, { seed: 7, character: "guerreiro", chooseCharacter }, () => 4321);
   const center = (i: number) => {
-    const r = characterPanelRect(i, 3);
+    const r = characterPanelRect(i, 4);
     return [r.x + r.w / 2, r.y + r.h / 2] as const;
   };
 
-  it("começa na escolha, com os três heróis na ordem dos dados", () => {
+  it("começa na escolha, com os quatro heróis na ordem dos dados", () => {
     const app = newApp();
     expect(app.screen).toBe("select");
-    expect(app.characters.map((c) => c.id)).toEqual(["guerreiro", "mago", "elfa"]);
+    expect(app.characters.map((c) => c.id)).toEqual(["guerreiro", "mago", "elfa", "espadachim"]);
     expect(app.infoLines()[0]).toContain("Escolha");
   });
 
-  it("os três painéis cabem na tela, lado a lado e sem se sobrepor", () => {
-    const [a, b, c] = [0, 1, 2].map((i) => characterPanelRect(i, 3)) as [Rect, Rect, Rect];
+  it("os quatro painéis cabem na tela, lado a lado e sem se sobrepor", () => {
+    const [a, b, c, d] = [0, 1, 2, 3].map((i) => characterPanelRect(i, 4)) as [Rect, Rect, Rect, Rect];
     expect(a.x).toBeGreaterThanOrEqual(0);
-    expect(c.x + c.w).toBeLessThanOrEqual(480);
+    expect(d.x + d.w).toBeLessThanOrEqual(480);
+    expect(d.x).toBeGreaterThanOrEqual(c.x + c.w);
     expect(b.x).toBeGreaterThanOrEqual(a.x + a.w);
     expect(c.x).toBeGreaterThanOrEqual(b.x + b.w);
     expect(a.y + a.h).toBeLessThanOrEqual(270);

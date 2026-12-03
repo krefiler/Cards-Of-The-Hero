@@ -337,7 +337,7 @@ describe("desenhar", () => {
 
 // ---------------------------------------------------------------- No combate
 
-/** Combate do Guerreiro (o personagem que usa o sprite) com um carregador falso e um contexto que anota os desenhos. */
+/** Combate do Espadachim Arcano (o personagem que usa o sprite) com um carregador falso e um contexto que anota os desenhos. */
 const URL_FX = SPRITES["espadachim_arcano"]!.efeitos!;
 const efeitosJson = () => JSON.parse(readFileSync(new URL("efeitos/espadachim_efeitos.json", DIR), "utf8"));
 const depsFx = (): DepsDeCarregamento => ({
@@ -345,9 +345,9 @@ const depsFx = (): DepsDeCarregamento => ({
   imagem: async (url) => ({ width: 8 * 192, height: 192, nome: url.split("/").pop()!.replace(".png", "") } as unknown as Fonte),
 });
 
-async function combate(carregar?: (u: string) => Promise<SpriteAnimado>, character = "guerreiro", carregarFx?: (u: string) => Promise<BibliotecaDeEfeitos>) {
+async function combate(carregar?: (u: string) => Promise<SpriteAnimado>, character = "espadachim", carregarFx?: (u: string) => Promise<BibliotecaDeEfeitos>) {
   const app = new App(C, { seed: 4, character, profile: fullProfile(C) }, () => 1);
-  app.run = { ...app.run, position: { floor: 1, index: 0 }, path: [{ floor: 1, index: 0 }], phase: "combat" };
+  app.run = { ...app.run, relics: [], position: { floor: 1, index: 0 }, path: [{ floor: 1, index: 0 }], phase: "combat" }; // sem a Bússola Arcana (ela soma 1 de Carga e mudaria o dano)
   (app as unknown as { afterChange(p: string): void }).afterChange("map");
   app.update(100_000);
   const g = app.game as unknown as {
@@ -379,10 +379,11 @@ async function combate(carregar?: (u: string) => Promise<SpriteAnimado>, charact
 describe("o herói animado no combate", () => {
   it("só o personagem com sprite animado usa o sprite; os outros continuam como estão", async () => {
     // Os dados citam o nome no catálogo; o catálogo aponta para a v3.
-    expect(C.characters["guerreiro"]!.spriteAnimado).toBe("espadachim_arcano");
+    expect(C.characters["espadachim"]!.spriteAnimado).toBe("espadachim_arcano");
     expect(caminhosDoSprite("espadachim_arcano")).toEqual({ folha: URL_JSON, efeitos: URL_FX });
     expect(URL_JSON).toMatch(/espadachim_arcano_160_v3\.json$/);
     expect(C.characters["mago"]!.spriteAnimado).toBeUndefined();
+    expect(C.characters["guerreiro"]!.spriteAnimado).toBeUndefined();
     expect(C.characters["elfa"]!.spriteAnimado).toBeUndefined();
     const guerreiro = await combate();
     expect(guerreiro.anim()).not.toBeNull();

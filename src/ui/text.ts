@@ -22,12 +22,16 @@ export function cardSummary(def: CardDef): string[] {
     if (e.type === "damage") {
       const hits = (e.hits ?? 1) > 1 ? `x${e.hits}` : "";
       if (e.scaleTargetStatus) lines.push(`dano=${statusName(e.scaleTargetStatus.status)} x${e.scaleTargetStatus.mult}`);
+      else if (e.perCombo) lines.push(`${e.perCombo} dano/Combo${hits ? ` ${hits}` : ""}`);
+      else if (e.perCardPlayed) lines.push(`${e.perCardPlayed} dano/carta`);
+      else if (e.scaleSelfStatus) lines.push(`${e.amount}+${e.scaleSelfStatus.mult}/${statusName(e.scaleSelfStatus.status).split(" ").pop()} dano`);
       else if (e.scaleBlock) lines.push(`dano=bloq${e.scaleBlock > 1 ? ` x${e.scaleBlock}` : ""}${mark}`);
       else lines.push(`${e.amount}${hits} ${e.random ? "dano aleat." : "dano"}${mark}`);
       if (e.others) lines.push(`${Math.floor(e.amount * e.others)} aos outros`);
     } else if (e.type === "block") {
       lines.push(e.per === "hand" ? `${e.amount} bloq/carta${mark}` : e.per === "retained" ? `${e.amount} bloq/ret.` : e.per === "block" ? `dobra bloq${mark}` : `${e.amount} bloq${mark}`);
-    } else if (e.type === "draw") lines.push(`+${e.amount} carta${e.amount > 1 ? "s" : ""}${mark}`);
+    } else if (e.type === "gainCombo") lines.push(`+${e.amount} Combo${mark}`);
+    else if (e.type === "draw") lines.push(`+${e.amount} carta${e.amount > 1 ? "s" : ""}${mark}`);
     else if (e.type === "gainEnergy") lines.push(`+${e.amount} energia${mark}`);
     else if (e.type === "loseHp") lines.push(`-${e.amount} vida${mark}`);
     else if (e.type === "addCard") lines.push(`+${e.count} ${cardNameOf(e.card)}`);

@@ -15,7 +15,8 @@ const isInt = (n: unknown): n is number => Number.isInteger(n);
 const RELIC_HOOKS = ["combatStart", "combatEnd", "turnStart", "cardPlayed", "enemyDefeated", "shuffle", "rest", "reaction", "attackHit"];
 
 function validateCondition(c: Condition, where: string): void {
-  check(["hpBelowHalf", "hasStatus", "intendsAttack"].includes(c.type), `${where}: condição desconhecida "${c.type}"`);
+  check(["hpBelowHalf", "hasStatus", "intendsAttack", "combo"].includes(c.type), `${where}: condição desconhecida "${c.type}"`);
+  if (c.type === "combo") check(isInt(c.min) && c.min > 0, `${where}: combo.min deve ser inteiro > 0`);
   if (c.type === "hasStatus") {
     check(c.status in STATUSES, `${where}: status "${c.status}" não existe`);
     check(c.who === "self" || c.who === "target", `${where}: "who" inválido`);
@@ -64,13 +65,20 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
     if (e.if) validateCondition(e.if, where);
     return;
   }
+  if (e.type === "gainCombo") {
+    check(side === "card", `${where}: inimigos não ganham Combo`);
+    check(isInt(e.amount) && e.amount > 0, `${where}: gainCombo.amount deve ser inteiro > 0`);
+    if (e.if) validateCondition(e.if, where);
+    return;
+  }
   if (e.type === "gainGold") {
     check(side === "card", `${where}: inimigos não ganham ouro`);
     check(isInt(e.amount) && e.amount > 0, `${where}: gainGold.amount deve ser inteiro > 0`);
     if (e.if) validateCondition(e.if, where);
     return;
   }
-  const scaled = e.type === "damage" && ((e.scaleBlock ?? 0) > 0 || e.scaleTargetStatus !== undefined);
+  const scaled = e.type === "damage" && ((e.scaleBlock ?? 0) > 0 || e.scaleTargetStatus !== undefined || (e.perCombo ?? 0) > 0
+    || (e.perCardPlayed ?? 0) > 0 || e.scaleSelfStatus !== undefined);
   check(isInt(e.amount) && (e.amount > 0 || (scaled && e.amount === 0)), `${where}: amount deve ser inteiro > 0`);
   if (e.if) validateCondition(e.if, where);
   if (e.type === "damage") {
@@ -81,6 +89,12 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
       check(e.scaleTargetStatus.mult > 0, `${where}: scaleTargetStatus.mult deve ser > 0`);
     }
     if (e.random) check(side === "card", `${where}: inimigos não sorteiam alvo`);
+    for (const k of ["perCombo", "perCardPlayed"] as const) {
+      if (e[k] !== undefined) check(side === "card" && e[k]! > 0, `${where}: ${k} deve ser > 0 (só cartas)`);
+    }
+    if (e.scaleSelfStatus) {
+      check(side === "card" && e.scaleSelfStatus.status in STATUSES && e.scaleSelfStatus.mult > 0, `${where}: scaleSelfStatus inválido`);
+    }
     if (e.others !== undefined) {
       check(side === "card" && e.others > 0 && e.others <= 1, `${where}: others deve ficar entre 0 e 1 (só cartas)`);
     }

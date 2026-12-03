@@ -749,6 +749,98 @@ Derrota paga o mesmo, sem o bônus de vitória. Assim até uma run ruim rende pr
 
 **Para o motor.** O perfil (etapa 9) guarda Essência, XP, nível e talentos por personagem e os níveis da Oficina. Cada melhoria é um dado (id, custo, efeito) aplicado como modificador na criação da run, pelo mesmo ponto de entrada da Ascensão. O Modo Equilibrado apenas não aplica essa lista.
 
+## Espadachim Arcano (4ª classe, etapa 12)
+
+Classe de dano em sequência. Combina técnica de espada com energia arcana. É o único herói que recompensa jogar muitas cartas no mesmo turno, e fica ao lado do Guerreiro (tanque), do Mago (elementos) e da Elfa (Marca). Entra como 4ª classe para validar o visual e o estilo de jogo. O Guerreiro continua no jogo.
+
+**Visão geral**
+
+| Item | Valor |
+| --- | --- |
+| Vida inicial | 72 |
+| Energia por turno | 3 |
+| Cartas por turno | 5 |
+| Deck inicial | 10 cartas: 4 Golpe de Espada, 4 Guarda, 1 Corte Arcano, 1 Postura Arcana |
+| Pool total | 30 cartas (4 iniciais + 26 de recompensa) |
+| Relíquia inicial | Bússola Arcana: o primeiro turno de cada combate começa com 1 de Combo e 1 de Carga Arcana |
+| Sprite | 160x160, âncora (80,152); animações parado, atacar, dano, morrer, defesa, vitória, habilidade |
+
+**Mecânica própria: Combo**
+
+- Combo é um contador do turno. Sobe 1 cada vez que você joga uma carta (qualquer tipo) e zera no fim do seu turno.
+- Cartas com "Combo N+" ganham um efeito extra quando o contador está em N ou mais. O contador é contado antes da carta que está sendo jogada.
+- Golpes múltiplos de uma mesma carta (como o Combo Fluido) contam como UMA carta jogada, não como vários golpes.
+- Combo não é perdido ao receber dano. Não passa de um turno para o outro.
+
+**Status próprio: Carga Arcana**
+
+- Status permanente até o fim do combate (não zera no turno).
+- Cada acúmulo de Carga Arcana faz seus ataques causarem +1 de dano.
+- Algumas cartas gastam a Carga para causar muito dano de uma vez (Descarga Arcana, Eclipse).
+- Não conta como Força: o Dano de Força e a Carga Arcana somam, cada um por si.
+
+**Arquétipos**
+
+- **Fluxo (Combo):** cartas baratas de custo 0 e 1, compra de cartas e Combo alto. Joga muitas cartas por turno e termina com um Finalizador.
+- **Lâmina Arcana (Carga):** acumula Carga Arcana por vários turnos e gasta em golpes enormes. Joga menos cartas, mas mais fortes.
+
+**Cartas (30)**
+
+Legenda: C = comum, I = incomum, R = rara, P = poder. Custo entre parênteses. Valores iniciais, para balancear com o robô.
+
+| # | Carta | Tipo | Raridade | Custo | Efeito |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Golpe de Espada | Ataque | Inicial | 1 | Cause 6 de dano. |
+| 2 | Guarda | Habilidade | Inicial | 1 | Ganhe 5 de bloqueio. |
+| 3 | Corte Arcano | Ataque | Inicial | 1 | Cause 8 de dano. |
+| 4 | Postura Arcana | Habilidade | Inicial | 1 | Ganhe 8 de bloqueio. |
+| 5 | Combo Fluido | Ataque | C | 2 | Cause 6 de dano 2 vezes. |
+| 6 | Estocada Rápida | Ataque | C | 0 | Cause 4 de dano. |
+| 7 | Passo Lateral | Habilidade | C | 0 | Ganhe 3 de bloqueio. Compre 1 carta. |
+| 8 | Ritmo | Ataque | C | 1 | Cause 5 de dano. Ganhe +1 de Combo. |
+| 9 | Reflexo | Habilidade | C | 1 | Ganhe 7 de bloqueio. Combo 3+: compre 1 carta. |
+| 10 | Corte em Arco | Ataque | C | 1 | Cause 4 de dano a todos os inimigos. |
+| 11 | Finalizador | Ataque | I | 1 | Cause 3 de dano por ponto de Combo. |
+| 12 | Dança das Lâminas | Ataque | I | 1 | Cause 5 de dano a todos os inimigos. Combo 3+: cause novamente. |
+| 13 | Tempestade de Aço | Ataque | I | 2 | Cause 3 de dano por carta jogada neste turno (inclui esta). |
+| 14 | Fôlego | Habilidade | I | 0 | Ganhe 1 de energia. Ganhe +1 de Combo. Exaurir. |
+| 15 | Sequência Perfeita | Ataque | R | 2 | Cause 4 de dano 4 vezes. |
+| 16 | Ritmo Perfeito | Poder | R | 1 | Comece cada turno com 2 de Combo. |
+| 17 | Mestre de Combos | Poder | R | 2 | Sempre que o Combo chegar a 5, ganhe 1 de energia (1 vez por turno). |
+| 18 | Lâmina Encantada | Habilidade | C | 1 | Ganhe 2 de Carga Arcana. |
+| 19 | Canalizar | Ataque | C | 1 | Cause 6 de dano. Ganhe 1 de Carga Arcana. |
+| 20 | Escudo de Energia | Habilidade | C | 1 | Ganhe 6 de bloqueio. Ganhe 1 de Carga Arcana. |
+| 21 | Investida Etérea | Ataque | I | 2 | Cause 14 de dano. Sua próxima carta custa 0. |
+| 22 | Descarga Arcana | Ataque | I | 2 | Cause 8 de dano, mais 3 por Carga Arcana. Perca toda a Carga. |
+| 23 | Ressonância | Habilidade | I | 1 | Dobre sua Carga Arcana. Exaurir. |
+| 24 | Aura Turquesa | Poder | I | 1 | No fim do turno, ganhe 1 de Carga Arcana. |
+| 25 | Corte Dimensional | Ataque | R | 2 | Cause 12 de dano a todos os inimigos. Custa 1 a menos com 3+ de Carga Arcana. |
+| 26 | Espada Viva | Poder | R | 2 | Sempre que jogar um ataque, ganhe 1 de Carga Arcana. |
+| 27 | Eclipse | Ataque | R | 3 | Cause 30 de dano, mais 2 por Carga Arcana. Perca toda a Carga. Exaurir. |
+| 28 | Concentração | Habilidade | C | 1 | Compre 2 cartas. Descarte 1. |
+| 29 | Contra-Ataque | Habilidade | I | 1 | Ganhe 8 de bloqueio. Quando for atacado neste turno, cause 4 de dano ao atacante. |
+| 30 | Foco de Batalha | Habilidade | I | 2 | Ganhe 10 de bloqueio. Combo 3+: ganhe 2 de Carga Arcana. |
+
+**Sprites e efeitos por carta**
+
+| Evento | Animação do herói | Efeito |
+| --- | --- | --- |
+| Ataque comum (Golpe, Canalizar, Ritmo) | atacar | corte\_arcano + impacto no alvo |
+| Ataque em todos (Corte em Arco, Dança das Lâminas) | atacar | corte\_arcano em cada alvo |
+| Investida Etérea, Eclipse | habilidade | estocada + impacto |
+| Bloqueio | defesa | escudo arcano |
+| Poder, ganhar Carga Arcana | habilidade | redemoinho |
+| Corte Dimensional | habilidade | corte\_dimensional em todos os alvos |
+| Vitória | vitoria | redemoinho em loop |
+
+**Pontos a confirmar no teste**
+
+- Se o Combo sobe rápido demais com cartas de custo 0 (risco de loop de compra com Passo Lateral e Fôlego).
+- Se Sequência Perfeita e Tempestade de Aço quebram o equilíbrio do Ato 1.
+- Se a Carga Arcana compete bem com o Combo, ou se o jogador sempre escolhe um só arquétipo.
+- Custo e efeito de Eclipse (30+ de dano a 3 de energia).
+- Retrato, ícone e arte das cartas: aguardando a entrega do ChatGPT.
+
 ## Fontes e pontos a confirmar
 
 Este resumo vem de guias e notícias sobre o acesso antecipado (lançado em 5 de março de 2026), que ainda recebe patches. Números podem mudar.

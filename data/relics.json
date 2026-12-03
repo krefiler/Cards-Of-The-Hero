@@ -54,6 +54,29 @@
     ]
   },
   {
+    "id": "bussola-arcana",
+    "name": "Bússola Arcana",
+    "rarity": "starter",
+    "description": "O primeiro turno de cada combate começa com 1 de Combo e 1 de Carga Arcana.",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "gainCombo",
+            "amount": 1
+          },
+          {
+            "type": "applyStatus",
+            "status": "arcaneCharge",
+            "amount": 1,
+            "to": "self"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "pedra-de-amolar",
     "name": "Pedra de Amolar",
     "rarity": "common",

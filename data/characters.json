@@ -17,8 +17,7 @@
       "defesa",
       "provocacao"
     ],
-    "startingRelic": "medalha-de-ferro",
-    "spriteAnimado": "espadachim_arcano"
+    "startingRelic": "medalha-de-ferro"
   },
   {
     "id": "mago",
@@ -59,5 +58,26 @@
       "tiro-rapido"
     ],
     "startingRelic": "aljava-antiga"
+  },
+  {
+    "id": "espadachim",
+    "name": "Espadachim Arcano",
+    "maxHp": 72,
+    "maxEnergy": 3,
+    "handSize": 5,
+    "starterDeck": [
+      "golpe-de-espada",
+      "golpe-de-espada",
+      "golpe-de-espada",
+      "golpe-de-espada",
+      "guarda",
+      "guarda",
+      "guarda",
+      "guarda",
+      "corte-arcano",
+      "postura-arcana"
+    ],
+    "startingRelic": "bussola-arcana",
+    "spriteAnimado": "espadachim_arcano"
   }
 ]

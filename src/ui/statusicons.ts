@@ -36,6 +36,15 @@ const STYLES: Record<string, StatusStyle> = {
   vulnerable: { glyph: "crack", color: "#c77dff" },
   poison: { glyph: "drop", color: "#a7f070" },
   thorns: { glyph: "spikes", color: "#41a6f6" },
+  // Espadachim: o Combo e a Carga Arcana ficam discretos, na cor do arcano
+  combo: { glyph: "up", color: "#73eff7" },
+  arcaneCharge: { glyph: "star", color: "#41d6f6" },
+  rhythm: { glyph: "up", color: "#73eff7" },
+  comboMaster: { glyph: "up", color: "#ffcd75" },
+  turquoiseAura: { glyph: "star", color: "#73eff7" },
+  livingBlade: { glyph: "arrow", color: "#41d6f6" },
+  freeNext: { glyph: "arrow", color: "#ffcd75" },
+  retaliate: { glyph: "spikes", color: "#ff6a4d" },
   // Poderes e outros bônus
   flameAura: { glyph: "flame", color: "#ffcd75" },
   overload: { glyph: "bolt", color: "#ffcd75" },

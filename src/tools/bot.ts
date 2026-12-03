@@ -4,7 +4,7 @@ import {
   eventOptionBlocked, eventPickCard, eventRemoveCard, eventUpgradeCard, finishCombat, leaveEvent, leaveShop, leaveTreasure,
   openChest, removalPrice, restCampfire, skipCard, upgradeCard, upgradedId, type EventEffect, type RunOptions, type RunState,
   applyAction, cardCost, createCombat, getIntent, legalActions,
-  type Action, type CombatEvent, type CombatOptions, type CombatState, type Content,
+  type Action, type CardDef, type CombatEvent, type CombatOptions, type CombatState, type Content,
 } from "../engine";
 
 function cardValue(content: Content, state: CombatState, action: Action): number {
@@ -22,8 +22,13 @@ function cardValue(content: Content, state: CombatState, action: Action): number
   let score = 0;
   const block = state.player.block;
   for (const e of def.effects) {
+    // Efeito de Combo que ainda não vale (Combo N+) não conta.
+    if (e.if?.type === "combo" && state.combo < e.if.min) continue;
+    if (e.type === "gainCombo") score += e.amount * 1.5;
     if (e.type === "damage") {
-      const base = e.amount + (e.scaleBlock ? block * e.scaleBlock : 0) + (e.bonus ? e.bonus.amount / 2 : 0);
+      const porCarta = (e.perCombo ?? 0) * state.combo + (e.perCardPlayed ?? 0) * (state.stats.cardsThisTurn + 1);
+      const carga = e.scaleSelfStatus ? e.scaleSelfStatus.mult * (state.player.statuses[e.scaleSelfStatus.status] ?? 0) : 0;
+      const base = e.amount + porCarta + carga + (e.scaleBlock ? block * e.scaleBlock : 0) + (e.bonus ? e.bonus.amount / 2 : 0);
       score += base * (e.hits ?? 1) * (def.target === "allEnemies" ? alive : 1) + (e.others ? base * e.others * (alive - 1) : 0);
     }
     if (e.type === "block") {
@@ -42,6 +47,40 @@ function cardValue(content: Content, state: CombatState, action: Action): number
   }
   if (def.type === "power") score += 6; // poderes rendem a luta toda
   return score / (cardCost(content, state, state.hand[action.handIndex]!) + 1);
+}
+
+/**
+ * Valor de uma carta sem olhar o combate (para escolher entre as ofertas de recompensa): dano, bloqueio, compra, energia,
+ * Combo e Carga contam; poderes valem a luta toda. Dividido pelo custo (+1).
+ */
+export function staticCardValue(def: CardDef): number {
+  let v = 0;
+  for (const e of def.effects) {
+    if (e.type === "damage") {
+      v += (e.amount + (e.perCombo ?? 0) * 3 + (e.perCardPlayed ?? 0) * 4 + (e.scaleSelfStatus ? e.scaleSelfStatus.mult * 3 : 0) + (e.bonus?.amount ?? 0) / 2)
+        * (e.hits ?? 1) * (def.target === "allEnemies" ? 2 : 1) * (e.if ? 0.7 : 1);
+    } else if (e.type === "block") v += e.amount * 0.8 * (e.if ? 0.7 : 1);
+    else if (e.type === "draw") v += e.amount * 4 * (e.if ? 0.6 : 1);
+    else if (e.type === "gainEnergy") v += e.amount * 5;
+    else if (e.type === "gainCombo") v += e.amount * 2;
+    else if (e.type === "applyStatus") v += e.amount * (e.to === "self" ? 3 : 2.5) * (e.if ? 0.6 : 1);
+    else if (e.type === "heal") v += 6;
+    else if (e.type === "loseHp") v -= e.amount * 1.5;
+  }
+  if (def.type === "power") v += 12;
+  if (def.keywords?.includes("exhaust")) v *= 0.8;
+  return v / (def.cost + 1);
+}
+
+/** Qual das cartas oferecidas levar (ou null para pular): a de maior valor, se for boa o bastante. */
+export function chooseRewardCard(content: Content, offered: string[]): number | null {
+  let best: number | null = null;
+  let bestValue = 3; // abaixo disso, vale mais pular
+  offered.forEach((id, i) => {
+    const v = staticCardValue(content.cards[id]!);
+    if (v > bestValue) { best = i; bestValue = v; }
+  });
+  return best;
 }
 
 /** Poção que vale usar agora: vida baixa ou luta pesada (elite/chefe). Uma por vez, a mais útil primeiro. */
@@ -157,7 +196,10 @@ export function botStep(content: Content, start: RunState): RunState {
         break;
       }
       case "reward":
-        run = run.deck.length < 18 ? claimCard(run, 0) : skipCard(run);
+        {
+          const pick = run.deck.length < 18 ? chooseRewardCard(content, run.reward!.cards) : null;
+          run = pick !== null ? claimCard(run, pick) : skipCard(run);
+        }
         break;
       case "event": {
         const ev = run.event!;

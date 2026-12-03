@@ -7,7 +7,9 @@ export type Condition =
   /** Quem joga (`self`) ou o alvo da carta (`target`) tem o status (contador > 0). */
   | { type: "hasStatus"; who: "self" | "target"; status: string; /** Contador mínimo (padrão 1). */ min?: number }
   /** O alvo é um inimigo que anunciou um ataque para o próximo turno. */
-  | { type: "intendsAttack" };
+  | { type: "intendsAttack" }
+  /** O Combo do turno, antes da carta que está sendo jogada, é `min` ou mais. */
+  | { type: "combo"; min: number };
 
 interface Conditional {
   /** Se existir e for falsa, o efeito é ignorado. */
@@ -30,6 +32,12 @@ export type Effect = Conditional &
         random?: boolean;
         /** Dano extra quando a condição é verdadeira para o alvo. */
         bonus?: { amount: number; if: Condition };
+        /** Soma `mult` × o Combo do turno (medido antes desta carta) ao dano. */
+        perCombo?: number;
+        /** Soma `mult` × as cartas jogadas neste turno (esta inclusive) ao dano. */
+        perCardPlayed?: number;
+        /** Soma `mult` × o contador do status de quem ataca, medido na hora de causar o dano (ex.: Carga Arcana). */
+        scaleSelfStatus?: { status: string; mult: number };
         /** Além do alvo, cada outro inimigo vivo recebe esta fração (0 a 1) do dano, arredondada para baixo. */
         others?: number;
       }
@@ -53,6 +61,8 @@ export type Effect = Conditional &
     | { type: "discard"; count: number }
     /** Cria `count` cópias da carta (ex.: Queimadura) no jogador. `drawPile` embaralha na pilha de compra. */
     | { type: "addCard"; card: string; count: number; to: "drawPile" | "discardPile" | "hand" }
+    /** Soma `amount` ao Combo do turno (o contador que sobe 1 a cada carta jogada). */
+    | { type: "gainCombo"; amount: number }
     /** Cura quem age: `amount` fixo ou `percent` da vida máxima (arredondado para baixo). Nunca passa do máximo. */
     | { type: "heal"; amount?: number; percent?: number }
     /** Ouro ganho (só relíquias): vai para a run quando a luta termina. */
@@ -106,7 +116,7 @@ export interface CardDef {
   /** Se existir, só esse personagem encontra a carta nas recompensas. Sem ele, é incolor. */
   character?: string;
   /** Dica visual para a tela: como o herói anima esta carta (sem ela, a tela decide pelo tipo e pelos efeitos). */
-  animacao?: "ataque" | "estocada" | "defesa" | "buff" | "habilidade";
+  animacao?: "ataque" | "estocada" | "defesa" | "buff" | "habilidade" | "investida" | "dimensional";
 }
 
 export interface EnemyActionDef {
@@ -564,6 +574,10 @@ export interface CombatState {
   reviveUsed: boolean;
   /** Espaços de poção. */
   potionSlots: number;
+  /** Combo do turno: sobe 1 a cada carta jogada (e com efeitos), zera no fim do turno. */
+  combo: number;
+  /** Gatilhos "uma vez por turno" já usados neste turno (zeram no início do turno). */
+  turnUsed: string[];
   /** Status gastos por um golpe (Choque) que saem do alvo quando a ação termina, se nenhuma reação os consumiu antes. */
   spent: { target: EntityRef; status: string }[];
 }
@@ -618,6 +632,8 @@ export type CombatEvent =
   | { type: "discard"; card: CardInstance }
   /** A resolução parou à espera de uma escolha do jogador. */
   | { type: "choice"; kind: "discard"; count: number }
+  /** O Combo mudou (`amount` pode ser negativo no fim do turno) e agora vale `total`. */
+  | { type: "combo"; amount: number; total: number }
   | { type: "flee"; enemy: number }
   /** Um inimigo entrou na luta, no espaço `index` (novo ou no lugar de um invocado morto). */
   | { type: "summon"; index: number; enemy: { uid: number; defId: string; name: string; hp: number; maxHp: number } }
@@ -643,11 +659,14 @@ export type GameAction =
       scaleTargetStatus?: { status: string; mult: number };
       /** O alvo é sorteado entre os inimigos vivos na hora da execução (`target` é ignorado). */
       random?: boolean;
+      /** Soma `mult` × o contador do status de quem ataca, na hora da execução. */
+      scaleSelfStatus?: { status: string; mult: number };
     }
   | { type: "loseHp"; target: EntityRef; amount: number }
   | { type: "gainBlock"; target: EntityRef; amount: number; per?: "hand" | "block" | "retained" }
   | { type: "draw"; amount: number }
   | { type: "gainEnergy"; amount: number }
+  | { type: "gainCombo"; amount: number }
   | {
       type: "applyStatus"; target: EntityRef; status: string; amount: number;
       /** Quem aplicou (para bônus do aplicador e para a reação). */

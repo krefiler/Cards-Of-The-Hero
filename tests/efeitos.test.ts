@@ -350,8 +350,8 @@ const depsSprite = (): DepsDeCarregamento => ({
 async function combate(opcoes: { reduzir?: boolean } = {}) {
   const store = new MemoryStore();
   if (opcoes.reduzir) guardarOpcoes(store, { reduzirMovimento: true });
-  const app = new App(C, { seed: 4, character: "guerreiro", profile: fullProfile(C), storage: store }, () => 1);
-  app.run = { ...app.run, position: { floor: 1, index: 0 }, path: [{ floor: 1, index: 0 }], phase: "combat" };
+  const app = new App(C, { seed: 4, character: "espadachim", profile: fullProfile(C), storage: store }, () => 1);
+  app.run = { ...app.run, relics: [], position: { floor: 1, index: 0 }, path: [{ floor: 1, index: 0 }], phase: "combat" }; // sem a Bússola Arcana (ela soma 1 de Carga e mudaria o dano)
   (app as unknown as { afterChange(p: string): void }).afterChange("map");
   app.update(100_000);
   const g = app.game as unknown as {
@@ -388,8 +388,9 @@ async function combate(opcoes: { reduzir?: boolean } = {}) {
 
 describe("efeitos no combate", () => {
   it("o herói com sprite carrega os efeitos; os outros personagens não", async () => {
-    expect(C.characters["guerreiro"]!.spriteAnimado).toBe("espadachim_arcano");
+    expect(C.characters["espadachim"]!.spriteAnimado).toBe("espadachim_arcano");
     expect(C.characters["mago"]!.spriteAnimado).toBeUndefined();
+    expect(C.characters["guerreiro"]!.spriteAnimado).toBeUndefined();
     const c = await combate();
     expect(c.r.bib).not.toBeNull();
   });

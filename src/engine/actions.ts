@@ -1,7 +1,7 @@
 import { evalCondition } from "./conditions";
 import {
   EngineError, HAND_LIMIT, MAX_ENEMIES, appliedBonus, damageTakenHooks, reactionHooks, reactionMult, statusAppliedHooks, enqueue, entity, hpLostHooks, isAlive, keepsBlock, turnEndHooks,
-  turnStartHooks, keepsHand, retainedCount, type Ctx,
+  turnStartHooks, keepsHand, retainedCount, comboHooks, type Ctx,
 } from "./context";
 import { nextFloat, nextInt, shuffle } from "./rng";
 import { enemyAscension } from "./ascension";
@@ -40,12 +40,15 @@ export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, 
         }
         for (const target of targets) {
           const bonus = e.bonus && evalCondition(content, state, e.bonus.if, actor, target) ? e.bonus.amount : 0;
+          // Dano por Combo (o de antes desta carta) e por cartas jogadas no turno (esta inclusive): medidos aqui, no começo.
+          const porCartas = (e.perCombo ?? 0) * state.combo + (e.perCardPlayed ?? 0) * state.stats.cardsThisTurn;
           const scale = actor === "player" ? 1 : state.enemies[actor]!.dmgScale;
           out.push({
-            type: "damage", source: actor, target, amount: scaleDown(e.amount + bonus, scale),
+            type: "damage", source: actor, target, amount: scaleDown(e.amount + bonus + porCartas, scale),
             ...(e.hits && e.hits > 1 ? { hits: e.hits } : {}),
             ...(e.scaleBlock ? { scaleBlock: e.scaleBlock } : {}),
             ...(e.scaleTargetStatus ? { scaleTargetStatus: e.scaleTargetStatus } : {}),
+            ...(e.scaleSelfStatus ? { scaleSelfStatus: e.scaleSelfStatus } : {}),
             ...(e.raw ? { raw: true } : {}),
           });
           if (e.others) {
@@ -94,6 +97,9 @@ export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, 
         break;
       case "addCard":
         out.push({ type: "addCard", card: e.card, count: e.count, to: e.to });
+        break;
+      case "gainCombo":
+        out.push({ type: "gainCombo", amount: e.amount });
         break;
       case "heal":
         out.push({
@@ -187,6 +193,20 @@ function flushSpent(ctx: Ctx): void {
   }
 }
 
+/** Muda o Combo em `amount` (nunca abaixo de 0): anota o evento e devolve os ganchos "ao mudar o Combo" dos status do herói. */
+export function changeCombo(ctx: Ctx, amount: number): GameAction[] {
+  const { state } = ctx;
+  const antes = state.combo;
+  state.combo = Math.max(0, antes + amount);
+  if (state.combo === antes) return [];
+  ctx.events.push({ type: "combo", amount: state.combo - antes, total: state.combo });
+  return state.combo > antes ? comboHooks(ctx, antes, state.combo) : [];
+}
+
+function resetCombo(ctx: Ctx): void {
+  if (ctx.state.combo > 0) changeCombo(ctx, -ctx.state.combo);
+}
+
 /** Bloqueio com que o combate começa (melhorias entre runs). */
 function startBlock(ctx: Ctx): GameAction[] {
   const amount = ctx.state.modifiers.reduce((sum, m) => (m.type === "combatBlock" ? sum + m.amount : sum), 0);
@@ -226,6 +246,7 @@ function execute(ctx: Ctx, a: GameAction): void {
           type: "damage", source: a.source, target: a.target, amount: a.amount,
           ...(a.scaleBlock ? { scaleBlock: a.scaleBlock } : {}),
           ...(a.scaleTargetStatus ? { scaleTargetStatus: a.scaleTargetStatus } : {}),
+          ...(a.scaleSelfStatus ? { scaleSelfStatus: a.scaleSelfStatus } : {}),
           ...(a.random ? { random: true } : {}),
           ...(a.raw ? { raw: true } : {}),
         };
@@ -243,7 +264,8 @@ function execute(ctx: Ctx, a: GameAction): void {
       const source = entity(state, a.source);
       const base = a.amount
         + (a.scaleBlock ? Math.floor(source.block * a.scaleBlock) : 0)
-        + (a.scaleTargetStatus ? Math.floor((target.statuses[a.scaleTargetStatus.status] ?? 0) * a.scaleTargetStatus.mult) : 0);
+        + (a.scaleTargetStatus ? Math.floor((target.statuses[a.scaleTargetStatus.status] ?? 0) * a.scaleTargetStatus.mult) : 0)
+        + (a.scaleSelfStatus ? Math.floor((source.statuses[a.scaleSelfStatus.status] ?? 0) * a.scaleSelfStatus.mult) : 0);
       let amount = a.raw ? base : calcDamage(base, source.statuses, target.statuses);
       const hitStatuses = { ...target.statuses }; // como o alvo estava antes do golpe (para "ao atingir")
       const playerAttack = !a.raw && a.source === "player";
@@ -317,6 +339,9 @@ function execute(ctx: Ctx, a: GameAction): void {
     }
     case "draw":
       drawCards(ctx, a.amount);
+      return;
+    case "gainCombo":
+      enqueue(ctx, changeCombo(ctx, a.amount));
       return;
     case "gainEnergy":
       state.player.energy += a.amount;
@@ -402,6 +427,8 @@ function execute(ctx: Ctx, a: GameAction): void {
       state.turn += 1;
       state.stats.cardsThisTurn = 0;
       state.stats.attacksThisTurn = 0;
+      resetCombo(ctx);
+      state.turnUsed = [];
       if (!keepsBlock(state, "player")) state.player.block = 0;
       state.player.energy = state.player.maxEnergy;
       ctx.events.push({ type: "turnStart", turn: state.turn });
@@ -440,6 +467,7 @@ function execute(ctx: Ctx, a: GameAction): void {
       }
       state.hand = kept;
       ctx.events.push({ type: "discardHand", count: discarded });
+      resetCombo(ctx); // o Combo não passa de um turno para o outro
       enqueue(ctx, [...handEnd, ...turnEndHooks(ctx, "player")]);
       return;
     }

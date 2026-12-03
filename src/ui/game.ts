@@ -84,6 +84,16 @@ export class Game {
     return caminhosDoSprite(this.content.characters[this.opts.character]!.spriteAnimado)?.folha;
   }
 
+  /** O herói joga com Combo (alguma carta do baralho ou relíquia dele o usa): a tela mostra o Combo no HUD só nesse caso. */
+  usaCombo = false;
+
+  private detectarCombo(): void {
+    const s = this.state;
+    const cartas = [...s.drawPile, ...s.hand, ...s.discardPile, ...s.exhaustPile, ...s.powerPile].map((c) => this.content.cards[c.id]);
+    const relics = s.relics.map((id) => this.content.relics[id]);
+    this.usaCombo = [...cartas, ...relics].some((x) => !!x && /combo|rhythm/i.test(JSON.stringify(x)));
+  }
+
   /** Tempos da animação do herói (a tela define quando o sprite termina de carregar). */
   tempo: Temporizacao | null = null;
 
@@ -100,6 +110,7 @@ export class Game {
     this.epoch++;
     const first = createCombat(this.content, opts);
     this.state = first.state;
+    this.detectarCombo();
     this.view = initialView(first.state, first.events);
     this.pending = [];
     this.fx = [];

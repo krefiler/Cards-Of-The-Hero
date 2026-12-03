@@ -31,7 +31,7 @@ describe("gancho: carta jogada", () => {
   it("dispara antes dos efeitos da carta", () => {
     const s = withStatus(hand(["hit"]), "player", "test-echo", 1);
     const { state, events } = playCard(C, s, 0, 0);
-    expect(kinds(events)).toEqual(["cardPlayed", "energy", "block", "damage"]);
+    expect(kinds(events)).toEqual(["cardPlayed", "energy", "combo", "block", "damage"]);
     expect(state.player.block).toBe(1);
   });
 

@@ -9,7 +9,8 @@
     "play": "tsx src/cli.ts",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "sim": "tsx src/tools/sim.ts"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

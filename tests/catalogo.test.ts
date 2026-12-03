@@ -44,7 +44,7 @@ describe("catálogo de sprites", () => {
   });
 
   it("o jogo lê os caminhos do herói pelo catálogo", () => {
-    const app = new App(C, { seed: 4, character: "guerreiro", profile: fullProfile(C) }, () => 1);
+    const app = new App(C, { seed: 4, character: "espadachim", profile: fullProfile(C) }, () => 1);
     app.run = { ...app.run, position: { floor: 1, index: 0 }, path: [{ floor: 1, index: 0 }], phase: "combat" };
     (app as unknown as { afterChange(p: string): void }).afterChange("map");
     expect(app.game.heroAnimado).toBe(SPRITES["espadachim_arcano"]!.folha);
@@ -71,8 +71,9 @@ describe("catálogo de sprites", () => {
 
   it("a pasta tem só uma folha do herói (v3), mais o escudo, o efeito antigo e a pasta efeitos/", () => {
     const itens = readdirSync(noDisco(pasta(SPRITES["espadachim_arcano"]!.folha))).sort();
+    // (A pasta retratos/ guarda a arte de seleção e os rostos; ainda não é usada pelo jogo.)
     expect(itens).toEqual([
-      "efeitos", "espadachim_arcano_160_v3.json", "espadachim_arcano_160_v3.png", "espadachim_arcano_efeito.png", "espadachim_arcano_escudo.png",
+      "efeitos", "espadachim_arcano_160_v3.json", "espadachim_arcano_160_v3.png", "espadachim_arcano_efeito.png", "espadachim_arcano_escudo.png", "retratos",
     ]);
   });
 });

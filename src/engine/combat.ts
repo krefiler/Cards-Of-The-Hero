@@ -1,5 +1,5 @@
-import { chooseNextAction, drain, effectsToActions, findEnemyAction, hasKeyword, relicHooks } from "./actions";
-import { cardCostFor } from "./conditions";
+import { changeCombo, chooseNextAction, drain, effectsToActions, findEnemyAction, hasKeyword, relicHooks } from "./actions";
+import { cardCostFor, freePlayStatus } from "./conditions";
 import { EngineError, cardPlayedHooks, cloneCtx, enqueue, entity, type Ctx } from "./context";
 import { createRng, shuffle } from "./rng";
 import { enemyAscension } from "./ascension";
@@ -59,7 +59,7 @@ export function createCombat(content: Content, opts: CombatOptions): StepResult 
     kind: opts.kind ?? "normal", ascension: opts.ascension ?? 0,
     stats: { cardsThisTurn: 0, maxCardsInTurn: 0, reactions: 0, attacksThisTurn: 0 },
     modifiers: [...(opts.modifiers ?? [])], modsUsed: [], revive: opts.revive ?? null, reviveUsed: false,
-    potionSlots: opts.potionSlots ?? content.run.potionSlots, spent: [],
+    potionSlots: opts.potionSlots ?? content.run.potionSlots, spent: [], combo: 0, turnUsed: [],
   };
   for (const id of state.relics) if (!content.relics[id]) throw new EngineError(`Relíquia desconhecida: ${id}`);
   for (const id of state.potions) if (!content.potions[id]) throw new EngineError(`Poção desconhecida: ${id}`);
@@ -115,6 +115,8 @@ export function playCard(
 
   const ctx = cloneCtx(content, state);
   const s = ctx.state;
+  // "Sua próxima carta custa 0": o status paga esta carta e perde 1 (o evento vem depois da carta jogada).
+  const gratis = freePlayStatus(s.player.statuses);
   s.hand.splice(handIndex, 1);
   s.player.energy -= cost;
   s.stats.cardsThisTurn += 1;
@@ -126,17 +128,28 @@ export function playCard(
       : { type: "cardPlayed", card },
   );
   if (cost > 0) ctx.events.push({ type: "energy", amount: -cost, total: s.player.energy });
+  if (gratis) {
+    const had = s.player.statuses[gratis]!;
+    if (had <= 1) delete s.player.statuses[gratis];
+    else s.player.statuses[gratis] = had - 1;
+    ctx.events.push({ type: "status", target: "player", status: gratis, amount: -1, total: had - 1 });
+  }
 
   const targets: EntityRef[] =
     def.target === "enemy" ? [targetIndex!]
     : def.target === "allEnemies" ? s.enemies.flatMap((e, i) => (e.hp > 0 ? [i] : []))
     : ["player"];
 
+  // Os efeitos viram ações com o Combo de antes desta carta (condições "Combo N+" e "dano por Combo"); depois o Combo sobe 1.
+  // Os vários golpes de uma carta contam como UMA carta jogada.
+  const efeitos = effectsToActions(ctx, modifiedCard(def, s.modifiers).effects, "player", targets);
+  const ganchosDoCombo = changeCombo(ctx, 1);
   // Ganchos de "carta jogada" rodam antes dos efeitos; a carta só vai para a pilha no fim.
   enqueue(ctx, [
     ...cardPlayedHooks(ctx, card),
     ...relicHooks(ctx, "cardPlayed", { targets, cardType: def.type }),
-    ...effectsToActions(ctx, modifiedCard(def, s.modifiers).effects, "player", targets),
+    ...ganchosDoCombo,
+    ...efeitos,
     { type: "cardResolved", card },
   ]);
   drain(ctx);

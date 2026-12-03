@@ -2767,5 +2767,948 @@
       "cost": 0,
       "description": "Custa 0. Aplica 2 Marca a todos os inimigos. Exaurir."
     }
+  },
+  {
+    "id": "golpe-de-espada",
+    "name": "Golpe de Espada",
+    "type": "attack",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 6
+      }
+    ],
+    "character": "espadachim",
+    "description": "Cause 6 de dano.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 9
+        }
+      ],
+      "description": "Cause 9 de dano."
+    }
+  },
+  {
+    "id": "guarda",
+    "name": "Guarda",
+    "type": "skill",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 5
+      }
+    ],
+    "character": "espadachim",
+    "description": "Ganhe 5 de bloqueio.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 8
+        }
+      ],
+      "description": "Ganhe 8 de bloqueio."
+    }
+  },
+  {
+    "id": "corte-arcano",
+    "name": "Corte Arcano",
+    "type": "attack",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 8
+      }
+    ],
+    "character": "espadachim",
+    "description": "Cause 8 de dano.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 11
+        }
+      ],
+      "description": "Cause 11 de dano."
+    }
+  },
+  {
+    "id": "postura-arcana",
+    "name": "Postura Arcana",
+    "type": "skill",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 8
+      }
+    ],
+    "character": "espadachim",
+    "description": "Ganhe 8 de bloqueio.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 11
+        }
+      ],
+      "description": "Ganhe 11 de bloqueio."
+    }
+  },
+  {
+    "id": "combo-fluido",
+    "name": "Combo Fluido",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 2,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 6,
+        "hits": 2
+      }
+    ],
+    "character": "espadachim",
+    "description": "Cause 6 de dano 2 vezes.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 8,
+          "hits": 2
+        }
+      ],
+      "description": "Cause 8 de dano 2 vezes."
+    }
+  },
+  {
+    "id": "estocada-rapida",
+    "name": "Estocada Rápida",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 0,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 4
+      }
+    ],
+    "character": "espadachim",
+    "description": "Cause 4 de dano.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 6
+        }
+      ],
+      "description": "Cause 6 de dano."
+    }
+  },
+  {
+    "id": "passo-lateral-esp",
+    "name": "Passo Lateral",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 0,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 3
+      },
+      {
+        "type": "draw",
+        "amount": 1
+      }
+    ],
+    "character": "espadachim",
+    "description": "Ganhe 3 de bloqueio. Compre 1 carta.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 5
+        },
+        {
+          "type": "draw",
+          "amount": 1
+        }
+      ],
+      "description": "Ganhe 5 de bloqueio. Compre 1 carta."
+    }
+  },
+  {
+    "id": "ritmo",
+    "name": "Ritmo",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 5
+      },
+      {
+        "type": "gainCombo",
+        "amount": 1
+      }
+    ],
+    "character": "espadachim",
+    "description": "Cause 5 de dano. Ganhe +1 de Combo.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 7
+        },
+        {
+          "type": "gainCombo",
+          "amount": 1
+        }
+      ],
+      "description": "Cause 7 de dano. Ganhe +1 de Combo."
+    }
+  },
+  {
+    "id": "reflexo",
+    "name": "Reflexo",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 7
+      },
+      {
+        "type": "draw",
+        "amount": 1,
+        "if": {
+          "type": "combo",
+          "min": 3
+        }
+      }
+    ],
+    "character": "espadachim",
+    "description": "Ganhe 7 de bloqueio. Combo 3+: compre 1 carta.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 10
+        },
+        {
+          "type": "draw",
+          "amount": 1,
+          "if": {
+            "type": "combo",
+            "min": 3
+          }
+        }
+      ],
+      "description": "Ganhe 10 de bloqueio. Combo 3+: compre 1 carta."
+    }
+  },
+  {
+    "id": "corte-em-arco",
+    "name": "Corte em Arco",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 4
+      }
+    ],
+    "character": "espadachim",
+    "description": "Cause 4 de dano a todos os inimigos.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 6
+        }
+      ],
+      "description": "Cause 6 de dano a todos os inimigos."
+    }
+  },
+  {
+    "id": "finalizador",
+    "name": "Finalizador",
+    "type": "attack",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 0,
+        "perCombo": 3
+      }
+    ],
+    "character": "espadachim",
+    "description": "Cause 3 de dano por ponto de Combo.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 0,
+          "perCombo": 4
+        }
+      ],
+      "description": "Cause 4 de dano por ponto de Combo."
+    }
+  },
+  {
+    "id": "danca-das-laminas",
+    "name": "Dança das Lâminas",
+    "type": "attack",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 5
+      },
+      {
+        "type": "damage",
+        "amount": 5,
+        "if": {
+          "type": "combo",
+          "min": 3
+        }
+      }
+    ],
+    "character": "espadachim",
+    "description": "Cause 5 de dano a todos os inimigos. Combo 3+: cause novamente.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 7
+        },
+        {
+          "type": "damage",
+          "amount": 7,
+          "if": {
+            "type": "combo",
+            "min": 3
+          }
+        }
+      ],
+      "description": "Cause 7 de dano a todos os inimigos. Combo 3+: cause novamente."
+    }
+  },
+  {
+    "id": "tempestade-de-aco",
+    "name": "Tempestade de Aço",
+    "type": "attack",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 0,
+        "perCardPlayed": 3
+      }
+    ],
+    "character": "espadachim",
+    "description": "Cause 3 de dano por carta jogada neste turno (inclui esta).",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 0,
+          "perCardPlayed": 4
+        }
+      ],
+      "description": "Cause 4 de dano por carta jogada neste turno (inclui esta)."
+    }
+  },
+  {
+    "id": "folego",
+    "name": "Fôlego",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 0,
+    "target": "self",
+    "effects": [
+      {
+        "type": "gainEnergy",
+        "amount": 1
+      },
+      {
+        "type": "gainCombo",
+        "amount": 1
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "character": "espadachim",
+    "description": "Ganhe 1 de energia. Ganhe +1 de Combo. Exaurir.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "gainEnergy",
+          "amount": 1
+        },
+        {
+          "type": "gainCombo",
+          "amount": 2
+        }
+      ],
+      "description": "Ganhe 1 de energia. Ganhe +2 de Combo. Exaurir."
+    }
+  },
+  {
+    "id": "sequencia-perfeita",
+    "name": "Sequência Perfeita",
+    "type": "attack",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 4,
+        "hits": 4
+      }
+    ],
+    "character": "espadachim",
+    "description": "Cause 4 de dano 4 vezes.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 5,
+          "hits": 4
+        }
+      ],
+      "description": "Cause 5 de dano 4 vezes."
+    }
+  },
+  {
+    "id": "ritmo-perfeito",
+    "name": "Ritmo Perfeito",
+    "type": "power",
+    "rarity": "rare",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "rhythm",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "espadachim",
+    "description": "Comece cada turno com 2 de Combo.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Custa 0. Comece cada turno com 2 de Combo."
+    }
+  },
+  {
+    "id": "mestre-de-combos",
+    "name": "Mestre de Combos",
+    "type": "power",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "comboMaster",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "espadachim",
+    "description": "Sempre que o Combo chegar a 5, ganhe 1 de energia (1 vez por turno).",
+    "upgrade": {
+      "cost": 1,
+      "description": "Custa 1. Sempre que o Combo chegar a 5, ganhe 1 de energia (1 vez por turno)."
+    }
+  },
+  {
+    "id": "lamina-encantada",
+    "name": "Lâmina Encantada",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "arcaneCharge",
+        "amount": 2,
+        "to": "self"
+      }
+    ],
+    "character": "espadachim",
+    "description": "Ganhe 2 de Carga Arcana.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "arcaneCharge",
+          "amount": 3,
+          "to": "self"
+        }
+      ],
+      "description": "Ganhe 3 de Carga Arcana."
+    }
+  },
+  {
+    "id": "canalizar",
+    "name": "Canalizar",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 6
+      },
+      {
+        "type": "applyStatus",
+        "status": "arcaneCharge",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "espadachim",
+    "description": "Cause 6 de dano. Ganhe 1 de Carga Arcana.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 9
+        },
+        {
+          "type": "applyStatus",
+          "status": "arcaneCharge",
+          "amount": 1,
+          "to": "self"
+        }
+      ],
+      "description": "Cause 9 de dano. Ganhe 1 de Carga Arcana."
+    }
+  },
+  {
+    "id": "escudo-de-energia",
+    "name": "Escudo de Energia",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 6
+      },
+      {
+        "type": "applyStatus",
+        "status": "arcaneCharge",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "espadachim",
+    "description": "Ganhe 6 de bloqueio. Ganhe 1 de Carga Arcana.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 9
+        },
+        {
+          "type": "applyStatus",
+          "status": "arcaneCharge",
+          "amount": 1,
+          "to": "self"
+        }
+      ],
+      "description": "Ganhe 9 de bloqueio. Ganhe 1 de Carga Arcana."
+    }
+  },
+  {
+    "id": "investida-etera",
+    "name": "Investida Etérea",
+    "type": "attack",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 14
+      },
+      {
+        "type": "applyStatus",
+        "status": "freeNext",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "animacao": "investida",
+    "character": "espadachim",
+    "description": "Cause 14 de dano. Sua próxima carta custa 0.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 18
+        },
+        {
+          "type": "applyStatus",
+          "status": "freeNext",
+          "amount": 1,
+          "to": "self"
+        }
+      ],
+      "description": "Cause 18 de dano. Sua próxima carta custa 0."
+    }
+  },
+  {
+    "id": "descarga-arcana",
+    "name": "Descarga Arcana",
+    "type": "attack",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 8,
+        "scaleSelfStatus": {
+          "status": "arcaneCharge",
+          "mult": 3
+        }
+      },
+      {
+        "type": "removeStatus",
+        "statuses": [
+          "arcaneCharge"
+        ],
+        "to": "self"
+      }
+    ],
+    "character": "espadachim",
+    "description": "Cause 8 de dano, mais 3 por Carga Arcana. Perca toda a Carga.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 10,
+          "scaleSelfStatus": {
+            "status": "arcaneCharge",
+            "mult": 4
+          }
+        },
+        {
+          "type": "removeStatus",
+          "statuses": [
+            "arcaneCharge"
+          ],
+          "to": "self"
+        }
+      ],
+      "description": "Cause 10 de dano, mais 4 por Carga Arcana. Perca toda a Carga."
+    }
+  },
+  {
+    "id": "ressonancia-esp",
+    "name": "Ressonância",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "doubleStatus",
+        "status": "arcaneCharge"
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "character": "espadachim",
+    "description": "Dobre sua Carga Arcana. Exaurir.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Custa 0. Dobre sua Carga Arcana. Exaurir."
+    },
+    "animacao": "buff"
+  },
+  {
+    "id": "aura-turquesa",
+    "name": "Aura Turquesa",
+    "type": "power",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "turquoiseAura",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "espadachim",
+    "description": "No fim do turno, ganhe 1 de Carga Arcana.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Custa 0. No fim do turno, ganhe 1 de Carga Arcana."
+    }
+  },
+  {
+    "id": "corte-dimensional",
+    "name": "Corte Dimensional",
+    "type": "attack",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 12
+      }
+    ],
+    "costIf": {
+      "if": {
+        "type": "hasStatus",
+        "who": "self",
+        "status": "arcaneCharge",
+        "min": 3
+      },
+      "cost": 1
+    },
+    "animacao": "dimensional",
+    "character": "espadachim",
+    "description": "Cause 12 de dano a todos os inimigos. Custa 1 a menos com 3+ de Carga Arcana.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 16
+        }
+      ],
+      "description": "Cause 16 de dano a todos os inimigos. Custa 1 a menos com 3+ de Carga Arcana."
+    }
+  },
+  {
+    "id": "espada-viva",
+    "name": "Espada Viva",
+    "type": "power",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "livingBlade",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "espadachim",
+    "description": "Sempre que jogar um ataque, ganhe 1 de Carga Arcana.",
+    "upgrade": {
+      "cost": 1,
+      "description": "Custa 1. Sempre que jogar um ataque, ganhe 1 de Carga Arcana."
+    }
+  },
+  {
+    "id": "eclipse",
+    "name": "Eclipse",
+    "type": "attack",
+    "rarity": "rare",
+    "cost": 3,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 30,
+        "scaleSelfStatus": {
+          "status": "arcaneCharge",
+          "mult": 2
+        }
+      },
+      {
+        "type": "removeStatus",
+        "statuses": [
+          "arcaneCharge"
+        ],
+        "to": "self"
+      }
+    ],
+    "animacao": "investida",
+    "keywords": [
+      "exhaust"
+    ],
+    "character": "espadachim",
+    "description": "Cause 30 de dano, mais 2 por Carga Arcana. Perca toda a Carga. Exaurir.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 36,
+          "scaleSelfStatus": {
+            "status": "arcaneCharge",
+            "mult": 3
+          }
+        },
+        {
+          "type": "removeStatus",
+          "statuses": [
+            "arcaneCharge"
+          ],
+          "to": "self"
+        }
+      ],
+      "description": "Cause 36 de dano, mais 3 por Carga Arcana. Perca toda a Carga. Exaurir."
+    }
+  },
+  {
+    "id": "concentracao-esp",
+    "name": "Concentração",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "draw",
+        "amount": 2
+      },
+      {
+        "type": "discard",
+        "count": 1
+      }
+    ],
+    "character": "espadachim",
+    "description": "Compre 2 cartas. Descarte 1.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "draw",
+          "amount": 3
+        },
+        {
+          "type": "discard",
+          "count": 1
+        }
+      ],
+      "description": "Compre 3 cartas. Descarte 1."
+    }
+  },
+  {
+    "id": "contra-ataque",
+    "name": "Contra-Ataque",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 8
+      },
+      {
+        "type": "applyStatus",
+        "status": "retaliate",
+        "amount": 4,
+        "to": "self"
+      }
+    ],
+    "character": "espadachim",
+    "description": "Ganhe 8 de bloqueio. Quando for atacado neste turno, cause 4 de dano ao atacante.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 11
+        },
+        {
+          "type": "applyStatus",
+          "status": "retaliate",
+          "amount": 6,
+          "to": "self"
+        }
+      ],
+      "description": "Ganhe 11 de bloqueio. Quando for atacado neste turno, cause 6 de dano ao atacante."
+    }
+  },
+  {
+    "id": "foco-de-batalha",
+    "name": "Foco de Batalha",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 10
+      },
+      {
+        "type": "applyStatus",
+        "status": "arcaneCharge",
+        "amount": 2,
+        "to": "self",
+        "if": {
+          "type": "combo",
+          "min": 3
+        }
+      }
+    ],
+    "character": "espadachim",
+    "description": "Ganhe 10 de bloqueio. Combo 3+: ganhe 2 de Carga Arcana.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 14
+        },
+        {
+          "type": "applyStatus",
+          "status": "arcaneCharge",
+          "amount": 2,
+          "to": "self",
+          "if": {
+            "type": "combo",
+            "min": 3
+          }
+        }
+      ],
+      "description": "Ganhe 14 de bloqueio. Combo 3+: ganhe 2 de Carga Arcana."
+    }
   }
 ]

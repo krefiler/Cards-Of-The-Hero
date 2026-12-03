@@ -91,6 +91,11 @@ export function hpLostHooks(ctx: Ctx, target: EntityRef, amount: number): GameAc
   return collect(ctx, [target], (d, h) => d.onHpLost?.({ ...h, amount }));
 }
 
+/** Ganchos dos status do herói quando o Combo muda de `antes` para `depois`. */
+export function comboHooks(ctx: Ctx, antes: number, depois: number): GameAction[] {
+  return collect(ctx, ["player"], (d, h) => d.onComboChange?.({ ...h, antes, depois }));
+}
+
 /** Se o jogador guarda a mão no fim do turno (ex.: Sombra da Floresta). */
 export function keepsHand(state: CombatState): boolean {
   return Object.keys(state.player.statuses).some((id) => STATUSES[id]?.keepsHand);

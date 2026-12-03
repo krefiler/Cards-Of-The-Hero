@@ -1,4 +1,5 @@
 import { entity } from "./context";
+import { STATUSES } from "./statuses";
 import type { CardDef, CombatState, Condition, Content, EntityRef, Statuses } from "./types";
 
 /** Avalia uma condição de efeito. `target` é o alvo da carta (se houver). */
@@ -14,6 +15,9 @@ export function evalCondition(
       const ref = cond.who === "self" ? actor : target;
       return ref !== undefined && (entity(state, ref).statuses[cond.status] ?? 0) >= (cond.min ?? 1);
     }
+    case "combo":
+      // O Combo é o de antes da carta que está sendo jogada (o motor só o soma depois de converter os efeitos).
+      return state.combo >= cond.min;
     case "intendsAttack": {
       if (target === undefined || target === "player") return false;
       const enemy = state.enemies[target]!;
@@ -25,12 +29,19 @@ export function evalCondition(
 
 /** Custo de energia agora: o da carta, ou o alternativo se a condição de `costIf` vale. */
 export function cardCostFor(def: CardDef, hero: { hp: number; maxHp: number; statuses: Statuses }): number {
+  // "Sua próxima carta custa 0": um status que paga a carta (o motor o gasta ao jogá-la).
+  if (freePlayStatus(hero.statuses) !== null) return 0;
   const alt = def.costIf;
   if (!alt) return def.cost;
   const c = alt.if;
   const holds =
     c.type === "hpBelowHalf" ? hero.hp * 2 < hero.maxHp
-    : c.type === "hasStatus" && c.who === "self" ? (hero.statuses[c.status] ?? 0) > 0
+    : c.type === "hasStatus" && c.who === "self" ? (hero.statuses[c.status] ?? 0) >= (c.min ?? 1)
     : false;
   return holds ? alt.cost : def.cost;
+}
+
+/** Id do status que faz a próxima carta custar 0 (se o herói tem um), ou null. */
+export function freePlayStatus(statuses: Statuses): string | null {
+  return Object.keys(statuses).find((id) => (statuses[id] ?? 0) > 0 && STATUSES[id]?.playsFree) ?? null;
 }
