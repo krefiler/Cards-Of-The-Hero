@@ -27,20 +27,23 @@ export interface DefSprite {
   efeito_escudo?: DefEfeito;
 }
 
-/** Quadro (da folha) em que o efeito do golpe começa a tocar, durante "atacar". */
-export const QUADRO_EFEITO = 8;
-/** Quadro (da folha) da estocada: é nele que o dano do ataque acontece. */
-export const QUADRO_IMPACTO = 10;
+// Os quadros-chave são posições DENTRO da animação (0 = o primeiro quadro dela), não números da folha: cada herói tem a sua
+// folha e a mesma animação começa em quadros diferentes. `SpriteAnimado.quadroDe` converte para o número da folha.
+/** Posição, em "atacar", do quadro em que o efeito do golpe começa a tocar. */
+export const QUADRO_EFEITO = 2;
+/** Posição, em "atacar", do quadro da estocada: é nele que o dano do ataque acontece. */
+export const QUADRO_IMPACTO = 4;
 /**
  * Onde o efeito do escudo fica em relação ao herói, em pixels internos. O quadro do efeito usa a mesma âncora do
  * personagem (o escudo aparece na frente dele); ajuste aqui para mover.
  */
 export const OFFSET_ESCUDO = { x: 0, y: 0 };
 /**
- * Deslocamento vertical (pixels do sprite; negativo sobe) por animação. Os quadros de "defesa" e "vitoria" têm os pés
- * 1 pixel mais baixos que os das outras animações, então sobem 1 pixel para os pés ficarem no mesmo lugar.
+ * Deslocamento vertical (pixels do sprite; negativo sobe) por animação. Vazio: nas folhas atuais (Arcano de 224 e Bruxa de 160)
+ * os pés ficam na mesma linha em todas as animações. (A folha antiga do Arcano tinha os pés de "defesa" e "vitoria" 1 pixel
+ * mais baixos e precisava de -1 nelas; se uma folha nova voltar a precisar, é aqui.)
  */
-export const AJUSTE_Y_POR_ANIMACAO: Record<string, number> = { defesa: -1, vitoria: -1 };
+export const AJUSTE_Y_POR_ANIMACAO: Record<string, number> = {};
 /** Tremor lateral do herói ao tomar dano (pixels internos). O flash branco usa `FLASH_ALVO_MS` (`impacto.ts`). */
 export const TREMOR_DANO_PX = 2;
 
@@ -201,6 +204,15 @@ export class SpriteAnimado {
   /** Quadro da folha que está na tela agora. */
   get quadro(): number {
     return this.recursos.def.animacoes[this.atual]!.quadros[this.indice]!;
+  }
+
+  /** Número, na folha, do quadro `posicao` (0 = o primeiro) da animação `nome`. */
+  quadroDe(nome: string, posicao: number): number {
+    const a = this.recursos.def.animacoes[nome];
+    if (!a) throw new Error(`Animação desconhecida: ${nome}`);
+    const q = a.quadros[posicao];
+    if (q === undefined) throw new Error(`A animação "${nome}" não tem a posição ${posicao}`);
+    return q;
   }
 
   /** Quanto tempo (ms) uma animação leva, ou até um certo quadro da folha (o início dele) se `ateQuadro` for dado. */

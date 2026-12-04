@@ -63,13 +63,15 @@ const INTENT_COLOR = { attack: C.rose, defend: C.ice, buff: C.gold, debuff: C.co
 interface Pt { x: number; y: number }
 
 /** Quadro da folha em que a estocada sai do herói (a estocada do sprite começa um quadro antes da estocada do dano). */
-export const QUADRO_ESTOCADA = 9;
+export const QUADRO_ESTOCADA = 3;
 /**
  * Quadro da folha em que o golpe especial (investida e corte dimensional, que usam a animação "habilidade") acontece.
- * TODO: confirmar com a arte da "habilidade" (quadros 37-44) qual quadro é o do golpe; 41 é o meio da animação.
+ * TODO: confirmar com a arte da "habilidade" (quadros 55-62) qual posição é a do golpe; 4 é o meio da animação.
  */
-export const QUADRO_GOLPE_HABILIDADE = 41;
-/** A mão do herói (de onde nasce a estocada), em pixels internos a partir do ponto do chão dele (x para a frente, y para cima). */
+export const QUADRO_GOLPE_HABILIDADE = 4;
+/** Altura do quadro (px) do sprite a que `MAO_DO_HEROI_PX` e `CORPO_DO_HEROI_PX` se referem; sprites maiores (o Arcano de 224) escalam os dois. */
+const ALTURA_DE_REFERENCIA_PX = 160;
+/** A mão do herói (de onde nasce a estocada), em pixels internos a partir do ponto do chão dele (x para a frente, y para cima), num sprite de 160. */
 export const MAO_DO_HEROI_PX = { x: 30, y: -42 };
 /** Altura do meio do corpo do herói acima do chão (pixels internos): onde o redemoinho gira. */
 export const CORPO_DO_HEROI_PX = 70;
@@ -258,7 +260,7 @@ export class Renderer {
     s.tocar("parado");
     this.heroAnim = s;
     // O dano do ataque só acontece na estocada, e a morte espera a animação.
-    g.tempo = { impactoMs: s.duracaoMs("atacar", QUADRO_IMPACTO), morteMs: s.duracaoMs("morrer") };
+    g.tempo = { impactoMs: s.duracaoMs("atacar", s.quadroDe("atacar", QUADRO_IMPACTO)), morteMs: s.duracaoMs("morrer") };
   }
 
   /** Atalho de depuração: toca uma das 7 animações do herói (parado, atacar, dano, morrer, defesa, vitoria, habilidade). */
@@ -399,13 +401,22 @@ export class Renderer {
     }
   }
 
+  /** Retângulo (em unidades) que o herói animado ocupa, para as dicas não o cobrirem: do chão até o topo do desenho (sprite de 160: y 28). */
+  private areaDoSprite(): Rect {
+    const chaoY = HERO.y + HERO.h - 2;
+    const alto = ((this.heroAnim?.def.ancora.y ?? 152) - 8) / UNIT; // o desenho começa ~8 px abaixo do topo do quadro
+    const topo = Math.max(4, Math.round(chaoY - alto));
+    return { x: HERO.x - 6, y: topo, w: HERO.w + 12, h: HERO.y + HERO.h - topo };
+  }
+
   /** Pontos do herói, em unidades: o chão (onde fica a âncora), a mão (de onde nasce a estocada) e o meio do corpo. */
   private pontosDoHeroi() {
     const chao = { x: HERO.x + HERO.w / 2, y: HERO.y + HERO.h - 2 };
+    const k = (this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX;
     return {
       chao,
-      mao: { x: chao.x + MAO_DO_HEROI_PX.x / UNIT, y: chao.y + MAO_DO_HEROI_PX.y / UNIT },
-      corpo: { x: chao.x, y: chao.y - CORPO_DO_HEROI_PX / UNIT },
+      mao: { x: chao.x + Math.round(MAO_DO_HEROI_PX.x * k) / UNIT, y: chao.y + Math.round(MAO_DO_HEROI_PX.y * k) / UNIT },
+      corpo: { x: chao.x, y: chao.y - Math.round(CORPO_DO_HEROI_PX * k) / UNIT },
     };
   }
 
@@ -467,10 +478,10 @@ export class Renderer {
   private iniciarAtaque(tipo: "ataque" | "estocada" | "investida" | "dimensional", alvos: number[], jaPassouMs: number, efeito?: string): void {
     const s = this.heroAnim;
     if (!s) return;
-    if (tipo === "ataque") s.tocar("atacar", undefined, { [QUADRO_EFEITO]: () => this.efeitoDaCarta(alvos, efeito ?? "corte_arcano") });
-    else if (tipo === "estocada") s.tocar("atacar", undefined, { [QUADRO_ESTOCADA]: () => this.efeitoEstocada() });
-    else if (tipo === "investida") s.tocar("habilidade", undefined, { [QUADRO_GOLPE_HABILIDADE]: () => this.efeitoEstocada() });
-    else s.tocar("habilidade", undefined, { [QUADRO_GOLPE_HABILIDADE]: () => this.efeitoSobreAlvos(alvos, "corte_dimensional") });
+    if (tipo === "ataque") s.tocar("atacar", undefined, { [s.quadroDe("atacar", QUADRO_EFEITO)]: () => this.efeitoDaCarta(alvos, efeito ?? "corte_arcano") });
+    else if (tipo === "estocada") s.tocar("atacar", undefined, { [s.quadroDe("atacar", QUADRO_ESTOCADA)]: () => this.efeitoEstocada() });
+    else if (tipo === "investida") s.tocar("habilidade", undefined, { [s.quadroDe("habilidade", QUADRO_GOLPE_HABILIDADE)]: () => this.efeitoEstocada() });
+    else s.tocar("habilidade", undefined, { [s.quadroDe("habilidade", QUADRO_GOLPE_HABILIDADE)]: () => this.efeitoSobreAlvos(alvos, "corte_dimensional") });
     if (jaPassouMs > 0) s.atualizar(jaPassouMs);
   }
 
@@ -956,7 +967,7 @@ export class Renderer {
     const width = Math.ceil(Math.max(bold(hot.title), ...body.map((l) => plain(l)))) + 10;
     const height = 8 + 9 * (1 + body.length) + 2;
     const avoid: Rect[] = [
-      HERO, ...(this.heroAnim ? [{ x: HERO.x - 6, y: 28, w: HERO.w + 12, h: HERO.y + HERO.h - 28 }] : []),
+      HERO, ...(this.heroAnim ? [this.areaDoSprite()] : []),
       ...(this.temRosto() ? [this.rostoRect()] : []), ...game.state.enemies.flatMap((_, i) => [enemyRect(i), intentRect(i)]),
       // A barra de Poderes e as relíquias também ficam à vista.
       ...powerIcons(this.app.content, game.view.powers, game.view.player.statuses).map((_, i) => powerRect(i, this.recuoDoRosto())),

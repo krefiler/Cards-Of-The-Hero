@@ -342,8 +342,8 @@ describe("tipoDeJogada", () => {
 // ---------------------------------------------------------------- No combate
 
 const depsSprite = (): DepsDeCarregamento => ({
-  json: async () => lerJson("espadachim_arcano_160_v3.json"),
-  imagem: async (url) => ({ width: url.endsWith("escudo.png") ? 960 : 45 * 160, height: 160, nome: url.endsWith("escudo.png") ? "escudo" : "folha" } as unknown as Fonte),
+  json: async () => lerJson("espadachim_arcano_224.json"),
+  imagem: async (url) => ({ width: url.includes("escudo") ? 6 * 224 : 63 * 224, height: 224, nome: url.includes("escudo") ? "escudo" : "folha" } as unknown as Fonte),
   criarCanvas: (w, h) => ({ width: w, height: h, getContext: () => fakeCtx().ctx, nome: "tinta" }) as never,
 });
 
@@ -408,14 +408,15 @@ describe("efeitos no combate", () => {
   });
 
   it("estocada: a carta de investida faz a estocada sair da mão do herói (e depois o impacto)", async () => {
-    expect(QUADRO_ESTOCADA).toBe(9);
+    expect(QUADRO_ESTOCADA).toBe(3); // posição em "atacar" (quadro 27 da folha do Espadachim)
     const c = await combate();
     c.joga("estocada");
     expect(c.ate(() => c.efeitos().includes("estocada"))).toBe(true);
     expect(c.efeitos()).not.toContain("corte_arcano");
     const e = c.r.bib!.ativos.find((x) => x.nome === "estocada")!;
-    expect(e.x).toBeCloseTo(68 + MAO_DO_HEROI_PX.x / 2, 5); // a mão, para a frente do herói
-    expect(e.y).toBeCloseTo(100 + MAO_DO_HEROI_PX.y / 2, 5);
+    // A mão, para a frente do herói: a posição de referência (sprite de 160) escalada pelo sprite de 224 (x1,4).
+    expect(e.x).toBeCloseTo(68 + Math.round(MAO_DO_HEROI_PX.x * 1.4) / 2, 5);
+    expect(e.y).toBeCloseTo(100 + Math.round(MAO_DO_HEROI_PX.y * 1.4) / 2, 5);
     expect(c.ate(() => c.efeitos().includes("impacto"))).toBe(true);
   });
 
@@ -450,7 +451,7 @@ describe("efeitos no combate", () => {
     expect(c.efeitos()).toContain("redemoinho");
     c.frames(300); // bem depois da animação de vitória
     expect(c.efeitos()).toContain("redemoinho"); // segue girando
-    expect(c.r.heroAnim!.quadro).toBe(36);
+    expect(c.r.heroAnim!.quadro).toBe(54);
     // Ao começar outro combate, o efeito acaba.
     (c.app.game as unknown as { restart(): void }).restart();
     c.frames(3);
@@ -467,7 +468,7 @@ describe("efeitos no combate", () => {
     expect(c.efeitos()).not.toContain("redemoinho");
   });
 
-  it("a animação 'habilidade' (quadros 37 a 44) volta sozinha para 'parado'", async () => {
+  it("a animação 'habilidade' (quadros 55 a 62) volta sozinha para 'parado'", async () => {
     const c = await combate();
     c.renderer.debugAnimacao("habilidade");
     expect(c.r.heroAnim!.nome).toBe("habilidade");
