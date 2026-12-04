@@ -1,5 +1,8 @@
 // Etapa 9: salvar a run, perfil, desbloqueios e Ascensão.
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { liberacao } from "../src/ui/liberacao";
+
+afterEach(() => { liberacao.personagens = true; });
 import {
   EngineError, PROFILE_VERSION, SAVE_FORMAT, SAVE_VERSION, ascensionMods, buildContent, campfireHealAmount, combatOptions,
   createCombat, createProfile, makeSave, createRun, enemyAscension, enterRoom, evaluateCombatEnd, evaluateRunEnd, finishCombat, fullProfile,
@@ -909,6 +912,7 @@ describe("exportar e importar o save", () => {
 
 describe("seleção de personagem com Ascensão e semente", () => {
   it("o Mago começa bloqueado: escolher não começa a run e diz como liberar", () => {
+    liberacao.personagens = false; // aqui valem as regras de desbloqueio (o interruptor temporário volta no afterEach)
     const app = mkApp();
     press(app, "new");
     app.pickCharacter(1);

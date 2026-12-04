@@ -1,5 +1,8 @@
 // Etapa 11: melhorias entre runs — Essência, XP, nível, talentos, Oficina, Modo Equilibrado, limite de vida e save/perfil.
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { liberacao } from "../src/ui/liberacao";
+
+afterEach(() => { liberacao.personagens = true; });
 import {
   EngineError, PROFILE_VERSION, buyPotion, SAVE_FORMAT, SAVE_VERSION, activeModifiers, buildContent, buyTalent, buyWorkshop, campfireHealAmount,
   cappedHpBonus, claimHeritage, combatOptions, createCombat, createProfile, createRun, endTurn, enterRoom, essenceFor, evaluateCombatEnd,
@@ -692,6 +695,7 @@ describe("telas: resumo, árvore de talentos, Oficina e personagem", () => {
   });
 
   it("personagem: mostra nível e XP de cada personagem liberado; setas trocam", () => {
+    liberacao.personagens = false; // aqui valem as regras de desbloqueio (o interruptor temporário volta no afterEach)
     const app = mkApp(profile({ unlocked: ["chefe-do-ato-1"], xp: { guerreiro: 130, mago: 0 } }));
     press(app, "characters");
     expect(app.screen).toBe("character");

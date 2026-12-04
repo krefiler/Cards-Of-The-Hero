@@ -4,8 +4,9 @@
 // internos): `frame()` aplica a transformação que leva a grade ao canvas, qualquer que seja a escala de exibição.
 // Texto: fonte pixelada, só nos tamanhos de `typography.ts` (mínimo 16 px internos), sempre com sombra escura de
 // 1 pixel interno e em posições de pixel interno inteiro.
+import { personagemLiberado } from "./liberacao";
 import {
-  STATUSES, availableRooms, levelFromXp, levelProgress, talentLevel, talentPoints, talentsOf, workshopCost, workshopLevel, potionSlotsOf, isCharacterUnlocked, unlockProgress, campfireHealAmount, cardCostFor, currentRoom, eventOptionBlocked, removalPrice, upgradedId,
+  STATUSES, availableRooms, levelFromXp, levelProgress, talentLevel, talentPoints, talentsOf, workshopCost, workshopLevel, potionSlotsOf,  unlockProgress, campfireHealAmount, cardCostFor, currentRoom, eventOptionBlocked, removalPrice, upgradedId,
   type CardDef, type CardInstance, type MapNode, type PotionDef, type RelicDef, type RoomType,
 } from "../engine";
 import { ROOM_NAMES, type App } from "./app";
@@ -1093,7 +1094,7 @@ export class Renderer {
     chars.forEach((ch, i) => {
       const r = characterPanelRect(i, chars.length);
       const hover = app.hoverCharacter === i;
-      const locked = !isCharacterUnlocked(content, app.profile, ch.id);
+      const locked = !personagemLiberado(content, app.profile, ch.id);
       outlined(ctx, r.x, r.y, r.w, r.h, locked ? C.ink : hover ? C.dusk : C.night);
       if (hover) strokeRect(ctx, r.x, r.y, r.w, r.h, locked ? C.slate : C.gold);
       // Com quatro painéis estreitos o nome grande não cabe: cai para o tamanho pequeno.
