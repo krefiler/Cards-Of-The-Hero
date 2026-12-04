@@ -11,7 +11,7 @@ import { restoreProfile, serializeProfile, createProfile, type Content } from ".
 import { contaLayout, inside, type LayoutDeConta } from "./layout";
 import type { KeyValueStore } from "./storage";
 
-export type TelaDeConta = "entrar" | "criar" | "esqueci" | "novaSenha" | "conta" | "conflito";
+export type TelaDeConta = "entrar" | "criar" | "esqueci" | "novaSenha" | "conta" | "conflito" | "apelido";
 
 export interface CampoDeForm {
   id: "apelido" | "email" | "senha" | "senha2";
@@ -64,7 +64,8 @@ export interface DepsDaConta {
   aviso: (texto: string) => void;
 }
 
-const CAMPOS: Record<"entrar" | "criar" | "esqueci" | "novaSenha", CampoDeForm[]> = {
+const CAMPOS: Record<"entrar" | "criar" | "esqueci" | "novaSenha" | "apelido", CampoDeForm[]> = {
+  apelido: [{ id: "apelido", rotulo: "Escolha seu apelido (3 a 16: letras, dígitos, _)", senha: false, max: APELIDO_MAX, valor: "" }],
   entrar: [
     { id: "email", rotulo: "E-mail", senha: false, max: 64, valor: "" },
     { id: "senha", rotulo: "Senha", senha: true, max: 72, valor: "" },
@@ -164,11 +165,13 @@ export class ControladorDeConta {
   get botoes(): BotaoDeForm[] {
     switch (this.tela) {
       case "entrar":
-        return [{ id: "entrar", label: "Entrar" }, { id: "criar", label: "Criar conta" }, { id: "esqueci", label: "Esqueci a senha" }, { id: "voltar", label: "Voltar (Esc)" }];
+        return [{ id: "entrar", label: "Entrar" }, { id: "google", label: "Entrar com o Google" }, { id: "criar", label: "Criar conta" }, { id: "esqueci", label: "Esqueci a senha" }, { id: "voltar", label: "Voltar (Esc)" }];
       case "criar":
         return [{ id: "criar", label: "Criar conta" }, { id: "voltar", label: "Voltar (Esc)" }];
       case "esqueci":
         return [{ id: "enviar", label: "Enviar link por e-mail" }, { id: "voltar", label: "Voltar (Esc)" }];
+      case "apelido":
+        return [{ id: "apelido", label: "Salvar apelido" }, { id: "pular", label: "Pular por enquanto" }];
       case "novaSenha":
         return [{ id: "salvar", label: "Salvar senha nova" }];
       case "conta":
@@ -207,6 +210,7 @@ export class ControladorDeConta {
     if (key === "Escape") {
       if (this.tela === "criar" || this.tela === "esqueci") this.irPara("entrar");
       else if (this.tela === "entrar" || this.tela === "conta") this.d.aoVoltar();
+      else if (this.tela === "apelido") this.pressionar("pular");
       return;
     }
     if (this.campos.length > 0) {
@@ -268,6 +272,16 @@ export class ControladorDeConta {
       case "entrar":
         this.rodar(() => this.entrar());
         return;
+      case "google":
+        // O navegador sai do jogo para o login do Google; se não sair (erro), a mensagem aparece aqui.
+        this.rodar(() => this.d.conta.entrarComGoogle());
+        return;
+      case "apelido":
+        this.rodar(() => this.salvarApelido());
+        return;
+      case "pular":
+        this.rodar(() => this.aposEntrar(true));
+        return;
       case "enviar":
         this.rodar(() => this.enviarLink());
         return;
@@ -317,6 +331,13 @@ export class ControladorDeConta {
     if (!emailValido(email)) return this.erro("Digite um e-mail válido");
     if (senha.length === 0) return this.erro("Digite a senha");
     this.usuario = await this.d.conta.entrar(email, senha);
+    await this.aposEntrar(true);
+  }
+
+  private async salvarApelido(): Promise<void> {
+    const apelido = this.valor("apelido");
+    if (!apelidoValido(apelido)) return this.erro("Apelido: 3 a 16 letras, dígitos ou _");
+    this.usuario = await this.d.conta.definirApelido(apelido);
     await this.aposEntrar(true);
   }
 
@@ -417,6 +438,12 @@ export class ControladorDeConta {
         return;
       }
       if (!this.usuario) return;
+      if (!this.usuario.apelido) {
+        // Voltou do login do Google: a conta ainda não tem apelido. Ele é escolhido antes de sincronizar.
+        this.irPara("apelido");
+        this.d.aoPedirTela("apelido");
+        return;
+      }
       const r = await this.sincronizador.sincronizar(this.usuario.id);
       if (r.tipo === "conflito") {
         this.conflito = r.conflito;

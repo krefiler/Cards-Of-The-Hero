@@ -998,7 +998,7 @@ export class Renderer {
     const c = this.app.conta!;
     rect(ctx, 0, 0, W, H, C.sky1);
     const titulos: Record<string, string> = {
-      entrar: "ENTRAR", criar: "CRIAR CONTA", esqueci: "ESQUECI A SENHA", novaSenha: "SENHA NOVA", conta: "CONTA", conflito: "SAVES DIFERENTES",
+      entrar: "ENTRAR", criar: "CRIAR CONTA", esqueci: "ESQUECI A SENHA", novaSenha: "SENHA NOVA", apelido: "APELIDO", conta: "CONTA", conflito: "SAVES DIFERENTES",
     };
     text(ctx, titulos[c.tela]!, W / 2, 8, { size: 16, bold: true, align: "center", color: C.gold });
     const l = c.layout;
@@ -1040,6 +1040,7 @@ export class Renderer {
     }
     c.botoes.forEach((b, i) => this.button(l.botoes[i]!, b.label, c.ocupado ? "off" : c.hoverBotao === i ? "hover" : "normal"));
     const y = l.linhasY;
+    if (c.tela === "entrar") text(ctx, "Ao entrar com o Google você aceita a privacidade e os termos", W / 2, y + 12, { align: "center", color: C.mist, maxW: W - 16 });
     if (c.ocupado) text(ctx, "Aguarde...", W / 2, y, { align: "center", color: C.mist });
     else if (c.mensagem) text(ctx, c.mensagem.texto, W / 2, y, { align: "center", color: c.mensagem.tipo === "erro" ? C.coral : C.lime, maxW: W - 16 });
   }

@@ -36,6 +36,10 @@ export type AoMudarSessao = (evento: "entrou" | "saiu" | "recuperacao-de-senha",
 export interface ServicoDeConta {
   criarConta(dados: DadosDeCriarConta): Promise<ResultadoDeCriarConta>;
   entrar(email: string, senha: string): Promise<Usuario>;
+  /** Entra com a conta Google. O navegador sai do jogo e volta para o mesmo endereço já com a sessão (veja `usuarioAtual`). */
+  entrarComGoogle(): Promise<void>;
+  /** Escolhe o apelido de uma conta que ainda não tem (quem entrou pelo Google). */
+  definirApelido(apelido: string): Promise<Usuario>;
   sair(): Promise<void>;
   recuperarSenha(email: string): Promise<void>;
   /** Depois do link de recuperação: define a senha nova da sessão aberta pelo link. */

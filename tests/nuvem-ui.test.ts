@@ -196,6 +196,75 @@ describe("telas de conta", () => {
   });
 });
 
+describe("entrar com o Google", () => {
+  it("o botão pede o login do Google com o endereço do jogo como retorno", async () => {
+    const { app, conta, supa } = montar();
+    app.keyDown("c");
+    expect(conta.botoes.map((b) => b.id)).toContain("google");
+    conta.pressionar("google");
+    await esperar(conta);
+    expect(supa.chamadas).toContain("oauth:google");
+    expect(supa.redirecionouPara).toBe("http://x/");
+  });
+
+  it("sem rede o botão mostra o erro e destrava a tela", async () => {
+    const { app, conta, supa } = montar((s) => { s.semRede = true; });
+    app.keyDown("c");
+    conta.pressionar("google");
+    await esperar(conta);
+    expect(conta.mensagem?.tipo).toBe("erro");
+    expect(conta.ocupado).toBe(false);
+    void supa;
+  });
+
+  it("na volta, conta nova sem apelido abre a tela de apelido; escolhido, sincroniza e volta", async () => {
+    const { app, conta, supa } = montar();
+    supa.voltarDoGoogle("g@gmail.com");
+    await app.iniciarNuvem();
+    expect(conta.tela).toBe("apelido");
+    expect(app.screen).toBe("conta");
+    conta.campos[0]!.valor = "ab"; // curto
+    conta.pressionar("apelido");
+    await esperar(conta);
+    expect(conta.mensagem?.tipo).toBe("erro");
+    conta.campos[0]!.valor = "Fulano_G";
+    conta.pressionar("apelido");
+    await esperar(conta);
+    expect(conta.usuario?.apelido).toBe("Fulano_G");
+    expect(supa.tabelas["perfis"]!.size).toBe(1);
+    expect(app.screen).toBe("title");
+  });
+
+  it("apelido já usado por outra conta é recusado", async () => {
+    const { app, conta, supa } = montar();
+    await new ContaSupabase(supa, () => "x").criarConta({ apelido: "Heroi_1", email: "a@b.co", senha: "senha-forte-1" });
+    await supa.auth.signOut();
+    supa.voltarDoGoogle("g@gmail.com");
+    await app.iniciarNuvem();
+    conta.campos[0]!.valor = "Heroi_1";
+    conta.pressionar("apelido");
+    await esperar(conta);
+    expect(conta.mensagem?.texto).toMatch(/em uso/);
+    expect(conta.usuario?.apelido).toBeNull();
+  });
+
+  it("conta que já tem apelido (volta de novo pelo Google) segue direto para a sincronização", async () => {
+    const { app, conta, supa } = montar();
+    supa.voltarDoGoogle("g@gmail.com");
+    await app.iniciarNuvem();
+    conta.campos[0]!.valor = "Fulano_G";
+    conta.pressionar("apelido");
+    await esperar(conta);
+    await supa.auth.signOut();
+    supa.voltarDoGoogle("g@gmail.com");
+    await app.iniciarNuvem();
+    expect(conta.usuario?.apelido).toBe("Fulano_G");
+    expect(app.screen).toBe("title"); // não pediu o apelido de novo
+    app.keyDown("c");
+    expect(conta.tela).toBe("conta");
+  });
+});
+
 describe("desenho das telas", () => {
   it("cada tela de conta desenha textos sem erro; senha aparece mascarada", async () => {
     const { app, conta } = montar();
@@ -206,7 +275,7 @@ describe("desenho das telas", () => {
     app.update(16); renderer.frame();
     expect(textos.join("|")).toMatch(/Entrar/);
     expect(textos.join("|")).not.toContain("segredo123");
-    for (const tela of ["criar", "esqueci", "novaSenha", "conta"] as const) {
+    for (const tela of ["criar", "esqueci", "novaSenha", "conta", "apelido"] as const) {
       conta.irPara(tela);
       textos.length = 0;
       app.update(16); renderer.frame();

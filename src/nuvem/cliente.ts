@@ -6,6 +6,8 @@ export interface ClienteDeNuvem {
   auth: {
     signUp(args: { email: string; password: string; options?: { data?: Record<string, unknown>; emailRedirectTo?: string } }): Promise<{ data: { user: UsuarioBruto | null; session: unknown | null }; error: ErroBruto | null }>;
     signInWithPassword(args: { email: string; password: string }): Promise<{ data: { user: UsuarioBruto | null }; error: ErroBruto | null }>;
+    /** Abre o login do provedor: o navegador sai do jogo e volta, já com a sessão, para `redirectTo`. */
+    signInWithOAuth(args: { provider: "google"; options?: { redirectTo?: string } }): Promise<{ data: { url: string | null }; error: ErroBruto | null }>;
     signOut(): Promise<{ error: ErroBruto | null }>;
     resetPasswordForEmail(email: string, options?: { redirectTo?: string }): Promise<{ error: ErroBruto | null }>;
     updateUser(attrs: { password?: string }): Promise<{ error: ErroBruto | null }>;

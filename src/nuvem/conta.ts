@@ -55,6 +55,33 @@ export class ContaSupabase implements ServicoDeConta {
     }
   }
 
+  async entrarComGoogle(): Promise<void> {
+    try {
+      const retorno = this.urlDeRetorno();
+      const { error } = await this.cliente.auth.signInWithOAuth({ provider: "google", options: retorno ? { redirectTo: retorno } : undefined });
+      if (error) throw error;
+    } catch (e) {
+      throw traduzirErro(e);
+    }
+  }
+
+  async definirApelido(apelido: string): Promise<Usuario> {
+    if (!apelidoValido(apelido)) throw new ErroDeNuvem("outro", `O apelido deve ter ${APELIDO_MIN} a ${APELIDO_MAX} letras, dígitos ou _`);
+    try {
+      const { data: sessao, error: e0 } = await this.cliente.auth.getSession();
+      if (e0) throw e0;
+      if (!sessao.session) throw new ErroDeNuvem("sem-sessao", "Entre na conta primeiro");
+      const user = sessao.session.user;
+      const livre = await this.cliente.rpc("apelido_disponivel", { p_apelido: apelido });
+      if (!livre.error && livre.data === false) throw new ErroDeNuvem("apelido-em-uso", "Esse apelido já está em uso");
+      const { error } = await this.cliente.from("perfis").insert({ user_id: user.id, apelido });
+      if (error) throw error;
+      return { id: user.id, email: user.email ?? "", apelido };
+    } catch (e) {
+      throw traduzirErro(e);
+    }
+  }
+
   async sair(): Promise<void> {
     const { error } = await this.cliente.auth.signOut();
     if (error) throw traduzirErro(error);

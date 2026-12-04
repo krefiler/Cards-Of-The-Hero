@@ -12,6 +12,14 @@ export class SupabaseDeMentira implements ClienteDeNuvem {
   /** O projeto exige confirmar o e-mail (signUp não abre sessão). */
   exigirConfirmacao = false;
   chamadas: string[] = [];
+  redirecionouPara: string | null = null;
+  /** Simula a volta do login do Google: cria (ou acha) o usuário, sem apelido, e abre a sessão. */
+  voltarDoGoogle(email: string): void {
+    let u = this.usuarios.get(email);
+    if (!u) { u = { id: `u${this.usuarios.size + 100}`, email, senha: "", meta: { full_name: "Fulano" }, confirmado: true }; this.usuarios.set(email, u); }
+    this.sessao = { user: this.usuarioDe(u) };
+    for (const cb of this.eventos) cb("SIGNED_IN", this.sessao);
+  }
   eventos: ((evento: string, sessao: { user: UsuarioBruto } | null) => void)[] = [];
   private relogio = 0;
   private proximoId = 1;
@@ -51,6 +59,12 @@ export class SupabaseDeMentira implements ClienteDeNuvem {
       if (!u.confirmado) return { data: { user: null }, error: { message: "Email not confirmed", code: "email_not_confirmed" } };
       this.sessao = { user: this.usuarioDe(u) };
       return { data: { user: this.usuarioDe(u) }, error: null };
+    },
+    signInWithOAuth: async ({ provider, options }) => {
+      this.chamadas.push(`oauth:${provider}`);
+      this.redirecionouPara = options?.redirectTo ?? null;
+      const e = this.rede();
+      return e ? { data: { url: null }, error: e } : { data: { url: "https://accounts.google.com/x" }, error: null };
     },
     signOut: async () => {
       this.chamadas.push("signOut");
