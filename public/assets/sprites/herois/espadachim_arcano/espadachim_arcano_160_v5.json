@@ -1,0 +1,158 @@
+{
+  "frame": {
+    "largura": 160,
+    "altura": 160
+  },
+  "ancora": {
+    "x": 80,
+    "y": 152
+  },
+  "animacoes": {
+    "parado": {
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "fps": 16,
+      "loop": true
+    },
+    "atacar": {
+      "quadros": [
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "dano": {
+      "quadros": [
+        32,
+        33,
+        34
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "morrer": {
+      "quadros": [
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42
+      ],
+      "fps": 8,
+      "loop": false
+    },
+    "defesa": {
+      "quadros": [
+        43,
+        44,
+        45,
+        46,
+        47,
+        48
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "vitoria": {
+      "quadros": [
+        49,
+        50,
+        51,
+        52,
+        53,
+        54
+      ],
+      "fps": 8,
+      "loop": false
+    },
+    "habilidade": {
+      "quadros": [
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62
+      ],
+      "fps": 12,
+      "loop": false
+    }
+  },
+  "efeito": {
+    "arquivo": "espadachim_arcano_efeito.png",
+    "quadros": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "fps": 12,
+    "loop": false
+  },
+  "efeito_escudo": {
+    "arquivo": "espadachim_arcano_escudo_v5.png",
+    "quadros": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "fps": 10,
+    "loop": false
+  },
+  "efeito_corte_dimensional": {
+    "arquivo": "espadachim_arcano_corte_dimensional.png",
+    "quadros": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "fps": 12,
+    "loop": false
+  }
+}

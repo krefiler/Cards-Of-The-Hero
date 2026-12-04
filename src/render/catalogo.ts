@@ -24,7 +24,7 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
     rostoCombate: `${PASTA_BRUXA}retratos/bruxa_astral_rosto_expressoes_pixel_48.png`,
   },
   espadachim_arcano: {
-    folha: `${PASTA_ESPADACHIM}espadachim_arcano_224.json`,
+    folha: `${PASTA_ESPADACHIM}espadachim_arcano_160_v7.json`,
     efeitos: `${PASTA_ESPADACHIM}efeitos/espadachim_efeitos.json`,
     retratos: `${PASTA_ESPADACHIM}retratos/espadachim_arcano_retratos.json`,
     rostoCombate: `${PASTA_ESPADACHIM}retratos/espadachim_arcano_rosto_expressoes_pixel_48.png`,

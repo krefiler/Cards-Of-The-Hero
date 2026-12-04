@@ -546,7 +546,7 @@ describe("visual: animações e efeitos por carta", () => {
   const lerJson = (rel: string) => JSON.parse(readFileSync(new URL(rel, DIR), "utf8"));
   const spriteDeps = (): DepsDeCarregamento => ({
     json: async () => lerJson(SPRITES["espadachim_arcano"]!.folha.split("/").pop()!),
-    imagem: async (url) => ({ width: url.includes("escudo") ? 6 * 224 : 63 * 224, height: 224, nome: "x" } as unknown as Fonte),
+    imagem: async (url) => ({ width: url.includes("escudo") ? 960 : 54 * 160, height: 160, nome: "x" } as unknown as Fonte),
     criarCanvas: () => ({ width: 1, height: 1, getContext: () => null }) as never,
   });
   const fxDeps = (): DepsDeCarregamento => ({
@@ -600,7 +600,7 @@ describe("visual: animações e efeitos por carta", () => {
       expect(c.efeitos()).not.toContain("corte_arcano");
       expect(c.ate(() => c.efeitos().includes("impacto"))).toBe(true);
     }
-    expect(QUADRO_GOLPE_HABILIDADE).toBe(4); // posição em "habilidade" (quadro 59 da folha)
+    expect(QUADRO_GOLPE_HABILIDADE).toBe(4); // posição em "habilidade" (quadro 50 da v7)
   });
 
   it("Corte Dimensional: animação 'habilidade' e o corte (provisório, até chegar a arte) sobre todos os alvos", async () => {
