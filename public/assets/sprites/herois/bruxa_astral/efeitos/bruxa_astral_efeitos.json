@@ -55,13 +55,30 @@
         2,
         3,
         4,
-        5
+        5,
+        6,
+        7
       ],
       "fps": 10,
       "loop": false
     },
     "colapso_astral": {
       "arquivo": "bruxa_astral_colapso_astral.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "cristal_astral": {
+      "arquivo": "bruxa_astral_cristal_astral.png",
       "quadros": [
         0,
         1,

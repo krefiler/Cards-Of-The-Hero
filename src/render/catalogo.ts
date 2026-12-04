@@ -18,7 +18,7 @@ const PASTA_BRUXA = "/assets/sprites/herois/bruxa_astral/";
 
 export const SPRITES: Record<string, CaminhosDoSprite> = {
   bruxa_astral: {
-    folha: `${PASTA_BRUXA}bruxa_astral_160_v3.json`,
+    folha: `${PASTA_BRUXA}bruxa_astral_160_v4.json`,
     efeitos: `${PASTA_BRUXA}efeitos/bruxa_astral_efeitos.json`,
     retratos: `${PASTA_BRUXA}retratos/bruxa_astral_retratos.json`,
     rostoCombate: `${PASTA_BRUXA}retratos/bruxa_astral_rosto_expressoes_pixel_48.png`,

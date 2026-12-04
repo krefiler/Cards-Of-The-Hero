@@ -78,6 +78,18 @@ export const MAO_DO_HEROI_PX = { x: 30, y: -42 };
  * à frente da mão estendida da animação de defesa (a ponta da mão fica ~54 px à frente e ~58 px acima do chão).
  */
 export const ESCUDO_ARCANO_PX = { x: 74, y: -66 };
+/**
+ * Efeitos de escudo próprios de cada herói (na biblioteca de efeitos dele): o ponto em que o centro do efeito cai, em pixels
+ * internos a partir do chão num sprite de 160, à frente da mão estendida na defesa. Vale o primeiro que a biblioteca tiver; sem
+ * nenhum, o herói usa o efeito_escudo do JSON do sprite (ancorado nos pés).
+ * - escudo_arcano (círculo mágico de ~145 px): centro 74 px à frente.
+ * - cristal_astral (cristal de ~115x158 px da Bruxa, cuja mão chega a ~35 px à frente): centro 84 px à frente, para a borda
+ *   esquerda ficar além do rosto dela (~28 px) e a direita (~142 px) antes do primeiro inimigo.
+ */
+export const ESCUDO_PX_POR_EFEITO: Record<string, { x: number; y: number }> = {
+  escudo_arcano: ESCUDO_ARCANO_PX,
+  cristal_astral: { x: 84, y: -66 },
+};
 /** Altura do meio do corpo do herói acima do chão (pixels internos): onde a aura gira. */
 export const CORPO_DO_HEROI_PX = 70;
 /**
@@ -427,6 +439,16 @@ export class Renderer {
     return { x: HERO.x - 6, y: topo, w: HERO.w + 12, h: HERO.y + HERO.h - topo };
   }
 
+  /** O efeito de escudo próprio do herói (da biblioteca dele) e o ponto, em unidades, em que ele cai; null se não tem. */
+  private escudoProprio(): { nome: string; x: number; y: number } | null {
+    const nome = Object.keys(ESCUDO_PX_POR_EFEITO).find((n) => this.bib?.nomes.includes(n));
+    if (!nome) return null;
+    const { chao } = this.pontosDoHeroi();
+    const k = (this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX;
+    const px = ESCUDO_PX_POR_EFEITO[nome]!;
+    return { nome, x: chao.x + Math.round(px.x * k) / UNIT, y: chao.y + Math.round(px.y * k) / UNIT };
+  }
+
   /** Pontos do herói, em unidades: o chão (onde fica a âncora), a mão (de onde nasce a estocada) e o meio do corpo. */
   private pontosDoHeroi() {
     const chao = { x: HERO.x + HERO.w / 2, y: HERO.y + HERO.h - 2 };
@@ -435,7 +457,6 @@ export class Renderer {
       chao,
       mao: { x: chao.x + Math.round(MAO_DO_HEROI_PX.x * k) / UNIT, y: chao.y + Math.round(MAO_DO_HEROI_PX.y * k) / UNIT },
       corpo: { x: chao.x, y: chao.y - Math.round(CORPO_DO_HEROI_PX * k) / UNIT },
-      escudo: { x: chao.x + Math.round(ESCUDO_ARCANO_PX.x * k) / UNIT, y: chao.y + Math.round(ESCUDO_ARCANO_PX.y * k) / UNIT },
     };
   }
 
@@ -545,11 +566,11 @@ export class Renderer {
     if (!s || (s.nome === "morrer" && !forcar)) return;
     s.tocar("defesa");
     if (jaPassouMs > 0) s.atualizar(jaPassouMs);
-    // O Arcano tem o círculo mágico na biblioteca de efeitos (à frente da mão, pelo tempo da defesa); os outros heróis usam o
-    // efeito_escudo do JSON do sprite, ancorado nos pés.
-    if (this.bib?.nomes.includes("escudo_arcano")) {
-      const p = this.pontosDoHeroi().escudo;
-      const e = this.bib.tocarEfeito("escudo_arcano", p.x, p.y, { duracaoMs: s.duracaoMs("defesa") });
+    // Herói com escudo próprio na biblioteca de efeitos (o círculo do Arcano, o cristal da Bruxa): à frente da mão, pelo tempo da
+    // defesa; senão, o efeito_escudo do JSON do sprite, ancorado nos pés.
+    const proprio = this.escudoProprio();
+    if (proprio) {
+      const e = this.bib!.tocarEfeito(proprio.nome, proprio.x, proprio.y, { duracaoMs: s.duracaoMs("defesa") });
       e.tempo = Math.max(0, jaPassouMs);
     } else if (s.temEscudo) this.escudos.push(this.game.time - Math.max(0, jaPassouMs));
   }

@@ -11,7 +11,7 @@ import { carregarEfeitos, limparCacheDeEfeitos, type BibliotecaDeEfeitos } from 
 import { FLASH_ALVO_MS } from "../src/render/impacto";
 import { SPRITES, caminhosDoSprite } from "../src/render/catalogo";
 import { App } from "../src/ui/app";
-import { Renderer, ESCALA_SPRITE, ESCUDO_ARCANO_PX } from "../src/ui/render";
+import { Renderer, ESCALA_SPRITE, ESCUDO_ARCANO_PX, ESCUDO_PX_POR_EFEITO } from "../src/ui/render";
 
 const DIR = new URL("../public/assets/sprites/herois/espadachim_arcano/", import.meta.url);
 const URL_JSON = SPRITES["espadachim_arcano"]!.folha;
@@ -715,23 +715,23 @@ describe("defesa e vitória no combate", () => {
   });
 });
 
-// ---------------------------------------------------------------- Bruxa Astral (folha v3, 54 quadros de 160)
+// ---------------------------------------------------------------- Bruxa Astral (folha v4, 54 quadros de 160)
 
-describe("a folha da Bruxa Astral (v3)", () => {
+describe("a folha da Bruxa Astral (v4)", () => {
   const PASTA_BRUXA = new URL("../public/assets/sprites/herois/bruxa_astral/", import.meta.url);
-  const jsonBruxa = () => JSON.parse(readFileSync(new URL("bruxa_astral_160_v3.json", PASTA_BRUXA), "utf8"));
+  const jsonBruxa = () => JSON.parse(readFileSync(new URL("bruxa_astral_160_v4.json", PASTA_BRUXA), "utf8"));
   const tamanho = (nome: string) => { const b = readFileSync(new URL(nome, PASTA_BRUXA)); return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) }; };
   const FX_BRUXA = SPRITES["bruxa_astral"]!.efeitos!;
   const efeitosBruxa = () => JSON.parse(readFileSync(new URL("efeitos/bruxa_astral_efeitos.json", PASTA_BRUXA), "utf8"));
 
-  it("o catálogo aponta para a v3; as folhas antigas (sem versão e v2) foram apagadas", () => {
-    expect(SPRITES["bruxa_astral"]!.folha).toMatch(/bruxa_astral_160_v3\.json$/);
-    for (const f of ["bruxa_astral_160_v3.png", "bruxa_astral_160_v3.json", "bruxa_astral_escudo.png"]) expect(existsSync(new URL(f, PASTA_BRUXA)), f).toBe(true);
-    for (const f of ["bruxa_astral_160.png", "bruxa_astral_160.json", "bruxa_astral_160_v2.png", "bruxa_astral_160_v2.json"]) expect(existsSync(new URL(f, PASTA_BRUXA)), f).toBe(false);
+  it("o catálogo aponta para a v4; as folhas antigas (sem versão, v2 e v3) foram apagadas", () => {
+    expect(SPRITES["bruxa_astral"]!.folha).toMatch(/bruxa_astral_160_v4\.json$/);
+    for (const f of ["bruxa_astral_160_v4.png", "bruxa_astral_160_v4.json", "bruxa_astral_escudo.png"]) expect(existsSync(new URL(f, PASTA_BRUXA)), f).toBe(true);
+    for (const f of ["bruxa_astral_160.png", "bruxa_astral_160.json", "bruxa_astral_160_v2.png", "bruxa_astral_160_v2.json", "bruxa_astral_160_v3.png", "bruxa_astral_160_v3.json"]) expect(existsSync(new URL(f, PASTA_BRUXA)), f).toBe(false);
   });
 
   it("54 quadros de 160 e as mesmas animações do Arcano; o escudo é o bruxa_astral_escudo.png", () => {
-    expect(tamanho("bruxa_astral_160_v3.png")).toEqual({ w: 54 * 160, h: 160 });
+    expect(tamanho("bruxa_astral_160_v4.png")).toEqual({ w: 54 * 160, h: 160 });
     expect(tamanho("bruxa_astral_escudo.png")).toEqual({ w: 6 * 160, h: 160 });
     expect(jsonBruxa()).toEqual({
       frame: { largura: 160, altura: 160 },
@@ -790,5 +790,63 @@ describe("a folha da Bruxa Astral (v3)", () => {
     expect(c.efeitos()).toContain("projetil_estelar");
     expect(c.anim()!.quadro).toBeGreaterThanOrEqual(14);
     expect(c.anim()!.quadro).toBeLessThan(16);
+  });
+  it("o JSON dos efeitos da Bruxa tem os 6 efeitos de 192x192 (a constelação agora com 8 quadros) e as folhas existem", () => {
+    expect(efeitosBruxa()).toEqual({
+      frame: { largura: 192, altura: 192 },
+      efeitos: {
+        projetil_estelar: { arquivo: "bruxa_astral_projetil_estelar.png", quadros: faixa(0, 5), fps: 14, loop: false },
+        cometa: { arquivo: "bruxa_astral_cometa.png", quadros: faixa(0, 7), fps: 14, loop: false },
+        singularidade: { arquivo: "bruxa_astral_singularidade.png", quadros: faixa(0, 7), fps: 10, loop: true },
+        constelacao: { arquivo: "bruxa_astral_constelacao.png", quadros: faixa(0, 7), fps: 10, loop: false },
+        colapso_astral: { arquivo: "bruxa_astral_colapso_astral.png", quadros: faixa(0, 7), fps: 12, loop: false },
+        cristal_astral: { arquivo: "bruxa_astral_cristal_astral.png", quadros: faixa(0, 7), fps: 12, loop: false },
+      },
+    });
+    const largura = { projetil_estelar: 6, cometa: 8, singularidade: 8, constelacao: 8, colapso_astral: 8, cristal_astral: 8 };
+    for (const [nome, n] of Object.entries(largura)) expect(tamanho(`efeitos/bruxa_astral_${nome}.png`), nome).toEqual({ w: n * 192, h: 192 });
+  });
+
+  it("toda carta da Bruxa com `efeito` aponta para um efeito que existe no JSON dela", () => {
+    const fx = Object.keys(efeitosBruxa().efeitos);
+    const cartas = Object.values(C.cards).filter((c) => c.character === "bruxa_astral" && c.efeito !== undefined);
+    expect(cartas.length).toBeGreaterThan(0);
+    for (const c of cartas) expect(fx, `${c.id}: ${c.efeito}`).toContain(c.efeito);
+  });
+
+  it("defesa: o cristal astral (da biblioteca da Bruxa) aparece à frente da mão pelo tempo da defesa, e não o efeito_escudo dos pés", async () => {
+    const c = await combateBruxa();
+    c.mao("veu-estelar", "projetil-estelar");
+    c.g.dispatch({ type: "playCard", handIndex: 0 });
+    c.frames(1);
+    expect(c.anim()!.nome).toBe("defesa");
+    const escudos = (c.renderer as unknown as { escudos: number[] }).escudos;
+    expect(escudos).toHaveLength(0);
+    const e = c.bib()!.ativos.find((x) => x.nome === "cristal_astral")!;
+    expect(e).toBeDefined();
+    expect(e.duracaoMs).toBe(600); // o tempo da animação de defesa (6 quadros a 10 fps)
+    expect(e.x).toBeCloseTo(68 + ESCUDO_PX_POR_EFEITO["cristal_astral"]!.x / 2, 5);
+    expect(e.y).toBeCloseTo(100 + ESCUDO_PX_POR_EFEITO["cristal_astral"]!.y / 2, 5);
+    expect(e.x).toBeGreaterThan(68 + ESCUDO_PX_POR_EFEITO["escudo_arcano"]!.x / 2 - 10); // à frente, como o escudo do Arcano
+    c.calls.length = 0;
+    c.frames(5, 16);
+    expect(draws(c.calls).some((d) => (d.args[0] as { nome?: string }).nome === "bruxa_astral_cristal_astral")).toBe(true);
+    expect(draws(c.calls).some((d) => (d.args[0] as { nome?: string }).nome === "escudo")).toBe(false);
+    c.frames(60, 16);
+    expect(c.efeitos()).not.toContain("cristal_astral");
+  });
+
+  it("herói sem escudo próprio na biblioteca (efeitos da Bruxa sem o cristal) usa o efeito_escudo do sprite", async () => {
+    const semCristal = () => { const j = efeitosBruxa(); delete j.efeitos.cristal_astral; return j; };
+    const c = await combate(
+      (u) => carregarSprite(u, deps({ json: async () => jsonBruxa(), imagem: async (url) => (url.includes("escudo") ? escudoImg() : ({ width: 54 * 160, height: 160, nome: "folha" } as unknown as Fonte)) }).d),
+      "bruxa_astral",
+      (u) => carregarEfeitos(u, { json: async () => semCristal(), imagem: async (url) => ({ width: 8 * 192, height: 192, nome: url.split("/").pop()!.replace(".png", "") } as unknown as Fonte) }),
+    );
+    c.mao("veu-estelar", "projetil-estelar");
+    c.g.dispatch({ type: "playCard", handIndex: 0 });
+    c.frames(1);
+    expect((c.renderer as unknown as { escudos: number[] }).escudos).toHaveLength(1);
+    expect(c.efeitos()).not.toContain("cristal_astral");
   });
 });
