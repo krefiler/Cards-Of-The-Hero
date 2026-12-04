@@ -8,7 +8,7 @@ export type TipoDeJogada = "ataque" | "estocada" | "defesa" | "buff" | "habilida
  * - `ataque`: golpe comum (herói ataca, corte arcano sobre o alvo, impacto ao dar o dano);
  * - `estocada`: investida (a estocada sai do herói; impacto ao dar o dano);
  * - `defesa`: carta que dá Bloqueio (herói se defende, com o escudo);
- * - `buff`: reforça o próprio herói (animação de habilidade e o redemoinho em volta dele);
+ * - `buff`: reforça o próprio herói (animação de habilidade e a aura em volta dele);
  * - `habilidade`: carta especial (animação de habilidade);
  * - `investida`: golpe especial feito com a animação de habilidade (a estocada sai do herói, depois o impacto);
  * - `dimensional`: golpe especial em todos, com a animação de habilidade e o corte dimensional sobre cada alvo.

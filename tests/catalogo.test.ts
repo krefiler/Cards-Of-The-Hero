@@ -66,7 +66,7 @@ describe("catálogo de sprites", () => {
     for (const [nome, e] of Object.entries(fx.efeitos) as [string, { arquivo: string }][]) {
       expect(existsSync(noDisco(pasta(efeitos!) + e.arquivo)), nome).toBe(true);
     }
-    expect(Object.keys(fx.efeitos).sort()).toEqual(["corte_arcano", "estocada", "impacto", "redemoinho"]);
+    expect(Object.keys(fx.efeitos).sort()).toEqual(["aura_energia", "combo", "corte_arcano", "corte_dimensional", "corte_em_arco", "escudo_arcano", "estocada", "golpe_final", "impacto", "redemoinho"]);
   });
 
   it("a pasta tem a folha v8 e o escudo v6, mais o efeito antigo e a pasta efeitos/ (outras versões podem continuar lá, sem uso)", () => {
@@ -75,5 +75,18 @@ describe("catálogo de sprites", () => {
     expect(itens).toEqual(expect.arrayContaining([
       "efeitos", "espadachim_arcano_160_v8.json", "espadachim_arcano_160_v8.png", "espadachim_arcano_efeito.png", "espadachim_arcano_escudo_v6.png", "retratos",
     ]));
+  });
+  it("toda carta com `efeito` aponta para um efeito que existe no JSON do herói dela (e as do Arcano escolhem o efeito certo)", () => {
+    const fx = JSON.parse(readFileSync(noDisco(SPRITES["espadachim_arcano"]!.efeitos!), "utf8")).efeitos as Record<string, unknown>;
+    const arcano = Object.values(C.cards).filter((c) => c.character === "espadachim" && c.efeito !== undefined);
+    expect(arcano.length).toBeGreaterThan(0);
+    for (const c of arcano) expect(Object.keys(fx), `${c.id}: ${c.efeito}`).toContain(c.efeito);
+    const por = (efeito: string) => arcano.filter((c) => c.efeito === efeito && !c.upgradeOf).map((c) => c.id).sort();
+    expect(por("corte_em_arco")).toEqual(["corte-em-arco", "danca-das-laminas"]);
+    expect(por("golpe_final")).toEqual(["finalizador", "sequencia-perfeita"]);
+    expect(por("combo")).toEqual(["combo-fluido", "ritmo", "tempestade-de-aco"]);
+    expect(por("corte_dimensional")).toEqual(["corte-dimensional"]);
+    // As versões melhoradas herdam o efeito.
+    for (const c of arcano.filter((x) => !x.upgradeOf)) expect(C.cards[`${c.id}+`]?.efeito, `${c.id}+`).toBe(c.efeito);
   });
 });

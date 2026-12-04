@@ -59,6 +59,94 @@
       ],
       "fps": 14,
       "loop": false
+    },
+    "corte_dimensional": {
+      "arquivo": "espadachim_corte_dimensional.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "corte_em_arco": {
+      "arquivo": "espadachim_corte_em_arco.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "golpe_final": {
+      "arquivo": "espadachim_golpe_final.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "combo": {
+      "arquivo": "espadachim_combo.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "escudo_arcano": {
+      "arquivo": "espadachim_escudo_arcano.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "aura_energia": {
+      "arquivo": "espadachim_aura_energia.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": true
     }
   }
 }

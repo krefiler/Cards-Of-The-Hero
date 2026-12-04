@@ -603,23 +603,33 @@ describe("visual: animações e efeitos por carta", () => {
     expect(QUADRO_GOLPE_HABILIDADE).toBe(4); // posição em "habilidade" (quadro 50 da v8)
   });
 
-  it("Corte Dimensional: animação 'habilidade' e o corte (provisório, até chegar a arte) sobre todos os alvos", async () => {
+  it("Corte Dimensional: animação 'habilidade' e o corte dimensional sobre todos os alvos", async () => {
     const c = await combate();
     c.joga("corte-dimensional");
-    expect(c.ate(() => c.efeitos().includes("corte_arcano"))).toBe(true); // TODO: corte_dimensional quando a folha for entregue
+    expect(c.ate(() => c.efeitos().includes("corte_dimensional"))).toBe(true);
     expect(c.r.heroAnim.nome).toBe("habilidade");
-    expect(c.efeitos().filter((n) => n === "corte_arcano")).toHaveLength(2); // um por inimigo
+    expect(c.efeitos().filter((n) => n === "corte_dimensional")).toHaveLength(2); // um por inimigo
+    expect(c.efeitos()).not.toContain("corte_arcano");
   });
 
-  it("ataque em todos (Corte em Arco): o corte arcano em cada alvo", async () => {
+  it("ataque em todos (Corte em Arco): o corte em arco em cada alvo, no lugar do corte arcano", async () => {
     const c = await combate();
     c.joga("corte-em-arco");
-    expect(c.ate(() => c.efeitos().includes("corte_arcano"))).toBe(true);
-    expect(c.efeitos().filter((n) => n === "corte_arcano")).toHaveLength(2);
+    expect(c.ate(() => c.efeitos().includes("corte_em_arco"))).toBe(true);
+    expect(c.efeitos().filter((n) => n === "corte_em_arco")).toHaveLength(2);
+    expect(c.efeitos()).not.toContain("corte_arcano");
     expect(c.r.heroAnim.nome).toBe("atacar");
   });
 
-  it("Bloqueio: defesa; poder e Carga Arcana: habilidade com o redemoinho", async () => {
+  it("Finalizador e Combo Fluido: o golpe final e o combo sobre o alvo; um ataque sem efeito próprio segue com o corte arcano", async () => {
+    for (const [carta, efeito] of [["finalizador", "golpe_final"], ["combo-fluido", "combo"], ["golpe-de-espada", "corte_arcano"]] as const) {
+      const c = await combate();
+      c.joga(carta, 0);
+      expect(c.ate(() => c.efeitos().includes(efeito)), carta).toBe(true);
+    }
+  });
+
+  it("Bloqueio: defesa; poder e Carga Arcana: habilidade com a aura", async () => {
     const guarda = await combate();
     guarda.joga("guarda");
     guarda.frames(3);
@@ -628,11 +638,11 @@ describe("visual: animações e efeitos por carta", () => {
     poder.joga("espada-viva");
     poder.frames(3);
     expect(poder.r.heroAnim.nome).toBe("habilidade");
-    expect(poder.efeitos()).toContain("redemoinho");
+    expect(poder.efeitos()).toContain("aura_energia");
     const carga = await combate();
     carga.joga("lamina-encantada");
     carga.frames(3);
-    expect(carga.efeitos()).toContain("redemoinho");
+    expect(carga.efeitos()).toContain("aura_energia");
   });
 });
 

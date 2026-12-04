@@ -122,13 +122,13 @@ canvas.addEventListener("contextmenu", (e) => e.preventDefault());
  * Depuração dos sprites e efeitos: abra o jogo com `?debug` no endereço e, no combate (nesse modo estas teclas não
  * escolhem cartas nem mexem no resto):
  *   1 a 7: animações do herói (parado, atacar, dano, morrer, defesa, vitoria, habilidade)
- *   Q, W, E, R: efeitos (corte_arcano, impacto, redemoinho, estocada)
+ *   Q, W, E, R: efeitos (corte_arcano, impacto, aura, estocada)
  * A tecla M (em qualquer modo) liga e desliga "reduzir movimento".
  */
 const debug = params.has("debug");
 const ANIMACOES_DEBUG = ["parado", "atacar", "dano", "morrer", "defesa", "vitoria", "habilidade"] as const;
-const EFEITOS_DEBUG: Record<string, "corte_arcano" | "impacto" | "redemoinho" | "estocada"> = {
-  q: "corte_arcano", w: "impacto", e: "redemoinho", r: "estocada",
+const EFEITOS_DEBUG: Record<string, "corte_arcano" | "impacto" | "aura_energia" | "estocada"> = {
+  q: "corte_arcano", w: "impacto", e: "aura_energia", r: "estocada",
 };
 window.addEventListener("keydown", guarded((e: KeyboardEvent) => {
   if (debug && app.screen === "combat") {

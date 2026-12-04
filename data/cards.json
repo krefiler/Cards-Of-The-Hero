@@ -2884,6 +2884,7 @@
     ],
     "character": "espadachim",
     "description": "Cause 6 de dano 2 vezes.",
+    "efeito": "combo",
     "upgrade": {
       "effects": [
         {
@@ -2972,6 +2973,7 @@
     ],
     "character": "espadachim",
     "description": "Cause 6 de dano. Ganhe +1 de Combo.",
+    "efeito": "combo",
     "upgrade": {
       "effects": [
         {
@@ -3042,6 +3044,7 @@
     ],
     "character": "espadachim",
     "description": "Cause 4 de dano a todos os inimigos.",
+    "efeito": "corte_em_arco",
     "upgrade": {
       "effects": [
         {
@@ -3068,6 +3071,7 @@
     ],
     "character": "espadachim",
     "description": "Cause 3 de dano por ponto de Combo.",
+    "efeito": "golpe_final",
     "upgrade": {
       "effects": [
         {
@@ -3102,6 +3106,7 @@
     ],
     "character": "espadachim",
     "description": "Cause 5 de dano a todos os inimigos. Combo 3+: cause novamente.",
+    "efeito": "corte_em_arco",
     "upgrade": {
       "effects": [
         {
@@ -3136,6 +3141,7 @@
     ],
     "character": "espadachim",
     "description": "Cause 3 de dano por carta jogada neste turno (inclui esta).",
+    "efeito": "combo",
     "upgrade": {
       "effects": [
         {
@@ -3199,6 +3205,7 @@
     ],
     "character": "espadachim",
     "description": "Cause 4 de dano 4 vezes.",
+    "efeito": "golpe_final",
     "upgrade": {
       "effects": [
         {
@@ -3513,6 +3520,7 @@
     "animacao": "dimensional",
     "character": "espadachim",
     "description": "Cause 12 de dano a todos os inimigos. Custa 1 a menos com 3+ de Carga Arcana.",
+    "efeito": "corte_dimensional",
     "upgrade": {
       "effects": [
         {

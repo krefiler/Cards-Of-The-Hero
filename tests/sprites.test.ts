@@ -11,7 +11,7 @@ import { carregarEfeitos, limparCacheDeEfeitos, type BibliotecaDeEfeitos } from 
 import { FLASH_ALVO_MS } from "../src/render/impacto";
 import { SPRITES, caminhosDoSprite } from "../src/render/catalogo";
 import { App } from "../src/ui/app";
-import { Renderer, ESCALA_SPRITE } from "../src/ui/render";
+import { Renderer, ESCALA_SPRITE, ESCUDO_ARCANO_PX } from "../src/ui/render";
 
 const DIR = new URL("../public/assets/sprites/herois/espadachim_arcano/", import.meta.url);
 const URL_JSON = SPRITES["espadachim_arcano"]!.folha;
@@ -453,7 +453,7 @@ describe("o herói animado no combate", () => {
     c.g.dispatch({ type: "playCard", handIndex: 0 });
     c.frames(8);
     expect(c.anim()!.nome).toBe("defesa");
-    expect(c.efeitos()).toEqual([]);
+    expect(c.efeitos().filter((n) => n !== "escudo_arcano")).toEqual([]); // só o escudo; nenhum efeito de golpe
     c.frames(60);
     expect(c.anim()!.nome).toBe("parado");
   });
@@ -625,12 +625,38 @@ describe("defesa e vitória no combate", () => {
     c.g.dispatch({ type: "playCard", handIndex: 0 });
     c.frames(1);
     expect(c.anim()!.nome).toBe("defesa");
+    // O Arcano usa o círculo mágico da biblioteca de efeitos (não o efeito_escudo do JSON do sprite).
+    expect(escudos(c)).toHaveLength(0);
+    const e = c.bib()!.ativos.find((x) => x.nome === "escudo_arcano")!;
+    expect(e).toBeDefined();
+    expect(e.duracaoMs).toBe(600); // o tempo da animação de defesa (6 quadros a 10 fps)
+    // À frente da mão estendida do herói (68, 100 = pés; mão a 74 px à frente e 66 acima).
+    expect(e.x).toBeCloseTo(68 + ESCUDO_ARCANO_PX.x / 2, 5);
+    expect(e.y).toBeCloseTo(100 + ESCUDO_ARCANO_PX.y / 2, 5);
+    c.calls.length = 0;
+    c.frames(5, 16);
+    expect(draws(c.calls).some((d) => (d.args[0] as { nome?: string }).nome === "espadachim_escudo_arcano")).toBe(true);
+    expect(draws(c.calls).some((d) => (d.args[0] as { nome?: string }).nome === "escudo")).toBe(false);
+    c.frames(60, 16);
+    expect(c.anim()!.nome).toBe("parado");
+    expect(c.efeitos()).not.toContain("escudo_arcano");
+  });
+
+  it("sem escudo_arcano na biblioteca (a Bruxa e outros heróis), usa o efeito_escudo do JSON do sprite, ancorado nos pés", async () => {
+    const semArcano = async (u: string) => {
+      const b = await carregarEfeitos(u, { ...depsFx(), json: async () => { const j = efeitosJson(); delete j.efeitos.escudo_arcano; return j; } });
+      return b;
+    };
+    const c = await combate(undefined, "espadachim", semArcano);
+    c.mao("defesa", "golpe");
+    c.g.dispatch({ type: "playCard", handIndex: 0 });
+    c.frames(1);
     expect(escudos(c)).toHaveLength(1);
+    expect(c.efeitos()).not.toContain("escudo_arcano");
     c.calls.length = 0;
     c.frames(5, 16);
     expect(draws(c.calls).some((d) => (d.args[0] as { nome?: string }).nome === "escudo")).toBe(true);
     c.frames(60, 16);
-    expect(c.anim()!.nome).toBe("parado");
     expect(escudos(c)).toHaveLength(0);
   });
 
@@ -682,7 +708,7 @@ describe("defesa e vitória no combate", () => {
       c.renderer.debugAnimacao(nome);
       expect(c.anim()!.nome).toBe(nome);
     }
-    expect(escudos(c).length).toBeGreaterThanOrEqual(1); // a defesa do atalho também abre o escudo
+    expect(c.efeitos()).toContain("escudo_arcano"); // a defesa do atalho também abre o escudo
     const fonte = readFileSync(new URL("../src/ui/main.ts", import.meta.url), "utf8");
     expect(fonte).toContain('["parado", "atacar", "dano", "morrer", "defesa", "vitoria", "habilidade"]');
     expect(fonte).toContain("/^[1-7]$/");

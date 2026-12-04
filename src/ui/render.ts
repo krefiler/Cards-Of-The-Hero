@@ -73,9 +73,19 @@ export const QUADRO_GOLPE_HABILIDADE = 4;
 const ALTURA_DE_REFERENCIA_PX = 160;
 /** A mão do herói (de onde nasce a estocada), em pixels internos a partir do ponto do chão dele (x para a frente, y para cima), num sprite de 160. */
 export const MAO_DO_HEROI_PX = { x: 30, y: -42 };
-/** Altura do meio do corpo do herói acima do chão (pixels internos): onde o redemoinho gira. */
+/**
+ * Centro do círculo mágico do escudo (efeito `escudo_arcano`), em pixels internos a partir do chão do herói num sprite de 160:
+ * à frente da mão estendida da animação de defesa (a ponta da mão fica ~54 px à frente e ~58 px acima do chão).
+ */
+export const ESCUDO_ARCANO_PX = { x: 74, y: -66 };
+/** Altura do meio do corpo do herói acima do chão (pixels internos): onde a aura gira. */
 export const CORPO_DO_HEROI_PX = 70;
-/** Uma volta do redemoinho dura isto quando ele reforça o herói (ms); na vitória ele gira até sair do combate. */
+/**
+ * A aura_energia (192 px de altura, fitas dos dois lados) sobe este tanto (pixels internos, num sprite de 160) em relação ao
+ * meio do corpo: assim a base dela fica nos pés do herói (de 114 px de altura) e não desce sobre a barra de vida.
+ */
+export const AURA_SOBE_PX = 18;
+/** Uma volta da aura quando ela reforça o herói (ms); na vitória ela gira até sair do combate. */
 export const DURACAO_BUFF_MS = 800;
 
 /** Quanto tempo um efeito em loop (a singularidade) fica sobre o alvo (ms). */
@@ -125,8 +135,8 @@ export class Renderer {
   /** Efeitos visuais (corte, impacto, redemoinho, estocada) do herói; null enquanto não carregam ou se ele não tem. */
   private bib: BibliotecaDeEfeitos | null = null;
   private bibsCarregadas = new Map<string, BibliotecaDeEfeitos>();
-  /** Redemoinho da vitória (em loop até sair do combate). */
-  private redemoinhoVitoria: EfeitoAtivo | null = null;
+  /** Aura da vitória (em loop até sair do combate). */
+  private auraVitoria: EfeitoAtivo | null = null;
   /** Instante (tempo do jogo) do último impacto em cada alvo e a direção do recuo dele. */
   private impactos = new Map<string, { t0: number; dir: 1 | -1 }>();
   /** Instante do último tremor de tela. */
@@ -170,6 +180,11 @@ export class Renderer {
     if ("fontKerning" in ctx) (ctx as unknown as { fontKerning: string }).fontKerning = "none";
     const app = this.app;
     this.garantirRetratos();
+    if (app.screen !== "combat" && this.auraVitoria) {
+      this.auraVitoria.parar();
+      this.auraVitoria = null;
+      this.bib?.atualizar(0);
+    }
     if (app.screen === "title") return this.titleScreen();
     if (app.screen === "conta") return this.contaScreen();
     if (app.screen === "summary") return this.summaryScreen();
@@ -239,7 +254,10 @@ export class Renderer {
       else {
         this.carregarFx(fx).then((b) => {
           this.bibsCarregadas.set(fx, b);
-          if (this.lastGame === g) this.bib = b;
+          if (this.lastGame === g) {
+            this.bib = b;
+            if (this.app.screen === "combat" && this.rostoVenceu && !this.rostoMorto) this.iniciarAuraVitoria();
+          }
         }).catch((e) => console.warn(`Efeitos do herói indisponíveis: ${e instanceof Error ? e.message : String(e)}`));
       }
     }
@@ -273,11 +291,11 @@ export class Renderer {
     else s.tocar(nome);
   }
 
-  /** Atalho de depuração: toca um efeito (corte_arcano, impacto, redemoinho, estocada) no lugar em que ele é usado no jogo. */
-  debugEfeito(nome: "corte_arcano" | "impacto" | "redemoinho" | "estocada"): void {
+  /** Atalho de depuração: toca um efeito (corte_arcano, impacto, aura, estocada) no lugar em que ele é usado no jogo. */
+  debugEfeito(nome: "corte_arcano" | "impacto" | "aura_energia" | "estocada"): void {
     const alvo = this.game.view.enemies.findIndex((e) => !e.dead);
     if (nome === "estocada") this.efeitoEstocada();
-    else if (nome === "redemoinho") this.efeitoRedemoinho(2000);
+    else if (nome === "aura_energia") this.efeitoNoCorpo(undefined, DURACAO_BUFF_MS);
     else if (nome === "impacto") this.impactoEm(alvo >= 0 ? `e${alvo}` : "p", false);
     else this.efeitoSobreAlvos([alvo >= 0 ? alvo : 0], nome);
   }
@@ -296,9 +314,10 @@ export class Renderer {
     this.rostoDanoT0 = -1e9;
     this.rostoVenceu = false;
     this.rostoMorto = false;
+    this.auraVitoria?.parar();
+    this.auraVitoria = null;
     this.bib?.limpar();
     this.bib = null;
-    this.redemoinhoVitoria = null;
     this.impactos.clear();
     this.tremorTelaT0 = -1e9;
     this.escudos = [];
@@ -356,10 +375,9 @@ export class Renderer {
         case "victory":
           this.rostoVenceu = true;
           // Vitória: toca uma vez e fica no último quadro até sair do combate.
-          if (this.heroAnim && this.heroAnim.nome !== "morrer") {
-            this.heroAnim.tocar("vitoria");
-            this.redemoinhoVitoria?.parar();
-            this.redemoinhoVitoria = this.efeitoRedemoinho(); // gira em volta do herói enquanto dura a vitória
+          if (!this.rostoMorto && this.heroAnim?.nome !== "morrer") {
+            this.heroAnim?.tocar("vitoria");
+            this.iniciarAuraVitoria();
           }
           break;
         case "cardPlay": {
@@ -417,18 +435,13 @@ export class Renderer {
       chao,
       mao: { x: chao.x + Math.round(MAO_DO_HEROI_PX.x * k) / UNIT, y: chao.y + Math.round(MAO_DO_HEROI_PX.y * k) / UNIT },
       corpo: { x: chao.x, y: chao.y - Math.round(CORPO_DO_HEROI_PX * k) / UNIT },
+      escudo: { x: chao.x + Math.round(ESCUDO_ARCANO_PX.x * k) / UNIT, y: chao.y + Math.round(ESCUDO_ARCANO_PX.y * k) / UNIT },
     };
   }
 
-  /**
-   * Um efeito (corte_arcano, impacto...) com o centro sobre cada inimigo alvo.
-   * TODO: o `corte_dimensional` ainda não tem arte (o JSON do herói o cita, mas a folha não foi entregue): enquanto a
-   * biblioteca não o tiver, usa o corte arcano no lugar.
-   */
+  /** Um efeito (corte_arcano, impacto, corte_dimensional...) com o centro sobre cada inimigo alvo (o herói que não o tem não mostra nada). */
   private efeitoSobreAlvos(alvos: number[], nome: string): void {
-    if (!this.bib) return;
-    if (!this.bib.nomes.includes(nome)) nome = "corte_arcano";
-    if (!this.bib.nomes.includes(nome)) return; // o herói não tem esse efeito (nem o corte padrão): sem efeito visual
+    if (!this.bib?.nomes.includes(nome)) return;
     for (const i of alvos) {
       const r = enemyRect(i);
       // Efeito em loop (a singularidade) precisa de uma duração, senão giraria até o fim do combate.
@@ -451,9 +464,17 @@ export class Renderer {
   private efeitoNoCorpo(nome: string | undefined, duracaoMs?: number): void {
     const corpo = this.pontosDoHeroi().corpo;
     const tem = (n: string) => !!this.bib?.nomes.includes(n);
-    const usar = nome && tem(nome) ? nome : tem("redemoinho") ? "redemoinho" : tem("constelacao") ? "constelacao" : null;
+    const aura = this.nomeDaAura();
+    const usar = nome && nome !== "redemoinho" && tem(nome) ? nome : aura ?? (tem("constelacao") ? "constelacao" : null);
     if (!usar) return;
-    this.bib!.tocarEfeito(usar, corpo.x, corpo.y, this.bib!.def(usar).loop ? { duracaoMs: duracaoMs ?? DURACAO_LOOP_MS } : {});
+    this.bib!.tocarEfeito(usar, corpo.x, this.alturaDoEfeitoNoCorpo(usar, corpo.y), this.bib!.def(usar).loop ? { duracaoMs: duracaoMs ?? DURACAO_LOOP_MS } : {});
+  }
+
+  /** Altura (y, em unidades) do centro de um efeito em volta do corpo: a aura sobe um pouco; os demais ficam no meio do corpo. */
+  private alturaDoEfeitoNoCorpo(nome: string, corpoY: number): number {
+    if (nome !== "aura_energia") return corpoY;
+    const k = (this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX;
+    return corpoY - Math.round(AURA_SOBE_PX * k) / UNIT;
   }
 
   /** A estocada sai da mão do herói, para a frente. */
@@ -463,11 +484,19 @@ export class Renderer {
     this.bib.tocarEfeito("estocada", mao.x, mao.y);
   }
 
-  /** O redemoinho em volta do herói: uma volta (buff) ou até sair do combate (vitória, com `duracaoMs` indefinida). */
-  private efeitoRedemoinho(duracaoMs?: number): EfeitoAtivo | null {
-    const corpo = this.pontosDoHeroi().corpo;
-    if (!this.bib?.nomes.includes("redemoinho")) return null; // (a Bruxa não tem redemoinho)
-    return this.bib?.tocarEfeito("redemoinho", corpo.x, corpo.y, duracaoMs === undefined ? {} : { duracaoMs }) ?? null;
+  /** Efeito em volta do herói: a aura nova ou o redemoinho das bibliotecas antigas. */
+  private nomeDaAura(): string | undefined {
+    const nomes = this.bib?.nomes;
+    return ["aura_energia", "redemoinho"].find((nome) => nomes?.includes(nome));
+  }
+
+  private iniciarAuraVitoria(): void {
+    const nome = this.nomeDaAura();
+    this.auraVitoria?.parar();
+    this.auraVitoria = null;
+    if (!nome || !this.bib) return;
+    const { corpo } = this.pontosDoHeroi();
+    this.auraVitoria = this.bib.tocarEfeito(nome, corpo.x, this.alturaDoEfeitoNoCorpo(nome, corpo.y));
   }
 
   /**
@@ -485,12 +514,12 @@ export class Renderer {
     if (jaPassouMs > 0) s.atualizar(jaPassouMs);
   }
 
-  /** Cartas de reforço e especiais: a animação "habilidade", com o redemoinho em volta do herói quando é um buff. */
+  /** Cartas de reforço e especiais: a animação "habilidade", com a aura em volta do herói quando é um buff. */
   private iniciarHabilidade(buff: boolean, efeito?: string, alvos: number[] | null = null): void {
     const s = this.heroAnim;
     if (!s || s.nome === "morrer") return;
     s.tocar("habilidade");
-    // Carta com efeito próprio: sobre os inimigos (debuffs) ou em volta do herói; reforço sem efeito próprio: o redemoinho.
+    // Carta com efeito próprio: sobre os inimigos (debuffs) ou em volta do herói; reforço sem efeito próprio: a aura.
     if (efeito && alvos && alvos.length > 0) this.efeitoSobreAlvos(alvos, efeito);
     else if (efeito || buff) this.efeitoNoCorpo(efeito, DURACAO_BUFF_MS);
   }
@@ -500,7 +529,13 @@ export class Renderer {
     if (!s || (s.nome === "morrer" && !forcar)) return;
     s.tocar("defesa");
     if (jaPassouMs > 0) s.atualizar(jaPassouMs);
-    if (s.temEscudo) this.escudos.push(this.game.time - Math.max(0, jaPassouMs));
+    // O Arcano tem o círculo mágico na biblioteca de efeitos (à frente da mão, pelo tempo da defesa); os outros heróis usam o
+    // efeito_escudo do JSON do sprite, ancorado nos pés.
+    if (this.bib?.nomes.includes("escudo_arcano")) {
+      const p = this.pontosDoHeroi().escudo;
+      const e = this.bib.tocarEfeito("escudo_arcano", p.x, p.y, { duracaoMs: s.duracaoMs("defesa") });
+      e.tempo = Math.max(0, jaPassouMs);
+    } else if (s.temEscudo) this.escudos.push(this.game.time - Math.max(0, jaPassouMs));
   }
 
   private iniciarDano(forcar = false): void {
