@@ -1,6 +1,9 @@
 // Etapa 10: a Elfa arqueira — Marca, cartas condicionais (Caçada, Detonar Marca, Execução), contadores de ataques e de
 // cartas com Reter, "não descartar a mão" e o desbloqueio por vencer o chefe do ato 2.
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { liberacao } from "../src/ui/liberacao";
+
+afterEach(() => { liberacao.personagens = true; });
 import {
   applyAction, buildContent, createCombat, createProfile, createRun, endTurn, evaluateCombatEnd, finishCombat, isCharacterUnlocked,
   lockedIds, playCard, usePotion, type CombatEvent, type CombatState, type Content,
@@ -619,6 +622,7 @@ describe("seleção de personagem com três opções", () => {
   });
 
   it("a Elfa começa bloqueada e a mensagem diz como liberar", () => {
+    liberacao.personagens = false; // aqui valem as regras de desbloqueio (o interruptor temporário volta no afterEach)
     const app = mk();
     toSelect(app);
     app.pickCharacter(2);

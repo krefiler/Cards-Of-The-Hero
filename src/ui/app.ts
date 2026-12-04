@@ -1,7 +1,8 @@
 // Fluxo da run na tela: mapa → sala (luta ou fogueira) → recompensa → mapa → ... → chefe.
 // Cada decisão vira uma chamada às funções puras de `run.ts`; a tela só guarda a seleção.
+import { personagemLiberado } from "./liberacao";
 import {
-  EngineError, availableRooms, potionSlotsOf, ascensionLevels, evaluateCombatEnd, evaluateRunEnd, fullProfile, isCharacterUnlocked,
+  EngineError, availableRooms, potionSlotsOf, ascensionLevels, evaluateCombatEnd, evaluateRunEnd, fullProfile, 
   lockedIds, maxAscension, restoreRun, seedFromText, serializeRun, unlockProgress,
   type Profile, type RunSummary, type UnlockDef, activeModifiers, buyTalent, buyWorkshop, resetTalents, resetWorkshop, workshopSpent, claimHeritage, levelProgress, talentPoints, talentsOf, talentLevel,
   workshopCost, workshopLevel, buyCard, buyPotion, buyRelic, buyRemoval, campfireHealAmount, campfireHealRate, chooseEventOption, claimCard,
@@ -271,7 +272,7 @@ export class App {
   pickCharacter(index: number): void {
     const ch = this.characters[index];
     if (!ch || this.mode !== "select") return;
-    if (!isCharacterUnlocked(this.content, this.profile, ch.id)) {
+    if (!personagemLiberado(this.content, this.profile, ch.id)) {
       this.notice = `${ch.name} (bloqueado): ${this.unlockFor(ch.id)?.description ?? ""}`;
       return;
     }
@@ -292,7 +293,7 @@ export class App {
 
   /** Maior nível de Ascensão que algum personagem liberado pode usar (limite do seletor). */
   private get ascensionCeiling(): number {
-    return Math.max(0, ...this.characters.filter((c) => isCharacterUnlocked(this.content, this.profile, c.id))
+    return Math.max(0, ...this.characters.filter((c) => personagemLiberado(this.content, this.profile, c.id))
       .map((c) => maxAscension(this.content, this.profile, c.id)));
   }
 
@@ -392,7 +393,7 @@ export class App {
 
   /** Personagens liberados (os das telas de personagem e de talentos). */
   get viewable() {
-    return this.characters.filter((c) => isCharacterUnlocked(this.content, this.profile, c.id));
+    return this.characters.filter((c) => personagemLiberado(this.content, this.profile, c.id));
   }
 
   get viewed() {
@@ -1214,7 +1215,7 @@ export class App {
     if (this.notice) return [this.notice];
     const ch = this.characters[this.hoverCharacter];
     if (ch) {
-      if (!isCharacterUnlocked(this.content, this.profile, ch.id)) return [`${ch.name}: bloqueado`, this.unlockFor(ch.id)?.description ?? ""];
+      if (!personagemLiberado(this.content, this.profile, ch.id)) return [`${ch.name}: bloqueado`, this.unlockFor(ch.id)?.description ?? ""];
       const relic = ch.startingRelic ? this.content.relics[ch.startingRelic] : undefined;
       return [`${ch.name}: ${ch.maxHp} PV, ${ch.starterDeck.length} cartas. Ascensão liberada até ${maxAscension(this.content, this.profile, ch.id)}`,
         relic ? `${relic.name}: ${relic.description ?? ""}` : ""];
