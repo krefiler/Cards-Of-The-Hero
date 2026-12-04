@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  CARD_W, H, HAND_Y, INTERNAL_H, INTERNAL_W, UNIT, W, displayMetrics, enemyRect, handIndexAt, handRects, inside, integerScale, toGameCoords, HERO, DRAW_PILE,
+  canvasOffset, CARD_W, H, HAND_Y, INTERNAL_H, INTERNAL_W, UNIT, W, displayMetrics, enemyRect, handIndexAt, handRects, inside, integerScale, toGameCoords, HERO, DRAW_PILE,
   DISCARD_PILE, EXHAUST_PILE, END_TURN,
 } from "../src/ui/layout";
 
@@ -154,5 +154,36 @@ describe("espaços de inimigo com invocação", () => {
       if (i > 0) expect(r.x).toBeGreaterThanOrEqual(rects[i - 1]!.x + rects[i - 1]!.w + 4);
       expect(r.y + r.h).toBeLessThan(end.y);
     });
+  });
+});
+
+describe("exibição nítida: escala inteira e canvas em pixel físico inteiro", () => {
+  const janelas: [number, number][] = [[800, 450], [1366, 768], [1440, 900], [1920, 1080], [2560, 1300], [300, 200], [1, 1]];
+  const dprs = [1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+
+  it("a escala é sempre inteira e nunca menor que 1, em qualquer janela e devicePixelRatio", () => {
+    for (const [w, h] of janelas) for (const d of dprs) {
+      const m = displayMetrics(w, h, d);
+      expect(Number.isInteger(m.scale), `${w}x${h}@${d}`).toBe(true);
+      expect(m.scale).toBeGreaterThanOrEqual(1);
+      expect(m.width).toBe(INTERNAL_W * m.scale);
+      expect(m.height).toBe(INTERNAL_H * m.scale);
+    }
+  });
+
+  it("o canto do canvas cai em pixel físico inteiro (centralizar por CSS cairia em meio pixel)", () => {
+    for (const [w, h] of janelas) for (const d of dprs) {
+      const o = canvasOffset(w, h, d);
+      const m = displayMetrics(w, h, d);
+      expect(Math.abs(o.left * d - Math.round(o.left * d)) < 1e-9, `${w}x${h}@${d} left`).toBe(true);
+      expect(Math.abs(o.top * d - Math.round(o.top * d)) < 1e-9, `${w}x${h}@${d} top`).toBe(true);
+      expect(o.left).toBeGreaterThanOrEqual(0);
+      expect(o.top).toBeGreaterThanOrEqual(0);
+      if (w * d >= m.width) expect(o.left * d * 2 + m.width).toBeLessThanOrEqual(Math.floor(w * d) + 1); // centrado, sem passar da janela
+    }
+  });
+
+  it("exemplo: 1366x768 a 1x tem escala 1 e fica centrado em pixels inteiros", () => {
+    expect(canvasOffset(1366, 768, 1)).toEqual({ left: 203, top: 114 });
   });
 });

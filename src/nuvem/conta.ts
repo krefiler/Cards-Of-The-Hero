@@ -110,7 +110,14 @@ export class ContaSupabase implements ServicoDeConta {
     try {
       const { data, error } = await this.cliente.auth.getSession();
       if (error) throw error;
-      return data.session ? await this.comApelido(data.session.user) : null;
+      if (!data.session) return null;
+      // Quem confirmou o e-mail pelo link volta já com sessão, sem passar por `entrar`: o perfil (apelido do cadastro) nasce aqui.
+      try {
+        await this.garantirPerfil(data.session.user);
+      } catch (e) {
+        if (traduzirErro(e).codigo === "rede") throw e; // outro erro (ex.: apelido tomado nesse meio tempo): o jogo pede um apelido novo
+      }
+      return await this.comApelido(data.session.user);
     } catch (e) {
       throw traduzirErro(e);
     }

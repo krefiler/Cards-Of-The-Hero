@@ -6,8 +6,8 @@
     <title>Cards of the Hero</title>
     <style>
       html, body { margin: 0; height: 100%; background: #0e0f1a; overflow: hidden; }
-      body { display: flex; align-items: center; justify-content: center; }
-      canvas { display: block; image-rendering: crisp-edges; image-rendering: pixelated; }
+      /* O canvas é posicionado pelo código (main.ts) em pixels físicos inteiros: centralizar por CSS pode cair em meio pixel e borrar. */
+      canvas { position: absolute; left: 0; top: 0; display: block; image-rendering: crisp-edges; image-rendering: pixelated; }
     </style>
   </head>
   <body>

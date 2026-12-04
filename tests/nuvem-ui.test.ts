@@ -196,6 +196,20 @@ describe("telas de conta", () => {
   });
 });
 
+describe("apelido do cadastro", () => {
+  it("confirmou o e-mail pelo link (volta com sessão, sem passar por entrar): o apelido do cadastro é salvo", async () => {
+    const { app, conta, supa } = montar((s) => { s.exigirConfirmacao = true; });
+    await new ContaSupabase(supa, () => "x").criarConta({ apelido: "Heroi_1", email: "a@b.co", senha: "senha-forte-1" });
+    expect(supa.tabelas["perfis"]!.size).toBe(0);
+    supa.usuarios.get("a@b.co")!.confirmado = true;
+    supa.voltarDoGoogle("a@b.co"); // abre a sessão como o link do e-mail faz
+    await app.iniciarNuvem();
+    expect(conta.usuario?.apelido).toBe("Heroi_1");
+    expect(conta.tela).not.toBe("apelido");
+    expect(supa.tabelas["perfis"]!.size).toBe(1);
+  });
+});
+
 describe("entrar com o Google", () => {
   it("o botão pede o login do Google com o endereço do jogo como retorno", async () => {
     const { app, conta, supa } = montar();

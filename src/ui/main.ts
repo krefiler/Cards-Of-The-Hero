@@ -5,7 +5,7 @@ import { App } from "./app";
 import { clienteCompartilhado } from "../nuvem/cliente";
 import { ContaSupabase } from "../nuvem/conta";
 import { SavesSupabase } from "../nuvem/saves";
-import { W, displayMetrics, toGameCoords } from "./layout";
+import { W, canvasOffset, displayMetrics, toGameCoords } from "./layout";
 import { Renderer } from "./render";
 
 const canvas = document.getElementById("game") as HTMLCanvasElement;
@@ -74,6 +74,10 @@ function resize(): void {
   }
   canvas.style.width = `${m.cssWidth}px`;
   canvas.style.height = `${m.cssHeight}px`;
+  const o = canvasOffset(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
+  canvas.style.left = `${o.left}px`;
+  canvas.style.top = `${o.top}px`;
+  ctx.imageSmoothingEnabled = false; // mudar o tamanho do canvas devolve o contexto ao padrão (com suavização)
   renderer.setScale(m.scale);
 }
 

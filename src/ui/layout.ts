@@ -161,6 +161,18 @@ export function displayMetrics(windowW: number, windowH: number, dpr = 1): Displ
   return { scale, width, height, cssWidth: width / ratio, cssHeight: height / ratio };
 }
 
+/**
+ * Onde pôr o canvas na janela, em pixels CSS: centrado, mas com o canto em pixel *físico* inteiro. Centralizar por CSS
+ * (flex) pode cair em meio pixel físico, e o navegador reamostra o canvas inteiro, o que borra tudo.
+ */
+export function canvasOffset(windowW: number, windowH: number, dpr = 1): { left: number; top: number } {
+  const ratio = dpr > 0 ? dpr : 1;
+  const m = displayMetrics(windowW, windowH, ratio);
+  const left = Math.max(0, Math.floor((Math.floor(windowW * ratio) - m.width) / 2));
+  const top = Math.max(0, Math.floor((Math.floor(windowH * ratio) - m.height) / 2));
+  return { left: left / ratio, top: top / ratio };
+}
+
 /** Converte coordenadas da janela em pixels internos. */
 export function toGameCoords(
   clientX: number, clientY: number, canvasLeft: number, canvasTop: number, scale: number,

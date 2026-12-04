@@ -142,6 +142,7 @@ export class Renderer {
 
   setScale(scale: number): void {
     this.scale = Math.max(1, Math.floor(scale));
+    this.ctx.imageSmoothingEnabled = false;
   }
 
   private get game(): Game {
@@ -556,7 +557,7 @@ export class Renderer {
     const { ctx } = this;
     outlined(ctx, r.x, r.y, r.w, r.h, RELIC_COLOR[def.rarity]);
     const img = this.sprites.get(def.sprite);
-    if (img) ctx.drawImage(img, r.x, r.y, r.w, r.h);
+    if (img) ctx.drawImage(img, pxInterno(r.x), pxInterno(r.y), pxInterno(r.w), pxInterno(r.h));
     else text(ctx, def.name.charAt(0), r.x + r.w / 2, r.y + Math.floor((r.h - 8) / 2), { bold: true, align: "center", color: C.ink, shadow: false });
     if (hover) strokeRect(ctx, r.x - 2, r.y - 2, r.w + 4, r.h + 4, C.ice);
   }
@@ -908,7 +909,7 @@ export class Renderer {
     const art = { x: x + 2, y: y + 14, w: CARD_W - 4, h: 20 };
     rect(ctx, art.x, art.y, art.w, art.h, C.ink);
     const img = this.sprites.get(def.sprite);
-    if (img) ctx.drawImage(img, art.x, art.y, art.w, art.h);
+    if (img) ctx.drawImage(img, pxInterno(art.x), pxInterno(art.y), pxInterno(art.w), pxInterno(art.h));
     else {
       rect(ctx, art.x + 1, art.y + 1, art.w - 2, art.h - 2, C.dusk);
       const lines = wrapLines(measurer(ctx, 8, false), def.name, art.w - 2, 2);
@@ -1733,6 +1734,9 @@ function disc(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, 
 const fontFor = (size: number, bold: boolean) => `${bold ? "bold " : ""}${snapSize(size)}px ${FONT_FAMILY}`;
 
 /** Medidor de largura de texto no tamanho e peso dados. */
+/** Leva uma medida em unidades de tela ao pixel interno inteiro mais próximo (1 unidade = UNIT pixels internos). */
+const pxInterno = (v: number): number => Math.round(v * UNIT) / UNIT;
+
 function measurer(ctx: CanvasRenderingContext2D, size: number, bold: boolean): Measure {
   return (s) => {
     ctx.font = fontFor(size, bold);
