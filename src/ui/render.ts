@@ -62,11 +62,11 @@ const INTENT_COLOR = { attack: C.rose, defend: C.ice, buff: C.gold, debuff: C.co
 
 interface Pt { x: number; y: number }
 
-/** Quadro da folha em que a estocada sai do herói (a estocada do sprite começa um quadro antes da estocada do dano). */
+/** Posição, em "atacar", do quadro em que a estocada sai do herói (a estocada do sprite começa um quadro antes da estocada do dano). */
 export const QUADRO_ESTOCADA = 3;
 /**
- * Quadro da folha em que o golpe especial (investida e corte dimensional, que usam a animação "habilidade") acontece.
- * TODO: confirmar com a arte da "habilidade" (quadros 55-62) qual posição é a do golpe; 4 é o meio da animação.
+ * Posição, em "habilidade", do quadro em que o golpe especial (investida e corte dimensional) ou o efeito próprio de uma carta
+ * (constelação, singularidade) acontece: o auge do gesto, em que o cajado ou a espada chegam mais longe.
  */
 export const QUADRO_GOLPE_HABILIDADE = 4;
 /** Altura do quadro (px) do sprite a que `MAO_DO_HEROI_PX` e `CORPO_DO_HEROI_PX` se referem; sprites maiores (o Arcano de 224) escalam os dois. */
@@ -529,10 +529,15 @@ export class Renderer {
   private iniciarHabilidade(buff: boolean, efeito?: string, alvos: number[] | null = null): void {
     const s = this.heroAnim;
     if (!s || s.nome === "morrer") return;
-    s.tocar("habilidade");
     // Carta com efeito próprio: sobre os inimigos (debuffs) ou em volta do herói; reforço sem efeito próprio: a aura.
-    if (efeito && alvos && alvos.length > 0) this.efeitoSobreAlvos(alvos, efeito);
-    else if (efeito || buff) this.efeitoNoCorpo(efeito, DURACAO_BUFF_MS);
+    const disparar = () => {
+      if (efeito && alvos && alvos.length > 0) this.efeitoSobreAlvos(alvos, efeito);
+      else if (efeito || buff) this.efeitoNoCorpo(efeito, DURACAO_BUFF_MS);
+    };
+    // O efeito próprio de uma carta (a constelação, a singularidade) sai no auge do gesto (QUADRO_GOLPE_HABILIDADE); o reforço
+    // sem efeito próprio (a aura) começa junto com a animação.
+    if (efeito) s.tocar("habilidade", undefined, { [s.quadroDe("habilidade", QUADRO_GOLPE_HABILIDADE)]: disparar });
+    else { s.tocar("habilidade"); disparar(); }
   }
 
   private iniciarDefesa(jaPassouMs: number, forcar = false): void {

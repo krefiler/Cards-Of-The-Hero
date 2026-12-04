@@ -714,3 +714,81 @@ describe("defesa e vitória no combate", () => {
     expect(fonte).toContain("/^[1-7]$/");
   });
 });
+
+// ---------------------------------------------------------------- Bruxa Astral (folha v3, 54 quadros de 160)
+
+describe("a folha da Bruxa Astral (v3)", () => {
+  const PASTA_BRUXA = new URL("../public/assets/sprites/herois/bruxa_astral/", import.meta.url);
+  const jsonBruxa = () => JSON.parse(readFileSync(new URL("bruxa_astral_160_v3.json", PASTA_BRUXA), "utf8"));
+  const tamanho = (nome: string) => { const b = readFileSync(new URL(nome, PASTA_BRUXA)); return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) }; };
+  const FX_BRUXA = SPRITES["bruxa_astral"]!.efeitos!;
+  const efeitosBruxa = () => JSON.parse(readFileSync(new URL("efeitos/bruxa_astral_efeitos.json", PASTA_BRUXA), "utf8"));
+
+  it("o catálogo aponta para a v3; as folhas antigas (sem versão e v2) foram apagadas", () => {
+    expect(SPRITES["bruxa_astral"]!.folha).toMatch(/bruxa_astral_160_v3\.json$/);
+    for (const f of ["bruxa_astral_160_v3.png", "bruxa_astral_160_v3.json", "bruxa_astral_escudo.png"]) expect(existsSync(new URL(f, PASTA_BRUXA)), f).toBe(true);
+    for (const f of ["bruxa_astral_160.png", "bruxa_astral_160.json", "bruxa_astral_160_v2.png", "bruxa_astral_160_v2.json"]) expect(existsSync(new URL(f, PASTA_BRUXA)), f).toBe(false);
+  });
+
+  it("54 quadros de 160 e as mesmas animações do Arcano; o escudo é o bruxa_astral_escudo.png", () => {
+    expect(tamanho("bruxa_astral_160_v3.png")).toEqual({ w: 54 * 160, h: 160 });
+    expect(tamanho("bruxa_astral_escudo.png")).toEqual({ w: 6 * 160, h: 160 });
+    expect(jsonBruxa()).toEqual({
+      frame: { largura: 160, altura: 160 },
+      ancora: { x: 80, y: 152 },
+      animacoes: {
+        parado: { quadros: faixa(0, 11), fps: 8, loop: true },
+        atacar: { quadros: faixa(12, 21), fps: 14, loop: false },
+        dano: { quadros: faixa(22, 25), fps: 10, loop: false },
+        morrer: { quadros: faixa(26, 33), fps: 8, loop: false },
+        defesa: { quadros: faixa(34, 39), fps: 10, loop: false },
+        vitoria: { quadros: faixa(40, 45), fps: 8, loop: false },
+        habilidade: { quadros: faixa(46, 53), fps: 12, loop: false },
+      },
+      efeito_escudo: { arquivo: "bruxa_astral_escudo.png", quadros: [0, 1, 2, 3, 4, 5], fps: 10, loop: false },
+    });
+  });
+
+  it("os quadros-chave (efeito, impacto, golpe da habilidade) caem nos quadros 14, 16 e 50", async () => {
+    const s = await carregarSprite("/b/x.json", deps({ json: async () => jsonBruxa(), imagem: async () => ({ width: 54 * 160, height: 160 } as unknown as Fonte) }).d);
+    expect([s.quadroDe("atacar", QUADRO_EFEITO), s.quadroDe("atacar", QUADRO_IMPACTO)]).toEqual([14, 16]);
+    expect(s.quadroDe("habilidade", 4)).toBe(50);
+  });
+
+  /** Combate da Bruxa com a folha e os efeitos dela (a biblioteca da Bruxa não tem o corte arcano, o impacto nem o redemoinho). */
+  async function combateBruxa() {
+    const imagemFx = async (url: string) => ({ width: 8 * 192, height: 192, nome: url.split("/").pop()!.replace(".png", "") } as unknown as Fonte);
+    return combate(
+      (u) => carregarSprite(u, deps({ json: async () => jsonBruxa(), imagem: async (url) => (url.includes("escudo") ? escudoImg() : ({ width: 54 * 160, height: 160, nome: "folha" } as unknown as Fonte)) }).d),
+      "bruxa_astral",
+      (u) => carregarEfeitos(u, { json: async () => efeitosBruxa(), imagem: imagemFx }),
+    );
+  }
+
+  it("no combate: o efeito próprio da habilidade sai no auge do gesto (quadro 50), não no primeiro quadro", async () => {
+    expect(FX_BRUXA).toMatch(/bruxa_astral_efeitos\.json$/);
+    const c = await combateBruxa();
+    c.mao("singularidade", "veu-estelar");
+    c.g.dispatch({ type: "playCard", handIndex: 0, targetIndex: 0 });
+    c.frames(1);
+    expect(c.anim()!.nome).toBe("habilidade");
+    expect(c.anim()!.quadro).toBeLessThan(50);
+    expect(c.efeitos()).toEqual([]); // ainda no começo do gesto
+    for (let i = 0; i < 60 && !c.efeitos().includes("singularidade"); i++) c.frames(1);
+    expect(c.efeitos()).toContain("singularidade");
+    expect(c.anim()!.quadro).toBeGreaterThanOrEqual(50);
+  });
+
+  it("no combate: o ataque da Bruxa solta o projétil estelar no quadro 14 do atacar", async () => {
+    const c = await combateBruxa();
+    c.mao("projetil-estelar", "veu-estelar");
+    c.g.dispatch({ type: "playCard", handIndex: 0, targetIndex: 0 });
+    c.frames(1);
+    expect(c.anim()!.nome).toBe("atacar");
+    expect(c.efeitos()).toEqual([]);
+    for (let i = 0; i < 60 && !c.efeitos().includes("projetil_estelar"); i++) c.frames(1);
+    expect(c.efeitos()).toContain("projetil_estelar");
+    expect(c.anim()!.quadro).toBeGreaterThanOrEqual(14);
+    expect(c.anim()!.quadro).toBeLessThan(16);
+  });
+});
