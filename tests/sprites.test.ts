@@ -17,7 +17,7 @@ const DIR = new URL("../public/assets/sprites/herois/espadachim_arcano/", import
 const URL_JSON = SPRITES["espadachim_arcano"]!.folha;
 /** Os quadros de `de` a `ate`, inclusive. */
 const faixa = (de: number, ate: number): number[] => Array.from({ length: ate - de + 1 }, (_, i) => de + i);
-const realJson = () => JSON.parse(readFileSync(new URL("espadachim_arcano_160_v7.json", DIR), "utf8"));
+const realJson = () => JSON.parse(readFileSync(new URL("espadachim_arcano_160_v8.json", DIR), "utf8"));
 const pngSize = (name: string) => {
   const b = readFileSync(new URL(name, DIR));
   return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
@@ -67,13 +67,13 @@ beforeEach(() => { limparCacheDeSprites(); limparCacheDeEfeitos(); });
 describe("arquivos do Espadachim Arcano", () => {
   it("estão em public/assets/sprites/herois/espadachim_arcano/", () => {
     for (const f of [
-      "espadachim_arcano_160_v7.png", "espadachim_arcano_160_v7.json", "espadachim_arcano_escudo_v6.png", "espadachim_arcano_efeito.png",
+      "espadachim_arcano_160_v8.png", "espadachim_arcano_160_v8.json", "espadachim_arcano_escudo_v6.png", "espadachim_arcano_efeito.png",
       "efeitos/espadachim_efeitos.json",
       "efeitos/espadachim_corte_arcano.png", "efeitos/espadachim_impacto.png", "efeitos/espadachim_redemoinho.png", "efeitos/espadachim_estocada.png",
     ]) {
       expect(existsSync(new URL(f, DIR)), f).toBe(true);
     }
-    // A v7 é a folha que o jogo usa; as versões v1 e v2 foram apagadas.
+    // A v8 é a folha que o jogo usa; as versões v1 e v2 foram apagadas.
     for (const f of ["espadachim_arcano_160_v2.png", "espadachim_arcano_160_v2.json", "espadachim_arcano_160.png", "espadachim_arcano_160.json"]) {
       expect(existsSync(new URL(f, DIR)), f).toBe(false);
     }
@@ -99,7 +99,7 @@ describe("arquivos do Espadachim Arcano", () => {
   });
 
   it("a folha é horizontal, com os 54 quadros de 160x160; o escudo tem 6", () => {
-    expect(pngSize("espadachim_arcano_160_v7.png")).toEqual({ w: 54 * 160, h: 160 });
+    expect(pngSize("espadachim_arcano_160_v8.png")).toEqual({ w: 54 * 160, h: 160 });
     expect(pngSize("espadachim_arcano_escudo_v6.png")).toEqual({ w: 6 * 160, h: 160 });
   });
 });
@@ -114,7 +114,7 @@ describe("carregarSprite", () => {
     expect(chamadas.json).toBe(1);
     // O efeito do golpe antigo não é mais carregado (o corte arcano o substitui); o escudo continua.
     expect(chamadas.imagem).toEqual([
-      "/assets/sprites/herois/espadachim_arcano/espadachim_arcano_160_v7.png",
+      "/assets/sprites/herois/espadachim_arcano/espadachim_arcano_160_v8.png",
       "/assets/sprites/herois/espadachim_arcano/espadachim_arcano_escudo_v6.png",
     ]);
     expect(a).not.toBe(b); // cada um tem o seu estado de animação
@@ -384,10 +384,10 @@ async function combate(carregar?: (u: string) => Promise<SpriteAnimado>, charact
 
 describe("o herói animado no combate", () => {
   it("só o personagem com sprite animado usa o sprite; os outros continuam como estão", async () => {
-    // Os dados citam o nome no catálogo; o catálogo aponta para a v7.
+    // Os dados citam o nome no catálogo; o catálogo aponta para a v8.
     expect(C.characters["espadachim"]!.spriteAnimado).toBe("espadachim_arcano");
     expect(caminhosDoSprite("espadachim_arcano")).toEqual({ folha: URL_JSON, efeitos: URL_FX, retratos: expect.stringMatching(/retratos\/espadachim_arcano_retratos\.json$/), rostoCombate: expect.stringMatching(/retratos\/espadachim_arcano_rosto_expressoes_pixel_48\.png$/) });
-    expect(URL_JSON).toMatch(/espadachim_arcano_160_v7\.json$/);
+    expect(URL_JSON).toMatch(/espadachim_arcano_160_v8\.json$/);
     expect(C.characters["mago"]!.spriteAnimado).toBeUndefined();
     expect(C.characters["guerreiro"]!.spriteAnimado).toBeUndefined();
     expect(C.characters["elfa"]!.spriteAnimado).toBeUndefined();
@@ -556,7 +556,7 @@ describe("animações da v2: defesa e vitória", () => {
     expect([s.nome, s.quadro, s.terminou]).toEqual(["vitoria", 45, true]);
   });
 
-  it("nenhuma animação precisa de ajuste em y: os pés da v7 já ficam no mesmo lugar", async () => {
+  it("nenhuma animação precisa de ajuste em y: os pés da v8 já ficam no mesmo lugar", async () => {
     expect(AJUSTE_Y_POR_ANIMACAO).toEqual({});
     const s = await novo();
     const pe = (nome: string) => {

@@ -600,7 +600,7 @@ describe("visual: animações e efeitos por carta", () => {
       expect(c.efeitos()).not.toContain("corte_arcano");
       expect(c.ate(() => c.efeitos().includes("impacto"))).toBe(true);
     }
-    expect(QUADRO_GOLPE_HABILIDADE).toBe(4); // posição em "habilidade" (quadro 50 da v7)
+    expect(QUADRO_GOLPE_HABILIDADE).toBe(4); // posição em "habilidade" (quadro 50 da v8)
   });
 
   it("Corte Dimensional: animação 'habilidade' e o corte (provisório, até chegar a arte) sobre todos os alvos", async () => {

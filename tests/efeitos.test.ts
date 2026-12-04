@@ -342,7 +342,7 @@ describe("tipoDeJogada", () => {
 // ---------------------------------------------------------------- No combate
 
 const depsSprite = (): DepsDeCarregamento => ({
-  json: async () => lerJson("espadachim_arcano_160_v7.json"),
+  json: async () => lerJson("espadachim_arcano_160_v8.json"),
   imagem: async (url) => ({ width: url.includes("escudo") ? 960 : 54 * 160, height: 160, nome: url.includes("escudo") ? "escudo" : "folha" } as unknown as Fonte),
   criarCanvas: (w, h) => ({ width: w, height: h, getContext: () => fakeCtx().ctx, nome: "tinta" }) as never,
 });
@@ -408,7 +408,7 @@ describe("efeitos no combate", () => {
   });
 
   it("estocada: a carta de investida faz a estocada sair da mão do herói (e depois o impacto)", async () => {
-    expect(QUADRO_ESTOCADA).toBe(3); // posição em "atacar" (quadro 15 da v7)
+    expect(QUADRO_ESTOCADA).toBe(3); // posição em "atacar" (quadro 15 da v8)
     const c = await combate();
     c.joga("estocada");
     expect(c.ate(() => c.efeitos().includes("estocada"))).toBe(true);
