@@ -227,7 +227,7 @@ describe("tela de seleção de herói", () => {
     expect(d.slice(1, 5)).toEqual([0, 0, 136, 235]); // a medida real, sem esticar
     expect([d[7], d[8]]).toEqual([68, 117.5]);
     // O card fica dentro do painel dele (o 4º).
-    const p = characterPanelRect(3, 4);
+    const p = characterPanelRect(3, 5);
     expect(d[5]).toBeGreaterThanOrEqual(p.x);
     expect(d[5]! + d[7]!).toBeLessThanOrEqual(p.x + p.w);
     expect(d[6]! + d[8]!).toBeLessThanOrEqual(p.y + p.h);
@@ -255,7 +255,7 @@ describe("tela de seleção de herói", () => {
     await new Promise((r) => setTimeout(r, 20));
     renderer.frame();
     expect(draws(calls)).toHaveLength(0);
-    expect(texts.some((t) => t.startsWith("4. Espadachim"))).toBe(true); // o painel antigo
+    expect(texts.some((t) => t.startsWith("4. Esp"))).toBe(true); // o painel antigo (o nome é cortado no painel mais estreito)
   });
 });
 

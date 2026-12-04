@@ -1,4 +1,5 @@
 import { entity } from "./context";
+import { FASE_POR_NOME } from "./lua";
 import { STATUSES } from "./statuses";
 import type { CardDef, CombatState, Condition, Content, EntityRef, Statuses } from "./types";
 
@@ -18,6 +19,10 @@ export function evalCondition(
     case "combo":
       // O Combo é o de antes da carta que está sendo jogada (o motor só o soma depois de converter os efeitos).
       return state.combo >= cond.min;
+    case "fase": {
+      if (state.fase === null) return false;
+      return (state.fase === FASE_POR_NOME[cond.fase]) !== (cond.not === true);
+    }
     case "intendsAttack": {
       if (target === undefined || target === "player") return false;
       const enemy = state.enemies[target]!;

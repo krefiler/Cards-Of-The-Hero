@@ -40,7 +40,7 @@ describe("estadoHash", () => {
   });
 });
 
-const CLASSES = ["guerreiro", "mago", "elfa", "espadachim"];
+const CLASSES = ["guerreiro", "mago", "elfa", "espadachim", "bruxa_astral"];
 
 describe("determinismo do motor (base do co-op)", () => {
   /** Joga o Ato 1 inteiro com o robô e devolve o hash do estado depois de cada passo. */

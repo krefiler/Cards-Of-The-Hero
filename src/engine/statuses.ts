@@ -31,6 +31,8 @@ export interface StatusDef {
   playsFree?: boolean;
   /** Dispara no dono quando o Combo do turno muda (`antes` e `depois`). */
   onComboChange?(h: HookBase & { antes: number; depois: number }): GameAction[];
+  /** Dispara no dono quando a Fase da Lua avança (`antes` e `depois`: 0 Crescente, 1 Cheia, 2 Minguante). */
+  onPhaseChange?(h: HookBase & { antes: number; depois: number }): GameAction[];
   /** O dono não descarta a mão no fim do turno (cartas etéreas ainda são exauridas). */
   keepsHand?: boolean;
   /** Bônus ao aplicar outro status: o dono é quem aplica (ex.: Aura Flamejante soma 1 ao Queimar aplicado). */
@@ -299,6 +301,47 @@ registerStatus({
     source === owner ? [] : [{ type: "damage", source: owner, target: source, amount: stacks, raw: true }],
   // Vale só até o começo do seu próximo turno.
   onTurnStart: ({ owner, stacks }) => [{ type: "applyStatus", target: owner, status: "retaliate", amount: -stacks }],
+});
+
+// ---------- Fases da Lua (Bruxa Astral) ----------
+
+// A fase não é um status (é o `fase` do combate); estes registros dão o nome e o texto das dicas e os poderes da classe.
+registerStatus({
+  id: "lunarTide", name: "Maré Lunar", debuff: false,
+  description: "Sempre que a fase da lua avançar, ganhe 2 de bloqueio.",
+  onPhaseChange: ({ owner, stacks }) => [{ type: "gainBlock", target: owner, amount: 2 * stacks }],
+});
+
+registerStatus({
+  id: "swiftOrbit", name: "Órbita Veloz", debuff: false,
+  description: "Sempre que a fase da lua avançar, compre 1 carta (1 vez por turno).",
+  onPhaseChange: ({ state, stacks }) => {
+    if (state.turnUsed.includes("swiftOrbit")) return [];
+    state.turnUsed.push("swiftOrbit");
+    return [{ type: "draw", amount: stacks }];
+  },
+});
+
+registerStatus({
+  id: "cosmosMaster", name: "Mestra do Cosmos", debuff: false,
+  description: "Sempre que a fase mudar para Lua Cheia, cause 6 de dano a todos os inimigos.",
+  onPhaseChange: ({ state, owner, depois, stacks }) =>
+    depois !== 1 ? [] : state.enemies.flatMap((e, i) => (e.hp > 0 ? [{ type: "damage" as const, source: owner, target: i, amount: 6 * stacks }] : [])),
+});
+
+registerStatus({
+  id: "eternalMoon", name: "Lua Eterna", debuff: false,
+  description: "A fase da lua não avança mais sozinha no início do turno (só por cartas).",
+});
+
+registerStatus({
+  id: "eclipseTotal", name: "Eclipse Total", debuff: false,
+  description: "Os bônus das três fases da lua ficam ativos ao mesmo tempo.",
+});
+
+registerStatus({
+  id: "stunned", name: "Atordoado", debuff: true,
+  description: "Não age no próximo turno. Chefes são imunes.",
 });
 
 /** Algum dos status mantém o bloqueio do dono no início do turno dele? */

@@ -374,7 +374,7 @@ describe("relíquia de elite", () => {
   it("com todas as relíquias na mão, a elite não dá nenhuma", () => {
     const { after } = winElite(3, Object.keys(content.relics));
     expect(after.reward!.relic).toBeNull();
-    expect(after.relics).toHaveLength(13);
+    expect(after.relics).toHaveLength(14);
   });
 
   it("combate comum e chefe não dão relíquia", () => {

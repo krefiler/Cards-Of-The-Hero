@@ -5,7 +5,7 @@ export class SpriteStore {
   private cache = new Map<string, HTMLImageElement | "failed">();
 
   get(path: string | undefined): HTMLImageElement | null {
-    if (!path) return null;
+    if (!path || typeof Image === "undefined") return null; // (sem DOM, como nos testes, não há imagem)
     const hit = this.cache.get(path);
     if (hit === "failed") return null;
     if (hit) return hit.complete && hit.naturalWidth > 0 ? hit : null;

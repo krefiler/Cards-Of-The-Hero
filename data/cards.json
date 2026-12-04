@@ -3710,5 +3710,1027 @@
       ],
       "description": "Ganhe 18 de bloqueio. Combo 3+: ganhe 2 de Carga Arcana."
     }
+  },
+  {
+    "id": "projetil-estelar",
+    "name": "Projétil Estelar",
+    "type": "attack",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 6
+      }
+    ],
+    "character": "bruxa_astral",
+    "description": "Cause 6 de dano.",
+    "efeito": "projetil_estelar",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 8
+        }
+      ],
+      "description": "Cause 8 de dano."
+    }
+  },
+  {
+    "id": "veu-estelar",
+    "name": "Véu Estelar",
+    "type": "skill",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 5
+      }
+    ],
+    "character": "bruxa_astral",
+    "description": "Ganhe 5 de bloqueio.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 7
+        }
+      ],
+      "description": "Ganhe 7 de bloqueio."
+    }
+  },
+  {
+    "id": "pulso-lunar",
+    "name": "Pulso Lunar",
+    "type": "attack",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 5,
+        "bonus": {
+          "amount": 4,
+          "if": {
+            "type": "fase",
+            "fase": "cheia"
+          }
+        }
+      }
+    ],
+    "character": "bruxa_astral",
+    "description": "Cause 5 de dano. Cheia: cause 9.",
+    "efeito": "projetil_estelar",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 7,
+          "bonus": {
+            "amount": 5,
+            "if": {
+              "type": "fase",
+              "fase": "cheia"
+            }
+          }
+        }
+      ],
+      "description": "Cause 7 de dano. Cheia: cause 12."
+    }
+  },
+  {
+    "id": "girar-astros",
+    "name": "Girar Astros",
+    "type": "skill",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "advancePhase"
+      },
+      {
+        "type": "draw",
+        "amount": 1
+      }
+    ],
+    "character": "bruxa_astral",
+    "description": "Avance a fase. Compre 1 carta.",
+    "efeito": "constelacao",
+    "animacao": "habilidade",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "advancePhase"
+        },
+        {
+          "type": "draw",
+          "amount": 2
+        }
+      ],
+      "description": "Avance a fase. Compre 2 cartas."
+    }
+  },
+  {
+    "id": "orvalho-estelar",
+    "name": "Orvalho Estelar",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 0,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 3
+      },
+      {
+        "type": "draw",
+        "amount": 1,
+        "if": {
+          "type": "fase",
+          "fase": "crescente"
+        }
+      }
+    ],
+    "character": "bruxa_astral",
+    "description": "Ganhe 3 de bloqueio. Crescente: compre 1 carta.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 4
+        },
+        {
+          "type": "draw",
+          "amount": 1,
+          "if": {
+            "type": "fase",
+            "fase": "crescente"
+          }
+        }
+      ],
+      "description": "Ganhe 4 de bloqueio. Crescente: compre 1 carta."
+    }
+  },
+  {
+    "id": "alinhamento",
+    "name": "Alinhamento",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "draw",
+        "amount": 2
+      },
+      {
+        "type": "advancePhase"
+      }
+    ],
+    "character": "bruxa_astral",
+    "description": "Compre 2 cartas. Avance a fase.",
+    "efeito": "constelacao",
+    "animacao": "habilidade",
+    "upgrade": {
+      "cost": 0,
+      "description": "Custa 0. Compre 2 cartas. Avance a fase."
+    }
+  },
+  {
+    "id": "cometa",
+    "name": "Cometa",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 7,
+        "bonus": {
+          "amount": 5,
+          "if": {
+            "type": "fase",
+            "fase": "cheia"
+          }
+        }
+      }
+    ],
+    "character": "bruxa_astral",
+    "description": "Cause 7 de dano. Cheia: cause 12.",
+    "efeito": "cometa",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 9,
+          "bonus": {
+            "amount": 7,
+            "if": {
+              "type": "fase",
+              "fase": "cheia"
+            }
+          }
+        }
+      ],
+      "description": "Cause 9 de dano. Cheia: cause 16."
+    }
+  },
+  {
+    "id": "chuva-de-meteoros",
+    "name": "Chuva de Meteoros",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 2,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 5,
+        "bonus": {
+          "amount": 4,
+          "if": {
+            "type": "fase",
+            "fase": "cheia"
+          }
+        }
+      }
+    ],
+    "character": "bruxa_astral",
+    "description": "Cause 5 de dano a todos os inimigos. Cheia: cause 9.",
+    "efeito": "cometa",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 7,
+          "bonus": {
+            "amount": 5,
+            "if": {
+              "type": "fase",
+              "fase": "cheia"
+            }
+          }
+        }
+      ],
+      "description": "Cause 7 de dano a todos os inimigos. Cheia: cause 12."
+    }
+  },
+  {
+    "id": "lanca-celeste",
+    "name": "Lança Celeste",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 8
+      },
+      {
+        "type": "advancePhase"
+      }
+    ],
+    "character": "bruxa_astral",
+    "description": "Cause 8 de dano. Avance a fase.",
+    "efeito": "projetil_estelar",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 10
+        },
+        {
+          "type": "advancePhase"
+        }
+      ],
+      "description": "Cause 10 de dano. Avance a fase."
+    }
+  },
+  {
+    "id": "fulgor",
+    "name": "Fulgor",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 0,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 3
+      },
+      {
+        "type": "advancePhase"
+      }
+    ],
+    "character": "bruxa_astral",
+    "description": "Ganhe 3 de bloqueio. Avance a fase.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 4
+        },
+        {
+          "type": "advancePhase"
+        }
+      ],
+      "description": "Ganhe 4 de bloqueio. Avance a fase."
+    }
+  },
+  {
+    "id": "escudo-de-cristal",
+    "name": "Escudo de Cristal",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 7
+      },
+      {
+        "type": "block",
+        "amount": 4,
+        "if": {
+          "type": "fase",
+          "fase": "minguante"
+        }
+      }
+    ],
+    "character": "bruxa_astral",
+    "description": "Ganhe 7 de bloqueio. Minguante: ganhe 11.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 9
+        },
+        {
+          "type": "block",
+          "amount": 5,
+          "if": {
+            "type": "fase",
+            "fase": "minguante"
+          }
+        }
+      ],
+      "description": "Ganhe 9 de bloqueio. Minguante: ganhe 14."
+    }
+  },
+  {
+    "id": "eclipse-parcial",
+    "name": "Eclipse Parcial",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "weak",
+        "amount": 2
+      },
+      {
+        "type": "applyStatus",
+        "status": "vulnerable",
+        "amount": 2,
+        "if": {
+          "type": "fase",
+          "fase": "minguante"
+        }
+      }
+    ],
+    "character": "bruxa_astral",
+    "description": "Aplique 2 Fraco. Minguante: aplique também 2 Vulnerável.",
+    "efeito": "singularidade",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "weak",
+          "amount": 3
+        },
+        {
+          "type": "applyStatus",
+          "status": "vulnerable",
+          "amount": 3,
+          "if": {
+            "type": "fase",
+            "fase": "minguante"
+          }
+        }
+      ],
+      "description": "Aplique 3 Fraco. Minguante: aplique também 3 Vulnerável."
+    },
+    "animacao": "habilidade"
+  },
+  {
+    "id": "poeira-cosmica",
+    "name": "Poeira Cósmica",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 0,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 4
+      },
+      {
+        "type": "draw",
+        "amount": 1,
+        "if": {
+          "type": "fase",
+          "fase": "minguante"
+        }
+      }
+    ],
+    "character": "bruxa_astral",
+    "description": "Ganhe 4 de bloqueio. Minguante: compre 1 carta.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 5
+        },
+        {
+          "type": "draw",
+          "amount": 1,
+          "if": {
+            "type": "fase",
+            "fase": "minguante"
+          }
+        }
+      ],
+      "description": "Ganhe 5 de bloqueio. Minguante: compre 1 carta."
+    }
+  },
+  {
+    "id": "raio-lunar",
+    "name": "Raio Lunar",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 6
+      },
+      {
+        "type": "draw",
+        "amount": 1,
+        "if": {
+          "type": "fase",
+          "fase": "crescente"
+        }
+      }
+    ],
+    "character": "bruxa_astral",
+    "description": "Cause 6 de dano. Crescente: compre 1 carta.",
+    "efeito": "projetil_estelar",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 8
+        },
+        {
+          "type": "draw",
+          "amount": 1,
+          "if": {
+            "type": "fase",
+            "fase": "crescente"
+          }
+        }
+      ],
+      "description": "Cause 8 de dano. Crescente: compre 1 carta."
+    }
+  },
+  {
+    "id": "fragmento-estelar",
+    "name": "Fragmento Estelar",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 4,
+        "hits": 2,
+        "if": {
+          "type": "fase",
+          "fase": "cheia",
+          "not": true
+        }
+      },
+      {
+        "type": "damage",
+        "amount": 4,
+        "hits": 3,
+        "if": {
+          "type": "fase",
+          "fase": "cheia"
+        }
+      }
+    ],
+    "character": "bruxa_astral",
+    "description": "Cause 4 de dano 2 vezes. Cheia: 3 vezes.",
+    "efeito": "projetil_estelar",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 5,
+          "hits": 2,
+          "if": {
+            "type": "fase",
+            "fase": "cheia",
+            "not": true
+          }
+        },
+        {
+          "type": "damage",
+          "amount": 5,
+          "hits": 3,
+          "if": {
+            "type": "fase",
+            "fase": "cheia"
+          }
+        }
+      ],
+      "description": "Cause 5 de dano 2 vezes. Cheia: 3 vezes."
+    }
+  },
+  {
+    "id": "singularidade",
+    "name": "Singularidade",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "vulnerable",
+        "amount": 2
+      },
+      {
+        "type": "applyStatus",
+        "status": "vulnerable",
+        "amount": 1,
+        "if": {
+          "type": "fase",
+          "fase": "minguante"
+        }
+      }
+    ],
+    "character": "bruxa_astral",
+    "description": "Aplique 2 Vulnerável. Minguante: aplique 3.",
+    "efeito": "singularidade",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "vulnerable",
+          "amount": 3
+        },
+        {
+          "type": "applyStatus",
+          "status": "vulnerable",
+          "amount": 1,
+          "if": {
+            "type": "fase",
+            "fase": "minguante"
+          }
+        }
+      ],
+      "description": "Aplique 3 Vulnerável. Minguante: aplique 4."
+    },
+    "animacao": "habilidade"
+  },
+  {
+    "id": "constelacao",
+    "name": "Constelação",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "draw",
+        "amount": 2
+      },
+      {
+        "type": "advancePhase",
+        "times": 2
+      }
+    ],
+    "character": "bruxa_astral",
+    "description": "Compre 2 cartas. Avance a fase 2 vezes.",
+    "efeito": "constelacao",
+    "animacao": "habilidade",
+    "upgrade": {
+      "cost": 1,
+      "description": "Custa 1. Compre 2 cartas. Avance a fase 2 vezes."
+    }
+  },
+  {
+    "id": "supernova",
+    "name": "Supernova",
+    "type": "attack",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 12,
+        "bonus": {
+          "amount": 8,
+          "if": {
+            "type": "fase",
+            "fase": "cheia"
+          }
+        }
+      }
+    ],
+    "character": "bruxa_astral",
+    "description": "Cause 12 de dano. Cheia: cause 20.",
+    "efeito": "cometa",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 16,
+          "bonus": {
+            "amount": 10,
+            "if": {
+              "type": "fase",
+              "fase": "cheia"
+            }
+          }
+        }
+      ],
+      "description": "Cause 16 de dano. Cheia: cause 26."
+    }
+  },
+  {
+    "id": "mare-noturna",
+    "name": "Maré Noturna",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 6
+      }
+    ],
+    "keywords": [
+      "retain"
+    ],
+    "character": "bruxa_astral",
+    "description": "Ganhe 6 de bloqueio. Reter.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 8
+        }
+      ],
+      "description": "Ganhe 8 de bloqueio. Reter."
+    }
+  },
+  {
+    "id": "gravidade",
+    "name": "Gravidade",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "vulnerable",
+        "amount": 1
+      },
+      {
+        "type": "applyStatus",
+        "status": "vulnerable",
+        "amount": 1,
+        "if": {
+          "type": "fase",
+          "fase": "minguante"
+        }
+      }
+    ],
+    "character": "bruxa_astral",
+    "description": "Aplique 1 Vulnerável a todos os inimigos. Minguante: aplique 2.",
+    "efeito": "singularidade",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "vulnerable",
+          "amount": 1
+        },
+        {
+          "type": "applyStatus",
+          "status": "vulnerable",
+          "amount": 2,
+          "if": {
+            "type": "fase",
+            "fase": "minguante"
+          }
+        }
+      ],
+      "description": "Aplique 1 Vulnerável a todos os inimigos. Minguante: aplique 3."
+    },
+    "animacao": "habilidade"
+  },
+  {
+    "id": "fenda-no-tempo",
+    "name": "Fenda no Tempo",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 0,
+    "target": "self",
+    "effects": [
+      {
+        "type": "gainEnergy",
+        "amount": 1
+      },
+      {
+        "type": "advancePhase"
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "character": "bruxa_astral",
+    "description": "Ganhe 1 de energia. Avance a fase. Exaurir.",
+    "efeito": "constelacao",
+    "animacao": "habilidade",
+    "upgrade": {
+      "keywords": [],
+      "description": "Ganhe 1 de energia. Avance a fase."
+    }
+  },
+  {
+    "id": "mare-lunar",
+    "name": "Maré Lunar",
+    "type": "power",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "lunarTide",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "bruxa_astral",
+    "description": "Sempre que a fase avançar, ganhe 2 de bloqueio.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Custa 0. Sempre que a fase avançar, ganhe 2 de bloqueio."
+    }
+  },
+  {
+    "id": "orbita-veloz",
+    "name": "Órbita Veloz",
+    "type": "power",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "swiftOrbit",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "bruxa_astral",
+    "description": "Sempre que a fase avançar, compre 1 carta (1 vez por turno).",
+    "upgrade": {
+      "cost": 0,
+      "description": "Custa 0. Sempre que a fase avançar, compre 1 carta (1 vez por turno)."
+    }
+  },
+  {
+    "id": "aurora",
+    "name": "Aurora",
+    "type": "attack",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 8
+      },
+      {
+        "type": "block",
+        "amount": 6
+      }
+    ],
+    "character": "bruxa_astral",
+    "description": "Cause 8 de dano a todos os inimigos. Ganhe 6 de bloqueio.",
+    "efeito": "colapso_astral",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 10
+        },
+        {
+          "type": "block",
+          "amount": 8
+        }
+      ],
+      "description": "Cause 10 de dano a todos os inimigos. Ganhe 8 de bloqueio."
+    }
+  },
+  {
+    "id": "colapso-astral",
+    "name": "Colapso Astral",
+    "type": "attack",
+    "rarity": "rare",
+    "cost": 3,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 18
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "character": "bruxa_astral",
+    "description": "Cause 18 de dano a todos os inimigos. Exaurir.",
+    "efeito": "colapso_astral",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 23
+        }
+      ],
+      "description": "Cause 23 de dano a todos os inimigos. Exaurir."
+    }
+  },
+  {
+    "id": "buraco-negro",
+    "name": "Buraco Negro",
+    "type": "skill",
+    "rarity": "rare",
+    "cost": 3,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "stunned",
+        "amount": 1
+      },
+      {
+        "type": "applyStatus",
+        "status": "vulnerable",
+        "amount": 3
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "character": "bruxa_astral",
+    "description": "Atordoe 1 inimigo e aplique 3 Vulnerável a ele. Exaurir.",
+    "efeito": "singularidade",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "stunned",
+          "amount": 1
+        },
+        {
+          "type": "applyStatus",
+          "status": "vulnerable",
+          "amount": 4
+        }
+      ],
+      "description": "Custa 2. Atordoe 1 inimigo e aplique 4 Vulnerável a ele. Exaurir.",
+      "cost": 2
+    },
+    "animacao": "habilidade"
+  },
+  {
+    "id": "eclipse-total",
+    "name": "Eclipse Total",
+    "type": "power",
+    "rarity": "rare",
+    "cost": 3,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "eclipseTotal",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "bruxa_astral",
+    "description": "Os bônus das três fases ficam ativos ao mesmo tempo.",
+    "upgrade": {
+      "cost": 2,
+      "description": "Custa 2. Os bônus das três fases ficam ativos ao mesmo tempo."
+    }
+  },
+  {
+    "id": "lua-eterna",
+    "name": "Lua Eterna",
+    "type": "power",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "eternalMoon",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "bruxa_astral",
+    "description": "A fase não avança mais sozinha no início do turno (só por cartas).",
+    "upgrade": {
+      "cost": 1,
+      "description": "Custa 1. A fase não avança mais sozinha no início do turno (só por cartas)."
+    }
+  },
+  {
+    "id": "chuva-de-estrelas",
+    "name": "Chuva de Estrelas",
+    "type": "attack",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 4,
+        "hits": 5,
+        "random": true
+      }
+    ],
+    "character": "bruxa_astral",
+    "description": "Cause 4 de dano 5 vezes a inimigos aleatórios.",
+    "efeito": "cometa",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 5,
+          "hits": 5,
+          "random": true
+        }
+      ],
+      "description": "Cause 5 de dano 5 vezes a inimigos aleatórios."
+    }
+  },
+  {
+    "id": "mestra-do-cosmos",
+    "name": "Mestra do Cosmos",
+    "type": "power",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "cosmosMaster",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "bruxa_astral",
+    "description": "Sempre que a fase mudar para Lua Cheia, cause 6 de dano a todos os inimigos.",
+    "upgrade": {
+      "cost": 1,
+      "description": "Custa 1. Sempre que a fase mudar para Lua Cheia, cause 6 de dano a todos os inimigos."
+    }
   }
 ]

@@ -77,6 +77,25 @@
     ]
   },
   {
+    "id": "astrolabio-de-prata",
+    "name": "Astrolábio de Prata",
+    "rarity": "starter",
+    "description": "A primeira vez em cada combate que a fase mudar para Lua Cheia, ganhe 1 de energia.",
+    "sprite": "/assets/sprites/herois/bruxa_astral/retratos/bruxa_astral_reliquia_84.png",
+    "triggers": [
+      {
+        "on": "fullMoon",
+        "once": "combat",
+        "effects": [
+          {
+            "type": "gainEnergy",
+            "amount": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "pedra-de-amolar",
     "name": "Pedra de Amolar",
     "rarity": "common",

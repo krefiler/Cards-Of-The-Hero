@@ -9,7 +9,9 @@ export type Condition =
   /** O alvo é um inimigo que anunciou um ataque para o próximo turno. */
   | { type: "intendsAttack" }
   /** O Combo do turno, antes da carta que está sendo jogada, é `min` ou mais. */
-  | { type: "combo"; min: number };
+  | { type: "combo"; min: number }
+  /** A Fase da Lua do herói (Bruxa Astral) é `fase` (ou, com `not`, é outra). Sem Fases da Lua na luta, é falsa. */
+  | { type: "fase"; fase: "crescente" | "cheia" | "minguante"; not?: boolean };
 
 interface Conditional {
   /** Se existir e for falsa, o efeito é ignorado. */
@@ -63,6 +65,8 @@ export type Effect = Conditional &
     | { type: "addCard"; card: string; count: number; to: "drawPile" | "discardPile" | "hand" }
     /** Soma `amount` ao Combo do turno (o contador que sobe 1 a cada carta jogada). */
     | { type: "gainCombo"; amount: number }
+    /** Avança a Fase da Lua `times` vezes (padrão 1): Crescente → Cheia → Minguante → Crescente. */
+    | { type: "advancePhase"; times?: number }
     /** Cura quem age: `amount` fixo ou `percent` da vida máxima (arredondado para baixo). Nunca passa do máximo. */
     | { type: "heal"; amount?: number; percent?: number }
     /** Ouro ganho (só relíquias): vai para a run quando a luta termina. */
@@ -115,6 +119,8 @@ export interface CardDef {
   upgradeOf?: string;
   /** Se existir, só esse personagem encontra a carta nas recompensas. Sem ele, é incolor. */
   character?: string;
+  /** Nome do efeito visual do herói (da biblioteca de efeitos dele) que a carta dispara sobre o alvo, se não for o padrão. */
+  efeito?: string;
   /** Dica visual para a tela: como o herói anima esta carta (sem ela, a tela decide pelo tipo e pelos efeitos). */
   animacao?: "ataque" | "estocada" | "defesa" | "buff" | "habilidade" | "investida" | "dimensional";
 }
@@ -163,6 +169,8 @@ export interface CharacterDef {
   /** Relíquia com que o personagem começa a run. */
   startingRelic?: string;
   sprite?: string;
+  /** O herói joga com Fases da Lua (Bruxa Astral): a luta começa na Crescente. */
+  fasesDaLua?: boolean;
   /** Nome do sprite animado no catálogo da tela (`SPRITES`); sem ele, vale `sprite` ou o retângulo com o nome. */
   spriteAnimado?: string;
   /** Texto curto da classe, mostrado abaixo do card na tela de escolha do herói. */
@@ -171,7 +179,7 @@ export interface CharacterDef {
 
 /** Quando a relíquia dispara: os ganchos do combate, mais `rest` (descansar na fogueira, na run). */
 export type RelicHook =
-  | "combatStart" | "combatEnd" | "turnStart" | "cardPlayed" | "enemyDefeated" | "shuffle" | "rest" | "reaction" | "attackHit";
+  | "combatStart" | "combatEnd" | "turnStart" | "cardPlayed" | "enemyDefeated" | "shuffle" | "rest" | "reaction" | "attackHit" | "fullMoon";
 
 export interface RelicTrigger {
   on: RelicHook;
@@ -578,6 +586,8 @@ export interface CombatState {
   potionSlots: number;
   /** Combo do turno: sobe 1 a cada carta jogada (e com efeitos), zera no fim do turno. */
   combo: number;
+  /** Fase da Lua do herói (0 Crescente, 1 Cheia, 2 Minguante); null nas classes que não usam Fases da Lua. */
+  fase: number | null;
   /** Gatilhos "uma vez por turno" já usados neste turno (zeram no início do turno). */
   turnUsed: string[];
   /** Status gastos por um golpe (Choque) que saem do alvo quando a ação termina, se nenhuma reação os consumiu antes. */
@@ -636,6 +646,8 @@ export type CombatEvent =
   | { type: "choice"; kind: "discard"; count: number }
   /** O Combo mudou (`amount` pode ser negativo no fim do turno) e agora vale `total`. */
   | { type: "combo"; amount: number; total: number }
+  /** A Fase da Lua mudou de `from` para `phase` (0 Crescente, 1 Cheia, 2 Minguante). */
+  | { type: "moon"; from: number; phase: number }
   | { type: "flee"; enemy: number }
   /** O jogador bateu o limite de cartas por turno (trava contra loops): o turno dele é encerrado em seguida. */
   | { type: "turnLimit"; limit: number }
@@ -671,6 +683,7 @@ export type GameAction =
   | { type: "draw"; amount: number }
   | { type: "gainEnergy"; amount: number }
   | { type: "gainCombo"; amount: number }
+  | { type: "advancePhase" }
   | {
       type: "applyStatus"; target: EntityRef; status: string; amount: number;
       /** Quem aplicou (para bônus do aplicador e para a reação). */
@@ -692,7 +705,8 @@ export type GameAction =
   | { type: "endPlayerTurn" }
   | { type: "startEnemyTurn"; enemy: number }
   | { type: "enemyAct"; enemy: number }
-  | { type: "endEnemyTurn"; enemy: number };
+  /** `semEscolher`: o inimigo estava atordoado e não agiu, então a intenção anunciada continua a mesma. */
+  | { type: "endEnemyTurn"; enemy: number; semEscolher?: boolean };
 
 export type Action =
   | { type: "playCard"; handIndex: number; targetIndex?: number }

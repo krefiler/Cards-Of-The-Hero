@@ -4,6 +4,7 @@ import {
   eventOptionBlocked, eventPickCard, eventRemoveCard, eventUpgradeCard, finishCombat, leaveEvent, leaveShop, leaveTreasure,
   openChest, removalPrice, restCampfire, skipCard, upgradeCard, upgradedId, type EventEffect, type RunOptions, type RunState,
   applyAction, cardCost, createCombat, evalCondition, getIntent, legalActions,
+  CHEIA, CRESCENTE, DANO_DA_CHEIA, FASE_POR_NOME, MINGUANTE, faseAtiva, proximaFase,
   type Action, type CardDef, type CombatEvent, type CombatOptions, type CombatState, type Content,
 } from "../engine";
 
@@ -47,6 +48,7 @@ function valorDoStatusDeClasse(status: string, n: number, golpes: number, ataque
   if (status === "burn") return somaDecrescente(n);
   if (status === "chill") return somaDecrescente(n) * golpes;
   if (status === "shock") return n;
+  if (status === "stunned") return n; // (o valor real vem de `valorDeAplicarNoInimigo`: o dano que o inimigo deixa de causar)
   if (status === "mark") return VALOR_DA_MARCA * Math.min(n, ataques);
   return null;
 }
@@ -79,6 +81,12 @@ function valorDeAplicarNoInimigo(
   content: Content, state: CombatState, status: string, n: number, i: number, maisUma: { energia: number; mao: CardDef[] },
 ): number {
   const inimigo = state.enemies[i]!;
+  if (status === "stunned") {
+    // Atordoar tira o próximo turno do inimigo: vale o dano que ele causaria (chefes são imunes).
+    if (state.kind === "boss") return 0;
+    const it = getIntent(content, state, i);
+    return it.damage * it.hits + 3;
+  }
   const ataques = Math.max(1, ataquesNaMao(content, state.hand));
   const proprio = valorDoStatusDeClasse(status, n, golpesDoInimigo(content, state, i), ataques);
   if (proprio === null) return n * 3;
@@ -96,6 +104,63 @@ function valorDeAplicarNoInimigo(
     }
   }
   return proprio + 0.5 * melhor;
+}
+
+// ---------- Fases da Lua (Bruxa Astral) ----------
+//
+// Avançar a fase vale a diferença entre o que a mão ainda rende na fase nova e o que rende na fase de agora, mais o que a fase
+// em que o turno termina rende (Minguante: 5 de bloqueio que ainda faria falta; Crescente: o turno seguinte começa na Cheia).
+// O que a mão rende numa fase: o +3 de dano da Cheia em cada golpe de ataque e os efeitos de carta que só valem nela.
+
+/** A condição de fase do efeito vale na fase `fase`? (sem condição de fase, vale sempre) */
+function valeNaFase(c: { type: string; fase?: string; not?: boolean } | undefined, fase: number): boolean {
+  if (!c || c.type !== "fase") return true;
+  return (FASE_POR_NOME[c.fase as keyof typeof FASE_POR_NOME] === fase) !== (c.not === true);
+}
+
+/** Quanto a carta rende a mais por causa da fase `fase` (só o que muda com a fase). */
+function ganhoDaCartaNaFase(content: Content, def: CardDef, fase: number, vivos: number): number {
+  let v = 0;
+  for (const e of def.effects) {
+    const todos = def.target === "allEnemies" ? vivos : 1;
+    if (e.type === "damage") {
+      if (fase === CHEIA) v += DANO_DA_CHEIA * (e.hits ?? 1) * todos * (valeNaFase(e.if, fase) ? 1 : 0);
+      if (e.bonus?.if.type === "fase" && valeNaFase(e.bonus.if, fase)) v += e.bonus.amount * (e.hits ?? 1) * todos;
+    }
+    if (e.if?.type !== "fase" || !valeNaFase(e.if, fase) || (e.if.not === true)) continue;
+    if (e.type === "damage") v += e.amount * (e.hits ?? 1) * todos;
+    else if (e.type === "block") v += e.amount;
+    else if (e.type === "draw") v += e.amount * 3;
+    else if (e.type === "applyStatus") v += e.amount * 2.5 * todos;
+  }
+  return v;
+}
+
+/** O que a fase `fase` rende neste turno: nas cartas da mão (menos a que está sendo jogada) e no que acontece ao encerrar o turno. */
+function valorDaFaseNoTurno(content: Content, state: CombatState, fase: number, jogada: number, incoming: number): number {
+  const vivos = state.enemies.filter((e) => e.hp > 0).length;
+  const maoRestante = state.hand.filter((_, i) => i !== jogada).map((c) => content.cards[c.id]!);
+  let v = maoRestante.reduce((t, d) => t + ganhoDaCartaNaFase(content, d, fase, vivos), 0);
+  if (fase === MINGUANTE) v += Math.min(5, Math.max(0, incoming - state.player.block));
+  if (fase === CRESCENTE) v += 2; // a Crescente vira Cheia no próximo turno
+  return v;
+}
+
+/** Valor de avançar a fase `passos` vezes agora (a carta `jogada` sai da mão): a mudança do que a fase rende, mais os ganchos. */
+function valorDeAvancar(content: Content, state: CombatState, passos: number, jogada: number, incoming: number): number {
+  if (state.fase === null) return 0;
+  const vivos = state.enemies.filter((e) => e.hp > 0).length;
+  const st = state.player.statuses;
+  let fase = state.fase, v = 0;
+  for (let i = 0; i < passos; i++) {
+    const antes = fase;
+    fase = proximaFase(fase);
+    v += (st["lunarTide"] ?? 0) * 2 * 0.9;
+    if ((st["swiftOrbit"] ?? 0) > 0 && !state.turnUsed.includes("swiftOrbit") && i === 0) v += 3;
+    if (fase === CHEIA) v += (st["cosmosMaster"] ?? 0) * 6 * vivos;
+    void antes;
+  }
+  return v + valorDaFaseNoTurno(content, state, fase, jogada, incoming) - valorDaFaseNoTurno(content, state, state.fase, jogada, incoming);
 }
 
 // ---------- Defesa ----------
@@ -210,7 +275,7 @@ function cardValue(content: Content, state: CombatState, action: Action): number
     if (e.type === "damage") {
       const porCarta = (e.perCombo ?? 0) * state.combo + (e.perCardPlayed ?? 0) * (state.stats.cardsThisTurn + 1);
       const carga = e.scaleSelfStatus ? e.scaleSelfStatus.mult * (state.player.statuses[e.scaleSelfStatus.status] ?? 0) : 0;
-      const base = e.amount + porCarta + carga + (e.scaleBlock ? block * e.scaleBlock : 0) + (e.bonus ? (alvoRef !== undefined ? (evalCondition(content, state, e.bonus.if, "player", alvoRef) ? e.bonus.amount : 0) : e.bonus.amount / 2) : 0);
+      const base = e.amount + porCarta + carga + (e.raw || !faseAtiva(state, CHEIA) ? 0 : DANO_DA_CHEIA) + (e.scaleBlock ? block * e.scaleBlock : 0) + (e.bonus ? (alvoRef !== undefined ? (evalCondition(content, state, e.bonus.if, "player", alvoRef) ? e.bonus.amount : 0) : e.bonus.amount / 2) : 0);
       score += base * (e.hits ?? 1) * (def.target === "allEnemies" ? alive : 1) + (e.others ? base * e.others * (alive - 1) : 0);
       // Alvo marcado: cada golpe consome 1 Marca e causa +4; alvo com Choque: o primeiro dano causa +Choque.
       for (const i of inimigosAtingidos) {
@@ -223,6 +288,7 @@ function cardValue(content: Content, state: CombatState, action: Action): number
       blocoContado = true;
       score += Math.min(bloqueioDaCarta(content, state, def, alvoRef), Math.max(0, incoming - block));
     }
+    if (e.type === "advancePhase") score += valorDeAvancar(content, state, e.times ?? 1, action.handIndex, incoming);
     if (e.type === "draw") score += e.amount * 3;
     if (e.type === "gainEnergy") score += e.amount * 4;
     if (e.type === "applyStatus" && e.status === "arcaneCharge" && e.to === "self") score += e.amount * valorDaCarga(content, state);
@@ -286,6 +352,8 @@ export function staticCardValue(def: CardDef, andar = 6, contexto?: { content: C
       v += (defesa ? Math.min(e.amount, defesa.ponderado) : e.amount * 0.8) * (e.if ? 0.7 : 1);
     }
     else if (e.type === "draw") v += e.amount * 4 * (e.if ? 0.6 : 1);
+    else if (e.type === "advancePhase") v += 4 * (e.times ?? 1); // dá controle do tempo: leva à Cheia antes dos golpes fortes
+    else if (e.type === "applyStatus" && e.status === "stunned") v += 10; // tira o turno de um inimigo
     else if (e.type === "gainEnergy") v += e.amount * 5;
     else if (e.type === "gainCombo") v += e.amount * 2.5;
     // Carga Arcana: cada ponto soma +1 de dano em cada ataque do resto da luta (~8 ataques por luta).

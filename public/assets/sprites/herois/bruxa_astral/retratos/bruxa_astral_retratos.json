@@ -1,0 +1,25 @@
+{
+  "card_selecao": {
+    "arquivo": "bruxa_astral_card_selecao_pixel.png",
+    "largura": 272,
+    "altura": 470
+  },
+  "expressoes": {
+    "arquivo": "bruxa_astral_rosto_expressoes_pixel.png",
+    "frame": {
+      "largura": 96,
+      "altura": 96
+    },
+    "quadros": {
+      "neutro": 0,
+      "dano": 1,
+      "vitoria": 2
+    }
+  },
+  "icone": {
+    "32": "bruxa_astral_icone_pixel_32.png",
+    "48": "bruxa_astral_icone_pixel_48.png"
+  },
+  "reliquia": "bruxa_astral_reliquia_84.png",
+  "observacao": "O quadro 'neutro' das expressoes serve de retrato do HUD."
+}

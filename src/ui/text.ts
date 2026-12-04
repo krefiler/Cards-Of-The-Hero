@@ -13,11 +13,17 @@ export function statusAbbr(id: string): string {
   return statusName(id).slice(0, 3).toUpperCase();
 }
 
+const ROTULO_CURTO = { crescente: "Cresc", cheia: "Cheia", minguante: "Ming" } as const;
+
 /** Linhas curtas para desenhar dentro da carta. Um * marca efeito condicional (veja a descrição). */
 export function cardSummary(def: CardDef): string[] {
   const lines: string[] = [];
   for (const e of def.effects) {
-    const mark = e.if || (e.type === "damage" && e.bonus) ? "*" : "";
+    const antes = lines.length;
+    // Efeito de fase da lua: o resumo mostra "Cheia: 9" (o valor da fase) em vez de um asterisco, e a tela destaca a linha na fase certa.
+    const faseCond = e.if?.type === "fase" && !e.if.not ? e.if.fase : undefined;
+    const bonusDeFase = e.type === "damage" && e.bonus?.if.type === "fase" && !e.bonus.if.not ? e.bonus : undefined;
+    const mark = (e.if && e.if.type !== "fase") || (e.type === "damage" && e.bonus && !bonusDeFase) ? "*" : "";
     // (Efeito condicional: veja a descrição da carta.)
     if (e.type === "damage") {
       const hits = (e.hits ?? 1) > 1 ? `x${e.hits}` : "";
@@ -41,6 +47,16 @@ export function cardSummary(def: CardDef): string[] {
     else if (e.type === "removeStatus") lines.push(`limpa ${e.statuses.map(statusName).join("/")}`);
     else if (e.type === "doubleStatus") lines.push(`dobra ${statusName(e.status)}`);
     else if (e.type === "discard") lines.push(`descarte ${e.count}`);
+    else if (e.type === "advancePhase") lines.push(e.times && e.times > 1 ? `Avança ${e.times} fases` : "Avança a fase");
+    if (bonusDeFase && e.type === "damage") {
+      lines.push(`${ROTULO_CURTO[bonusDeFase.if.type === "fase" ? bonusDeFase.if.fase : "cheia"]}: ${e.amount + bonusDeFase.amount}${(e.hits ?? 1) > 1 ? ` x${e.hits}` : ""}`);
+    }
+    if (faseCond) {
+      // O que o efeito faz só nessa fase (soma ao valor base): "Ming: +4 bloq".
+      const repetido = e.type === "applyStatus" && def.effects.some((x) => x !== e && x.type === "applyStatus" && x.status === e.status);
+      const novas = lines.splice(antes).map((l) => (e.type === "applyStatus" && repetido ? `${statusName(e.status)} +${e.amount}` : e.type !== "damage" && /^\d/.test(l) ? `+${l}` : l));
+      lines.push(...novas.map((l) => `${ROTULO_CURTO[faseCond]}: ${l}`));
+    }
   }
   for (const k of def.keywords ?? []) lines.push(KEYWORD_NAMES[k]);
   return lines;

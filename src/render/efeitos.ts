@@ -31,6 +31,8 @@ export interface OpcoesDoEfeito {
   origem?: { x: number; y: number };
   /** Para um efeito em loop: pára sozinho depois deste tempo (ms). */
   duracaoMs?: number;
+  /** O efeito viaja de (x, y) até este ponto durante a volta dele (um projétil indo do herói ao alvo). */
+  ate?: { x: number; y: number };
 }
 
 export interface EfeitoAtivo {
@@ -42,6 +44,8 @@ export interface EfeitoAtivo {
   readonly espelhar: boolean;
   readonly origem: { x: number; y: number };
   readonly duracaoMs: number | undefined;
+  /** Ponto de chegada, se o efeito viaja (o ponto (x, y) é a partida). */
+  readonly ate?: { x: number; y: number };
   /** O efeito acabou (sem loop, no último quadro) ou foi parado. */
   terminou: boolean;
   /** Pára agora (para efeitos em loop, como o redemoinho da vitória). */
@@ -146,6 +150,7 @@ export class BibliotecaDeEfeitos {
     const efeito: EfeitoAtivo = {
       nome, x, y, tempo: 0, espelhar: opcoes.espelhar ?? false, duracaoMs: opcoes.duracaoMs,
       origem: opcoes.origem ?? ORIGEM_POR_EFEITO[nome] ?? { x: f.largura / 2, y: f.altura / 2 },
+      ...(opcoes.ate ? { ate: opcoes.ate } : {}),
       terminou: false,
       parar() {
         this.terminou = true;
@@ -196,7 +201,9 @@ export class BibliotecaDeEfeitos {
       ctx.save();
       ctx.imageSmoothingEnabled = false;
       ctx.globalCompositeOperation = "lighter";
-      ctx.translate(snap(e.x), snap(e.y));
+      // Um efeito que viaja anda do ponto de partida ao de chegada na duração de uma volta (sempre em pixel inteiro).
+      const andou = e.ate ? Math.min(1, e.tempo / this.duracaoMs(e.nome)) : 0;
+      ctx.translate(snap(e.ate ? e.x + (e.ate.x - e.x) * andou : e.x), snap(e.ate ? e.y + (e.ate.y - e.y) * andou : e.y));
       if (e.espelhar) ctx.scale(-1, 1);
       ctx.drawImage(img, this.quadroDe(e) * largura, 0, largura, altura, -e.origem.x * k, -e.origem.y * k, largura * k, altura * k);
       ctx.restore();

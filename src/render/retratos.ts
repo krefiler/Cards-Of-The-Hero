@@ -83,9 +83,14 @@ export async function carregarRetratos(urlJson: string, deps: DepsDeCarregamento
   return new Retratos(await recursos);
 }
 
-function conferirEscala(escala: number): void {
-  if (!Number.isInteger(escala) || escala < 1) throw new Error(`A escala dos retratos deve ser um inteiro >= 1 (veio ${escala})`);
+/** A escala é um inteiro >= 1 (cada pixel da imagem vira N pixels internos) ou 1/N com N inteiro (N pixels da imagem viram 1). */
+function conferirEscala(escala: number, permitirReducao = false): void {
+  const ok = escala >= 1 ? Number.isInteger(escala) : permitirReducao && escala > 0 && Number.isInteger(Math.round((1 / escala) * 1e6) / 1e6);
+  if (!ok) throw new Error(`A escala dos retratos deve ser um inteiro >= 1 ou 1/N (veio ${escala})`);
 }
+
+/** Largura (pixels) a partir da qual o card de seleção é desenhado pela metade: com cinco painéis, 272 pixels não cabem. */
+const LARGURA_MAXIMA_DO_CARD = 200;
 
 export class Retratos {
   constructor(private r: Recursos) {}
@@ -97,6 +102,11 @@ export class Retratos {
   /** Medida real do card de seleção (pixels da imagem). */
   get card(): { largura: number; altura: number } {
     return { largura: this.r.card.width, altura: this.r.card.height };
+  }
+
+  /** Escala do card na tela de seleção: 1 (pixel a pixel) ou 1/2 para um card grande (272x470), que só cabe reduzido. */
+  get escalaDoCard(): number {
+    return this.r.card.width > LARGURA_MAXIMA_DO_CARD ? 1 / 2 : 1;
   }
 
   /** Medida de um rosto (um quadro da tira de expressões). */
@@ -127,8 +137,9 @@ export class Retratos {
 
   private desenhar(
     ctx: CanvasRenderingContext2D, img: Fonte, sx: number, sw: number, sh: number, x: number, y: number, escala: number, ppu: number,
+    permitirReducao = false,
   ): void {
-    conferirEscala(escala);
+    conferirEscala(escala, permitirReducao);
     const snap = (v: number) => Math.round(v * ppu) / ppu;
     const k = escala / ppu; // uma unidade de pixel da imagem, na unidade do contexto
     ctx.save();
@@ -140,7 +151,7 @@ export class Retratos {
   /** O card da tela de seleção, com o canto de cima à esquerda em (`x`, `y`). Devolve o tamanho desenhado, na unidade do contexto. */
   desenharCard(ctx: CanvasRenderingContext2D, x: number, y: number, escala = 1, pixelsPorUnidade = 1): { w: number; h: number } {
     const { largura, altura } = this.card;
-    this.desenhar(ctx, this.r.card, 0, largura, altura, x, y, escala, pixelsPorUnidade);
+    this.desenhar(ctx, this.r.card, 0, largura, altura, x, y, escala, pixelsPorUnidade, true);
     return { w: (largura * escala) / pixelsPorUnidade, h: (altura * escala) / pixelsPorUnidade };
   }
 

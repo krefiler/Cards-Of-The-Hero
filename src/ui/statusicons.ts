@@ -45,6 +45,13 @@ const STYLES: Record<string, StatusStyle> = {
   livingBlade: { glyph: "arrow", color: "#41d6f6" },
   freeNext: { glyph: "arrow", color: "#ffcd75" },
   retaliate: { glyph: "spikes", color: "#ff6a4d" },
+  // Bruxa Astral: fases da lua e atordoamento
+  lunarTide: { glyph: "shield", color: "#73eff7" },
+  swiftOrbit: { glyph: "arrow", color: "#ffcd75" },
+  cosmosMaster: { glyph: "star", color: "#ffcd75" },
+  eternalMoon: { glyph: "star", color: "#b4cddc" },
+  eclipseTotal: { glyph: "eye", color: "#ffcd75" },
+  stunned: { glyph: "bolt", color: "#ffe14d" },
   // Poderes e outros bônus
   flameAura: { glyph: "flame", color: "#ffcd75" },
   overload: { glyph: "bolt", color: "#ffcd75" },

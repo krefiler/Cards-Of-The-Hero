@@ -447,16 +447,16 @@ describe("seleção de herói e interface", () => {
   const mk = (profile = createProfile()) =>
     new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: undefined, profile }, () => 9);
 
-  it("a tela de escolha tem quatro painéis, e o Espadachim começa liberado", () => {
+  it("a tela de escolha tem cinco painéis, e o Espadachim começa liberado", () => {
     const app = mk();
     app.pressTitle(app.titleButtons.findIndex((b) => b.id === "new"));
-    expect(app.characters.map((c) => c.id)).toEqual(["guerreiro", "mago", "elfa", ESP]);
-    const rects = [0, 1, 2, 3].map((i) => characterPanelRect(i, 4));
+    expect(app.characters.map((c) => c.id)).toEqual(["guerreiro", "mago", "elfa", ESP, "bruxa_astral"]);
+    const rects = [0, 1, 2, 3, 4].map((i) => characterPanelRect(i, 5));
     for (const r of rects) {
       expect(r.x).toBeGreaterThanOrEqual(0);
       expect(r.x + r.w).toBeLessThanOrEqual(480);
     }
-    for (let i = 1; i < 4; i++) expect(rects[i]!.x).toBeGreaterThanOrEqual(rects[i - 1]!.x + rects[i - 1]!.w);
+    for (let i = 1; i < 5; i++) expect(rects[i]!.x).toBeGreaterThanOrEqual(rects[i - 1]!.x + rects[i - 1]!.w);
     app.keyDown("4");
     expect(app.screen).toBe("map");
     expect(app.run).toMatchObject({ character: ESP, hp: 72, maxHp: 72, relics: ["bussola-arcana"] });

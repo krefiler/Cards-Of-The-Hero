@@ -1,7 +1,7 @@
 // Modelo de visão: o que a tela mostra *agora*. Ele é atualizado evento por evento,
 // na velocidade da animação, e nunca decide nada: só espelha o que o motor já decidiu.
 import {
-  STATUSES, keepsBlockAmong, type CardInstance, type CombatEvent, type CombatState, type Content, type EntityRef, type Statuses,
+  NOMES_DAS_FASES, STATUSES, keepsBlockAmong, type CardInstance, type CombatEvent, type CombatState, type Content, type EntityRef, type Statuses,
 } from "../engine";
 
 export interface ViewEntity {
@@ -32,6 +32,8 @@ export interface View {
   exhaustCount: number;
   /** Combo do turno. */
   combo: number;
+  /** Fase da Lua do herói (0 Crescente, 1 Cheia, 2 Minguante); null nas classes que não usam. */
+  fase: number | null;
   /** Poderes já jogados nesta luta. */
   powerCount: number;
   /** As cartas desses Poderes, em ordem (a barra de Poderes ativos). */
@@ -89,6 +91,7 @@ export function initialView(state: CombatState, opening: CombatEvent[] = []): Vi
     discardCount: 0,
     exhaustCount: 0,
     combo: 0,
+    fase: state.fase === null ? null : 0,
     powerCount: 0,
     powers: [],
     limbo: [],
@@ -113,6 +116,7 @@ export function snapView(view: View, state: CombatState): void {
   view.discardCount = state.discardPile.length;
   view.exhaustCount = state.exhaustPile.length;
   view.combo = state.combo;
+  view.fase = state.fase;
   view.powerCount = state.powerPile.length;
   view.powers = state.powerPile.map((c) => ({ ...c }));
   view.limbo = [];
@@ -210,6 +214,8 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
       const statuses = entity(view, ev.target).statuses;
       if (ev.total === 0) delete statuses[ev.status];
       else statuses[ev.status] = ev.total;
+      // Inimigo atordoado: o turno dele passa sem "enemyAction", mas o bloqueio dele some do mesmo jeito.
+      if (ev.status === "stunned" && ev.total === 0 && ev.target !== "player" && !keepsBlockAmong(statuses)) entity(view, ev.target).block = 0;
       const name = STATUSES[ev.status]?.name ?? ev.status;
       const debuff = STATUSES[ev.status]?.debuff ?? false;
       const positive = ev.amount > 0;
@@ -262,6 +268,10 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
     case "combo":
       view.combo = ev.total;
       return none;
+
+    case "moon":
+      view.fase = ev.phase;
+      return { delay: 700, fx: [{ type: "banner", text: `Lua ${NOMES_DAS_FASES[ev.phase]}!` }] };
 
     case "gold":
       return { delay: 120, fx: [{ type: "float", target: "player", text: `+${ev.amount} ouro`, color: "buff" }] };

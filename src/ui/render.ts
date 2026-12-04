@@ -5,6 +5,7 @@
 // Texto: fonte pixelada, só nos tamanhos de `typography.ts` (mínimo 16 px internos), sempre com sombra escura de
 // 1 pixel interno e em posições de pixel interno inteiro.
 import { personagemLiberado } from "./liberacao";
+import { CORES_DA_LUA, LUA_PX, destacarFases, dicaDaLua, faseBate, faseDaLinha, pixelsDaLua, trechosDaLinha } from "./lua";
 import {
   STATUSES, availableRooms, levelFromXp, levelProgress, talentLevel, talentPoints, talentsOf, workshopCost, workshopLevel, potionSlotsOf,  unlockProgress, campfireHealAmount, cardCostFor, currentRoom, eventOptionBlocked, removalPrice, upgradedId,
   type CardDef, type CardInstance, type MapNode, type PotionDef, type RelicDef, type RoomType,
@@ -74,6 +75,9 @@ export const MAO_DO_HEROI_PX = { x: 30, y: -42 };
 export const CORPO_DO_HEROI_PX = 70;
 /** Uma volta do redemoinho dura isto quando ele reforça o herói (ms); na vitória ele gira até sair do combate. */
 export const DURACAO_BUFF_MS = 800;
+
+/** Quanto tempo um efeito em loop (a singularidade) fica sobre o alvo (ms). */
+const DURACAO_LOOP_MS = 900;
 
 /** Pixels internos por pixel do sprite do herói (1 = tamanho original do desenho, sempre inteiro). */
 export const ESCALA_SPRITE = 1;
@@ -199,6 +203,7 @@ export class Renderer {
     this.drawFloats();
     this.piles();
     this.energy();
+    this.luas();
     this.endButton();
     this.info();
     this.hand(dt);
@@ -358,14 +363,15 @@ export class Renderer {
         case "cardPlay": {
           const jogada = this.app.content.cards[fx.card.id];
           const tipo = jogada ? tipoDeJogada(jogada) : null;
+          const efeito = jogada?.efeito;
           const vivos = g.view.enemies.flatMap((e, i) => (e.dead ? [] : [i]));
           const passou = g.time - entry.t;
           if (this.heroAnim && tipo) {
             if (tipo === "ataque" || tipo === "estocada" || tipo === "investida" || tipo === "dimensional") {
-              this.iniciarAtaque(tipo, fx.target !== undefined ? [fx.target] : vivos, passou);
+              this.iniciarAtaque(tipo, fx.target !== undefined ? [fx.target] : vivos, passou, efeito);
             }
             else if (tipo === "defesa") this.iniciarDefesa(passou);
-            else this.iniciarHabilidade(tipo === "buff");
+            else this.iniciarHabilidade(tipo === "buff", efeito, jogada?.target === "self" ? null : fx.target !== undefined ? [fx.target] : vivos);
           }
           // A carta sai da mão direto para o destino (descarte, exaustão ou barra de Poderes), sem parar no campo.
           const def = this.app.content.cards[fx.card.id]!;
@@ -411,21 +417,45 @@ export class Renderer {
   private efeitoSobreAlvos(alvos: number[], nome: string): void {
     if (!this.bib) return;
     if (!this.bib.nomes.includes(nome)) nome = "corte_arcano";
+    if (!this.bib.nomes.includes(nome)) return; // o herói não tem esse efeito (nem o corte padrão): sem efeito visual
     for (const i of alvos) {
       const r = enemyRect(i);
-      this.bib.tocarEfeito(nome, r.x + r.w / 2, r.y + r.h / 2);
+      // Efeito em loop (a singularidade) precisa de uma duração, senão giraria até o fim do combate.
+      this.bib.tocarEfeito(nome, r.x + r.w / 2, r.y + r.h / 2, this.bib.def(nome).loop ? { duracaoMs: DURACAO_LOOP_MS } : {});
     }
+  }
+
+  /** Efeito de uma carta de ataque: o projétil estelar voa da mão do herói ao alvo; os demais caem sobre cada alvo. */
+  private efeitoDaCarta(alvos: number[], nome: string): void {
+    if (!this.bib) return;
+    if (nome !== "projetil_estelar" || !this.bib.nomes.includes(nome)) return this.efeitoSobreAlvos(alvos, nome);
+    const mao = this.pontosDoHeroi().mao;
+    for (const i of alvos) {
+      const r = enemyRect(i);
+      this.bib.tocarEfeito(nome, mao.x, mao.y, { ate: { x: r.x + r.w / 2, y: r.y + r.h / 2 } });
+    }
+  }
+
+  /** Efeito sobre o meio do corpo do herói (reforços e cartas de tempo): o que a carta pede, ou o que a biblioteca tem de parecido. */
+  private efeitoNoCorpo(nome: string | undefined, duracaoMs?: number): void {
+    const corpo = this.pontosDoHeroi().corpo;
+    const tem = (n: string) => !!this.bib?.nomes.includes(n);
+    const usar = nome && tem(nome) ? nome : tem("redemoinho") ? "redemoinho" : tem("constelacao") ? "constelacao" : null;
+    if (!usar) return;
+    this.bib!.tocarEfeito(usar, corpo.x, corpo.y, this.bib!.def(usar).loop ? { duracaoMs: duracaoMs ?? DURACAO_LOOP_MS } : {});
   }
 
   /** A estocada sai da mão do herói, para a frente. */
   private efeitoEstocada(): void {
+    if (!this.bib?.nomes.includes("estocada")) return;
     const mao = this.pontosDoHeroi().mao;
-    this.bib?.tocarEfeito("estocada", mao.x, mao.y);
+    this.bib.tocarEfeito("estocada", mao.x, mao.y);
   }
 
   /** O redemoinho em volta do herói: uma volta (buff) ou até sair do combate (vitória, com `duracaoMs` indefinida). */
   private efeitoRedemoinho(duracaoMs?: number): EfeitoAtivo | null {
     const corpo = this.pontosDoHeroi().corpo;
+    if (!this.bib?.nomes.includes("redemoinho")) return null; // (a Bruxa não tem redemoinho)
     return this.bib?.tocarEfeito("redemoinho", corpo.x, corpo.y, duracaoMs === undefined ? {} : { duracaoMs }) ?? null;
   }
 
@@ -434,10 +464,10 @@ export class Renderer {
    * mão do herói. Investida (Investida Etérea, Eclipse): a animação "habilidade" e a estocada. Dimensional (Corte
    * Dimensional): "habilidade" e o corte dimensional sobre todos os alvos. O impacto vem depois, quando o dano acontece.
    */
-  private iniciarAtaque(tipo: "ataque" | "estocada" | "investida" | "dimensional", alvos: number[], jaPassouMs: number): void {
+  private iniciarAtaque(tipo: "ataque" | "estocada" | "investida" | "dimensional", alvos: number[], jaPassouMs: number, efeito?: string): void {
     const s = this.heroAnim;
     if (!s) return;
-    if (tipo === "ataque") s.tocar("atacar", undefined, { [QUADRO_EFEITO]: () => this.efeitoSobreAlvos(alvos, "corte_arcano") });
+    if (tipo === "ataque") s.tocar("atacar", undefined, { [QUADRO_EFEITO]: () => this.efeitoDaCarta(alvos, efeito ?? "corte_arcano") });
     else if (tipo === "estocada") s.tocar("atacar", undefined, { [QUADRO_ESTOCADA]: () => this.efeitoEstocada() });
     else if (tipo === "investida") s.tocar("habilidade", undefined, { [QUADRO_GOLPE_HABILIDADE]: () => this.efeitoEstocada() });
     else s.tocar("habilidade", undefined, { [QUADRO_GOLPE_HABILIDADE]: () => this.efeitoSobreAlvos(alvos, "corte_dimensional") });
@@ -445,11 +475,13 @@ export class Renderer {
   }
 
   /** Cartas de reforço e especiais: a animação "habilidade", com o redemoinho em volta do herói quando é um buff. */
-  private iniciarHabilidade(buff: boolean): void {
+  private iniciarHabilidade(buff: boolean, efeito?: string, alvos: number[] | null = null): void {
     const s = this.heroAnim;
     if (!s || s.nome === "morrer") return;
     s.tocar("habilidade");
-    if (buff) this.efeitoRedemoinho(DURACAO_BUFF_MS);
+    // Carta com efeito próprio: sobre os inimigos (debuffs) ou em volta do herói; reforço sem efeito próprio: o redemoinho.
+    if (efeito && alvos && alvos.length > 0) this.efeitoSobreAlvos(alvos, efeito);
+    else if (efeito || buff) this.efeitoNoCorpo(efeito, DURACAO_BUFF_MS);
   }
 
   private iniciarDefesa(jaPassouMs: number, forcar = false): void {
@@ -476,7 +508,7 @@ export class Renderer {
     const g = this.game;
     const heroi = chave === "p";
     const r = heroi ? HERO : enemyRect(Number(chave.slice(1)));
-    this.bib?.tocarEfeito("impacto", r.x + r.w / 2, r.y + r.h / 2, { espelhar: heroi });
+    if (this.bib?.nomes.includes("impacto")) this.bib.tocarEfeito("impacto", r.x + r.w / 2, r.y + r.h / 2, { espelhar: heroi }); // (a Bruxa não tem impacto: ficam o flash e o tremor)
     this.impactos.set(chave, { t0: g.time, dir: heroi ? -1 : 1 });
     if (heroi && this.heroAnim) this.flashAte = g.time + FLASH_ALVO_MS;
     if (completo) {
@@ -558,7 +590,10 @@ export class Renderer {
     const { ctx } = this;
     outlined(ctx, r.x, r.y, r.w, r.h, RELIC_COLOR[def.rarity]);
     const img = this.sprites.get(def.sprite);
-    if (img) ctx.drawImage(img, pxInterno(r.x), pxInterno(r.y), pxInterno(r.w), pxInterno(r.h));
+    // O ícone só é desenhado quando o tamanho dele é múltiplo (ou divisor) inteiro do espaço: sem suavização, outra razão serrilha.
+    const alvoPx = r.w * UNIT;
+    const razaoInteira = !!img && (img.naturalWidth % alvoPx === 0 || alvoPx % img.naturalWidth === 0) && r.w === r.h;
+    if (img && razaoInteira) ctx.drawImage(img, pxInterno(r.x), pxInterno(r.y), pxInterno(r.w), pxInterno(r.h));
     else text(ctx, def.name.charAt(0), r.x + r.w / 2, r.y + Math.floor((r.h - 8) / 2), { bold: true, align: "center", color: C.ink, shadow: false });
     if (hover) strokeRect(ctx, r.x - 2, r.y - 2, r.w + 4, r.h + 4, C.ice);
   }
@@ -775,6 +810,41 @@ export class Renderer {
     text(ctx, `${game.view.energy}/${game.view.maxEnergy}`, cx, cy - 4, { bold: true, align: "center", color: C.ink, shadow: false });
   }
 
+  /**
+   * As três luas do HUD (Bruxa Astral): Crescente, Cheia e Minguante em pixel art de 24x24 pixels internos, desenhadas em
+   * código. A fase de agora tem brilho dourado e moldura; as outras ficam apagadas. Fica logo acima da energia.
+   */
+  private luas(): void {
+    const { ctx, game } = this;
+    const fase = game.view.fase;
+    if (fase === null) return;
+    const lado = LUA_PX / UNIT; // 12 unidades
+    const x0 = 6, y0 = 168;
+    const eclipse = (game.view.player.statuses["eclipseTotal"] ?? 0) > 0;
+    for (let f = 0; f < 3; f++) {
+      const x = x0 + f * (lado + 4);
+      const ativa = f === fase || eclipse;
+      if (ativa) {
+        ctx.fillStyle = "rgba(255,205,117,0.35)"; // brilho
+        ctx.fillRect(x - 2.5, y0 - 2.5, lado + 5, lado + 5);
+        ctx.fillStyle = C.gold;
+        ctx.fillRect(x - 1, y0 - 1, lado + 2, lado + 2);
+      }
+      ctx.fillStyle = C.ink;
+      ctx.fillRect(x - (ativa ? 0.5 : 0), y0 - (ativa ? 0.5 : 0), lado + (ativa ? 1 : 0), lado + (ativa ? 1 : 0));
+      ctx.globalAlpha = ativa ? 1 : 0.4;
+      pixelsDaLua(f).forEach((linha, py) => {
+        for (const [px, n, tipo] of trechosDaLinha(linha)) {
+          ctx.fillStyle = CORES_DA_LUA[tipo]!;
+          ctx.fillRect(x + px / UNIT, y0 + py / UNIT, n / UNIT, 1 / UNIT);
+        }
+      });
+      ctx.globalAlpha = 1;
+    }
+    const dica = dicaDaLua(fase, game.view.player.statuses);
+    this.hotspots.push({ key: "lua", rect: { x: x0 - 3, y: y0 - 3, w: 3 * lado + 8 + 6, h: lado + 6 }, title: dica.title, body: dica.body, color: C.gold });
+  }
+
   private endButton(): void {
     const { ctx, game } = this;
     const off = game.busy || game.result !== null;
@@ -862,7 +932,16 @@ export class Renderer {
     const body = game.cardText(def.id);
     const kws = (def.keywords ?? []).map((k) => KEYWORD_NAMES[k]).join(", ");
     const lines = wrapLines(measurer(ctx, 8, false), kws && !body.includes(kws) ? `${body} [${kws}]` : body, r.w - 12, 8);
-    lines.forEach((l, k) => text(ctx, l, r.x + 6, r.y + 42 + k * 9, { color: C.snow }));
+    // "Crescente:", "Cheia:" e "Minguante:" ganham destaque quando a fase de agora é a da carta.
+    const trechos = destacarFases(lines, game.view.fase, game.view.player.statuses);
+    const medida = measurer(ctx, 8, false);
+    trechos.forEach((partes, k) => {
+      let px = r.x + 6;
+      for (const p of partes) {
+        text(ctx, p.texto, px, r.y + 42 + k * 9, { color: p.destaque ? C.gold : C.snow });
+        px += medida(p.texto);
+      }
+    });
   }
 
   /** Dica do elemento sob o mouse: aparece depois de um pequeno atraso e some sozinha; nunca cobre personagens nem intenções. */
@@ -924,8 +1003,12 @@ export class Renderer {
     text(ctx, TYPE_LABEL[def.type], x + CARD_W - 4, y + 3, { align: "right", color: C.snow });
     // Resumo dos efeitos
     const fit = measurer(ctx, 8, false);
+    const emCombate = this.app.screen === "combat";
     cardSummary(def).slice(0, 4).forEach((l, i) => {
-      text(ctx, fitLine(fit, l, CARD_W - 4), x + CARD_W / 2, y + 37 + i * 9, { align: "center", color: C.snow, maxW: CARD_W - 4 });
+      // Linha de fase da lua ("Cheia: 9"): em dourado quando a fase de agora é aquela.
+      const da = emCombate ? faseDaLinha(l) : null;
+      const ativa = da !== null && faseBate(this.game.view.fase, this.game.view.player.statuses, da);
+      text(ctx, fitLine(fit, l, CARD_W - 4), x + CARD_W / 2, y + 37 + i * 9, { align: "center", color: ativa ? C.gold : C.snow, maxW: CARD_W - 4 });
     });
     if (o.dim) rect(ctx, x, y, CARD_W, CARD_H, "rgba(26,28,44,0.55)");
     if (o.index !== undefined && o.index < 9) text(ctx, `${o.index + 1}`, x + 3, y + CARD_H - 10, { color: C.mist });
@@ -1143,11 +1226,12 @@ export class Renderer {
    */
   private painelComRetrato(r: Rect, ch: { name: string; maxHp: number; maxEnergy: number; description?: string; id: string }, ret: Retratos): void {
     const { ctx, app } = this;
-    const w = ret.card.largura / UNIT, h = ret.card.altura / UNIT;
+    const esc = ret.escalaDoCard;
+    const w = (ret.card.largura * esc) / UNIT, h = (ret.card.altura * esc) / UNIT;
     const x = r.x + Math.floor((r.w - w) / 2), y = r.y + 4;
     rect(ctx, x - 2, y - 2, w + 4, h + 4, C.gold); // moldura: borda dourada e contorno escuro
     rect(ctx, x - 1, y - 1, w + 2, h + 2, C.ink);
-    ret.desenharCard(ctx, x, y, 1, UNIT);
+    ret.desenharCard(ctx, x, y, esc, UNIT);
     const baixo = y + h + 5;
     text(ctx, ch.name, r.x + r.w / 2, baixo, { size: 8, bold: true, align: "center", color: C.gold, maxW: r.w - 8 });
     const nivel = levelFromXp(app.content, app.profile.xp[ch.id] ?? 0);

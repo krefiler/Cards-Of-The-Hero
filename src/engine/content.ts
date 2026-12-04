@@ -12,11 +12,12 @@ function check(cond: unknown, msg: string): asserts cond {
   if (!cond) fail(msg);
 }
 const isInt = (n: unknown): n is number => Number.isInteger(n);
-const RELIC_HOOKS = ["combatStart", "combatEnd", "turnStart", "cardPlayed", "enemyDefeated", "shuffle", "rest", "reaction", "attackHit"];
+const RELIC_HOOKS = ["combatStart", "combatEnd", "turnStart", "cardPlayed", "enemyDefeated", "shuffle", "rest", "reaction", "attackHit", "fullMoon"];
 
 function validateCondition(c: Condition, where: string): void {
-  check(["hpBelowHalf", "hasStatus", "intendsAttack", "combo"].includes(c.type), `${where}: condição desconhecida "${c.type}"`);
+  check(["hpBelowHalf", "hasStatus", "intendsAttack", "combo", "fase"].includes(c.type), `${where}: condição desconhecida "${c.type}"`);
   if (c.type === "combo") check(isInt(c.min) && c.min > 0, `${where}: combo.min deve ser inteiro > 0`);
+  if (c.type === "fase") check(["crescente", "cheia", "minguante"].includes(c.fase), `${where}: fase inválida "${c.fase}"`);
   if (c.type === "hasStatus") {
     check(c.status in STATUSES, `${where}: status "${c.status}" não existe`);
     check(c.who === "self" || c.who === "target", `${where}: "who" inválido`);
@@ -68,6 +69,12 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
   if (e.type === "gainCombo") {
     check(side === "card", `${where}: inimigos não ganham Combo`);
     check(isInt(e.amount) && e.amount > 0, `${where}: gainCombo.amount deve ser inteiro > 0`);
+    if (e.if) validateCondition(e.if, where);
+    return;
+  }
+  if (e.type === "advancePhase") {
+    check(side === "card", `${where}: inimigos não avançam a fase da lua`);
+    check(e.times === undefined || (isInt(e.times) && e.times > 0), `${where}: advancePhase.times deve ser inteiro > 0`);
     if (e.if) validateCondition(e.if, where);
     return;
   }

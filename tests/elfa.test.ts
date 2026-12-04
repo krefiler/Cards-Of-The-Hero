@@ -608,11 +608,11 @@ describe("seleção de personagem com três opções", () => {
     new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: new MemoryStore(), profile }, () => 99);
   const toSelect = (app: App) => app.pressTitle(app.titleButtons.findIndex((b) => b.id === "new"));
 
-  it("a tela de escolha tem quatro painéis (Guerreiro, Mago, Elfa e Espadachim), lado a lado, dentro da tela", () => {
+  it("a tela de escolha tem cinco painéis (Guerreiro, Mago, Elfa, Espadachim e Bruxa), lado a lado, dentro da tela", () => {
     const app = mk();
     toSelect(app);
-    expect(app.characters.map((c) => c.id)).toEqual(["guerreiro", "mago", ELFA, "espadachim"]);
-    const rects = [0, 1, 2, 3].map((i) => characterPanelRect(i, 4));
+    expect(app.characters.map((c) => c.id)).toEqual(["guerreiro", "mago", ELFA, "espadachim", "bruxa_astral"]);
+    const rects = [0, 1, 2, 3, 4].map((i) => characterPanelRect(i, 5));
     for (const r of rects) {
       expect(r.x).toBeGreaterThanOrEqual(0);
       expect(r.x + r.w).toBeLessThanOrEqual(480);
@@ -631,7 +631,7 @@ describe("seleção de personagem com três opções", () => {
     expect(app.notice).toMatch(/chefe do ato 2/);
     app.keyDown("3");
     expect(app.screen).toBe("select");
-    const r = characterPanelRect(2, 4);
+    const r = characterPanelRect(2, 5);
     app.pointerDown(r.x + 5, r.y + 5);
     expect(app.screen).toBe("select");
     app.pointerMove(r.x + 5, r.y + 5);
@@ -641,7 +641,7 @@ describe("seleção de personagem com três opções", () => {
   it("liberada, a Elfa começa a run com a vida, o baralho e a relíquia dela", () => {
     const app = mk({ ...createProfile(), unlocked: ["chefe-do-ato-2"] });
     toSelect(app);
-    const panel = characterPanelRect(2, 4);
+    const panel = characterPanelRect(2, 5);
     app.pointerMove(panel.x + 5, panel.y + 5);
     expect(app.infoLines()[0]).toMatch(/^Elfa: 70 PV, 10 cartas/);
     expect(app.infoLines()[1]).toContain("Aljava Antiga");

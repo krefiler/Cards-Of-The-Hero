@@ -96,6 +96,11 @@ export function comboHooks(ctx: Ctx, antes: number, depois: number): GameAction[
   return collect(ctx, ["player"], (d, h) => d.onComboChange?.({ ...h, antes, depois }));
 }
 
+/** Ganchos dos status do herói quando a Fase da Lua avança de `antes` para `depois`. */
+export function phaseHooks(ctx: Ctx, antes: number, depois: number): GameAction[] {
+  return collect(ctx, ["player"], (d, h) => d.onPhaseChange?.({ ...h, antes, depois }));
+}
+
 /** Se o jogador guarda a mão no fim do turno (ex.: Sombra da Floresta). */
 export function keepsHand(state: CombatState): boolean {
   return Object.keys(state.player.statuses).some((id) => STATUSES[id]?.keepsHand);

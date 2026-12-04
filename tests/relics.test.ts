@@ -266,7 +266,7 @@ describe("relíquias: dados e validação", () => {
   const by = (id: string) => real.relics[id]!;
 
   it("as 8 relíquias do documento (mais o Cristal Arcano, do Mago), com raridade e gatilho", () => {
-    expect(Object.keys(real.relics)).toHaveLength(13); // + Bússola Arcana (Espadachim), Aljava Antiga (Elfa), Coração Teimoso e Bolsa Sem Fundo (desbloqueáveis)
+    expect(Object.keys(real.relics)).toHaveLength(14); // + Astrolábio de Prata (Bruxa), Bússola Arcana (Espadachim), Aljava Antiga (Elfa), Coração Teimoso e Bolsa Sem Fundo (desbloqueáveis)
     expect(by("medalha-de-ferro").rarity).toBe("starter");
     expect(by("medalha-de-ferro").triggers).toEqual([{ on: "combatEnd", effects: [{ type: "heal", amount: 6 }] }]);
     expect(by("pedra-de-amolar").triggers[0]).toMatchObject({ on: "cardPlayed", cardType: "attack", once: "combat", effects: [{ type: "damage", amount: 4 }] });

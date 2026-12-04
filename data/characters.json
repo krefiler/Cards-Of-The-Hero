@@ -80,5 +80,28 @@
     "startingRelic": "bussola-arcana",
     "spriteAnimado": "espadachim_arcano",
     "description": "Dano em sequência: cada carta jogada reforça o Combo. Gaste Carga Arcana em golpes enormes."
+  },
+  {
+    "id": "bruxa_astral",
+    "name": "Bruxa Astral",
+    "maxHp": 70,
+    "maxEnergy": 3,
+    "handSize": 5,
+    "starterDeck": [
+      "projetil-estelar",
+      "projetil-estelar",
+      "projetil-estelar",
+      "projetil-estelar",
+      "veu-estelar",
+      "veu-estelar",
+      "veu-estelar",
+      "veu-estelar",
+      "pulso-lunar",
+      "girar-astros"
+    ],
+    "startingRelic": "astrolabio-de-prata",
+    "fasesDaLua": true,
+    "spriteAnimado": "bruxa_astral",
+    "description": "Fases da lua: ataque na Cheia, compre na Crescente e defenda na Minguante."
   }
 ]

@@ -770,7 +770,7 @@ Classe de dano em sequência. Combina técnica de espada com energia arcana. É 
 - Combo é um contador do turno. Sobe 1 cada vez que você joga uma carta (qualquer tipo) e zera no fim do seu turno.
 - Cartas com "Combo N+" ganham um efeito extra quando o contador está em N ou mais. O contador é contado antes da carta que está sendo jogada.
 - Golpes múltiplos de uma mesma carta (como o Combo Fluido) contam como UMA carta jogada, não como vários golpes.
-- Combo não é perdido ao receber dano. Não passa de um turno para o outro.
+- Combo não é perdido ao receber dano. Não passa de um turno para o outro. Trava de segurança: no máximo 100 cartas jogadas por turno; ao chegar nesse limite, o turno do jogador termina.
 
 **Status próprio: Carga Arcana**
 
@@ -797,7 +797,7 @@ Legenda: C = comum, I = incomum, R = rara, P = poder. Custo entre parênteses. V
 | 5 | Combo Fluido | Ataque | C | 2 | Cause 6 de dano 2 vezes. |
 | 6 | Estocada Rápida | Ataque | C | 0 | Cause 4 de dano. |
 | 7 | Passo Lateral | Habilidade | C | 0 | Ganhe 3 de bloqueio. Compre 1 carta. |
-| 8 | Ritmo | Ataque | C | 1 | Cause 5 de dano. Ganhe +1 de Combo. |
+| 8 | Ritmo | Ataque | C | 1 | Cause 6 de dano. Ganhe +1 de Combo extra. |
 | 9 | Reflexo | Habilidade | C | 1 | Ganhe 7 de bloqueio. Combo 3+: compre 1 carta. |
 | 10 | Corte em Arco | Ataque | C | 1 | Cause 4 de dano a todos os inimigos. |
 | 11 | Finalizador | Ataque | I | 1 | Cause 3 de dano por ponto de Combo. |
@@ -809,7 +809,7 @@ Legenda: C = comum, I = incomum, R = rara, P = poder. Custo entre parênteses. V
 | 17 | Mestre de Combos | Poder | R | 2 | Sempre que o Combo chegar a 5, ganhe 1 de energia (1 vez por turno). |
 | 18 | Lâmina Encantada | Habilidade | C | 1 | Ganhe 2 de Carga Arcana. |
 | 19 | Canalizar | Ataque | C | 1 | Cause 6 de dano. Ganhe 1 de Carga Arcana. |
-| 20 | Escudo de Energia | Habilidade | C | 1 | Ganhe 6 de bloqueio. Ganhe 1 de Carga Arcana. |
+| 20 | Escudo de Energia | Habilidade | C | 1 | Ganhe 7 de bloqueio. Ganhe 1 de Carga Arcana. |
 | 21 | Investida Etérea | Ataque | I | 2 | Cause 14 de dano. Sua próxima carta custa 0. |
 | 22 | Descarga Arcana | Ataque | I | 2 | Cause 8 de dano, mais 3 por Carga Arcana. Perca toda a Carga. |
 | 23 | Ressonância | Habilidade | I | 1 | Dobre sua Carga Arcana. Exaurir. |
@@ -819,7 +819,7 @@ Legenda: C = comum, I = incomum, R = rara, P = poder. Custo entre parênteses. V
 | 27 | Eclipse | Ataque | R | 3 | Cause 30 de dano, mais 2 por Carga Arcana. Perca toda a Carga. Exaurir. |
 | 28 | Concentração | Habilidade | C | 1 | Compre 2 cartas. Descarte 1. |
 | 29 | Contra-Ataque | Habilidade | I | 1 | Ganhe 8 de bloqueio. Quando for atacado neste turno, cause 4 de dano ao atacante. |
-| 30 | Foco de Batalha | Habilidade | I | 2 | Ganhe 10 de bloqueio. Combo 3+: ganhe 2 de Carga Arcana. |
+| 30 | Foco de Batalha | Habilidade | I | 2 | Ganhe 14 de bloqueio. Combo 3+: ganhe 2 de Carga Arcana. |
 
 **Sprites e efeitos por carta**
 
@@ -840,6 +840,249 @@ Legenda: C = comum, I = incomum, R = rara, P = poder. Custo entre parênteses. V
 - Se a Carga Arcana compete bem com o Combo, ou se o jogador sempre escolhe um só arquétipo.
 - Custo e efeito de Eclipse (30+ de dano a 3 de energia).
 - Retrato, ícone e arte das cartas: aguardando a entrega do ChatGPT.
+
+## Pendências guardadas de balanceamento
+
+Estado em 3 de dezembro de 2026, depois de 6 rodadas com o robô de simulação (`npm run sim`). Nada disto altera `data/` ainda.
+
+**Rework do Espadachim Arcano (a fazer)**
+
+A classe está forte demais e quase unidimensional. Com 500 runs: 90,8% a 92,5% de vitória no Ato 1 e 11,4% de chegada ao Ato 3 (a melhor entre as quatro). O robô escolhe quase só o arquétipo de Carga (Contra-Ataque 92%, Dança das Lâminas 82%, Aura Turquesa 78%, Ressonância 74%) e ignora o de Combo (Combo Fluido 1,3%, Tempestade de Aço 2,8%, Reflexo 2,5%, Corte em Arco 3,2%, Estocada Rápida 3,6%). O rework deve:
+
+- enfraquecer o motor de Carga (candidatos: Contra-Ataque 8 de bloqueio e 4 de dano para 7 e 3; Dança das Lâminas de 5 para 4; revisar Aura Turquesa e Ressonância);
+- dar força de verdade ao arquétipo de Combo (Combo Fluido a custo 1 com 5 de dano duas vezes; Tempestade de Aço com 4 de dano por carta; revisar Mestre de Combos e Sequência Perfeita);
+- manter a identidade: Combo (contador do turno) e Carga Arcana (status permanente);
+- ser decidido com dados de run completa (Atos 2 e 3), não só do Ato 1.
+
+**Resultados até aqui (500 runs, Ato 1, valores atuais)**
+
+| Classe | Vitória no Ato 1 | Chega ao Ato 3 | Vence a run |
+| --- | --- | --- | --- |
+| Guerreiro | 92,0% | 2,2% | 0,0% |
+| Espadachim | 90,8% | 11,4% | 0,6% |
+| Elfa | 59,2% | 0,0% | 0,0% |
+| Mago | 57,6% | 1,6% | 0,0% |
+
+- O Ato 1 é fácil e o Ato 2 é uma parede: a maioria das mortes do Ato 2 é em combates comuns e elites nos andares 2 a 8, não no chefe. Pode ser a escala dos inimigos ou o robô (foi calibrado só no Ato 1, limita o baralho a 18 cartas e descansa só abaixo de 70% de vida).
+- O Mago e a Elfa chegam ao chefe do Ato 1 com 10 a 15 pontos de vida a menos que as outras classes. Quase todas as mortes deles são no Rei Ogro.
+- Pacote já medido para o Ato 1 (aplicar só depois de definir o Ato 2): Mago com 70 de vida, Elfa com 72 e fogueira do Ato 1 de 30% para 40%. Dá cerca de 70% de vitória para as duas no Ato 1.
+- Usar só a vida para chegar a 75% inverteria as identidades (Mago com 78 e Guerreiro com 60). Descartado.
+- Metas provisórias para o robô: chegar ao Ato 3 em 40 a 60% das runs e vencer a run em 10 a 20%. Para o Ato 1, aproximar as classes (no máximo 10 a 15 pontos de diferença) elevando as fracas; nerf só depois, com dados dos três atos.
+- Cartas quase nunca escolhidas, para revisar depois: Mago (Combustão e Escudo de Mana 0%, Dissipar, Pulso Arcano, Geada Profunda e Mestre dos Elementos de 1 a 3%); Elfa (Paciência e Chuva de Flechas 0%, Caçada 0,5%, Tiro Ricocheteante 3%).
+
+**Prompt guardado: rodada 6 (diagnóstico do Ato 2)**
+
+```
+Balanceamento, rodada 6: diagnóstico do Ato 2. Nada em data/ nem no GAME_DESIGN.md muda.
+
+1. Escala: mostre os multiplicadores e a fórmula de escala por ato dos dados (vida
+   e dano dos inimigos no Ato 2 contra o Ato 1). Para os combates comuns do Ato 2
+   (andares 1 a 8), mostre a vida e o dano por turno médios, ao lado dos comuns do
+   Ato 1 (7,6 por turno), e a razão entre os dois.
+
+2. Poder do jogador: ao entrar no Ato 2, para cada classe, mostre o tamanho médio
+   do baralho, o dano causado por turno, a vida e as relíquias. Compare com o fim
+   do Ato 1.
+
+3. Sensibilidade (500 runs, run completa, 4 classes): multiplique a vida e o dano dos
+   inimigos do Ato 2 por 1,0 (atual), 0,9, 0,8 e 0,7, e mostre em uma tabela
+   "chega ao Ato 3" e "vence a run" por classe.
+
+4. Limites do robô (Espadachim e Mago, 500 runs, valores atuais): teste, um de cada
+   vez, (a) teto de baralho de 18 para 25, (b) descansar abaixo de 85% da
+   vida em vez de 70%, (c) o robô compra e usa poções e relíquias na loja, se ele ainda não
+   faz. Mostre o efeito de cada um em "chega ao Ato 3".
+
+Se algum item não for possível de medir, diga qual e pare. Tabelas curtas. Rode build e
+testes. Commit no final, sem push.
+```
+
+## Pipeline de arte de personagem (ficha de produção)
+
+Fluxo validado com o Espadachim Arcano. Cada personagem novo repete os mesmos passos, na mesma ordem. Todo arquivo do ChatGPT passa pelo validador antes de entrar no jogo.
+
+**Passos**
+
+1. **Prancha de conceito.** Uma imagem única com o personagem em pé, turnaround, detalhes, expressões, paleta, sprites de combate, efeitos, arma e ícones. É a referência de tudo: anexar a prancha em todo pedido seguinte, senão o ChatGPT inventa outro personagem.
+2. **Folha de combate (160x160 por quadro).** Animações: parado (6), atacar (8), dano (3), morrer (8), defesa (6), vitória (6), habilidade (8). Total de 45 quadros, 7200x160 px. Pedir em duas levas (primeiro parado, atacar, dano e morrer; depois defesa, vitória e habilidade, mantendo os quadros antigos intactos).
+3. **Efeitos (192x192 por quadro).** Corte, impacto, redemoinho e estocada, em folhas separadas, mais o escudo (160x160). Paleta própria de até 16 cores.
+4. **Retratos.** Pedir uma ilustração em pé a partir da prancha; o card de seleção (272x470), as expressões do rosto (3 quadros, neutro, dano e vitória, 96x96 e 48x48) e o ícone (48 e 32) são convertidos para a grade de pixels a partir dessa ilustração.
+5. **Integração.** Arquivos em `public/assets/sprites/herois/<personagem>/`, o JSON da folha e o catálogo (`src/render/catalogo.ts`) apontam para eles; efeitos em `efeitos/`, retratos em `retratos/`.
+
+**Regras de arquivo da folha de combate**
+
+- PNG RGBA, quadros de 160x160, tamanho exato, sem semitransparência e sem antialiasing.
+- No máximo 64 cores (a paleta do personagem inteira).
+- Âncora (80, 152): os pés ficam na mesma linha em todos os quadros.
+- O herói olha para a direita (inimigos são espelhados no código).
+- Todos os quadros de uma animação devem ser diferentes entre si; "dano" com pelo menos 2 quadros distintos.
+- A silhueta não pode ter fenda horizontal: nada de empurrar a parte de cima do corpo para cima e deixar um espaço vazio na cintura (aconteceu na v3 do Espadachim).
+- JSON em português: `frame {largura, altura}`, `ancora {x, y}`, `animacoes {parado, atacar, dano, morrer, defesa, vitoria, habilidade}` com `quadros`, `fps`, `loop`, e `efeito_escudo {arquivo, quadros, fps, loop}`.
+
+**Erros já vistos (lista de verificação)**
+
+- Tamanho diferente do pedido (a folha de 64 px quando pediam 160, o card de 953x1650).
+- Imagem grande reduzida: milhares de cores e nenhum bloco de pixel real. Pedir sempre "desenhado direto na grade" e conferir.
+- Fenda na cintura no idle.
+- Fundo removido com sobra quadriculada nas bordas.
+- Quadros repetidos nas animações (idle e dano).
+- Efeito pequeno demais, com 3 cores.
+- Um arquivo da pasta do jogo sobrescrito por uma cópia antiga. Conferir o conteúdo no próprio jogo.
+
+**Validador:** `python3 validar_sprites.py PASTA --perfil heroi` (cores, semitransparência, quadros, pés, quadros ampliados, quadro vazio ou cortado, fenda horizontal).
+
+## Conta e save na nuvem (etapa 13) e co-op (etapa 14)
+
+**Decisões da etapa 13**
+
+- Serviço: Supabase (Postgres, login e regras de segurança por usuário). O jogo continua estático na Vercel e fala direto com o Supabase pelo navegador.
+- Login opcional para jogar sozinho (sem conta, o save fica no navegador). **Co-op exige conta**, com apelido único.
+- Dados: `perfis` (user\_id, apelido único, criado\_em) e `saves` (user\_id, dados do perfil, dados da run em andamento, versão, atualizado\_em). Cada usuário só lê e grava o próprio registro (Row Level Security).
+- Conflito entre save local e da nuvem: mostrar as duas datas e deixar o jogador escolher; nunca sobrescrever em silêncio.
+- Chaves: a chave "anon" fica no jogo (`.env`); a `service_role` nunca.
+- Privacidade (LGPD): consentimento ao criar a conta, política curta e botão de apagar conta e dados.
+- Plano gratuito: 50 mil usuários ativos por mês e 500 MB de banco, mas o projeto pausa após 1 semana sem uso. Para abrir ao público, usar plano pago.
+
+**Preparação para o co-op (feita já na etapa 13)**
+
+- Identidade pública separada do save privado: o apelido fica em `perfis`, para depois aparecer na sala e na lista de amigos sem expor o save.
+- Função pura de **hash do estado do jogo** e teste de determinismo (mesma semente e mesma lista de ações dão o mesmo hash em dezenas de runs). É a base para detectar dessincronização entre jogadores.
+- Auditoria do motor (sem refatorar): onde ele supõe um único jogador, se há `Math.random` ou relógio dentro da lógica, se as ações são comandos serializáveis e se um combate pode ser refeito a partir da semente e das ações.
+
+**Co-op (etapa 14, a projetar)**
+
+Direção proposta: partidas privadas entre amigos (código de sala), sem matchmaking e sem ranking. Todos os clientes rodam o mesmo motor determinístico com a mesma semente e trocam só as ações dos jogadores (lockstep), por um canal em tempo real (Supabase Realtime), com um jogador como anfitrião que ordena as ações e o hash do estado para conferir a sincronia. Como cada jogador usa uma conexão em tempo real e o plano gratuito permite 200 simultâneas, isso comporta cerca de 100 salas de 2 jogadores no teste.
+
+Decisões em aberto:
+
+- Número de jogadores (2, ou até 3 ou 4).
+- Mapa compartilhado (todos andam juntos) ou caminhos separados que se encontram nos combates.
+- Vida: cada um com a sua ou uma reserva compartilhada.
+- Inimigos: vida e dano escalam com o número de jogadores; quem alvo os inimigos mira.
+- Turno: todos jogam ao mesmo tempo e o turno acaba quando todos confirmam, ou um de cada vez.
+- Loja, fogueira, eventos e recompensas por jogador.
+- Cartas de apoio entre jogadores (curar, dar bloqueio ao aliado) para cada classe.
+- O que acontece se um jogador cai da conexão (esperar, passar a vez, bot).
+
+## Bruxa Astral (5ª classe)
+
+Classe de magia e controle. Dobra o tempo por meio das fases da lua e usa o cosmos para atingir vários inimigos, enfraquecê-los e planejar o turno. Fica ao lado do Guerreiro (tanque), do Mago (elementos), da Elfa (Marca) e do Espadachim (Combo e Carga). Proposta de projeto: valores iniciais, para balancear com o robô depois de implementada.
+
+### Visão geral
+
+| Item | Valor |
+| --- | --- |
+| Vida inicial | 70 |
+| Energia por turno | 3 |
+| Cartas por turno | 5 |
+| Deck inicial | 10 cartas: 4 Projétil Estelar, 4 Véu Estelar, 1 Pulso Lunar, 1 Girar Astros |
+| Pool total | 30 cartas (4 iniciais + 26 de recompensa) |
+| Relíquia inicial | Astrolábio de Prata: a primeira vez em cada combate que a fase mudar para Lua Cheia, ganhe 1 de energia |
+| Desbloqueio | Liberada por padrão desde o início, como o Espadachim (regra de desbloqueio a definir depois) |
+| Sprite | 160x160, âncora (80,152), 45 quadros, voltada para a direita |
+
+### Mecânica própria: Fases da Lua
+
+O combate começa na Lua Crescente. No início de cada turno seguinte, a fase avança sozinha para a próxima, em ciclo: Crescente, Cheia, Minguante, Crescente... Cartas podem avançar a fase na hora ("Avance a fase"). A fase atual vale para o jogador inteiro e aparece num indicador de 3 luas no HUD.
+
+| Fase | Bônus passivo | Quando vale |
+| --- | --- | --- |
+| Lua Crescente | Compre 1 carta extra | No início do turno em que a fase for Crescente |
+| Lua Cheia | Seus ataques causam +3 de dano | Enquanto a fase for Cheia |
+| Lua Minguante | Ganhe 5 de bloqueio | Ao encerrar o turno em Minguante |
+
+Palavras de carta: "Crescente:", "Cheia:" e "Minguante:" dão um efeito extra se a fase atual for aquela, conferida antes da carta fazer qualquer coisa. "Avance a fase" move uma fase para a frente e os bônus passivos da nova fase valem na hora (o de Crescente, que é de início de turno, só vale no início do turno). "Avance a fase 2 vezes" pula uma fase. A fase persiste só até o fim do combate.
+
+Por que funciona: o ciclo de 3 turnos ensina o ritmo (preparar, atacar, proteger), e as cartas de "avançar" dão controle do tempo, que é a fantasia da classe. Usa regras que o motor já tem (comprar, dano, bloqueio, Vulnerável, Fraco, Atordoado) mais um contador novo.
+
+### Arquétipos
+
+- **Lua Cheia (explosão):** avança a fase até a Cheia e joga ataques fortes na janela de dano. Cometa, Supernova, Chuva de Meteoros, Colapso Astral.
+- **Lua Crescente (fluxo):** compra de cartas e preparação, com cartas baratas que avançam a fase. Alinhamento, Constelação, Fulgor, Órbita Veloz.
+- **Lua Minguante (controle):** debuffs e bloqueio na fase defensiva. Singularidade, Gravidade, Escudo de Cristal, Buraco Negro.
+
+### Cartas (30)
+
+Legenda: C = comum, I = incomum, R = rara, P = poder. "Avance a fase" move Crescente para Cheia, Cheia para Minguante e Minguante para Crescente.
+
+| # | Carta | Tipo | Raridade | Custo | Efeito |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Projétil Estelar | Ataque | Inicial | 1 | Cause 6 de dano. |
+| 2 | Véu Estelar | Habilidade | Inicial | 1 | Ganhe 5 de bloqueio. |
+| 3 | Pulso Lunar | Ataque | Inicial | 1 | Cause 5 de dano. Cheia: cause 9. |
+| 4 | Girar Astros | Habilidade | Inicial | 1 | Avance a fase. Compre 1 carta. |
+| 5 | Orvalho Estelar | Habilidade | C | 0 | Ganhe 3 de bloqueio. Crescente: compre 1 carta. |
+| 6 | Alinhamento | Habilidade | C | 1 | Compre 2 cartas. Avance a fase. |
+| 7 | Cometa | Ataque | C | 1 | Cause 7 de dano. Cheia: cause 12. |
+| 8 | Chuva de Meteoros | Ataque | C | 2 | Cause 5 de dano a todos os inimigos. Cheia: cause 9. |
+| 9 | Lança Celeste | Ataque | C | 1 | Cause 8 de dano. Avance a fase. |
+| 10 | Fulgor | Habilidade | C | 0 | Ganhe 3 de bloqueio. Avance a fase. |
+| 11 | Escudo de Cristal | Habilidade | C | 1 | Ganhe 7 de bloqueio. Minguante: ganhe 11. |
+| 12 | Eclipse Parcial | Habilidade | C | 1 | Aplique 2 Fraco. Minguante: aplique também 2 Vulnerável. |
+| 13 | Poeira Cósmica | Habilidade | C | 0 | Ganhe 4 de bloqueio. Minguante: compre 1 carta. |
+| 14 | Raio Lunar | Ataque | C | 1 | Cause 6 de dano. Crescente: compre 1 carta. |
+| 15 | Fragmento Estelar | Ataque | C | 1 | Cause 4 de dano 2 vezes. Cheia: 3 vezes. |
+| 16 | Singularidade | Habilidade | I | 2 | Aplique 2 Vulnerável. Minguante: aplique 3. |
+| 17 | Constelação | Habilidade | I | 2 | Compre 2 cartas. Avance a fase 2 vezes. |
+| 18 | Supernova | Ataque | I | 2 | Cause 12 de dano. Cheia: cause 20. |
+| 19 | Maré Noturna | Habilidade | I | 1 | Ganhe 6 de bloqueio. Reter. |
+| 20 | Gravidade | Habilidade | I | 1 | Aplique 1 Vulnerável a todos os inimigos. Minguante: aplique 2. |
+| 21 | Fenda no Tempo | Habilidade | I | 0 | Ganhe 1 de energia. Avance a fase. Exaurir. |
+| 22 | Maré Lunar | Poder | I | 1 | Sempre que a fase avançar, ganhe 2 de bloqueio. |
+| 23 | Órbita Veloz | Poder | I | 1 | Sempre que a fase avançar, compre 1 carta (1 vez por turno). |
+| 24 | Aurora | Ataque | I | 2 | Cause 8 de dano a todos os inimigos. Ganhe 6 de bloqueio. |
+| 25 | Colapso Astral | Ataque | R | 3 | Cause 18 de dano a todos os inimigos. Exaurir. |
+| 26 | Buraco Negro | Habilidade | R | 3 | Atordoe 1 inimigo e aplique 3 Vulnerável a ele. Exaurir. |
+| 27 | Eclipse Total | Poder | R | 3 | Os bônus das três fases ficam ativos ao mesmo tempo. |
+| 28 | Lua Eterna | Poder | R | 2 | A fase não avança mais sozinha no início do turno (só por cartas). |
+| 29 | Chuva de Estrelas | Ataque | R | 2 | Cause 4 de dano 5 vezes a inimigos aleatórios. |
+| 30 | Mestra do Cosmos | Poder | R | 2 | Sempre que a fase mudar para Lua Cheia, cause 6 de dano a todos os inimigos. |
+
+Cartas da prancha de conceito ajustadas: Projétil Estelar (cause 6) e Singularidade (2 Vulnerável) ficaram como no desenho, Colapso Astral manteve 18 de dano a todos. Constelação mudou de "compre 2 e ganhe 2 de Poder Mágico" para "compre 2 e avance a fase 2 vezes", porque Poder Mágico seria uma cópia da Força e da Carga Arcana; a mecânica das fases cumpre esse papel.
+
+### Para o motor
+
+- Contador de fase do jogador (0 a 2), com início em Crescente e avanço no início de cada turno a partir do 2º, exceto com Lua Eterna.
+- Efeito "Avance a fase" (N vezes) e gancho "ao avançar a fase" e "ao mudar para Lua Cheia".
+- Condição de carta "Crescente/Cheia/Minguante:" avaliada antes do efeito da carta.
+- Bônus passivos: compra extra no início do turno (Crescente), +3 de dano em ataques (Cheia), bloqueio ao encerrar o turno (Minguante). Eclipse Total liga os três.
+- Reaproveita: Vulnerável, Fraco, Atordoado, Reter, Exaurir, dano a inimigos aleatórios e a todos.
+- HUD: indicador de 3 luas com a fase atual destacada, mais um aviso curto quando a fase mudar.
+- Os dados entram nos mesmos arquivos de cartas e personagens; o motor não pode assumir fase fora da Bruxa (outras classes ignoram o contador).
+
+### Sprites e efeitos
+
+Segue o pipeline do Espadachim: quadros 160x160, âncora (80,152), PNG RGBA com até 64 cores, sem semitransparência, personagem voltada para a direita. A prancha de conceito trouxe 64x64, que não usamos; o conceito serve só de referência de visual.
+
+| Animação | Quadros | FPS | Loop |
+| --- | --- | --- | --- |
+| parado | 6 | 6 | sim |
+| atacar | 8 | 12 | não |
+| dano | 3 | 10 | não |
+| morrer | 8 | 8 | não |
+| defesa | 6 | 10 | não |
+| vitoria | 6 | 8 | não |
+| habilidade | 8 | 12 | não |
+
+Total: 45 quadros, uma faixa de 7200x160. Efeitos em quadros de 192x192:
+
+| Efeito | Usado por | Quadros |
+| --- | --- | --- |
+| projetil\_estelar | Projétil Estelar, Lança Celeste, Raio Lunar | 6 |
+| cometa | Cometa, Supernova, Chuva de Meteoros | 8 |
+| singularidade | Singularidade, Gravidade, Buraco Negro (redemoinho) | 8, em loop |
+| constelacao | Constelação, Alinhamento, Girar Astros | 6 |
+| colapso\_astral | Colapso Astral, Aurora | 8 |
+| escudo\_astral | Véu Estelar, Escudo de Cristal e demais bloqueios (efeito\_escudo) | 6 |
+
+Além disso: 3 ícones de lua (Crescente, Cheia, Minguante) em 24x24 para o HUD, retrato de seleção (card), rosto com 3 expressões (neutro, dano, vitória) em 48 e ícone 32, como nos outros heróis.
+
+### Pontos a confirmar
+
+- Buraco Negro não atordoa chefes (decidido); ele ainda aplica os 3 de Vulnerável. Elites: a confirmar.
+- Valores do bônus de fase (+3 de dano, 5 de bloqueio) e do Colapso Astral: balancear com o robô; risco de a Lua Cheia ficar forte demais com Mestra do Cosmos e Eclipse Total.
+- Como a fase é mostrada ao co-op (etapa 14): é estado do jogador, então cada pessoa tem a sua.
+- Melhorias das cartas (carta melhorada) ainda a definir; sugestão: +30% nos números ou custo menor nos poderes.
 
 ## Fontes e pontos a confirmar
 

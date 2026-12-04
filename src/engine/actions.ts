@@ -1,10 +1,11 @@
 import { evalCondition } from "./conditions";
 import {
   EngineError, HAND_LIMIT, MAX_ENEMIES, appliedBonus, damageTakenHooks, reactionHooks, reactionMult, statusAppliedHooks, enqueue, entity, hpLostHooks, isAlive, keepsBlock, turnEndHooks,
-  turnStartHooks, keepsHand, retainedCount, comboHooks, type Ctx,
+  turnStartHooks, keepsHand, retainedCount, comboHooks, phaseHooks, type Ctx,
 } from "./context";
 import { nextFloat, nextInt, shuffle } from "./rng";
 import { enemyAscension } from "./ascension";
+import { BLOQUEIO_DA_MINGUANTE, CARTAS_DA_CRESCENTE, CHEIA, CRESCENTE, DANO_DA_CHEIA, MINGUANTE, faseAtiva, proximaFase } from "./lua";
 import { relicEffects, takeFirstStatusBonus } from "./modifiers";
 import { scaleDown, spawnEnemy } from "./scaling";
 import { STATUSES, calcDamage } from "./statuses";
@@ -100,6 +101,9 @@ export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, 
         break;
       case "gainCombo":
         out.push({ type: "gainCombo", amount: e.amount });
+        break;
+      case "advancePhase":
+        for (let i = 0; i < (e.times ?? 1); i++) out.push({ type: "advancePhase" });
         break;
       case "heal":
         out.push({
@@ -207,6 +211,20 @@ function resetCombo(ctx: Ctx): void {
   if (ctx.state.combo > 0) changeCombo(ctx, -ctx.state.combo);
 }
 
+/**
+ * Avança a Fase da Lua uma posição (Crescente → Cheia → Minguante → Crescente): anota o evento e devolve os ganchos
+ * "ao avançar a fase" (status do herói) e "ao mudar para Lua Cheia" (relíquias). Sem Fases da Lua na luta, não faz nada.
+ */
+export function changePhase(ctx: Ctx): GameAction[] {
+  const { state } = ctx;
+  if (state.fase === null) return [];
+  const antes = state.fase;
+  const depois = proximaFase(antes);
+  state.fase = depois;
+  ctx.events.push({ type: "moon", from: antes, phase: depois });
+  return [...phaseHooks(ctx, antes, depois), ...(depois === CHEIA ? relicHooks(ctx, "fullMoon") : [])];
+}
+
 /** Bloqueio com que o combate começa (melhorias entre runs). */
 function startBlock(ctx: Ctx): GameAction[] {
   const amount = ctx.state.modifiers.reduce((sum, m) => (m.type === "combatBlock" ? sum + m.amount : sum), 0);
@@ -262,7 +280,9 @@ function execute(ctx: Ctx, a: GameAction): void {
       if (!isAlive(state, targetRef) || !isAlive(state, a.source)) return;
       const target = entity(state, targetRef);
       const source = entity(state, a.source);
-      const base = a.amount
+      // Lua Cheia: cada golpe do herói soma o bônus da fase, como a Força (antes dos multiplicadores).
+      const faseBonus = a.source === "player" && !a.raw && faseAtiva(state, CHEIA) ? DANO_DA_CHEIA : 0;
+      const base = a.amount + faseBonus
         + (a.scaleBlock ? Math.floor(source.block * a.scaleBlock) : 0)
         + (a.scaleTargetStatus ? Math.floor((target.statuses[a.scaleTargetStatus.status] ?? 0) * a.scaleTargetStatus.mult) : 0)
         + (a.scaleSelfStatus ? Math.floor((source.statuses[a.scaleSelfStatus.status] ?? 0) * a.scaleSelfStatus.mult) : 0);
@@ -343,6 +363,9 @@ function execute(ctx: Ctx, a: GameAction): void {
     case "gainCombo":
       enqueue(ctx, changeCombo(ctx, a.amount));
       return;
+    case "advancePhase":
+      enqueue(ctx, changePhase(ctx));
+      return;
     case "gainEnergy":
       state.player.energy += a.amount;
       ctx.events.push({ type: "energy", amount: a.amount, total: state.player.energy });
@@ -355,6 +378,8 @@ function execute(ctx: Ctx, a: GameAction): void {
         targetRef = living[nextInt(state.rng, living.length)]!;
       }
       if (!isAlive(state, targetRef)) return;
+      // Chefes são imunes ao atordoamento (os outros status continuam valendo neles).
+      if (a.status === "stunned" && targetRef !== "player" && state.kind === "boss") return;
       const statuses = entity(state, targetRef).statuses;
       let amount = a.double ? statuses[a.status] ?? 0 : a.amount;
       if (amount === 0) return;
@@ -432,7 +457,9 @@ function execute(ctx: Ctx, a: GameAction): void {
       if (!keepsBlock(state, "player")) state.player.block = 0;
       state.player.energy = state.player.maxEnergy;
       ctx.events.push({ type: "turnStart", turn: state.turn });
-      let count = state.player.handSize;
+      // A fase da lua avança sozinha a partir do 2º turno (menos com a Lua Eterna), antes da compra.
+      const porSi = state.turn >= 2 && state.fase !== null && (state.player.statuses["eternalMoon"] ?? 0) === 0 ? changePhase(ctx) : [];
+      let count = state.player.handSize + (faseAtiva(state, CRESCENTE) ? CARTAS_DA_CRESCENTE : 0);
       if (state.turn === 1) {
         // Cartas inatas sempre entram na mão inicial, mesmo passando do tamanho dela.
         count = Math.max(count, state.drawPile.filter((c) => hasKeyword(ctx, c, "innate")).length);
@@ -441,6 +468,7 @@ function execute(ctx: Ctx, a: GameAction): void {
         // Relíquias de início de combate entram depois de o bloqueio zerar e antes da compra.
         ...(state.turn === 1 ? relicHooks(ctx, "combatStart") : []),
         ...(state.turn === 1 ? startBlock(ctx) : []),
+        ...porSi,
         { type: "draw", amount: count },
         ...turnStartHooks(ctx, "player"),
         ...relicHooks(ctx, "turnStart"),
@@ -468,7 +496,9 @@ function execute(ctx: Ctx, a: GameAction): void {
       state.hand = kept;
       ctx.events.push({ type: "discardHand", count: discarded });
       resetCombo(ctx); // o Combo não passa de um turno para o outro
-      enqueue(ctx, [...handEnd, ...turnEndHooks(ctx, "player")]);
+      // Lua Minguante: ganha bloqueio ao encerrar o turno, antes de os inimigos agirem.
+      const minguante: GameAction[] = faseAtiva(state, MINGUANTE) ? [{ type: "gainBlock", target: "player", amount: BLOQUEIO_DA_MINGUANTE }] : [];
+      enqueue(ctx, [...handEnd, ...minguante, ...turnEndHooks(ctx, "player")]);
       return;
     }
     case "startEnemyTurn": {
@@ -483,6 +513,13 @@ function execute(ctx: Ctx, a: GameAction): void {
         return;
       }
       if (!keepsBlock(state, a.enemy)) enemy.block = 0; // o bloqueio some no começo do turno do dono
+      if ((enemy.statuses["stunned"] ?? 0) > 0) {
+        // Atordoado: perde o turno (o veneno ainda faz efeito) e a intenção anunciada continua a mesma.
+        delete enemy.statuses["stunned"];
+        ctx.events.push({ type: "status", target: a.enemy, status: "stunned", amount: -1, total: 0 });
+        enqueue(ctx, [...turnStartHooks(ctx, a.enemy), { type: "endEnemyTurn", enemy: a.enemy, semEscolher: true }]);
+        return;
+      }
       enqueue(ctx, [
         ...turnStartHooks(ctx, a.enemy),
         { type: "enemyAct", enemy: a.enemy },
@@ -502,7 +539,7 @@ function execute(ctx: Ctx, a: GameAction): void {
     case "endEnemyTurn": {
       if (state.enemies[a.enemy]!.hp <= 0) return;
       enqueue(ctx, turnEndHooks(ctx, a.enemy));
-      chooseNextAction(ctx, a.enemy);
+      if (!a.semEscolher) chooseNextAction(ctx, a.enemy);
       return;
     }
   }
