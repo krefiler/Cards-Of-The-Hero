@@ -638,11 +638,11 @@ describe("visual: animações e efeitos por carta", () => {
     poder.joga("espada-viva");
     poder.frames(3);
     expect(poder.r.heroAnim.nome).toBe("habilidade");
-    expect(poder.efeitos()).toContain("aura_energia");
+    expect(poder.efeitos()).toEqual(expect.arrayContaining(["aura_atras", "aura_frente"]));
     const carga = await combate();
     carga.joga("lamina-encantada");
     carga.frames(3);
-    expect(carga.efeitos()).toContain("aura_energia");
+    expect(carga.efeitos()).toEqual(expect.arrayContaining(["aura_atras", "aura_frente"]));
   });
 });
 

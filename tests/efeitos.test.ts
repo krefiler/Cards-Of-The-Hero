@@ -14,7 +14,7 @@ import { carregarSprite, limparCacheDeSprites, type DepsDeCarregamento, type Fon
 import { SPRITES } from "../src/render/catalogo";
 import { App } from "../src/ui/app";
 import { OPCOES_KEY, carregarOpcoes, guardarOpcoes } from "../src/ui/opcoes";
-import { Renderer, QUADRO_ESTOCADA, MAO_DO_HEROI_PX, CORPO_DO_HEROI_PX, AURA_SOBE_PX, DURACAO_BUFF_MS } from "../src/ui/render";
+import { Renderer, QUADRO_ESTOCADA, MAO_DO_HEROI_PX, CORPO_DO_HEROI_PX, AURA_CENTRO_PX, DURACAO_BUFF_MS } from "../src/ui/render";
 import { MemoryStore } from "../src/ui/storage";
 
 const DIR = new URL("../public/assets/sprites/herois/espadachim_arcano/", import.meta.url);
@@ -59,7 +59,7 @@ beforeEach(() => { limparCacheDeEfeitos(); limparCacheDeSprites(); });
 // ---------------------------------------------------------------- Arquivos e carregador
 
 describe("arquivos dos efeitos", () => {
-  it("o JSON dos efeitos tem os dez efeitos com quadros de 192x192", () => {
+  it("o JSON dos efeitos tem os onze efeitos com quadros de 192x192", () => {
     expect(lerJson("efeitos/espadachim_efeitos.json")).toEqual({
       frame: { largura: 192, altura: 192 },
       efeitos: {
@@ -72,7 +72,8 @@ describe("arquivos dos efeitos", () => {
         golpe_final: { arquivo: "espadachim_golpe_final.png", quadros: [0, 1, 2, 3, 4, 5, 6, 7], fps: 14, loop: false },
         combo: { arquivo: "espadachim_combo.png", quadros: [0, 1, 2, 3, 4, 5], fps: 14, loop: false },
         escudo_arcano: { arquivo: "espadachim_escudo_arcano.png", quadros: [0, 1, 2, 3, 4, 5, 6, 7], fps: 12, loop: false },
-        aura_energia: { arquivo: "espadachim_aura_energia.png", quadros: [0, 1, 2, 3, 4, 5, 6, 7], fps: 10, loop: true },
+        aura_atras: { arquivo: "espadachim_aura_atras.png", quadros: [0, 1, 2, 3, 4, 5, 6, 7], fps: 10, loop: true },
+        aura_frente: { arquivo: "espadachim_aura_frente.png", quadros: [0, 1, 2, 3, 4, 5, 6, 7], fps: 10, loop: true },
       },
     });
   });
@@ -87,7 +88,9 @@ describe("arquivos dos efeitos", () => {
     expect(pngSize("efeitos/espadachim_golpe_final.png")).toEqual({ w: 8 * 192, h: 192 });
     expect(pngSize("efeitos/espadachim_combo.png")).toEqual({ w: 6 * 192, h: 192 });
     expect(pngSize("efeitos/espadachim_escudo_arcano.png")).toEqual({ w: 8 * 192, h: 192 });
-    expect(pngSize("efeitos/espadachim_aura_energia.png")).toEqual({ w: 8 * 192, h: 192 });
+    expect(pngSize("efeitos/espadachim_aura_atras.png")).toEqual({ w: 8 * 192, h: 192 });
+    expect(pngSize("efeitos/espadachim_aura_frente.png")).toEqual({ w: 8 * 192, h: 192 });
+    expect(existsSync(new URL("efeitos/espadachim_aura_energia.png", DIR))).toBe(false); // a aura de uma camada só foi retirada
   });
 
   it("as folhas antigas (v2) foram apagadas; só a v3 ficou", () => {
@@ -98,16 +101,16 @@ describe("arquivos dos efeitos", () => {
 });
 
 describe("carregarEfeitos", () => {
-  it("lê o JSON e as 10 folhas (da pasta do JSON), uma vez só (cache)", async () => {
+  it("lê o JSON e as 11 folhas (da pasta do JSON), uma vez só (cache)", async () => {
     const { d, chamadas } = depsFx();
     const a = await carregarEfeitos(URL_FX, d);
     const b = await carregarEfeitos(URL_FX, d);
     expect(chamadas.json).toBe(1);
     expect(chamadas.imagens.sort()).toEqual([
-      "aura_energia", "combo", "corte_arcano", "corte_dimensional", "corte_em_arco", "escudo_arcano", "estocada", "golpe_final", "impacto", "redemoinho",
+      "aura_atras", "aura_frente", "combo", "corte_arcano", "corte_dimensional", "corte_em_arco", "escudo_arcano", "estocada", "golpe_final", "impacto", "redemoinho",
     ].map((n) => `/assets/sprites/herois/espadachim_arcano/efeitos/espadachim_${n}.png`));
     expect(a).not.toBe(b); // cada biblioteca tem a sua lista de efeitos tocando
-    expect(a.nomes.sort()).toEqual(["aura_energia", "combo", "corte_arcano", "corte_dimensional", "corte_em_arco", "escudo_arcano", "estocada", "golpe_final", "impacto", "redemoinho"]);
+    expect(a.nomes.sort()).toEqual(["aura_atras", "aura_frente", "combo", "corte_arcano", "corte_dimensional", "corte_em_arco", "escudo_arcano", "estocada", "golpe_final", "impacto", "redemoinho"]);
     expect(a.frame).toEqual({ largura: 192, altura: 192 });
   });
 
@@ -377,7 +380,7 @@ async function combate(opcoes: { reduzir?: boolean; semAura?: boolean } = {}) {
   const efeitosDeps = depsFx({
     json: async () => {
       const dados = lerJson("efeitos/espadachim_efeitos.json");
-      if (opcoes.semAura) delete dados.efeitos.aura_energia;
+      if (opcoes.semAura) { delete dados.efeitos.aura_atras; delete dados.efeitos.aura_frente; }
       return dados;
     },
   }).d;
@@ -438,29 +441,60 @@ describe("efeitos no combate", () => {
     expect(c.ate(() => c.efeitos().includes("impacto"))).toBe(true);
   });
 
-  it("buff: uma volta da aura em volta do herói, com a animação de habilidade", async () => {
+  /** As camadas da aura que estão tocando. */
+  const camadas = (c: Awaited<ReturnType<typeof combate>>) => c.r.bib!.ativos.filter((x) => x.nome === "aura_atras" || x.nome === "aura_frente");
+  const nomeDaImagem = (q: Chamada) => (q.args[0] as { nome?: string }).nome;
+
+  it("buff: uma volta da aura (as duas camadas, juntas) em volta do herói, com a animação de habilidade", async () => {
     const c = await combate();
     c.joga("rugido", undefined);
-    expect(c.ate(() => c.efeitos().includes("aura_energia"))).toBe(true);
+    expect(c.ate(() => c.efeitos().includes("aura_atras"))).toBe(true);
     expect(c.r.heroAnim!.nome).toBe("habilidade");
-    const e = c.r.bib!.ativos.find((x) => x.nome === "aura_energia")!;
-    expect(e.duracaoMs).toBe(DURACAO_BUFF_MS);
-    expect(e.x).toBe(68);
-    expect(e.y).toBe(100 - CORPO_DO_HEROI_PX / 2 - AURA_SOBE_PX / 2); // um pouco acima do meio do corpo: a base fica nos pés
+    const [atras, frente] = ["aura_atras", "aura_frente"].map((n) => c.r.bib!.ativos.find((x) => x.nome === n)!);
+    expect(frente).toBeDefined();
+    // Começam no mesmo instante e andam juntas, pela duração de um reforço, centradas no meio do corpo (pés em y=152 do quadro).
+    expect(atras!.tempo).toBe(frente!.tempo);
+    expect([atras!.duracaoMs, frente!.duracaoMs]).toEqual([DURACAO_BUFF_MS, DURACAO_BUFF_MS]);
+    for (const e of [atras!, frente!]) {
+      expect(e.x).toBe(68);
+      expect(e.y).toBe(100 - AURA_CENTRO_PX / 2);
+    }
     expect(c.efeitos()).not.toContain("redemoinho");
-    expect(c.r.bib!.duracaoMs(e.nome)).toBe(DURACAO_BUFF_MS);
+    expect(c.r.bib!.duracaoMs("aura_atras")).toBe(DURACAO_BUFF_MS);
+    c.frames(Math.ceil((DURACAO_BUFF_MS + 100) / 16));
+    expect(camadas(c)).toHaveLength(0); // as duas somem
+    expect(c.r.heroAnim!.nome).toBe("parado");
+  });
+
+  it("ordem de desenho: a camada de trás vem antes do sprite do herói e a da frente, depois", async () => {
+    const c = await combate();
+    c.joga("rugido", undefined);
+    c.ate(() => c.efeitos().includes("aura_atras"));
     c.calls.length = 0;
     c.frames(1);
     const imagens = draws(c.calls);
-    const nomeDaImagem = (c: Chamada) => (c.args[0] as { nome?: string }).nome;
+    const at = imagens.findIndex((q) => nomeDaImagem(q) === "espadachim_aura_atras");
     const heroi = imagens.findIndex((q) => nomeDaImagem(q) === "folha");
-    const aura = imagens.findIndex((q) => nomeDaImagem(q) === "espadachim_aura_energia");
-    expect(heroi).toBeGreaterThanOrEqual(0);
-    expect(aura).toBeGreaterThan(heroi);
-    expect(imagens[aura]!.args.slice(-4)).toEqual([-48, -48, 96, 96]); // 192 px internos, centrados
-    c.frames(Math.ceil((DURACAO_BUFF_MS + 100) / 16));
-    expect(c.efeitos()).not.toContain("aura_energia"); // acabou
-    expect(c.r.heroAnim!.nome).toBe("parado");
+    const fr = imagens.findIndex((q) => nomeDaImagem(q) === "espadachim_aura_frente");
+    expect([at, heroi, fr].every((i) => i >= 0)).toBe(true);
+    expect(at).toBeLessThan(heroi);
+    expect(fr).toBeGreaterThan(heroi);
+    for (const i of [at, fr]) expect(imagens[i]!.args.slice(-4)).toEqual([-48, -48, 96, 96]); // 192 px internos, centrados
+  });
+
+  it("a biblioteca separa as camadas: 'tras' desenha só o que fica por trás; 'frente' (o padrão), o resto", async () => {
+    const b = await carregarEfeitos(URL_FX, depsFx().d);
+    b.tocarEfeito("aura_atras", 10, 10);
+    b.tocarEfeito("aura_frente", 10, 10);
+    b.tocarEfeito("impacto", 10, 10);
+    const quais = (camada?: "tras" | "frente") => {
+      const { ctx, calls } = fakeCtx();
+      b.desenhar(ctx, 1, 1, camada);
+      return draws(calls).map((q) => nomeDaImagem(q));
+    };
+    expect(quais("tras")).toEqual(["espadachim_aura_atras"]);
+    expect(quais("frente")).toEqual(["espadachim_aura_frente", "espadachim_impacto"]);
+    expect(quais()).toEqual(quais("frente")); // o comportamento de antes: sem camada, tudo o que não é "por trás"
   });
 
   it("um poder também é um buff (animação de habilidade e aura)", async () => {
@@ -468,27 +502,29 @@ describe("efeitos no combate", () => {
     c.joga("foco-tatico", undefined);
     c.frames(2);
     expect(c.r.heroAnim!.nome).toBe("habilidade");
-    expect(c.efeitos()).toContain("aura_energia");
+    expect(c.efeitos()).toEqual(expect.arrayContaining(["aura_atras", "aura_frente"]));
   });
 
-  it("vitória: a aura gira em loop em volta do herói até sair do combate", async () => {
+  it("vitória: as duas camadas giram em loop em volta do herói até sair do combate", async () => {
     const c = await combate();
     c.g.state.enemies.forEach((e) => { e.hp = 1; });
     c.g.view.enemies.forEach((e) => { e.hp = 1; });
     c.joga("golpe");
     expect(c.ate(() => c.r.heroAnim!.nome === "vitoria")).toBe(true);
     c.frames(10);
-    expect(c.efeitos()).toContain("aura_energia");
+    expect(camadas(c)).toHaveLength(2);
     c.frames(300); // bem depois da animação de vitória
-    expect(c.efeitos()).toContain("aura_energia"); // segue girando
+    expect(camadas(c)).toHaveLength(2); // seguem girando
     expect(c.r.heroAnim!.quadro).toBe(45);
-    expect(c.r.bib!.ativos.find((e) => e.nome === "aura_energia")?.duracaoMs).toBeUndefined();
-    expect(c.r.bib!.ativos.find((e) => e.nome === "aura_energia")?.y).toBe(100 - CORPO_DO_HEROI_PX / 2 - AURA_SOBE_PX / 2);
+    for (const e of camadas(c)) {
+      expect(e.duracaoMs).toBeUndefined();
+      expect(e.y).toBe(100 - AURA_CENTRO_PX / 2);
+    }
     expect(c.efeitos()).not.toContain("redemoinho");
     c.app.keyDown("Enter");
     expect(c.app.screen).not.toBe("combat");
     c.frames(1);
-    expect(c.efeitos()).not.toContain("aura_energia");
+    expect(camadas(c)).toHaveLength(0);
   });
 
   it("biblioteca sem aura usa o redemoinho para reforço e vitória", async () => {
@@ -512,7 +548,8 @@ describe("efeitos no combate", () => {
     c.g.dispatch({ type: "endTurn" });
     c.ate(() => c.g.result !== null);
     c.frames(60);
-    expect(c.efeitos()).not.toContain("aura_energia");
+    expect(c.efeitos()).not.toContain("aura_atras");
+    expect(c.efeitos()).not.toContain("aura_frente");
   });
 
   it("a animação 'habilidade' (quadros 46 a 53) volta sozinha para 'parado'", async () => {
@@ -534,13 +571,13 @@ describe("efeitos no combate", () => {
 
   it("os atalhos de depuração disparam cada efeito (Q, W, E, R)", async () => {
     const c = await combate();
-    for (const [nome, esperado] of [["corte_arcano", "corte_arcano"], ["impacto", "impacto"], ["aura_energia", "aura_energia"], ["estocada", "estocada"]] as const) {
+    for (const [nome, esperado] of [["corte_arcano", "corte_arcano"], ["impacto", "impacto"], ["aura", "aura_atras"], ["estocada", "estocada"]] as const) {
       c.r.bib!.limpar();
       c.renderer.debugEfeito(nome);
       expect(c.efeitos(), nome).toContain(esperado);
     }
     const fonte = readFileSync(new URL("../src/ui/main.ts", import.meta.url), "utf8");
-    expect(fonte).toContain('q: "corte_arcano", w: "impacto", e: "aura_energia", r: "estocada"');
+    expect(fonte).toContain('q: "corte_arcano", w: "impacto", e: "aura", r: "estocada"');
   });
 });
 

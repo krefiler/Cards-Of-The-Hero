@@ -133,8 +133,23 @@
       "fps": 12,
       "loop": false
     },
-    "aura_energia": {
-      "arquivo": "espadachim_aura_energia.png",
+    "aura_atras": {
+      "arquivo": "espadachim_aura_atras.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": true
+    },
+    "aura_frente": {
+      "arquivo": "espadachim_aura_frente.png",
       "quadros": [
         0,
         1,

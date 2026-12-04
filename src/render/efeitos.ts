@@ -24,6 +24,11 @@ export const ORIGEM_POR_EFEITO: Record<string, { x: number; y: number }> = {
   estocada: { x: 20, y: 96 },
 };
 
+/** Efeitos desenhados ANTES (por trás) do sprite do herói; todos os outros são desenhados depois (na frente). */
+export const EFEITOS_POR_TRAS: ReadonlySet<string> = new Set(["aura_atras"]);
+/** Camada de desenho: `"tras"` (antes do sprite do herói) ou `"frente"` (depois dele). */
+export type Camada = "tras" | "frente";
+
 export interface OpcoesDoEfeito {
   /** Vira o efeito para a esquerda, em torno do ponto (x, y). */
   espelhar?: boolean;
@@ -190,13 +195,16 @@ export class BibliotecaDeEfeitos {
   /**
    * Desenha os efeitos que estão tocando, somando luz ("lighter"), sem suavização.
    * `escala`: pixels internos por pixel do efeito (inteiro). `pixelsPorUnidade`: pixels internos por unidade do contexto.
+   * `camada`: `"frente"` (o padrão) desenha todos os efeitos, menos os de `EFEITOS_POR_TRAS`; `"tras"` desenha só esses
+   * (o jogo os desenha antes do sprite do herói).
    */
-  desenhar(ctx: CanvasRenderingContext2D, escala = 1, pixelsPorUnidade = 1): void {
+  desenhar(ctx: CanvasRenderingContext2D, escala = 1, pixelsPorUnidade = 1, camada: Camada = "frente"): void {
     if (!Number.isInteger(escala) || escala < 1) throw new Error(`A escala dos efeitos deve ser um inteiro >= 1 (veio ${escala})`);
     const { largura, altura } = this.recursos.def.frame;
     const k = escala / pixelsPorUnidade;
     const snap = (v: number) => Math.round(v * pixelsPorUnidade) / pixelsPorUnidade;
     for (const e of this.tocando) {
+      if (EFEITOS_POR_TRAS.has(e.nome) !== (camada === "tras")) continue;
       const img = this.recursos.imagens[e.nome]!;
       ctx.save();
       ctx.imageSmoothingEnabled = false;

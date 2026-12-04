@@ -81,10 +81,12 @@ export const ESCUDO_ARCANO_PX = { x: 74, y: -66 };
 /** Altura do meio do corpo do herói acima do chão (pixels internos): onde a aura gira. */
 export const CORPO_DO_HEROI_PX = 70;
 /**
- * A aura_energia (192 px de altura, fitas dos dois lados) sobe este tanto (pixels internos, num sprite de 160) em relação ao
- * meio do corpo: assim a base dela fica nos pés do herói (de 114 px de altura) e não desce sobre a barra de vida.
+ * Centro do vórtice (aura_atras e aura_frente), em pixels internos acima do chão num sprite de 160: o quadro de 192x192 tem o
+ * centro do corpo em (96, 96) e os pés em y = 152, ou seja, 56 px acima dos pés (o meio do corpo de 114 px de altura).
  */
-export const AURA_SOBE_PX = 18;
+export const AURA_CENTRO_PX = 56;
+/** As duas camadas da aura do Arcano: a de trás (desenhada antes do sprite) e a da frente (depois). */
+const CAMADAS_DA_AURA = ["aura_atras", "aura_frente"] as const;
 /** Uma volta da aura quando ela reforça o herói (ms); na vitória ela gira até sair do combate. */
 export const DURACAO_BUFF_MS = 800;
 
@@ -135,8 +137,8 @@ export class Renderer {
   /** Efeitos visuais (corte, impacto, redemoinho, estocada) do herói; null enquanto não carregam ou se ele não tem. */
   private bib: BibliotecaDeEfeitos | null = null;
   private bibsCarregadas = new Map<string, BibliotecaDeEfeitos>();
-  /** Aura da vitória (em loop até sair do combate). */
-  private auraVitoria: EfeitoAtivo | null = null;
+  /** Aura da vitória (em loop até sair do combate): as duas camadas, ou o redemoinho nas bibliotecas sem elas. */
+  private auraVitoria: EfeitoAtivo[] = [];
   /** Instante (tempo do jogo) do último impacto em cada alvo e a direção do recuo dele. */
   private impactos = new Map<string, { t0: number; dir: 1 | -1 }>();
   /** Instante do último tremor de tela. */
@@ -180,9 +182,8 @@ export class Renderer {
     if ("fontKerning" in ctx) (ctx as unknown as { fontKerning: string }).fontKerning = "none";
     const app = this.app;
     this.garantirRetratos();
-    if (app.screen !== "combat" && this.auraVitoria) {
-      this.auraVitoria.parar();
-      this.auraVitoria = null;
+    if (app.screen !== "combat" && this.auraVitoria.length > 0) {
+      this.pararAuraVitoria();
       this.bib?.atualizar(0);
     }
     if (app.screen === "title") return this.titleScreen();
@@ -292,10 +293,10 @@ export class Renderer {
   }
 
   /** Atalho de depuração: toca um efeito (corte_arcano, impacto, aura, estocada) no lugar em que ele é usado no jogo. */
-  debugEfeito(nome: "corte_arcano" | "impacto" | "aura_energia" | "estocada"): void {
+  debugEfeito(nome: "corte_arcano" | "impacto" | "aura" | "estocada"): void {
     const alvo = this.game.view.enemies.findIndex((e) => !e.dead);
     if (nome === "estocada") this.efeitoEstocada();
-    else if (nome === "aura_energia") this.efeitoNoCorpo(undefined, DURACAO_BUFF_MS);
+    else if (nome === "aura") this.efeitoNoCorpo(undefined, DURACAO_BUFF_MS);
     else if (nome === "impacto") this.impactoEm(alvo >= 0 ? `e${alvo}` : "p", false);
     else this.efeitoSobreAlvos([alvo >= 0 ? alvo : 0], nome);
   }
@@ -314,8 +315,7 @@ export class Renderer {
     this.rostoDanoT0 = -1e9;
     this.rostoVenceu = false;
     this.rostoMorto = false;
-    this.auraVitoria?.parar();
-    this.auraVitoria = null;
+    this.pararAuraVitoria();
     this.bib?.limpar();
     this.bib = null;
     this.impactos.clear();
@@ -460,21 +460,17 @@ export class Renderer {
     }
   }
 
-  /** Efeito sobre o meio do corpo do herói (reforços e cartas de tempo): o que a carta pede, ou o que a biblioteca tem de parecido. */
+  /** Efeito sobre o meio do corpo do herói (reforços e cartas de tempo): o que a carta pede, ou a aura (ou o que a biblioteca tem de parecido). */
   private efeitoNoCorpo(nome: string | undefined, duracaoMs?: number): void {
-    const corpo = this.pontosDoHeroi().corpo;
     const tem = (n: string) => !!this.bib?.nomes.includes(n);
-    const aura = this.nomeDaAura();
-    const usar = nome && nome !== "redemoinho" && tem(nome) ? nome : aura ?? (tem("constelacao") ? "constelacao" : null);
-    if (!usar) return;
-    this.bib!.tocarEfeito(usar, corpo.x, this.alturaDoEfeitoNoCorpo(usar, corpo.y), this.bib!.def(usar).loop ? { duracaoMs: duracaoMs ?? DURACAO_LOOP_MS } : {});
-  }
-
-  /** Altura (y, em unidades) do centro de um efeito em volta do corpo: a aura sobe um pouco; os demais ficam no meio do corpo. */
-  private alturaDoEfeitoNoCorpo(nome: string, corpoY: number): number {
-    if (nome !== "aura_energia") return corpoY;
-    const k = (this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX;
-    return corpoY - Math.round(AURA_SOBE_PX * k) / UNIT;
+    if (!nome || nome === "redemoinho" || !tem(nome)) {
+      const aura = this.auraDoHeroi();
+      if (aura.length > 0) { this.tocarAura(aura, duracaoMs ?? DURACAO_BUFF_MS); return; }
+      if (!tem("constelacao")) return;
+      nome = "constelacao";
+    }
+    const corpo = this.pontosDoHeroi().corpo;
+    this.bib!.tocarEfeito(nome, corpo.x, corpo.y, this.bib!.def(nome).loop ? { duracaoMs: duracaoMs ?? DURACAO_LOOP_MS } : {});
   }
 
   /** A estocada sai da mão do herói, para a frente. */
@@ -484,19 +480,34 @@ export class Renderer {
     this.bib.tocarEfeito("estocada", mao.x, mao.y);
   }
 
-  /** Efeito em volta do herói: a aura nova ou o redemoinho das bibliotecas antigas. */
-  private nomeDaAura(): string | undefined {
-    const nomes = this.bib?.nomes;
-    return ["aura_energia", "redemoinho"].find((nome) => nomes?.includes(nome));
+  /** Os efeitos da aura em volta do herói: as duas camadas (atrás e frente) ou, sem elas, o redemoinho das bibliotecas antigas. */
+  private auraDoHeroi(): string[] {
+    const nomes = this.bib?.nomes ?? [];
+    if (CAMADAS_DA_AURA.every((n) => nomes.includes(n))) return [...CAMADAS_DA_AURA];
+    return nomes.includes("redemoinho") ? ["redemoinho"] : [];
+  }
+
+  /**
+   * Toca a aura: todas as camadas no mesmo instante (começam juntas e andam juntas, pelo mesmo relógio), no centro do vórtice.
+   * Com `duracaoMs`, param sozinhas depois dele; sem, giram até `parar()` (a vitória).
+   */
+  private tocarAura(nomes: string[], duracaoMs?: number): EfeitoAtivo[] {
+    if (!this.bib) return [];
+    const { chao, corpo } = this.pontosDoHeroi();
+    const camadas = nomes.includes("aura_atras");
+    const k = (this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX;
+    const y = camadas ? chao.y - Math.round(AURA_CENTRO_PX * k) / UNIT : corpo.y; // o redemoinho antigo fica no meio do corpo de antes
+    return nomes.map((n) => this.bib!.tocarEfeito(n, corpo.x, y, duracaoMs === undefined ? {} : { duracaoMs }));
+  }
+
+  private pararAuraVitoria(): void {
+    for (const e of this.auraVitoria) e.parar();
+    this.auraVitoria = [];
   }
 
   private iniciarAuraVitoria(): void {
-    const nome = this.nomeDaAura();
-    this.auraVitoria?.parar();
-    this.auraVitoria = null;
-    if (!nome || !this.bib) return;
-    const { corpo } = this.pontosDoHeroi();
-    this.auraVitoria = this.bib.tocarEfeito(nome, corpo.x, this.alturaDoEfeitoNoCorpo(nome, corpo.y));
+    this.pararAuraVitoria();
+    this.auraVitoria = this.tocarAura(this.auraDoHeroi());
   }
 
   /**
@@ -718,6 +729,8 @@ export class Renderer {
     const impacto = this.impactos.get("p");
     const recuo = impacto ? recuoDoAlvo(now - impacto.t0, impacto.dir, reduzir) / UNIT : 0;
     const chao = { x: HERO.x + HERO.w / 2 + tremor + recuo, y: HERO.y + HERO.h - 2 };
+    // A camada de trás da aura vem antes do sprite; a da frente é desenhada depois, junto dos demais efeitos (`entities` → `bib.desenhar`).
+    this.bib?.desenhar(ctx, ESCALA_SPRITE, UNIT, "tras");
     s.desenhar(ctx, chao.x, chao.y, ESCALA_SPRITE, { pixelsPorUnidade: UNIT, flash: now < this.flashAte });
     // Escudos da defesa: na frente do herói, com a mesma âncora dele.
     this.escudos = this.escudos.filter((t0) => now - t0 < s.duracaoEscudoMs);

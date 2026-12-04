@@ -66,7 +66,7 @@ describe("catálogo de sprites", () => {
     for (const [nome, e] of Object.entries(fx.efeitos) as [string, { arquivo: string }][]) {
       expect(existsSync(noDisco(pasta(efeitos!) + e.arquivo)), nome).toBe(true);
     }
-    expect(Object.keys(fx.efeitos).sort()).toEqual(["aura_energia", "combo", "corte_arcano", "corte_dimensional", "corte_em_arco", "escudo_arcano", "estocada", "golpe_final", "impacto", "redemoinho"]);
+    expect(Object.keys(fx.efeitos).sort()).toEqual(["aura_atras", "aura_frente", "combo", "corte_arcano", "corte_dimensional", "corte_em_arco", "escudo_arcano", "estocada", "golpe_final", "impacto", "redemoinho"]);
   });
 
   it("a pasta tem a folha v8 e o escudo v6, mais o efeito antigo e a pasta efeitos/ (outras versões podem continuar lá, sem uso)", () => {

@@ -127,8 +127,8 @@ canvas.addEventListener("contextmenu", (e) => e.preventDefault());
  */
 const debug = params.has("debug");
 const ANIMACOES_DEBUG = ["parado", "atacar", "dano", "morrer", "defesa", "vitoria", "habilidade"] as const;
-const EFEITOS_DEBUG: Record<string, "corte_arcano" | "impacto" | "aura_energia" | "estocada"> = {
-  q: "corte_arcano", w: "impacto", e: "aura_energia", r: "estocada",
+const EFEITOS_DEBUG: Record<string, "corte_arcano" | "impacto" | "aura" | "estocada"> = {
+  q: "corte_arcano", w: "impacto", e: "aura", r: "estocada",
 };
 window.addEventListener("keydown", guarded((e: KeyboardEvent) => {
   if (debug && app.screen === "combat") {
