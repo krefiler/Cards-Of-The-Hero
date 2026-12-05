@@ -32,6 +32,13 @@ export function enemyRect(index: number): Rect {
   return { x: 150 + index * 62, y: 50, w: 56, h: 52 };
 }
 
+/** Aliados (Sistema de Aliados): fila de 2 colunas entre o herói e os inimigos; cada espaço tem o corpo, a barra de vida e o texto. */
+export const ALLY_W = 23;
+export const ALLY_H = 38;
+export function allyRect(index: number): Rect {
+  return { x: 98 + (index % 2) * 25, y: 50 + Math.floor(index / 2) * 42, w: ALLY_W, h: ALLY_H };
+}
+
 /** Faixa da intenção do inimigo `index`: logo acima dele. */
 export function intentRect(index: number): Rect {
   const r = enemyRect(index);
@@ -381,25 +388,30 @@ export const TREASURE_BUTTON: Rect = { x: 170, y: 176, w: 140, h: 20 };
 
 // ---------- Escolha de personagem ----------
 
-/** Painel do personagem `index` (de `count`), lado a lado e centralizados. */
-export function characterPanelRect(index: number, count: number): Rect {
-  // Até dois painéis largos (220); com mais, eles encolhem para caber na tela (margem de 8, ou de 4 com quatro).
-  const gap = count > 3 ? 4 : count > 2 ? 8 : 20;
-  const margin = count > 3 ? 4 : 8;
-  const w = Math.min(220, Math.floor((W - 2 * margin - (count - 1) * gap) / count));
-  const total = count * w + (count - 1) * gap;
-  return { x: Math.round((W - total) / 2) + index * (w + gap), y: 46, w, h: 188 };
+/** Lado de um retrato na grade de escolha (3 colunas x 3 linhas) e o espaço entre eles. */
+export const SELECT_TILE = 52;
+const SELECT_GAP = 6;
+export const SELECT_COLS = 3;
+
+/** Retrato do personagem `index` na grade da esquerda (3 colunas, preenchida por linhas). */
+export function characterTileRect(index: number): Rect {
+  const col = index % SELECT_COLS, row = Math.floor(index / SELECT_COLS);
+  return { x: 12 + col * (SELECT_TILE + SELECT_GAP), y: 50 + row * (SELECT_TILE + SELECT_GAP), w: SELECT_TILE, h: SELECT_TILE };
 }
+/** Painel do personagem selecionado, à direita da grade. */
+export const SELECT_DETAIL: Rect = { x: 192, y: 44, w: 280, h: 196 };
+/** Botão "Jogar" no canto de baixo do painel. */
+export const SELECT_PLAY_BUTTON: Rect = { x: 372, y: 218, w: 96, h: 18 };
 
 /** Botão "Voltar" no canto de cima (escolha de personagem e desbloqueios). */
 export const BACK_BUTTON: Rect = { x: 404, y: 4, w: 72, h: 14 };
 /** Ascensão na escolha: "-" valor "+". */
-export const ASC_MINUS: Rect = { x: 112, y: 22, w: 14, h: 14 };
-export const ASC_PLUS: Rect = { x: 176, y: 22, w: 14, h: 14 };
+export const ASC_MINUS: Rect = { x: 64, y: 222, w: 14, h: 14 };
+export const ASC_PLUS: Rect = { x: 104, y: 222, w: 14, h: 14 };
 /** Campo da semente (opcional). */
-export const SEED_FIELD: Rect = { x: 246, y: 22, w: 100, h: 14 };
+export const SEED_FIELD: Rect = { x: 58, y: 240, w: 130, h: 14 };
 /** Liga e desliga o Modo Equilibrado. */
-export const BALANCED_BUTTON: Rect = { x: 352, y: 22, w: 124, h: 14 };
+export const BALANCED_BUTTON: Rect = { x: 266, y: 218, w: 102, h: 18 };
 
 // ---------- Tela inicial e desbloqueios ----------
 
@@ -425,10 +437,10 @@ export function charTabAt(count: number, x: number, y: number): number {
 /** Botão "Talentos" da tela de personagem. */
 export const CHAR_TALENTS_BUTTON: Rect = { x: 140, y: 218, w: 200, h: 18 };
 
-/** Botão de resetar, no alto das telas de talentos e da Oficina. */
+/** Botão de resetar, no alto das telas de talentos e do Santuário do Herói. */
 export const RESET_BUTTON: Rect = { x: 296, y: 4, w: 104, h: 14 };
 
-/** Linha `index` das telas de desbloqueios, de talentos e da Oficina (todas usam a mesma lista). */
+/** Linha `index` das telas de desbloqueios, de talentos e do Santuário do Herói (todas usam a mesma lista). */
 export function listRowIndexAt(count: number, x: number, y: number): number {
   for (let i = 0; i < count; i++) if (inside(unlockRowRect(i), x, y)) return i;
   return -1;
@@ -440,7 +452,7 @@ export function unlockRowRect(index: number): Rect {
 }
 
 export function characterPanelAt(count: number, x: number, y: number): number {
-  for (let i = 0; i < count; i++) if (inside(characterPanelRect(i, count), x, y)) return i;
+  for (let i = 0; i < Math.min(count, 9); i++) if (inside(characterTileRect(i), x, y)) return i;
   return -1;
 }
 
@@ -456,27 +468,39 @@ export interface LayoutDeConta {
   aceite: Rect | null;
   /** Área do texto de privacidade (acima da caixa de seleção), ou null. */
   textoDePrivacidade: Rect | null;
+  /** Os links "Termos de Uso" e "Política de Privacidade" sob a caixa de aceite (só na tela Criar conta). */
+  links: { termos: Rect; privacidade: Rect } | null;
   botoes: Rect[];
   /** Onde as linhas de texto livre da tela (mensagens, dados da conta) começam. */
   linhasY: number;
 }
 
-/** Posição de tudo numa tela de formulário: `nCampos` campos, aceite opcional e `nBotoes` botões, de cima para baixo. */
+/**
+ * Posição de tudo numa tela de formulário: `nCampos` campos, aceite opcional e `nBotoes` botões, de cima para baixo.
+ * Com 4 campos ou mais (Criar conta) o formulário é compacto, para caber na tela com os links dos Termos e da Privacidade.
+ */
 export function contaLayout(nCampos: number, comAceite: boolean, nBotoes: number, linhasAntes = 0): LayoutDeConta {
-  let y = 36 + linhasAntes * 10;
+  const compacto = nCampos >= 4;
+  let y = (compacto ? 22 : 36) + linhasAntes * 10;
   const campos: Rect[] = [];
   for (let i = 0; i < nCampos; i++) {
     campos.push({ x: 130, y: y + 10, w: 220, h: 16 });
-    y += 34;
+    y += compacto ? 28 : 34;
   }
   let textoDePrivacidade: Rect | null = null;
   let aceite: Rect | null = null;
-  if (comAceite) {
+  let links: LayoutDeConta["links"] = null;
+  if (comAceite && compacto) {
+    aceite = { x: 130, y: y + 2, w: 12, h: 12 };
+    links = { termos: { x: 130, y: y + 17, w: 70, h: 10 }, privacidade: { x: 206, y: y + 17, w: 144, h: 10 } };
+    y += 32;
+  } else if (comAceite) {
     textoDePrivacidade = { x: 130, y: y + 2, w: 220, h: 36 };
     aceite = { x: 130, y: y + 40, w: 12, h: 12 };
     y += 58;
   }
+  const passo = compacto ? 18 : 20;
   const botoes: Rect[] = [];
-  for (let i = 0; i < nBotoes; i++) botoes.push({ x: 150, y: y + i * 20, w: 180, h: 16 });
-  return { campos, aceite, textoDePrivacidade, botoes, linhasY: y + nBotoes * 20 + 2 };
+  for (let i = 0; i < nBotoes; i++) botoes.push({ x: 150, y: y + i * passo, w: 180, h: 16 });
+  return { campos, aceite, textoDePrivacidade, links, botoes, linhasY: y + nBotoes * passo + 2 };
 }

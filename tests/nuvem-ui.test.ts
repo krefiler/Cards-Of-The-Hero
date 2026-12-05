@@ -92,7 +92,7 @@ describe("telas de conta", () => {
     app.keyDown("c");
     conta.pressionar("criar");
     expect(conta.tela).toBe("criar");
-    digitar(app, "Heroi_1"); app.keyDown("Tab"); digitar(app, "novo@b.co"); app.keyDown("Tab"); digitar(app, "senha-forte-1");
+    digitar(app, "Heroi_1"); app.keyDown("Tab"); digitar(app, "novo@b.co"); app.keyDown("Tab"); digitar(app, "senha-forte-1"); app.keyDown("Tab"); digitar(app, "senha-forte-1");
     conta.pressionar("criar");
     await esperar(conta);
     expect(conta.mensagem?.texto).toMatch(/privacidade|aceit/i);
@@ -108,7 +108,7 @@ describe("telas de conta", () => {
     const { app, conta } = montar((s) => { s.exigirConfirmacao = true; });
     app.keyDown("c");
     conta.pressionar("criar");
-    digitar(app, "Heroi_1"); app.keyDown("Tab"); digitar(app, "novo@b.co"); app.keyDown("Tab"); digitar(app, "senha-forte-1");
+    digitar(app, "Heroi_1"); app.keyDown("Tab"); digitar(app, "novo@b.co"); app.keyDown("Tab"); digitar(app, "senha-forte-1"); app.keyDown("Tab"); digitar(app, "senha-forte-1");
     conta.aceite = true;
     conta.pressionar("criar");
     await esperar(conta);
@@ -167,7 +167,7 @@ describe("telas de conta", () => {
     expect(conta.usuario).toBeNull();
   });
 
-  it("autosave: mudar o perfil (Oficina) sobe para a nuvem e mostra \"Salvo na nuvem\"", async () => {
+  it("autosave: mudar o perfil (Santuário do Herói) sobe para a nuvem e mostra \"Salvo na nuvem\"", async () => {
     const { app, conta, supa, store, salvou } = montar();
     await new ContaSupabase(supa, () => "x").criarConta({ apelido: "Heroi_1", email: "a@b.co", senha: "senha-forte-1" });
     await app.iniciarNuvem();

@@ -9,7 +9,7 @@ import { content as C, rawContent } from "../src/data";
 import { runBotRun } from "../src/tools/bot";
 import { App } from "../src/ui/app";
 import { Game } from "../src/ui/game";
-import { HAND_Y, characterPanelRect, handRects, type Rect } from "../src/ui/layout";
+import { HAND_Y, SELECT_DETAIL, characterTileRect, handRects, type Rect } from "../src/ui/layout";
 import { applyEvent, finishBatch, initialView, snapView } from "../src/ui/view";
 import { withHand } from "./helpers";
 
@@ -40,8 +40,8 @@ const hp = (s: CombatState, i = 0) => s.enemies[i]!.hp;
 describe("o Mago: personagem, relíquia inicial e baralho", () => {
   const mago = C.characters["mago"]!;
 
-  it("65 de vida, 3 de energia, mão de 5, baralho inicial de 10 cartas e o Cristal Arcano", () => {
-    expect([mago.maxHp, mago.maxEnergy, mago.handSize]).toEqual([65, 3, 5]);
+  it("70 de vida, 3 de energia, mão de 5, baralho inicial de 10 cartas e o Cristal Arcano", () => {
+    expect([mago.maxHp, mago.maxEnergy, mago.handSize]).toEqual([70, 3, 5]);
     const count = (id: string) => mago.starterDeck.filter((c) => c === id).length;
     expect(mago.starterDeck).toHaveLength(10);
     expect([count("centelha"), count("barreira-arcana"), count("chama"), count("brisa-gelida")]).toEqual([4, 4, 1, 1]);
@@ -92,14 +92,14 @@ describe("o Mago: personagem, relíquia inicial e baralho", () => {
     ["explosao-de-mana", "attack", "uncommon", 2, 2, "d12", "d16"],
     ["bola-de-fogo", "attack", "common", 2, 2, "d10 burn4", "d14 burn6"],
     ["labareda", "attack", "common", 1, 1, "d6 burn2", "d8 burn3"],
-    ["sopro-ardente", "skill", "common", 1, 1, "burn6", "burn9"],
+    ["sopro-ardente", "attack", "common", 1, 1, "d4 burn5", "d6 burn7"],
     ["combustao", "attack", "uncommon", 1, 1, "d0=burn*2 clear:burn", "d0=burn*3 clear:burn"],
     ["aura-flamejante", "power", "uncommon", 1, 0, "flameAura1", "flameAura1"],
     ["inferno", "attack", "rare", 3, 3, "d7x3 burn2", "d9x3 burn2", "exhaust"],
     ["lanca-de-gelo", "attack", "common", 1, 1, "d7 chill2", "d10 chill3"],
     ["armadura-de-gelo", "skill", "common", 1, 1, "b8 chill2*", "b11 chill2*"],
     ["nevasca", "attack", "common", 2, 2, "d5 chill2", "d8 chill3"],
-    ["geada-profunda", "skill", "uncommon", 1, 0, "double:chill", "double:chill"],
+    ["geada-profunda", "skill", "uncommon", 0, 0, "double:chill", "chill2 double:chill"],
     ["muro-de-gelo", "skill", "uncommon", 2, 2, "b14", "b18", "retain"],
     ["era-glacial", "skill", "rare", 3, 2, "chill4* b15", "chill4* b15", "exhaust"],
     ["faisca", "attack", "common", 0, 0, "d3 shock1", "d5 shock2"],
@@ -191,8 +191,8 @@ describe("Queimar", () => {
     s = open("ogro");
     s.player.statuses = { flameAura: 2 };
     s = play(hand(s, ["sopro-ardente"]), "sopro-ardente").state;
-    expect(status(s, 0, "burn")).toBe(8);
-    expect(status(play(hand(open("ogro"), ["sopro-ardente"]), "sopro-ardente").state, 0, "burn")).toBe(6);
+    expect(status(s, 0, "burn")).toBe(7);
+    expect(status(play(hand(open("ogro"), ["sopro-ardente"]), "sopro-ardente").state, 0, "burn")).toBe(5);
   });
 });
 
@@ -356,7 +356,7 @@ describe("reações elementais", () => {
   it("Vapor (Queimar + Gelado): 8 de dano ao alvo, consome os dois", () => {
     const { state, events } = apply(open("slime-e-morcego"), "sopro-ardente", "brisa-gelida");
     // Brisa causa 3 e depois aplica Gelado, que reage com o Queimar
-    expect(hp(state, 0)).toBe(40 - 3 - 8);
+    expect(hp(state, 0)).toBe(40 - 4 - 3 - 8);
     expect([status(state, 0, "burn"), status(state, 0, "chill")]).toEqual([0, 0]);
     expect(kinds(events, "reaction")).toEqual([{ type: "reaction", id: "vapor", name: "Vapor", target: 0 }]);
     expect(hp(state, 1)).toBe(40);
@@ -364,7 +364,7 @@ describe("reações elementais", () => {
 
   it("a ordem não importa: Gelado primeiro, Queimar depois, é o mesmo Vapor", () => {
     const { state, events } = apply(open("slime-e-morcego"), "brisa-gelida", "sopro-ardente");
-    expect(hp(state, 0)).toBe(40 - 3 - 8);
+    expect(hp(state, 0)).toBe(40 - 4 - 3 - 8);
     expect(kinds(events, "reaction").map((e) => e.type === "reaction" && e.id)).toEqual(["vapor"]);
     expect([status(state, 0, "burn"), status(state, 0, "chill")]).toEqual([0, 0]);
   });
@@ -372,7 +372,7 @@ describe("reações elementais", () => {
   it("Explosão (Queimar + Choque): 10 de dano a todos os inimigos vivos", () => {
     const { state, events } = apply(open("slime-e-morcego"), "sopro-ardente", "carga-estatica");
     expect(kinds(events, "reaction")).toEqual([{ type: "reaction", id: "explosao", name: "Explosão", target: 0 }]);
-    expect([hp(state, 0), hp(state, 1)]).toEqual([30, 30]);
+    expect([hp(state, 0), hp(state, 1)]).toEqual([26, 30]);
     expect([status(state, 0, "burn"), status(state, 0, "shock")]).toEqual([0, 0]);
   });
 
@@ -380,7 +380,7 @@ describe("reações elementais", () => {
     const s = open("slime-e-morcego");
     s.enemies[1]!.hp = 0;
     const { state } = apply(s, "carga-estatica", "sopro-ardente");
-    expect([hp(state, 0), hp(state, 1)]).toEqual([30, 0]);
+    expect([hp(state, 0), hp(state, 1)]).toEqual([22, 0]);
   });
 
   it("Estilhaço (Gelado + Choque): 8 de dano ao alvo e 2 de Vulnerável", () => {
@@ -437,7 +437,7 @@ describe("reações elementais", () => {
 
   it("o mesmo elemento só empilha: sem reação", () => {
     const { state, events } = apply(open("ogro"), "sopro-ardente", "sopro-ardente");
-    expect(status(state, 0, "burn")).toBe(12);
+    expect(status(state, 0, "burn")).toBe(10);
     expect(kinds(events, "reaction")).toHaveLength(0);
   });
 
@@ -459,7 +459,7 @@ describe("reações elementais", () => {
     const s = open("slime-e-morcego");
     s.enemies[0]!.statuses = { vulnerable: 3 };
     const { state } = apply(s, "sopro-ardente", "brisa-gelida");
-    expect(hp(state, 0)).toBe(40 - 4 - 8); // a Brisa (3) com Vulnerável vira 4; a reação continua 8
+    expect(hp(state, 0)).toBe(40 - 6 - 4 - 8); // Sopro (4) e Brisa (3) com Vulnerável viram 6 e 4; a reação continua 8
   });
 
   it("sem reações nos dados, os elementos convivem (nada é consumido)", () => {
@@ -469,7 +469,7 @@ describe("reações elementais", () => {
     let s = createCombat(none, { seed: 3, character: "mago", encounter: "ogro" }).state;
     s = playCard(none, hand(s, ["sopro-ardente", "brisa-gelida"]), 0, 0).state;
     s = playCard(none, s, 0, 0).state;
-    expect([status(s, 0, "burn"), status(s, 0, "chill")]).toEqual([6, 2]);
+    expect([status(s, 0, "burn"), status(s, 0, "chill")]).toEqual([5, 2]);
   });
 });
 
@@ -500,7 +500,7 @@ describe("gancho 'ao aplicar status'", () => {
     s.player.statuses = { elementalist: 1 };
     const r = play(hand(s, ["sopro-ardente", "carga-estatica"]), "sopro-ardente");
     const r2 = play(r.state.hand.length > 0 ? withHand(r.state, ["carga-estatica"], 9) : r.state, "carga-estatica");
-    expect([hp(r2.state, 0), hp(r2.state, 1)]).toEqual([25, 25]);
+    expect([hp(r2.state, 0), hp(r2.state, 1)]).toEqual([21, 25]);
   });
 });
 
@@ -799,7 +799,7 @@ describe("seleção de personagem (motor)", () => {
     const g = createRun(C, { seed: 1, character: "guerreiro" });
     const m = createRun(C, { seed: 1, character: "mago" });
     expect([g.character, g.hp, g.maxHp, g.relics]).toEqual(["guerreiro", 75, 75, ["medalha-de-ferro"]]);
-    expect([m.character, m.hp, m.maxHp, m.relics]).toEqual(["mago", 65, 65, ["cristal-arcano"]]);
+    expect([m.character, m.hp, m.maxHp, m.relics]).toEqual(["mago", 70, 70, ["cristal-arcano"]]);
     expect(g.deck.map((c) => c.id)).toEqual(C.characters["guerreiro"]!.starterDeck);
     expect(m.deck.map((c) => c.id)).toEqual(C.characters["mago"]!.starterDeck);
     expect(m.deck).toHaveLength(10);
@@ -819,9 +819,9 @@ describe("seleção de personagem (motor)", () => {
     const { combatOptions } = await import("../src/engine");
     const run = { ...createRun(C, { seed: 1, character: "mago" }), position: { floor: 1, index: 0 }, path: [{ floor: 1, index: 0 }], phase: "combat" as const };
     const opts = combatOptions(C, run);
-    expect([opts.character, opts.hp, opts.maxHp, opts.relics]).toEqual(["mago", 65, 65, ["cristal-arcano"]]);
+    expect([opts.character, opts.hp, opts.maxHp, opts.relics]).toEqual(["mago", 70, 70, ["cristal-arcano"]]);
     const s = createCombat(C, opts).state;
-    expect(s.player.maxHp).toBe(65);
+    expect(s.player.maxHp).toBe(70);
     expect([...s.drawPile, ...s.hand].map((c) => c.id).sort()).toEqual([...C.characters["mago"]!.starterDeck].sort());
   });
 
@@ -839,34 +839,36 @@ describe("seleção de personagem (motor)", () => {
 describe("tela de escolha do personagem", () => {
   const newApp = (chooseCharacter = true) => new App(C, { seed: 7, character: "guerreiro", chooseCharacter }, () => 4321);
   const center = (i: number) => {
-    const r = characterPanelRect(i, 5);
+    const r = characterTileRect(i);
     return [r.x + r.w / 2, r.y + r.h / 2] as const;
   };
 
   it("começa na escolha, com os cinco heróis na ordem dos dados", () => {
     const app = newApp();
     expect(app.screen).toBe("select");
-    expect(app.characters.map((c) => c.id)).toEqual(["guerreiro", "mago", "elfa", "espadachim", "bruxa_astral"]);
+    expect(app.characters.map((c) => c.id)).toEqual(["guerreiro", "mago", "elfa", "espadachim", "bruxa_astral", "alquimista", "guardiao"]);
     expect(app.infoLines()[0]).toContain("Escolha");
   });
 
-  it("os cinco painéis cabem na tela, lado a lado e sem se sobrepor", () => {
-    const [a, b, c, , d] = [0, 1, 2, 3, 4].map((i) => characterPanelRect(i, 5)) as [Rect, Rect, Rect, Rect, Rect];
-    expect(a.x).toBeGreaterThanOrEqual(0);
-    expect(d.x + d.w).toBeLessThanOrEqual(480);
-    expect(d.x).toBeGreaterThanOrEqual(c.x + c.w);
-    expect(b.x).toBeGreaterThanOrEqual(a.x + a.w);
-    expect(c.x).toBeGreaterThanOrEqual(b.x + b.w);
-    expect(a.y + a.h).toBeLessThanOrEqual(270);
-    // Com dois heróis os painéis continuam largos.
-    expect(characterPanelRect(0, 2).w).toBe(220);
+  it("os nove retratos cabem na grade da esquerda (3x3), sem se sobrepor, e o painel do selecionado fica à direita", () => {
+    const rs = Array.from({ length: 9 }, (_, i) => characterTileRect(i)) as Rect[];
+    for (const r of rs) {
+      expect(r.x).toBeGreaterThanOrEqual(0);
+      expect(r.x + r.w).toBeLessThanOrEqual(SELECT_DETAIL.x);
+      expect(r.y + r.h).toBeLessThanOrEqual(270);
+    }
+    for (let i = 0; i < 9; i++) for (let j = i + 1; j < 9; j++) {
+      const a = rs[i]!, b = rs[j]!;
+      expect(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${i}/${j}`).toBe(true);
+    }
+    expect(SELECT_DETAIL.x + SELECT_DETAIL.w).toBeLessThanOrEqual(480);
   });
 
   it("passar o mouse mostra a vida e a relíquia inicial do herói", () => {
     const app = newApp();
     app.pointerMove(...center(1));
     expect(app.hoverCharacter).toBe(1);
-    expect(app.infoLines()[0]).toMatch(/^Mago: 65 PV, 10 cartas/);
+    expect(app.infoLines()[0]).toMatch(/^Mago: 70 PV, 10 cartas/);
     expect(app.infoLines()[1]).toContain("Cristal Arcano");
     app.pointerMove(...center(0));
     expect(app.infoLines()[0]).toMatch(/^Guerreiro: 75 PV, 10 cartas/);
@@ -875,19 +877,25 @@ describe("tela de escolha do personagem", () => {
     expect(app.hoverCharacter).toBe(-1);
   });
 
-  it("clicar num painel começa a run com aquele herói", () => {
+  it("clicar num retrato só o seleciona; Enter começa a run com aquele herói", () => {
     const g = newApp();
     g.pointerDown(...center(0));
+    expect(g.screen).toBe("select");
+    g.keyDown("Enter");
     expect([g.screen, g.run.character, g.run.hp, g.run.relics]).toEqual(["map", "guerreiro", 75, ["medalha-de-ferro"]]);
     const m = newApp();
     m.pointerDown(...center(1));
-    expect([m.screen, m.run.character, m.run.hp, m.run.relics]).toEqual(["map", "mago", 65, ["cristal-arcano"]]);
+    expect(m.selected).toBe(1);
+    m.keyDown("Enter");
+    expect([m.screen, m.run.character, m.run.hp, m.run.relics]).toEqual(["map", "mago", 70, ["cristal-arcano"]]);
     expect(m.run.deck.map((c) => c.id)).toEqual(C.characters["mago"]!.starterDeck);
   });
 
   it("as teclas 1, 2 e 3 também escolhem; outras teclas e cliques fora não fazem nada", () => {
     const a = newApp();
     a.keyDown("2");
+    expect(a.screen).toBe("select");
+    a.keyDown("Enter");
     expect(a.run.character).toBe("mago");
     const b = newApp();
     b.keyDown("x");
@@ -896,19 +904,23 @@ describe("tela de escolha do personagem", () => {
     b.pointerDown(...center(0), 2); // botão direito
     expect(b.screen).toBe("select");
     b.keyDown("1");
+    b.keyDown("Enter");
     expect(b.run.character).toBe("guerreiro");
   });
 
   it("a semente é a mesma para os dois: o mesmo mapa, só o herói muda", () => {
     const a = newApp(), b = newApp();
     a.keyDown("1");
+    a.keyDown("Enter");
     b.keyDown("2");
+    b.keyDown("Enter");
     expect(a.run.map).toEqual(b.run.map);
   });
 
   it("depois da derrota, uma nova run volta à escolha (com semente nova)", () => {
     const app = newApp();
     app.keyDown("2");
+    app.keyDown("Enter");
     app.run = { ...app.run, hp: 1, position: { floor: 1, index: 0 }, path: [{ floor: 1, index: 0 }], phase: "combat" };
     (app as unknown as { afterChange(b: string): void }).afterChange("map");
     app.update(100_000);
@@ -920,7 +932,24 @@ describe("tela de escolha do personagem", () => {
     expect(app.screen).toBe("select");
     expect(app.run.seed).toBe(4321);
     app.keyDown("1");
+    app.keyDown("Enter");
     expect([app.screen, app.run.character]).toEqual(["map", "guerreiro"]);
+  });
+
+  it("as setas movem a seleção pela grade e Enter confirma", () => {
+    const app = newApp();
+    app.keyDown("ArrowRight");
+    app.keyDown("ArrowDown");
+    expect(app.selected).toBe(4);
+    app.keyDown("ArrowLeft");
+    app.keyDown("ArrowUp");
+    expect(app.selected).toBe(0);
+    app.keyDown("ArrowUp");
+    app.keyDown("ArrowLeft");
+    expect(app.selected).toBe(0);
+    app.keyDown("ArrowDown");
+    app.keyDown("ArrowDown");
+    expect(app.selected).toBe(6); // só há 7 heróis: a 3ª linha tem só o 7º
   });
 
   it("sem a escolha, a run começa direto com o personagem dado (comportamento anterior)", () => {
@@ -1009,7 +1038,7 @@ describe("combate do Mago na tela", () => {
     snapView(view, s);
     let state = play(s, "sopro-ardente");
     for (const ev of state.events) applyEvent(view, ev, C);
-    expect(view.enemies[0]!.statuses).toEqual({ burn: 6 });
+    expect(view.enemies[0]!.statuses).toEqual({ burn: 5 });
     state = play(state.state, "brisa-gelida");
     let banner = "";
     for (const ev of state.events) {

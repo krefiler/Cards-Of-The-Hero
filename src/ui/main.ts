@@ -7,8 +7,11 @@ import { App } from "./app";
 import { clienteCompartilhado } from "../nuvem/cliente";
 import { ContaSupabase } from "../nuvem/conta";
 import { SavesSupabase } from "../nuvem/saves";
+import { ContaIndisponivel, SavesIndisponivel } from "../nuvem/indisponivel";
+import type { RepositorioDeSaves, ServicoDeConta } from "../nuvem/tipos";
 import { W, canvasOffset, displayMetrics, toGameCoords } from "./layout";
 import { Renderer } from "./render";
+import { MemoryStore } from "./storage";
 
 const canvas = document.getElementById("game") as HTMLCanvasElement;
 const ctx = canvas.getContext("2d")!;
@@ -45,19 +48,31 @@ try {
   store = undefined;
 }
 
-/** Conta e save na nuvem. Sem as variáveis do .env o jogo roda normalmente, só com o save local. */
-let nuvem: { conta: ContaSupabase; saves: SavesSupabase } | undefined;
-if (store) {
+/**
+ * Login obrigatório. Só no servidor de desenvolvimento (npm run dev) dá para pular, com VITE_PULAR_LOGIN=1 no .env.local;
+ * no build de produção `import.meta.env.DEV` é falso e este trecho nem existe no código final.
+ */
+const pularLogin = import.meta.env.DEV && import.meta.env.VITE_PULAR_LOGIN === "1";
+/** O botão do Google só some se VITE_GOOGLE_LOGIN for "0" (o login por e-mail e senha não depende dele). */
+const googleAtivo = import.meta.env.VITE_GOOGLE_LOGIN !== "0";
+
+/** Conta e save na nuvem. Sem as variáveis do .env não há como entrar: a tela de login mostra "servidor indisponível". */
+let nuvem: { conta: ServicoDeConta; saves: RepositorioDeSaves } | undefined;
+// Sem localStorage (modo privado) o jogo ainda exige login: o save fica só na memória desta aba.
+const armazenamento = store ?? (pularLogin ? undefined : new MemoryStore());
+if (armazenamento) {
   try {
     const cliente = clienteCompartilhado();
     nuvem = { conta: new ContaSupabase(cliente, () => location.origin + location.pathname), saves: new SavesSupabase(cliente) };
   } catch (e) {
     console.warn(`Conta online desligada: ${e instanceof Error ? e.message : String(e)}`);
+    if (!pularLogin) nuvem = { conta: new ContaIndisponivel(), saves: new SavesIndisponivel() };
   }
 }
 
 const app = new App(content, {
-  seed, character: "guerreiro", chooseCharacter: true, title: true, storage: store, nuvem,
+  seed, character: "guerreiro", chooseCharacter: true, title: true, storage: armazenamento, nuvem,
+  exigirLogin: !pularLogin, googleAtivo, abrirLink: (url) => { window.open(url, "_blank", "noopener"); },
   exportText: downloadSave, requestImport: pickSaveFile,
   prefereMenosMovimento: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
 });

@@ -38,16 +38,16 @@
     "id": "aljava-antiga",
     "name": "Aljava Antiga",
     "rarity": "starter",
-    "description": "Na 1ª vez por combate que um ataque atinge um alvo marcado, compre 1 carta.",
+    "description": "No início de cada combate, aplica 1 Marca a todos os inimigos.",
     "triggers": [
       {
-        "on": "attackHit",
-        "targetStatus": "mark",
-        "once": "combat",
+        "on": "combatStart",
         "effects": [
           {
-            "type": "draw",
-            "amount": 1
+            "type": "applyStatus",
+            "status": "mark",
+            "amount": 1,
+            "to": "allEnemies"
           }
         ]
       }
@@ -266,6 +266,40 @@
           {
             "type": "gainGold",
             "amount": 8
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cinto-de-frascos",
+    "name": "Cinto de Frascos",
+    "rarity": "starter",
+    "description": "Começa cada combate com 2 de Instabilidade.",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "gainInstability",
+            "amount": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "semente-ancestral",
+    "name": "Semente Ancestral",
+    "rarity": "starter",
+    "description": "Começa cada combate com um Cogumelo Aliado em campo.",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "summonAlly",
+            "ally": "cogumelo-aliado"
           }
         ]
       }

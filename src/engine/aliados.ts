@@ -1,0 +1,128 @@
+// Sistema de Aliados: aliados invocados ficam ao lado do herói, com vida e ataque próprios (Guardião Silvestre e, depois, Necromante).
+// Aqui ficam as regras de campo (limite, invocar, crescer, fortalecer, curar). O ataque dos aliados e o dano que eles recebem
+// passam pela fila de ações (`actions.ts`), porque dependem de mortes, fases e ganchos.
+import type { Ctx } from "./context";
+import { EngineError } from "./context";
+import type { CombatAlly, CombatState, Modifier } from "./types";
+
+/** Aliados em campo ao mesmo tempo (4 com a Floresta Antiga). */
+export const LIMITE_DE_ALIADOS = 3;
+export const LIMITE_COM_FLORESTA = 4;
+/** Crescimento: a cada início de turno, até este número de vezes (depois o aliado é Adulto). */
+export const CRESCIMENTO_MAXIMO = 3;
+export const VIDA_POR_CRESCIMENTO = 2;
+export const ATAQUE_POR_CRESCIMENTO = 1;
+/** Campo cheio: invocar fortalece o aliado mais fraco com isto. */
+export const FORTALECER_VIDA = 3;
+export const FORTALECER_ATAQUE = 1;
+
+/** Quantos aliados cabem no campo agora. */
+export const limiteDeAliados = (state: CombatState): number => ((state.player.statuses["ancientForest"] ?? 0) > 0 ? LIMITE_COM_FLORESTA : LIMITE_DE_ALIADOS);
+
+/** Os aliados vivos, em ordem de campo (quem morre sai da lista, então é a própria lista). */
+export const aliadosVivos = (state: CombatState): CombatAlly[] => (state.allies ?? []).filter((a) => a.hp > 0);
+
+/** Primeiro aliado vivo com Provocação (o que recebe os ataques de alvo único), ou null. */
+export const aliadoProvocador = (state: CombatState): CombatAlly | null => aliadosVivos(state).find((a) => a.taunt) ?? null;
+
+/** Soma do ataque dos aliados vivos (a Ira do Guardião). */
+export const ataqueDosAliados = (state: CombatState): number => aliadosVivos(state).reduce((n, a) => n + a.attack, 0);
+
+const copia = (a: CombatAlly): CombatAlly => JSON.parse(JSON.stringify(a)) as CombatAlly;
+
+/** O aliado com menos a oferecer (vida máxima + ataque); em empate, o que entrou primeiro. */
+function maisFraco(state: CombatState): CombatAlly | undefined {
+  let pior: CombatAlly | undefined;
+  for (const a of aliadosVivos(state)) if (!pior || a.maxHp + a.attack < pior.maxHp + pior.attack) pior = a;
+  return pior;
+}
+
+/** Cresce o aliado um passo (+2 de vida e +1 de ataque). Devolve false se ele já é Adulto. */
+export function crescerAliado(ctx: Ctx, ally: CombatAlly): boolean {
+  if (ally.stage >= CRESCIMENTO_MAXIMO) return false;
+  ally.stage += 1;
+  ally.maxHp += VIDA_POR_CRESCIMENTO;
+  ally.hp += VIDA_POR_CRESCIMENTO;
+  ally.attack += ATAQUE_POR_CRESCIMENTO;
+  ctx.events.push({ type: "allyChange", ally: copia(ally), cause: "grow" });
+  return true;
+}
+
+/** Início de cada turno do jogador: todo aliado vivo cresce. */
+export function crescerTodos(ctx: Ctx): void {
+  for (const a of aliadosVivos(ctx.state)) crescerAliado(ctx, a);
+}
+
+/** "Um aliado cresce agora": o que ainda tem mais passos a crescer (em empate, o primeiro). */
+export function crescerUm(ctx: Ctx): void {
+  let alvo: CombatAlly | undefined;
+  for (const a of aliadosVivos(ctx.state)) if (a.stage < CRESCIMENTO_MAXIMO && (!alvo || a.stage < alvo.stage)) alvo = a;
+  if (alvo) crescerAliado(ctx, alvo);
+}
+
+/** Todos os aliados ganham vida (máxima e atual) e ataque. */
+export function fortalecerAliados(ctx: Ctx, hp: number, attack: number): void {
+  for (const a of aliadosVivos(ctx.state)) {
+    a.maxHp += hp;
+    a.hp += hp;
+    a.attack += attack;
+    ctx.events.push({ type: "allyChange", ally: copia(a), cause: "buff" });
+  }
+}
+
+/** Cura cada aliado vivo em até `amount` (sem passar do máximo). */
+export function curarAliados(ctx: Ctx, amount: number): void {
+  for (const a of aliadosVivos(ctx.state)) {
+    const ganho = Math.min(a.maxHp - a.hp, amount);
+    if (ganho <= 0) continue;
+    a.hp += ganho;
+    ctx.events.push({ type: "allyChange", ally: copia(a), cause: "heal" });
+  }
+}
+
+/** Passos de crescimento que o primeiro aliado de cada combate ganha na hora (melhoria entre runs "Primeiro Broto"). */
+function crescimentoDoPrimeiro(state: CombatState): number {
+  let n = 0;
+  state.modifiers.forEach((m: Modifier, i) => {
+    if (m.type !== "firstAllyGrowth") return;
+    const key = `firstAllyGrowth:${i}`;
+    if (state.modsUsed.includes(key)) return;
+    state.modsUsed.push(key);
+    n += m.amount;
+  });
+  return n;
+}
+
+/**
+ * Invoca `count` aliados. Com o campo cheio, em vez de entrar um novo, o aliado mais fraco é fortalecido
+ * (ou nada acontece, se `ifRoom`).
+ */
+export function invocarAliados(ctx: Ctx, ally: string, count: number, extraHp = 0, ifRoom = false): void {
+  const { state, content } = ctx;
+  const def = content.allies[ally];
+  if (!def) throw new EngineError(`Aliado desconhecido: ${ally}`);
+  for (let i = 0; i < count; i++) {
+    if (aliadosVivos(state).length >= limiteDeAliados(state)) {
+      if (ifRoom) return;
+      const fraco = maisFraco(state);
+      if (fraco) {
+        fraco.maxHp += FORTALECER_VIDA;
+        fraco.hp += FORTALECER_VIDA;
+        fraco.attack += FORTALECER_ATAQUE;
+        ctx.events.push({ type: "allyChange", ally: copia(fraco), cause: "buff" });
+      }
+      continue;
+    }
+    const raiva = state.player.statuses["forestRage"] ?? 0;
+    const novo: CombatAlly = {
+      uid: state.nextUid++, defId: def.id, name: def.name, hp: def.maxHp + extraHp, maxHp: def.maxHp + extraHp,
+      attack: def.attack + raiva, stage: 0, taunt: def.taunt === true, thorns: def.thorns ?? 0, statuses: {},
+    };
+    state.allies.push(novo);
+    ctx.events.push({ type: "allySummon", ally: copia(novo) });
+    // Árvore-Mãe: já surge Adulto. Primeiro Broto: o primeiro aliado do combate cresce na hora.
+    const passos = (state.player.statuses["motherTree"] ?? 0) > 0 ? CRESCIMENTO_MAXIMO : crescimentoDoPrimeiro(state);
+    for (let p = 0; p < passos; p++) crescerAliado(ctx, novo);
+    if ((state.player.statuses["motherTree"] ?? 0) > 0) crescimentoDoPrimeiro(state); // consome o "primeiro aliado" mesmo assim
+  }
+}

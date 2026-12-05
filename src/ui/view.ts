@@ -20,12 +20,27 @@ export interface ViewEnemy extends ViewEntity {
   intentHidden: boolean;
 }
 
+/** Aliado como a tela o mostra agora. */
+export interface ViewAlly {
+  uid: number;
+  defId: string;
+  name: string;
+  hp: number;
+  maxHp: number;
+  attack: number;
+  stage: number;
+  taunt: boolean;
+  thorns: number;
+}
+
 export interface View {
   turn: number;
   energy: number;
   maxEnergy: number;
   player: ViewEntity;
   enemies: ViewEnemy[];
+  /** Aliados do herói em campo (vazio nas classes sem aliados). */
+  allies: ViewAlly[];
   hand: CardInstance[];
   drawCount: number;
   discardCount: number;
@@ -34,6 +49,8 @@ export interface View {
   combo: number;
   /** Fase da Lua do herói (0 Crescente, 1 Cheia, 2 Minguante); null nas classes que não usam. */
   fase: number | null;
+  /** Instabilidade do herói (Alquimista Errante); null nas classes que não usam. */
+  instabilidade: number | null;
   /** Poderes já jogados nesta luta. */
   powerCount: number;
   /** As cartas desses Poderes, em ordem (a barra de Poderes ativos). */
@@ -48,10 +65,17 @@ export interface View {
 
 export type FxColor = "damage" | "block" | "poison" | "buff" | "debuff" | "heal";
 
+/** Alvo de um efeito visual: o herói, um inimigo (índice) ou um aliado (uid). */
+export type FxTarget = EntityRef | { ally: number };
+
 export type Fx =
-  | { type: "float"; target: EntityRef; text: string; color: FxColor }
-  | { type: "shake"; target: EntityRef }
+  | { type: "float"; target: FxTarget; text: string; color: FxColor }
+  | { type: "shake"; target: FxTarget }
   | { type: "lunge"; enemy: number }
+  /** O aliado `uid` avança sobre os inimigos para atacar. */
+  | { type: "allyLunge"; uid: number }
+  /** O aliado morreu: some em fade no lugar `index` em que estava. */
+  | { type: "allyGone"; ally: ViewAlly; index: number }
   | { type: "cardPlay"; card: CardInstance; /** Inimigo alvo (se a carta tem um só). */ target?: number }
   | { type: "death"; target: EntityRef }
   | { type: "victory" }
@@ -86,12 +110,14 @@ export function initialView(state: CombatState, opening: CombatEvent[] = []): Vi
       uid: e.uid, defId: e.defId, name: e.name,
       hp: e.maxHp, maxHp: e.maxHp, block: 0, statuses: {}, dead: false, intentHidden: false,
     })),
+    allies: [],
     hand: [],
     drawCount: total,
     discardCount: 0,
     exhaustCount: 0,
     combo: 0,
     fase: state.fase === null ? null : 0,
+    instabilidade: state.instabilidade === null ? null : 0,
     powerCount: 0,
     powers: [],
     limbo: [],
@@ -111,17 +137,23 @@ export function snapView(view: View, state: CombatState): void {
     hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: copy(e.statuses),
     dead: e.hp <= 0, intentHidden: false,
   }));
+  view.allies = (state.allies ?? []).map(viewAlly);
   view.hand = state.hand.map((c) => ({ ...c }));
   view.drawCount = state.drawPile.length;
   view.discardCount = state.discardPile.length;
   view.exhaustCount = state.exhaustPile.length;
   view.combo = state.combo;
   view.fase = state.fase;
+  view.instabilidade = state.instabilidade;
   view.powerCount = state.powerPile.length;
   view.powers = state.powerPile.map((c) => ({ ...c }));
   view.limbo = [];
   view.potions = [...state.potions];
   view.pendingDiscards = state.pending?.count ?? 0;
+}
+
+export function viewAlly(a: { uid: number; defId: string; name: string; hp: number; maxHp: number; attack: number; stage: number; taunt: boolean; thorns: number }): ViewAlly {
+  return { uid: a.uid, defId: a.defId, name: a.name, hp: a.hp, maxHp: a.maxHp, attack: a.attack, stage: a.stage, taunt: a.taunt, thorns: a.thorns };
 }
 
 function entity(view: View, ref: EntityRef): ViewEntity {
@@ -273,6 +305,13 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
       view.fase = ev.phase;
       return { delay: 700, fx: [{ type: "banner", text: `Lua ${NOMES_DAS_FASES[ev.phase]}!` }] };
 
+    case "instability":
+      view.instabilidade = ev.total;
+      return { delay: ev.amount > 0 ? 150 : 0, fx: [] };
+
+    case "detonation":
+      return { delay: 700, fx: [{ type: "banner", text: "Detonação!" }] };
+
     case "gold":
       return { delay: 120, fx: [{ type: "float", target: "player", text: `+${ev.amount} ouro`, color: "buff" }] };
 
@@ -287,6 +326,39 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
       // O espaço é novo ou o de um invocado morto: a tela o substitui.
       view.enemies[ev.index] = { ...ev.enemy, block: 0, statuses: {}, dead: false, intentHidden: false };
       return { delay: 380, fx: [{ type: "float", target: ev.index, text: `+${ev.enemy.name}`, color: "debuff" }] };
+    }
+
+    case "allySummon":
+      view.allies.push(viewAlly(ev.ally));
+      return { delay: 380, fx: [{ type: "float", target: { ally: ev.ally.uid }, text: `+${ev.ally.name}`, color: "buff" }] };
+
+    case "allyChange": {
+      const i = view.allies.findIndex((a) => a.uid === ev.ally.uid);
+      if (i >= 0) view.allies[i] = viewAlly(ev.ally);
+      const texto = ev.cause === "heal" ? "cura" : ev.cause === "grow" ? "cresce" : "+vida/ataque";
+      return { delay: ev.cause === "grow" ? 130 : 200, fx: [{ type: "float", target: { ally: ev.ally.uid }, text: texto, color: ev.cause === "heal" ? "heal" : "buff" }] };
+    }
+
+    case "allyAttack":
+      return { delay: 320, fx: [{ type: "allyLunge", uid: ev.uid }] };
+
+    case "allyDamage": {
+      const a = view.allies.find((x) => x.uid === ev.uid);
+      if (a) a.hp = ev.hp;
+      return {
+        delay: 260,
+        fx: [
+          { type: "float", target: { ally: ev.uid }, text: ev.hpLost > 0 ? `-${ev.hpLost}` : "0", color: "damage" },
+          ...(ev.hpLost > 0 ? [{ type: "shake" as const, target: { ally: ev.uid } }] : []),
+        ],
+      };
+    }
+
+    case "allyDeath": {
+      const index = view.allies.findIndex((a) => a.uid === ev.uid);
+      if (index < 0) return none;
+      const [ally] = view.allies.splice(index, 1);
+      return { delay: 320, fx: [{ type: "allyGone", ally: { ...ally!, hp: 0 }, index }] };
     }
 
     case "flee": {

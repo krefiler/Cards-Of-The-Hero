@@ -151,8 +151,8 @@ describe("sim: experimentos e se (--hp e --cura-fogueira)", () => {
     const v = comVariacao(C, "mago", { hp: 80 });
     expect(createRun(v, { seed: 1, character: "mago" }).maxHp).toBe(80);
     expect(createRun(v, { seed: 1, character: "elfa" }).maxHp).toBe(C.characters["elfa"]!.maxHp);
-    expect(C.characters["mago"]!.maxHp).toBe(65); // o original não muda
-    expect(createRun(C, { seed: 1, character: "mago" }).maxHp).toBe(65);
+    expect(C.characters["mago"]!.maxHp).toBe(70); // o original não muda
+    expect(createRun(C, { seed: 1, character: "mago" }).maxHp).toBe(70);
   });
 
   it("--cura-fogueira troca a fração do ato 1 (30% nos dados) e só dele", () => {

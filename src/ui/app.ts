@@ -16,7 +16,7 @@ import { ControladorDeConta, type TelaDeConta } from "./conta";
 import type { RepositorioDeSaves, ServicoDeConta } from "../nuvem/tipos";
 import {
   CAMP_REST, CAMP_UPGRADE, EVENT_CONTINUE, MAP_POTION, REWARD_POTION, REWARD_RELIC, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
-  ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, DECK_CLOSE, REWARD_DECK, RESET_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, charTabAt, listRowIndexAt, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
+  ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, DECK_CLOSE, REWARD_DECK, RESET_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, SELECT_PLAY_BUTTON, charTabAt, listRowIndexAt, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
   inside, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
 import { carregarOpcoes, guardarOpcoes, type Opcoes } from "./opcoes";
@@ -51,7 +51,7 @@ export class App {
   hoverPotion = -1;
   /** Sala do mapa sob o mouse. */
   hoverRoom: { floor: number; index: number } | null = null;
-  /** O primeiro clique em "Resetar" só pede confirmação (nas telas de talentos e da Oficina). */
+  /** O primeiro clique em "Resetar" só pede confirmação (nas telas de talentos e do Santuário do Herói). */
   confirmReset = false;
   /** Na recompensa (ou na Herança): vendo a lista das cartas do baralho. */
   viewingDeck = false;
@@ -71,6 +71,9 @@ export class App {
   lastUnlocked: UnlockDef[] = [];
   /** Personagem sob o mouse na escolha, ou -1. */
   hoverCharacter = -1;
+  /** O personagem destacado na tela de escolha (o painel da direita mostra ele); Enter ou o botão Jogar começa a run. */
+  selected = 0;
+  hoverPlay = false;
   /** Botão da tela inicial sob o mouse, ou -1. */
   hoverTitle = -1;
   hoverBack = false;
@@ -96,7 +99,7 @@ export class App {
   lastSummary: RunSummary | null = null;
   /** Personagem aberto nas telas de personagem e de talentos (índice entre os liberados). */
   viewIndex = 0;
-  /** Linha sob o mouse nas telas de talentos e da Oficina, ou -1. */
+  /** Linha sob o mouse nas telas de talentos e do Santuário do Herói, ou -1. */
   hoverRow = -1;
   /** Botão sob o mouse nas telas de personagem (0 = talentos, 1 = voltar), ou -1. */
   hoverAction = -1;
@@ -126,6 +129,12 @@ export class App {
       prefereMenosMovimento?: boolean;
       /** Conta (login) e save na nuvem. Sem isto o jogo funciona como antes, só com o save local. */
       nuvem?: { conta: ServicoDeConta; saves: RepositorioDeSaves; agora?: () => string };
+      /** Login obrigatório: sem sessão, só a tela de login abre. Desligado nos testes, no simulador e no robô. */
+      exigirLogin?: boolean;
+      /** Mostra "Entrar com o Google" (padrão: sim). */
+      googleAtivo?: boolean;
+      /** Abre um endereço (Termos, Privacidade) numa aba nova. */
+      abrirLink?: (url: string) => void;
     },
     private nextSeed: () => number = () => Date.now() >>> 0,
   ) {
@@ -135,8 +144,21 @@ export class App {
     if (opts.nuvem && opts.storage) {
       this.conta = new ControladorDeConta({
         conta: opts.nuvem.conta, saves: opts.nuvem.saves, store: opts.storage, content, relogio: () => this.time, agora: opts.nuvem.agora,
-        aoVoltar: () => { if (this.mode === "conta") this.mode = this.opts.title ? "title" : this.mode; },
-        aoPedirTela: () => { if (this.mode === "title" || this.mode === "conta") this.mode = "conta"; else this.notice = "Abra Conta na tela inicial"; },
+        exigir: opts.exigirLogin, googleAtivo: opts.googleAtivo, abrirLink: opts.abrirLink,
+        aoVoltar: () => {
+          if (this.mode !== "conta" || this.conta?.bloqueado) return; // o portão só abre com a sessão
+          if (this.modoAntes !== undefined) { this.mode = this.modoAntes; this.modoAntes = undefined; } // depois de reentrar, volta de onde parou
+          else this.mode = this.opts.title ? "title" : this.mode;
+        },
+        aoPedirTela: () => {
+          if (this.mode === "title" || this.mode === "conta") this.mode = "conta";
+          else if (this.opts.exigirLogin) { this.modoAntes = this.mode; this.mode = "conta"; }
+          else this.notice = "Abra Conta na tela inicial";
+        },
+        aoPerderSessao: () => {
+          if (this.mode !== "conta") { this.modoAntes = this.mode; this.mode = "conta"; }
+          if (this.active) this.persistence?.saveRun(this.run); // o progresso fica guardado neste aparelho
+        },
         aoBaixar: () => this.recarregarDoArmazenamento(),
         aviso: (t) => { this.notice = t; },
       });
@@ -151,7 +173,11 @@ export class App {
     this.run = createRun(content, { seed: opts.seed, character: opts.character, locked: this.lockedNow() });
     this.mode = opts.title ? "title" : opts.chooseCharacter ? "select" : null;
     if (opts.title) this.carregarRun();
+    if (opts.exigirLogin && this.conta) this.mode = "conta"; // o portão: a tela de login vem antes de tudo
   }
+
+  /** De onde o jogador estava quando a sessão acabou (volta para lá depois de entrar de novo). */
+  private modoAntes: App["mode"] | undefined = undefined;
 
   /** Lê o save da run guardado (se há): a tela inicial oferece "Continuar". */
   private carregarRun(): void {
@@ -273,6 +299,27 @@ export class App {
     this.mode = this.opts.chooseCharacter ? "select" : null;
   }
 
+  /** Destaca o personagem `index` na tela de escolha (sem começar a run). */
+  selectCharacter(index: number): void {
+    if (this.mode !== "select" || index < 0 || index >= this.characters.length) return;
+    this.selected = index;
+    this.notice = "";
+  }
+
+  /** Move a seleção pela grade (3 colunas): `dx` colunas e `dy` linhas, sem passar das bordas. */
+  moveSelection(dx: number, dy: number): void {
+    const n = this.characters.length;
+    const col = Math.min(2, Math.max(0, (this.selected % 3) + dx));
+    const row = Math.max(0, Math.floor(this.selected / 3) + dy);
+    const i = row * 3 + col;
+    if (i < n) this.selectCharacter(i);
+  }
+
+  /** Começa a run com o personagem destacado. */
+  confirmSelection(): void {
+    this.pickCharacter(this.selected);
+  }
+
   /** Escolhe o personagem `index` e começa a run com a vida, o baralho e a relíquia dele. */
   pickCharacter(index: number): void {
     const ch = this.characters[index];
@@ -330,17 +377,18 @@ export class App {
   // ---------- Tela inicial ----------
 
   /** Botões da tela inicial, na ordem em que aparecem. */
-  get titleButtons(): { id: "continue" | "new" | "abandon" | "characters" | "workshop" | "unlocks" | "export" | "import"; label: string; enabled: boolean }[] {
+  get titleButtons(): { id: "continue" | "new" | "abandon" | "characters" | "workshop" | "unlocks" | "export" | "import" | "logout"; label: string; enabled: boolean }[] {
     const hasSave = this.active || this.persistence?.savedText() != null;
     return [
       { id: "continue", label: "Continuar", enabled: this.active },
       { id: "new", label: "Nova run", enabled: !this.active },
       { id: "abandon", label: this.confirmAbandon ? "Confirmar abandono" : "Abandonar run", enabled: this.active },
       { id: "characters", label: "Personagens", enabled: true },
-      { id: "workshop", label: "Oficina", enabled: true },
+      { id: "workshop", label: "Santuário do Herói", enabled: true },
       { id: "unlocks", label: "Desbloqueios", enabled: true },
       { id: "export", label: "Exportar save", enabled: hasSave },
       { id: "import", label: "Importar save", enabled: !this.active },
+      ...(this.opts.exigirLogin && this.conta ? [{ id: "logout" as const, label: "Sair da conta", enabled: true }] : []),
     ];
   }
 
@@ -357,6 +405,11 @@ export class App {
     }
     this.notice = "";
     switch (button.id) {
+      case "logout":
+        this.conta?.abrir();
+        this.mode = "conta";
+        this.conta?.pressionar("sair");
+        break;
       case "continue":
         this.mode = null;
         this.startGameIfCombat();
@@ -418,7 +471,7 @@ export class App {
     this.tryProfile(() => buyTalent(this.content, this.profile, this.viewed.id, talent.id));
   }
 
-  /** Compra o próximo nível da melhoria `index` da Oficina. */
+  /** Compra o próximo nível da melhoria `index` do Santuário do Herói. */
   buyWorkshopAt(index: number): void {
     this.confirmReset = false;
     const def = this.content.progression.workshop[index];
@@ -426,13 +479,13 @@ export class App {
     this.tryProfile(() => buyWorkshop(this.content, this.profile, def.id));
   }
 
-  /** Resetar talentos do personagem aberto ou a Oficina: pede confirmação antes (a devolução é total, mas é um clique a mais). */
+  /** Resetar talentos do personagem aberto ou o Santuário do Herói: pede confirmação antes (a devolução é total, mas é um clique a mais). */
   pressReset(): void {
     if (!this.confirmReset) {
       this.confirmReset = true;
       this.notice = this.mode === "talents"
         ? `Resetar os talentos de ${this.viewed.name} devolve todos os pontos. Clique de novo para confirmar`
-        : `Resetar a Oficina devolve ${workshopSpent(this.content, this.profile)} de Essência. Clique de novo para confirmar`;
+        : `Resetar o Santuário do Herói devolve ${workshopSpent(this.content, this.profile)} de Essência. Clique de novo para confirmar`;
       return;
     }
     this.confirmReset = false;
@@ -440,7 +493,7 @@ export class App {
     const done = this.tryProfile(() => (talents
       ? resetTalents(this.content, this.profile, this.viewed.id)
       : resetWorkshop(this.content, this.profile)));
-    if (done) this.notice = talents ? `Talentos de ${this.viewed.name} resetados: pontos devolvidos` : "Oficina resetada: Essência devolvida";
+    if (done) this.notice = talents ? `Talentos de ${this.viewed.name} resetados: pontos devolvidos` : "Santuário do Herói resetado: Essência devolvida";
   }
 
   private tryProfile(fn: () => Profile): boolean {
@@ -605,6 +658,7 @@ export class App {
     if (this.mode === "select") {
       this.hoverCharacter = characterPanelAt(this.characters.length, x, y);
       this.hoverBack = !!this.opts.title && inside(BACK_BUTTON, x, y);
+      this.hoverPlay = inside(SELECT_PLAY_BUTTON, x, y);
       return;
     }
     this.hoverRelic = this.screen === "combat" ? -1 : relicIndexAt(this.run.relics.length, relicBarRect, x, y);
@@ -723,7 +777,8 @@ export class App {
       else if (inside(ASC_PLUS, x, y)) this.setAscension(this.ascensionChoice + 1);
       else {
         const i = characterPanelAt(this.characters.length, x, y);
-        if (i >= 0) this.pickCharacter(i);
+        if (i >= 0) this.selectCharacter(i);
+        else if (inside(SELECT_PLAY_BUTTON, x, y)) this.confirmSelection();
       }
       return;
     }
@@ -868,9 +923,14 @@ export class App {
         else if (key.length === 1 && this.seedText.length < 16 && /[\w-]/.test(key)) this.seedText += key;
         return;
       }
-      if (/^[1-9]$/.test(key)) this.pickCharacter(Number(key) - 1);
-      else if (key === "ArrowLeft" || key === "-") this.setAscension(this.ascensionChoice - 1);
-      else if (key === "ArrowRight" || key === "+" || key === "=") this.setAscension(this.ascensionChoice + 1);
+      if (/^[1-9]$/.test(key)) this.selectCharacter(Number(key) - 1);
+      else if (key === "ArrowLeft") this.moveSelection(-1, 0);
+      else if (key === "ArrowRight") this.moveSelection(1, 0);
+      else if (key === "ArrowUp") this.moveSelection(0, -1);
+      else if (key === "ArrowDown") this.moveSelection(0, 1);
+      else if (key === "Enter") this.confirmSelection();
+      else if (key === "-") this.setAscension(this.ascensionChoice - 1);
+      else if (key === "+" || key === "=") this.setAscension(this.ascensionChoice + 1);
       else if (key.toLowerCase() === "s") this.seedFocus = true;
       else if (key.toLowerCase() === "e") this.balancedMode = !this.balancedMode;
       else if (key === "Escape") this.back();
@@ -1225,12 +1285,12 @@ export class App {
       return [`${ch.name}: ${ch.maxHp} PV, ${ch.starterDeck.length} cartas. Ascensão liberada até ${maxAscension(this.content, this.profile, ch.id)}`,
         relic ? `${relic.name}: ${relic.description ?? ""}` : ""];
     }
-    if (this.balancedMode) return ["Modo Equilibrado: sem nível, talentos nem Oficina, e sem Essência nem XP", "Conta para os desbloqueios (tecla E liga e desliga)"];
+    if (this.balancedMode) return ["Modo Equilibrado: sem nível, talentos nem Santuário do Herói, e sem Essência nem XP", "Conta para os desbloqueios (tecla E liga e desliga)"];
     const levels = ascensionLevels(this.content, this.ascensionChoice);
     const top = levels[levels.length - 1];
     if (top) return [`Ascensão ${top.level}: ${top.description}`, top.level > 1 ? `Inclui as regras dos níveis 1 a ${top.level - 1}` : ""];
-    if (this.balancedMode) return ["Modo Equilibrado: sem nível, talentos nem Oficina, e sem Essência nem XP", "Conta para os desbloqueios (tecla E liga e desliga)"];
-    return [`Escolha o seu herói (clique ou tecla 1-${this.characters.length})`, "Ascensão e semente são opcionais (teclas -/+ e S)"];
+    if (this.balancedMode) return ["Modo Equilibrado: sem nível, talentos nem Santuário do Herói, e sem Essência nem XP", "Conta para os desbloqueios (tecla E liga e desliga)"];
+    return [`Escolha o seu herói (clique, teclas 1-${this.characters.length} ou setas; Enter joga)`, "Ascensão e semente são opcionais (teclas -/+ e S)"];
   }
 
   private eventInfo(): string[] {

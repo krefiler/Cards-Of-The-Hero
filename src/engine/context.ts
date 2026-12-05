@@ -15,6 +15,8 @@ export interface Ctx {
   state: CombatState;
   events: CombatEvent[];
   queue: GameAction[];
+  /** Alvos de cada status "por carta" já pagos pela carta em jogo (Marca): os outros golpes da mesma carta só recebem o bônus. */
+  cardHits?: string[];
 }
 
 export interface Entity {
@@ -24,7 +26,9 @@ export interface Entity {
 }
 
 export function cloneCtx(content: Content, state: CombatState): Ctx {
-  return { content, state: JSON.parse(JSON.stringify(state)) as CombatState, events: [], queue: [] };
+  const copia = JSON.parse(JSON.stringify(state)) as CombatState;
+  copia.allies ??= []; // estados de antes do Sistema de Aliados não os têm
+  return { content, state: copia, events: [], queue: [] };
 }
 
 /**
@@ -94,6 +98,11 @@ export function hpLostHooks(ctx: Ctx, target: EntityRef, amount: number): GameAc
 /** Ganchos dos status do herói quando o Combo muda de `antes` para `depois`. */
 export function comboHooks(ctx: Ctx, antes: number, depois: number): GameAction[] {
   return collect(ctx, ["player"], (d, h) => d.onComboChange?.({ ...h, antes, depois }));
+}
+
+/** Ganchos dos status do herói quando ele Detona (Instabilidade chegou ao limite ou "Detone agora"). */
+export function detonationHooks(ctx: Ctx): GameAction[] {
+  return collect(ctx, ["player"], (d, h) => d.onDetonate?.(h));
 }
 
 /** Ganchos dos status do herói quando a Fase da Lua avança de `antes` para `depois`. */

@@ -8,6 +8,8 @@ export * from "./run";
 export { cardCostFor, evalCondition } from "./conditions";
 export * from "./map";
 export * from "./lua";
+export * from "./alquimia";
+export * from "./aliados";
 export * from "./events";
 export { actScale, scaleDown, spawnEnemy } from "./scaling";
 export { MAX_ENEMIES } from "./context";

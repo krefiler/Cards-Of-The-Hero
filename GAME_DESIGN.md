@@ -574,14 +574,14 @@ O Mago tem 65 de vida e a mecânica própria **Elementos**: cartas de Fogo, Gelo
 | 10 | Explosão de Mana | 2 | Ataque | Incomum | Causa 12 de dano a todos os inimigos | 16 de dano |
 | 11 | Bola de Fogo | 2 | Ataque | Comum | Causa 10 de dano e aplica 4 Queimar | 14 de dano e 6 Queimar |
 | 12 | Labareda | 1 | Ataque | Comum | Causa 6 de dano a todos e aplica 2 Queimar a todos | 8 de dano e 3 Queimar |
-| 13 | Sopro Ardente | 1 | Habilidade | Comum | Aplica 6 Queimar a um inimigo | 9 Queimar |
+| 13 | Sopro Ardente | 1 | Ataque | Comum | Causa 4 de dano e aplica 5 Queimar | 6 de dano e 7 Queimar |
 | 14 | Combustão | 1 | Ataque | Incomum | Causa dano igual a 2 vezes o Queimar do alvo e remove o Queimar | 3 vezes |
 | 15 | Aura Flamejante | 1 | Poder | Incomum | Sempre que aplicar Queimar, aplica 1 a mais | Custa 0 |
 | 16 | Inferno | 3 | Ataque | Rara | Causa 7 de dano 3 vezes a todos e aplica 2 Queimar a todos. Exaurir | 9 de dano |
 | 17 | Lança de Gelo | 1 | Ataque | Comum | Causa 7 de dano e aplica 2 Gelado | 10 de dano e 3 Gelado |
 | 18 | Armadura de Gelo | 1 | Habilidade | Comum | Ganha 8 de bloqueio e aplica 2 Gelado a todos | 11 de bloqueio |
 | 19 | Nevasca | 2 | Ataque | Comum | Causa 5 de dano a todos e aplica 2 Gelado a todos | 8 de dano e 3 Gelado |
-| 20 | Geada Profunda | 1 | Habilidade | Incomum | Dobra o Gelado do alvo | Custa 0 |
+| 20 | Geada Profunda | 0 | Habilidade | Incomum | Dobra o Gelado do alvo | Aplica 2 Gelado e dobra o Gelado do alvo |
 | 21 | Muro de Gelo | 2 | Habilidade | Incomum | Ganha 14 de bloqueio. Reter | 18 de bloqueio |
 | 22 | Era Glacial | 3 | Habilidade | Rara | Aplica 4 Gelado a todos e ganha 15 de bloqueio. Exaurir | Custa 2 |
 | 23 | Faísca | 0 | Ataque | Comum | Causa 3 de dano e aplica 1 Choque | 5 de dano e 2 Choque |
@@ -645,11 +645,11 @@ As cartas e relíquias bloqueadas não aparecem nas recompensas nem na loja até
 
 ## Terceiro personagem: Elfa arqueira (30 cartas)
 
-A Elfa tem 70 de vida e a mecânica própria **Marca**: marcar o alvo faz os ataques seguintes causarem mais dano. Os três estilos são **Caçada** (marcar e detonar), **Chuva** (flechas em vários inimigos) e **Paciência** (cartas com Reter e muito bloqueio). Divisão: 4 iniciais, 6 neutras, 6 de cada estilo e 2 raras.
+A Elfa tem 72 de vida e a mecânica própria **Marca**: marcar o alvo faz os ataques seguintes causarem mais dano. Os três estilos são **Caçada** (marcar e detonar), **Chuva** (flechas em vários inimigos) e **Paciência** (cartas com Reter e muito bloqueio). Divisão: 4 iniciais, 6 neutras, 6 de cada estilo e 2 raras.
 
-**Status novo.** **Marca N**: quando o alvo recebe dano de um ataque, consome 1 Marca e sofre 4 de dano a mais. Marca não some com o tempo, só quando é consumida.
+**Status novo.** **Marca N**: quando o alvo recebe dano de uma carta de ataque, a carta consome 1 Marca dele (uma por alvo atingido, não por golpe) e todos os golpes dela nesse alvo causam 5 de dano a mais. Dano que não vem de carta (aliados, Espinhos, relíquias) não consome nem recebe o bônus. Marca não some com o tempo, só quando é consumida.
 
-**Relíquia inicial: Aljava Antiga.** A primeira vez em cada combate que um alvo marcado receber dano de um ataque, compre 1 carta. **Baralho inicial (10 cartas):** 4 Flecha, 4 Esquiva, 1 Marcar Alvo e 1 Tiro Rápido. **Desbloqueio:** vencer o chefe do ato 2 com qualquer personagem.
+**Relíquia inicial: Aljava Antiga.** No início de cada combate, aplique 1 Marca a todos os inimigos. **Baralho inicial (10 cartas):** 4 Flecha, 4 Esquiva, 1 Marcar Alvo e 1 Tiro Rápido. **Desbloqueio:** vencer o chefe do ato 2 com qualquer personagem.
 
 | # | Carta | Custo | Tipo | Raridade | Efeito | Melhorada |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -666,7 +666,7 @@ A Elfa tem 70 de vida e a mecânica própria **Marca**: marcar o alvo faz os ata
 | 11 | Marca Mortal | 1 | Habilidade | Comum | Aplica 3 Marca | Aplica 4 |
 | 12 | Flecha Perfurante | 1 | Ataque | Comum | Causa 6 de dano e aplica 1 Marca | 8 de dano e 2 Marca |
 | 13 | Caçada | 1 | Ataque | Comum | Causa 5 de dano. Se o alvo tem Marca, compre 1 carta | 8 de dano |
-| 14 | Detonar Marca | 1 | Ataque | Incomum | Causa 3 de dano por Marca do alvo e remove todas | 4 por Marca |
+| 14 | Detonar Marca | 1 | Ataque | Incomum | Causa 6 de dano por Marca do alvo e remove todas | 8 por Marca |
 | 15 | Instinto Caçador | 1 | Poder | Incomum | No início do seu turno, aplica 1 Marca a um inimigo aleatório | Custa 0 |
 | 16 | Execução | 2 | Ataque | Rara | Causa 12 de dano. Se o alvo tem 3 ou mais Marca, causa o triplo | 16 de dano |
 | 17 | Chuva de Flechas | 2 | Ataque | Comum | Causa 5 de dano a todos os inimigos | 8 de dano |
@@ -677,8 +677,8 @@ A Elfa tem 70 de vida e a mecânica própria **Marca**: marcar o alvo faz os ata
 | 22 | Tempestade de Flechas | 3 | Ataque | Rara | Causa 5 de dano a todos 4 vezes. Exaurir | 7 de dano |
 | 23 | Esquiva Rápida | 0 | Habilidade | Comum | Ganha 4 de bloqueio. Reter | 7 de bloqueio |
 | 24 | Passo Lateral | 1 | Habilidade | Comum | Ganha 7 de bloqueio e compre 1 carta | 10 de bloqueio |
-| 25 | Paciência | 1 | Habilidade | Incomum | Ganha 3 de bloqueio por carta com Reter na sua mão | 4 por carta |
-| 26 | Mira Calma | 1 | Poder | Incomum | No fim do turno, cada carta retida na mão dá 2 de bloqueio | Custa 0 |
+| 25 | Paciência | 1 | Habilidade | Incomum | Ganha 4 de bloqueio por carta com Reter na sua mão | 5 por carta |
+| 26 | Mira Calma | 1 | Poder | Incomum | No fim do turno, cada carta retida na mão dá 3 de bloqueio | 4 de bloqueio e custa 0 |
 | 27 | Camuflagem | 2 | Habilidade | Incomum | Ganha 14 de bloqueio e aplica 1 Fraco a todos | 18 de bloqueio |
 | 28 | Sombra da Floresta | 2 | Poder | Rara | Você não descarta a mão no fim do turno | Custa 1 |
 | 29 | Flecha do Destino | 2 | Ataque | Rara | Causa 20 de dano e aplica 3 Marca a todos os outros | 25 de dano |
@@ -690,7 +690,7 @@ A Elfa tem 70 de vida e a mecânica própria **Marca**: marcar o alvo faz os ata
 
 ## Melhorias entre runs (etapa 11)
 
-Objetivo: o jogador sente que evolui mesmo quando perde, sem tornar o jogo fácil demais. Três peças: **Essência** (moeda), **nível do personagem** e **Oficina** (melhorias compartilhadas). Os bônus são pequenos de propósito, e o jogo tem um **Modo Equilibrado** que ignora todos eles.
+Objetivo: o jogador sente que evolui mesmo quando perde, sem tornar o jogo fácil demais. Três peças: **Essência** (moeda), **nível do personagem** e **Santuário do Herói** (melhorias compartilhadas). Os bônus são pequenos de propósito, e o jogo tem um **Modo Equilibrado** que ignora todos eles.
 
 **Essência (moeda).** Ganha ao fim de toda run, vencida ou não.
 
@@ -710,56 +710,56 @@ Derrota paga o mesmo, sem o bônus de vitória. Assim até uma run ruim rende pr
 
 | Personagem | Talento | Efeito por nível |
 | --- | --- | --- |
-| Guerreiro | Pele Grossa (2 níveis) | +4 de vida máxima |
+| Guerreiro | Pele Grossa (2 níveis) | +3 de vida máxima |
 | Guerreiro | Mãos Firmes | Golpe inicial causa +1 de dano |
 | Guerreiro | Escudo Treinado | Defesa inicial dá +1 de bloqueio |
 | Guerreiro | Veterano | Começa cada combate com 3 de bloqueio |
 | Guerreiro | Fôlego de Ferro | Medalha de Ferro cura +3 |
 | Guerreiro | Herança de Guerra | Escolhe 1 entre 3 cartas incomuns no início da run |
 | Mago | Mente Aguçada | Chama e Brisa Gélida iniciais aplicam +1 de elemento |
-| Mago | Pele Arcana (2 níveis) | +4 de vida máxima |
+| Mago | Pele Arcana (2 níveis) | +3 de vida máxima |
 | Mago | Reserva de Mana | Cristal Arcano compra +1 carta |
 | Mago | Primeira Faísca | A primeira carta elemental de cada combate aplica +1 de elemento |
 | Mago | Estudo Arcano | Começa a run com 1 Concentração no baralho |
 | Mago | Herança Arcana | Escolhe 1 entre 3 cartas incomuns no início da run |
 | Elfa | Olhar Aguçado | Marcar Alvo e Tiro Rápido iniciais aplicam +1 de Marca |
-| Elfa | Pele de Floresta (2 níveis) | +4 de vida máxima |
-| Elfa | Aljava Maior | Aljava Antiga compra +1 carta |
+| Elfa | Pele de Floresta (2 níveis) | +3 de vida máxima |
+| Elfa | Aljava Maior | Aljava Antiga aplica +1 Marca em cada inimigo (2 no total) |
 | Elfa | Pés Leves | Começa cada combate com 3 de bloqueio |
 | Elfa | Marca Duradoura | A primeira Marca de cada combate dura 1 ataque a mais |
 | Elfa | Herança da Caça | Escolhe 1 entre 3 cartas incomuns no início da run |
-| Espadachim Arcano | Pele de Aço (2 níveis) | +4 de vida máxima |
+| Espadachim Arcano | Pele de Aço (2 níveis) | +3 de vida máxima |
 | Espadachim Arcano | Lâmina Afiada | Golpe de Espada e Corte Arcano iniciais causam +1 de dano |
 | Espadachim Arcano | Guarda Firme | Guarda e Postura Arcana iniciais dão +1 de bloqueio |
 | Espadachim Arcano | Bússola Calibrada | A Bússola Arcana dá +1 de Combo (2 no total; a Carga Arcana continua 1) |
 | Espadachim Arcano | Primeiro Movimento | O primeiro ataque de cada combate dá +1 de Combo |
 | Espadachim Arcano | Herança da Lâmina | Escolhe 1 entre 3 cartas incomuns no início da run |
-| Bruxa Astral | Pele Estelar (2 níveis) | +4 de vida máxima |
+| Bruxa Astral | Pele Estelar (2 níveis) | +3 de vida máxima |
 | Bruxa Astral | Foco Estelar | Projétil Estelar inicial causa +1 de dano |
 | Bruxa Astral | Véu Reforçado | Véu Estelar inicial dá +1 de bloqueio |
 | Bruxa Astral | Astrolábio Polido | O Astrolábio de Prata também compra 1 carta |
 | Bruxa Astral | Órbita Inicial | A primeira vez em cada combate que uma carta avança a fase, compra 1 carta (o avanço do início do turno não conta) |
 | Bruxa Astral | Herança Cósmica | Escolhe 1 entre 3 cartas incomuns no início da run |
 
-**Oficina (compartilhada, comprada com Essência).** Vale para todos os personagens.
+**Santuário do Herói (compartilhada, comprada com Essência).** Vale para todos os personagens.
 
 | Melhoria | Níveis | Efeito por nível | Custo (Essência) |
 | --- | --- | --- | --- |
 | Bolsa de Viagem | 3 | +10 de ouro inicial | 40, 80, 120 |
-| Corpo Forte | 3 | +3 de vida máxima | 60, 120, 180 |
+| Corpo Forte | 3 | +2 de vida máxima | 60, 120, 180 |
 | Bolso Extra | 1 | +1 espaço de poção | 250 |
 | Acampamento Melhor | 2 | A fogueira cura +5% | 100, 200 |
 | Mercador Amigo | 3 | Preços da loja −5% | 80, 160, 240 |
 | Olho para Raridades | 2 | +3% de chance de carta rara nas recompensas | 120, 240 |
-| Segunda Chance | 1 | Uma vez por run, ao chegar a 0 de vida, volta com 20% | 400 |
+| Segunda Chance | 1 | Uma vez por run, ao chegar a 0 de vida, volta com 10% | 600 |
 
-**Limites para não quebrar o jogo.** A soma de todos os bônus de vida não passa de 30% da vida inicial. Não há melhoria que dê energia ou compra de cartas fixa para sempre. A Ascensão aumenta a dificuldade na mesma medida em que o jogador evolui.
+**Limites para não quebrar o jogo.** A soma de todos os bônus de vida não passa de 20% da vida inicial. Não há melhoria que dê energia ou compra de cartas fixa para sempre. A Ascensão aumenta a dificuldade na mesma medida em que o jogador evolui.
 
-**Modo Equilibrado.** Opção na tela de nova run que ignora nível, talentos e Oficina e começa todo mundo igual. Runs desse modo não dão Essência nem XP, mas contam para desbloqueios de conteúdo. A tela de nova run mostra um aviso quando o modo está ligado.
+**Modo Equilibrado.** Opção na tela de nova run que ignora nível, talentos e Santuário do Herói e começa todo mundo igual. Runs desse modo não dão Essência nem XP, mas contam para desbloqueios de conteúdo. A tela de nova run mostra um aviso quando o modo está ligado.
 
-**Telas novas.** Resumo da run (Essência e XP ganhos, subida de nível), árvore de talentos, Oficina e a tela de personagem, com nível, XP e talentos ativos.
+**Telas novas.** Resumo da run (Essência e XP ganhos, subida de nível), árvore de talentos, Santuário do Herói e a tela de personagem, com nível, XP e talentos ativos.
 
-**Para o motor.** O perfil (etapa 9) guarda Essência, XP, nível e talentos por personagem e os níveis da Oficina. Cada melhoria é um dado (id, custo, efeito) aplicado como modificador na criação da run, pelo mesmo ponto de entrada da Ascensão. O Modo Equilibrado apenas não aplica essa lista.
+**Para o motor.** O perfil (etapa 9) guarda Essência, XP, nível e talentos por personagem e os níveis do Santuário do Herói. Cada melhoria é um dado (id, custo, efeito) aplicado como modificador na criação da run, pelo mesmo ponto de entrada da Ascensão. O Modo Equilibrado apenas não aplica essa lista.
 
 ## Espadachim Arcano (4ª classe, etapa 12)
 
@@ -1134,3 +1134,143 @@ Este resumo vem de guias e notícias sobre o acesso antecipado (lançado em 5 de
 - Guias da PC Gamer, Mobalytics, Bloxodes, gamer-guides e Destructoid, além da Neowsletter da Mega Crit: estrutura de atos, palavras-chave, encantamentos, Ancestrais e co-op.
 
 **A confirmar antes de fixar no seu projeto:** relíquia inicial do Defect, número de espaços de poção e limite de cartas na mão no II, e custo de vida das cartas Corrompidas. Como o seu jogo será próprio, use estes valores só como ponto de partida e ajuste no balanceamento.
+
+
+## Alquimista Errante (6ª classe)
+
+Pesquisador itinerante que combina alquimia, poções, venenos e reações explosivas. Função: controle e dano em área. Dificuldade média.
+
+**Base.** 68 de vida, 3 de energia, 5 cartas por turno. Baralho inicial: 4 Frasco Arremessado, 4 Capa de Viajante, 1 Gota Ácida e 1 Estabilizar. Relíquia inicial: **Cinto de Frascos** (começa cada combate com 2 de Instabilidade).
+
+**Instabilidade e Detonação.** O Alquimista tem um contador de Instabilidade de 0 a 5. Toda carta com a palavra **Poção** soma +1 ao ser jogada. Ao chegar a 5, ele **Detona** sozinho: causa 10 de dano a todos os inimigos e a Instabilidade volta a 0. Cartas com **Volátil:** ganham o bônus se a Instabilidade estiver em 3 ou mais. Algumas cartas gastam a Instabilidade para defesa ou para uma explosão maior.
+
+**Veneno (status novo).** No início do turno do inimigo, ele perde vida igual ao Veneno, ignorando o bloqueio, e o Veneno cai 1. O Veneno é exclusivo do Alquimista; o Assassino usará Sangramento.
+
+| # | Carta | Tipo, raridade e custo | Efeito |
+| --- | --- | --- | --- |
+| 1 | Frasco Arremessado | Ataque, inicial, 1 | Cause 6 de dano. Poção. |
+| 2 | Capa de Viajante | Habilidade, inicial, 1 | Ganhe 5 de bloqueio. |
+| 3 | Gota Ácida | Ataque, inicial, 1 | Cause 3 de dano. Aplique 2 Veneno. Poção. |
+| 4 | Estabilizar | Habilidade, inicial, 1 | Gaste toda a Instabilidade: ganhe 3 de bloqueio por ponto. |
+| 5 | Poção Ácida | Ataque, comum, 1 | Cause 6 de dano e aplique 2 Veneno. Poção. |
+| 6 | Frasco Gélido | Ataque, comum, 1 | Cause 5 de dano. Aplique 1 Fraco. Poção. |
+| 7 | Garrafa Incendiária | Ataque, comum, 2 | Cause 7 de dano a todos os inimigos. Poção. |
+| 8 | Névoa Tóxica | Habilidade, comum, 1 | Aplique 3 Veneno a todos os inimigos. Poção. |
+| 9 | Bancada Portátil | Habilidade, comum, 1 | Ganhe 7 de bloqueio. Volátil: compre 1 carta. |
+| 10 | Destilar | Habilidade, comum, 0 | Ganhe 1 de Instabilidade. Compre 1 carta. |
+| 11 | Pó de Faísca | Ataque, comum, 0 | Cause 3 de dano. Volátil: cause 3 a todos os inimigos. |
+| 12 | Frasco de Fumaça | Habilidade, comum, 1 | Ganhe 6 de bloqueio. Aplique 1 Fraco a todos. Poção. |
+| 13 | Folhear o Livro | Habilidade, comum, 1 | Compre 2 cartas. Descarte 1. |
+| 14 | Ácido Corrosivo | Ataque, comum, 1 | Cause 5 de dano. Se o alvo tiver Veneno, aplique +3 Veneno. |
+| 15 | Resíduo | Habilidade, comum, 1 | Ganhe 7 de bloqueio. Ganhe 1 de Instabilidade. |
+| 16 | Reação Instável | Ataque, incomum, 2 | Cause 12 de dano a todos os inimigos. Ganhe 2 de Instabilidade. |
+| 17 | Mistura Curativa | Habilidade, incomum, 2 | Cure 8 de vida. Remova 1 efeito negativo. Exaurir. |
+| 18 | Detonador | Habilidade, incomum, 1 | Detone agora: cause 3 de dano a todos por ponto de Instabilidade. |
+| 19 | Veneno Concentrado | Habilidade, incomum, 1 | Dobre o Veneno de um inimigo. Exaurir. |
+| 20 | Frasco Explosivo | Ataque, incomum, 1 | Cause 8 de dano. Ganhe +1 de Instabilidade extra. Poção. |
+| 21 | Elixir de Ferro | Habilidade, incomum, 1 | Ganhe 10 de bloqueio. Poção. |
+| 22 | Transmutar | Habilidade, incomum, 0 | Adicione 1 Poção Ácida à mão. Ela custa 0 neste turno. Exaurir. |
+| 23 | Laboratório Ambulante | Poder, incomum, 1 | Sempre que Detonar, ganhe 8 de bloqueio. |
+| 24 | Toxina Lenta | Poder, incomum, 1 | No fim do seu turno, aplique 1 Veneno a todos os inimigos. |
+| 25 | Catalisador | Poder, rara, 3 | A primeira Poção de cada turno tem o efeito dobrado. |
+| 26 | Grande Explosão | Ataque, rara, 3 | Cause 20 de dano a todos. Gaste toda a Instabilidade: +4 de dano por ponto. Exaurir. |
+| 27 | Pedra Filosofal | Poder, rara, 2 | A Detonação acontece com 4 de Instabilidade e causa +5 de dano. |
+| 28 | Praga | Habilidade, rara, 2 | Aplique 6 Veneno a todos os inimigos. Exaurir. |
+| 29 | Reação em Cadeia | Ataque, rara, 2 | Cause 10 de dano. Se o alvo morrer, cause 10 a todos os outros. |
+| 30 | Alquimia Proibida | Poder, rara, 2 | Sempre que aplicar Veneno, aplique +1. |
+
+**Talentos.** Pele Curtida (2 níveis, +4 de vida); Mira Firme (Frasco Arremessado inicial causa +1 de dano); Capa Reforçada (Capa de Viajante inicial dá +1 de bloqueio); Cinto Extra (o Cinto de Frascos dá +1 de Instabilidade, 3 no total); Primeira Mistura (a primeira Poção de cada combate aplica +1 Veneno); Herança Alquímica (escolhe 1 entre 3 cartas incomuns no início da run).
+
+**Cartas melhoradas.** Regra provisória: +30% nos números (arredondando) e Poderes custando 1 a menos (mínimo 0), como na Bruxa.
+
+**Ideia guardada (não usar agora).** A Detonação poderia também ferir o próprio Alquimista (por exemplo, 3 de vida), para dar risco ao "imprevisível". Avaliar depois, com o simulador.
+
+### Alquimista Errante — notas de implementação
+
+- **Instabilidade** (`state.instabilidade`, `null` nas outras classes; `src/engine/alquimia.ts`): carta com a palavra-chave Poção soma +1 depois do efeito. Em 5 (4 com a Pedra Filosofal) Detona sozinha: 10 de dano em todos os inimigos (+5 com a Pedra, dano direto, sem Força/Fraqueza) e volta a 0. O excedente de um efeito que passa do limite se perde (zera).
+- **Volátil** = condição `instability` (≥3), avaliada antes do efeito da carta. "Gaste toda a Instabilidade" = `spendInstability`; "Detone agora" = `detonate` (2 de dano a todos por ponto, zera).
+- **Veneno** reaproveita o status `poison` existente (ícone e dica já existiam). Alquimia Proibida soma +1 a cada Veneno aplicado; Toxina Lenta aplica 1 a todos no fim do turno; Catalisador dobra a primeira Poção do turno; Reação em Cadeia usa `onKillOthers`.
+- **Combate não é salvo** (só a run), então "salvar a Instabilidade" = campo no estado + `estadoHash`; saves antigos assumem o padrão.
+- **HUD**: 5 frascos no lugar das luas (só no Alquimista), aviso "Detonação!", linhas "Volátil:" em destaque quando ativas. Sem sprite nem ilustração (visual provisório).
+- **Melhorias (regra provisória)**: números ×1,3 arredondados; Poderes custam 1 a menos; Destilar+ compra 2; Detonador+ 4 por ponto; Resíduo+ 9 de bloqueio; Veneno Concentrado+ custa 0; Transmutar+ perde Exaurir.
+
+### Tela de escolha de personagem (9 heróis)
+
+Grade 3x3 de retratos à esquerda (rosto de combate, ou quadrado com a inicial na cor da classe; bloqueado = escurecido com cadeado) e painel do selecionado à direita (card grande 1x, nome inteiro, função, dificuldade em losangos, PV/energia, relíquia, mecânica, baralho, nível e talentos). Clique, teclas 1-9 e setas só selecionam; Enter ou o botão "Jogar" começam a run. Ascensão passa a ser só nas teclas -/+ e nos botões. Dados novos em `characters.json`: `funcao`, `dificuldade` (1-3), `cor`, `description` (mecânica).
+
+
+## Sistema de Aliados (Guardião Silvestre e, depois, Necromante)
+
+Aliados invocados ficam ao lado do herói, com vida e ataque próprios. No fim do turno do jogador, cada aliado ataca o primeiro inimigo vivo com o seu ataque. Ataques inimigos de alvo único vão no herói, a não ser que algum aliado tenha **Provocação** (aí o golpe vai nesse aliado). Ataques "a todos" acertam o herói e todos os aliados. O aliado morre ao chegar a 0 de vida, e todos somem no fim do combate. O bloqueio do herói não protege os aliados. O sistema é geral: o Guardião usa aliados resistentes que crescem; o Necromante usará mortos-vivos frágeis e descartáveis, que ele sacrifica.
+
+## Guardião Silvestre (7ª classe)
+
+Guardião da natureza que caminha entre florestas e fungos, invoca aliados naturais e transforma o campo de batalha num ecossistema vivo. Função: defesa, suporte e invocação. Arma: cajado de fungos. Dificuldade média.
+
+**Base.** 72 de vida, 3 de energia, 5 cartas por turno. Baralho inicial: 4 Golpe de Cajado, 4 Casca, 1 Lanças de Raiz e 1 Esporos Aliados. Relíquia inicial: **Semente Ancestral** (começa cada combate com um Cogumelo Aliado em campo).
+
+**Aliados que crescem.** Até 3 aliados em campo. Com o campo cheio, invocar fortalece o aliado mais fraco (+3 de vida e +1 de ataque). No início de cada turno, todo aliado cresce: +2 de vida (máxima e atual) e +1 de ataque, até 3 vezes (depois é Adulto).
+
+| Aliado | Vida | Ataque | Especial |
+| --- | --- | --- | --- |
+| Cogumelo Aliado | 8 | 3 | Nenhum |
+| Guardião de Musgo | 14 | 1 | Provocação |
+| Raiz Espinhosa | 6 | 4 | Espinhos 2 (quem atacá-la leva 2 de dano) |
+
+**Enraizamento (status novo).** O próximo ataque do inimigo causa metade do dano. Cada ponto vale para um ataque.
+
+| # | Carta | Tipo, raridade e custo | Efeito |
+| --- | --- | --- | --- |
+| 1 | Golpe de Cajado | Ataque, inicial, 1 | Cause 6 de dano. |
+| 2 | Casca | Habilidade, inicial, 1 | Ganhe 5 de bloqueio. |
+| 3 | Lanças de Raiz | Ataque, inicial, 1 | Cause 6 de dano. Aplique 1 Enraizamento. |
+| 4 | Esporos Aliados | Habilidade, inicial, 2 | Invoque um Cogumelo Aliado. |
+| 5 | Barreira Viva | Habilidade, comum, 2 | Ganhe 12 de bloqueio. |
+| 6 | Brotar | Habilidade, comum, 1 | Invoque uma Raiz Espinhosa. |
+| 7 | Seiva Fortalecedora | Habilidade, comum, 1 | Seus aliados ganham +4 de vida e +1 de ataque. |
+| 8 | Chicote de Vinha | Ataque, comum, 1 | Cause 5 de dano, +2 por aliado em campo. |
+| 9 | Adubo | Habilidade, comum, 0 | Um aliado cresce agora. Compre 1 carta. |
+| 10 | Pele de Musgo | Habilidade, comum, 1 | Ganhe 8 de bloqueio. |
+| 11 | Ordem da Floresta | Habilidade, comum, 1 | Seus aliados atacam agora. |
+| 12 | Raízes Presas | Habilidade, comum, 1 | Aplique 2 Enraizamento. |
+| 13 | Chuva de Folhas | Ataque, comum, 1 | Cause 4 de dano a todos os inimigos. |
+| 14 | Orvalho da Manhã | Habilidade, comum, 1 | Compre 2 cartas. Cure 3 de vida de cada aliado. |
+| 15 | Escudo de Espinhos | Habilidade, comum, 1 | Ganhe 4 de bloqueio e 3 Espinhos. |
+| 16 | Guardião de Musgo | Habilidade, incomum, 2 | Invoque um Guardião de Musgo. |
+| 17 | Ciclo Natural | Habilidade, incomum, 3 | Cure 10 de vida (você e seus aliados). Remova 1 efeito negativo. Exaurir. |
+| 18 | Fúria da Floresta | Ataque, incomum, 2 | Cause 8 de dano, +4 por aliado em campo. |
+| 19 | Esporos Paralisantes | Habilidade, incomum, 1 | Aplique 1 Fraco e 1 Enraizamento a todos os inimigos. |
+| 20 | Crescimento Rápido | Habilidade, incomum, 1 | Todos os aliados crescem agora. Exaurir. |
+| 21 | Raízes Profundas | Habilidade, incomum, 2 | Ganhe 6 de bloqueio por aliado (mínimo 6). |
+| 22 | Simbiose | Poder, incomum, 1 | Sempre que um aliado levar dano, ganhe 2 de bloqueio. |
+| 23 | Floresta Raivosa | Poder, incomum, 1 | Seus aliados ganham +1 de ataque. |
+| 24 | Semeadura Eterna | Poder, incomum, 2 | No início do turno, se houver espaço, invoque um Cogumelo Aliado. |
+| 25 | Árvore-Mãe | Poder, rara, 3 | Seus aliados já surgem Adultos. |
+| 26 | Despertar da Floresta | Habilidade, rara, 3 | Invoque um aliado de cada tipo. Exaurir. |
+| 27 | Floresta Antiga | Poder, rara, 2 | Você pode ter até 4 aliados em campo. |
+| 28 | Raízes Eternas | Habilidade, rara, 2 | Ganhe 12 de bloqueio. Seu bloqueio não some no próximo turno. |
+| 29 | Ira do Guardião | Ataque, rara, 2 | Cause a todos os inimigos o dobro da soma do ataque dos seus aliados. Exaurir. |
+| 30 | Coração da Floresta | Poder, rara, 2 | No fim do turno, cure 2 de vida de cada aliado e ganhe 1 de bloqueio por aliado. |
+
+**Talentos.** Pele de Casca (2 níveis, +4 de vida); Cajado Firme (Golpe de Cajado inicial causa +1 de dano); Casca Grossa (Casca inicial dá +1 de bloqueio); Semente Forte (o Cogumelo da Semente Ancestral surge com +4 de vida); Primeiro Broto (o primeiro aliado invocado em cada combate cresce na hora); Herança Silvestre (escolhe 1 entre 3 cartas incomuns no início da run).
+
+**Cartas melhoradas.** Regra provisória: +30% nos números (arredondando) e Poderes custando 1 a menos (mínimo 0).
+
+### Aliados e Guardião Silvestre: como ficou no código
+
+- **Dados.** Tipos de aliado em `data/allies.json` (vida, ataque, `taunt`, `thorns`, `cor`); o estado do combate tem `allies` (uid, tipo, vida, vida máxima, ataque, estágio de crescimento 0–3, Provocação, Espinhos, status próprios). Estados sem a lista (saves e estados antigos) entram como vazio. As regras ficam em `src/engine/aliados.ts`.
+- **Efeitos novos de carta/relíquia:** `summonAlly` (aliado, quantidade, vida extra, só se houver espaço), `buffAllies`, `growAllies` (um ou todos), `healAllies`, `alliesAttack`; `damage.perAlly` e `damage.perAllyAttack`; `block.per: "ally"` (por aliado, no mínimo 1). Melhorias entre runs novas: `firstAllyGrowth` (Primeiro Broto); a Semente Forte usa `relicAmount` com `effect: "summonAlly"` (o bônus vira vida a mais).
+- **Fluxo do turno.** No início do turno do jogador, todo aliado cresce (+2 de vida máxima e atual, +1 de ataque, até 3 vezes). No fim, depois dos efeitos de fim de turno e antes dos inimigos, cada aliado ataca o primeiro inimigo vivo (bloqueio e Vulnerável do inimigo valem; Marca e Choque não são gastos).
+- **Quem leva o golpe.** O ataque inimigo de alvo único vai no primeiro aliado vivo com Provocação (golpe a golpe: se ele morre no meio de um ataque múltiplo, o resto vai no seguinte ou no herói). Ataques "a todos" (`area: true` na ação do inimigo) acertam o herói e todos os aliados, sem Provocação: hoje são o sopro e o sopro infernal do Dragão do Cume, o esmagar do Golem de Pedra, o relâmpago do Mago das Tempestades e a pisada do Ogro Ancestral. O bloqueio do herói não protege aliados. Efeitos que não são dano (Fraco, Veneno, cartas ruins) continuam no herói. Espinhos do herói (Escudo de Espinhos, Contra-Ataque) não disparam quando o golpe foi para um aliado; Espinhos do aliado ferem quem o atacou.
+- **Enraizamento** (`rooted`): o primeiro ataque do inimigo que causa dano gasta 1 ponto e causa metade do dano (para baixo, em cada golpe); defender, buffar ou ser atordoado não gasta. A intenção anunciada já mostra a metade.
+- **Intenção.** `getIntent` devolve `alvo` (`heroi`, `aliado` ou `todos`) e `allyUid`; a tela desenha uma seta pontilhada do inimigo ao alvo e marca o aliado visado.
+- **Campo.** Até 3 aliados (4 com a Floresta Antiga). Campo cheio: invocar fortalece o aliado de menor vida máxima + ataque (+3 de vida, +1 de ataque).
+- **Melhorias provisórias (+30% arredondado, Poderes −1 de custo).** Invocações: o aliado vem com +30% de vida (Esporos Aliados+ +2, Brotar+ +2, Guardião de Musgo+ +4, Despertar+ +2/+4/+2). Cartas sem número: Ordem da Floresta+ e Crescimento Rápido+ custam 0. Onde o arredondamento não muda o número (Esporos Paralisantes, Seiva): Fraco 1→2 e vida +4→+5; Adubo+ compra 2; Ira do Guardião+ causa o triplo.
+- **Aliados na tela** (sem arte): fila de 2 colunas entre o herói e os inimigos (até 4), com vida, ataque, três pontos de crescimento, escudo de Provocação e pontas de Espinhos; dica ao passar o mouse; recuo ao atacar, tremor ao ser ferido e fade ao morrer.
+
+**Balanceamento: progressão, Elfa e Mago (rodada de ajuste).**
+- **Progressão.** Todo talento de vida dá +3 por nível (era +4); Corpo Forte dá +2 por nível (era +3); Segunda Chance volta com 10% (era 20%) e custa 600 (era 400); o limite dos bônus de vida cai de 30% para 20% da vida inicial.
+- **Elfa (72 de vida).** A Marca causa 5 de dano a mais por golpe (era 4). Aljava Antiga agora aplica 1 Marca a todos os inimigos no início do combate (gancho `combatStart`); o talento Aljava Maior virou "+1 Marca" na Aljava (`relicAmount` com `effect: applyStatus`), equivalente ao "+1 carta" de antes. Detonar Marca 6 por Marca (8 melhorada); Paciência 4 por carta (5); Mira Calma dá 3 de bloqueio por carta retida (a melhorada dá 4 e custa 0 — o status `calmAim` passou a valer 1 de bloqueio por carta por ponto, e a carta aplica 3 ou 4 pontos).
+- **Mago (70 de vida).** Sopro Ardente virou ataque: 4 de dano e 5 Queimar (melhorado: 6 de dano e 7 Queimar). Geada Profunda custa 0; a melhorada, que antes só reduzia o custo, agora também aplica 2 Gelado antes de dobrar.
+
+**Elfa: Marca por carta (rodada de ajuste).** A Marca deixou de ser cobrada por golpe: cada carta de ataque que atinge um alvo marcado gasta 1 Marca dele e todos os golpes dessa carta nele recebem +5 (cartas de vários alvos gastam 1 de cada alvo). Implementação: o dano das cartas leva a marca `card` e o status `mark` tem `damageTakenPerCard`; o contexto guarda os alvos já cobrados da carta em jogo.

@@ -1,4 +1,4 @@
-// Etapa 11: melhorias entre runs — Essência, XP, nível, talentos, Oficina, Modo Equilibrado, limite de vida e save/perfil.
+// Etapa 11: melhorias entre runs — Essência, XP, nível, talentos, Santuário do Herói, Modo Equilibrado, limite de vida e save/perfil.
 import { afterEach, describe, expect, it } from "vitest";
 import { liberacao } from "../src/ui/liberacao";
 
@@ -40,7 +40,7 @@ describe("dados de progressão", () => {
     expect(P.essence).toEqual({ perFloor: 2, perElite: 5, perBoss: 20, victory: 40, perAscension: 0.1 });
     expect(P.xpPerEssence).toBe(2);
     expect(P.levelXp).toEqual([100, 160, 220, 280, 340, 400, 460, 520, 580]);
-    expect(P.hpBonusCap).toBe(0.3);
+    expect(P.hpBonusCap).toBe(0.2);
   });
 
   it("6 talentos por personagem, cada um com 1 a 2 níveis, só efeitos em dados", () => {
@@ -57,10 +57,10 @@ describe("dados de progressão", () => {
     }
   });
 
-  it("a Oficina tem 7 melhorias com os custos e níveis do documento", () => {
+  it("o Santuário do Herói tem 7 melhorias com os custos e níveis do documento", () => {
     expect(P.workshop.map((w) => [w.id, w.costs])).toEqual([
       ["bolsa-de-viagem", [40, 80, 120]], ["corpo-forte", [60, 120, 180]], ["bolso-extra", [250]],
-      ["acampamento-melhor", [100, 200]], ["mercador-amigo", [80, 160, 240]], ["olho-para-raridades", [120, 240]], ["segunda-chance", [400]],
+      ["acampamento-melhor", [100, 200]], ["mercador-amigo", [80, 160, 240]], ["olho-para-raridades", [120, 240]], ["segunda-chance", [600]],
     ]);
   });
 
@@ -176,7 +176,7 @@ describe("nível do personagem", () => {
   });
 });
 
-// ---------------------------------------------------------------- Comprar talentos e Oficina
+// ---------------------------------------------------------------- Comprar talentos e Santuário do Herói
 
 describe("compras", () => {
   it("talento: gasta Pontos de Talento e sobe o nível; sem pontos, falha sem alterar nada", () => {
@@ -209,7 +209,7 @@ describe("compras", () => {
     expect(buyTalent(C, p, "mago", "pele-arcana").talents.mago).toEqual({ "pele-arcana": 1 });
   });
 
-  it("Oficina: a compra sem Essência suficiente falha e não altera o perfil", () => {
+  it("Santuário do Herói: a compra sem Essência suficiente falha e não altera o perfil", () => {
     const p = profile({ essence: 39 });
     expect(() => buyWorkshop(C, p, "bolsa-de-viagem")).toThrow(/Essência insuficiente \(custa 40, você tem 39\)/);
     expect(p).toEqual(profile({ essence: 39 }));
@@ -217,7 +217,7 @@ describe("compras", () => {
     expect(() => buyWorkshop(C, p, "inexistente")).toThrow(/desconhecida/);
   });
 
-  it("Oficina: com Essência, desconta o custo e sobe o nível; cada nível custa o seguinte", () => {
+  it("Santuário do Herói: com Essência, desconta o custo e sobe o nível; cada nível custa o seguinte", () => {
     let p = profile({ essence: 300 });
     p = buyWorkshop(C, p, "bolsa-de-viagem");
     expect([p.essence, p.workshop["bolsa-de-viagem"]]).toEqual([260, 1]);
@@ -232,44 +232,44 @@ describe("compras", () => {
   it("os modificadores ativos multiplicam o efeito pelo nível comprado", () => {
     const p = profile({ talents: { guerreiro: { "pele-grossa": 2, veterano: 1 } }, workshop: { "corpo-forte": 3, "bolso-extra": 1 } });
     const mods = activeModifiers(C, p, "guerreiro");
-    expect(sumModifiers(mods, "maxHp")).toBe(8 + 9);
+    expect(sumModifiers(mods, "maxHp")).toBe(6 + 6);
     expect(sumModifiers(mods, "combatBlock")).toBe(3);
     expect(sumModifiers(mods, "potionSlots")).toBe(1);
     expect(activeModifiers(C, p, "mago").some((m) => m.type === "combatBlock")).toBe(false); // talento é do Guerreiro
-    expect(sumModifiers(activeModifiers(C, p, "mago"), "maxHp")).toBe(9); // a Oficina vale para todos
+    expect(sumModifiers(activeModifiers(C, p, "mago"), "maxHp")).toBe(6); // o Santuário do Herói vale para todos
     expect(activeModifiers(C, createProfile(), "guerreiro")).toEqual([]);
   });
 });
 
-// ---------------------------------------------------------------- Vida: limite de 30%
+// ---------------------------------------------------------------- Vida: limite de 20%
 
-describe("limite de vida extra (30% da vida inicial)", () => {
-  it("soma talento e Oficina até o limite", () => {
+describe("limite de vida extra (20% da vida inicial)", () => {
+  it("soma talento e Santuário do Herói até o limite", () => {
     const p = profile({ talents: { guerreiro: { "pele-grossa": 2 } }, workshop: { "corpo-forte": 3 } });
     const run = createRun(C, { seed: 1, character: "guerreiro", modifiers: activeModifiers(C, p, "guerreiro") });
-    expect(run.maxHp).toBe(75 + 8 + 9);
+    expect(run.maxHp).toBe(75 + 6 + 6);
     expect(run.hp).toBe(run.maxHp);
   });
 
-  it("a soma que passa de 30% é cortada em 30% da vida inicial (arredondado para baixo)", () => {
+  it("a soma que passa de 20% é cortada em 20% da vida inicial (arredondado para baixo)", () => {
     const huge: Modifier[] = [{ type: "maxHp", amount: 100 }];
-    expect(createRun(C, { seed: 1, character: "guerreiro", modifiers: huge }).maxHp).toBe(75 + 22); // 30% de 75 = 22,5
-    expect(createRun(C, { seed: 1, character: "mago", modifiers: huge }).maxHp).toBe(65 + 19); // 19,5
-    expect(createRun(C, { seed: 1, character: "elfa", modifiers: huge }).maxHp).toBe(70 + 21);
-    expect(cappedHpBonus([{ type: "maxHp", amount: 22 }], 75, 0.3)).toBe(22);
-    expect(cappedHpBonus([{ type: "maxHp", amount: 23 }], 75, 0.3)).toBe(22);
-    expect(cappedHpBonus([{ type: "maxHp", amount: 10 }, { type: "maxHp", amount: 20 }], 75, 0.3)).toBe(22);
+    expect(createRun(C, { seed: 1, character: "guerreiro", modifiers: huge }).maxHp).toBe(75 + 15); // 20% de 75 = 15
+    expect(createRun(C, { seed: 1, character: "mago", modifiers: huge }).maxHp).toBe(70 + 14); // 14
+    expect(createRun(C, { seed: 1, character: "elfa", modifiers: huge }).maxHp).toBe(72 + 14); // 14,4
+    expect(cappedHpBonus([{ type: "maxHp", amount: 15 }], 75, 0.2)).toBe(15);
+    expect(cappedHpBonus([{ type: "maxHp", amount: 16 }], 75, 0.2)).toBe(15);
+    expect(cappedHpBonus([{ type: "maxHp", amount: 10 }, { type: "maxHp", amount: 20 }], 75, 0.2)).toBe(15);
   });
 
   it("o limite vale para todos os bônus de vida juntos, mesmo com conteúdo que dá muito mais", () => {
     const raw = { ...rawContent, progression: { ...P, workshop: [{ ...P.workshop[1]!, effects: [{ type: "maxHp" as const, amount: 50 }] }] } };
     const content = buildContent(raw);
     const mods = activeModifiers(content, profile({ essence: 0, workshop: { "corpo-forte": 3 }, talents: { guerreiro: { "pele-grossa": 2 } } }), "guerreiro");
-    expect(sumModifiers(mods, "maxHp")).toBe(150 + 8);
-    expect(createRun(content, { seed: 1, character: "guerreiro", modifiers: mods }).maxHp).toBe(97);
+    expect(sumModifiers(mods, "maxHp")).toBe(150 + 6);
+    expect(createRun(content, { seed: 1, character: "guerreiro", modifiers: mods }).maxHp).toBe(90);
   });
 
-  it("com todos os talentos e a Oficina no máximo, os dados do jogo ficam dentro do limite", () => {
+  it("com todos os talentos e o Santuário do Herói no máximo, os dados do jogo ficam dentro do limite", () => {
     const maxed = profile({
       xp: { guerreiro: 1e6, mago: 1e6, elfa: 1e6 },
       workshop: Object.fromEntries(P.workshop.map((w) => [w.id, w.costs.length])),
@@ -278,14 +278,14 @@ describe("limite de vida extra (30% da vida inicial)", () => {
     for (const ch of ["guerreiro", "mago", "elfa"]) {
       const base = C.characters[ch]!.maxHp;
       const run = createRun(C, { seed: 1, character: ch, modifiers: activeModifiers(C, maxed, ch) });
-      expect(run.maxHp, ch).toBeLessThanOrEqual(base + Math.floor(base * 0.3));
+      expect(run.maxHp, ch).toBeLessThanOrEqual(base + Math.floor(base * 0.2));
       expect(run.maxHp).toBeGreaterThan(base);
     }
   });
 
   it("o limite é sobre a vida inicial; a Ascensão 8 reduz antes de somar os bônus", () => {
     const run = createRun(C, { seed: 1, character: "guerreiro", ascension: 8, modifiers: [{ type: "maxHp", amount: 100 }] });
-    expect(run.maxHp).toBe(67 + 22);
+    expect(run.maxHp).toBe(67 + 15);
   });
 });
 
@@ -299,7 +299,7 @@ describe("melhorias aplicadas na criação da run", () => {
     ];
     const run = createRun(C, { seed: 1, character: "mago", modifiers: mods });
     expect(run.gold).toBe(99 + 20);
-    expect(run.maxHp).toBe(68);
+    expect(run.maxHp).toBe(73);
     expect(run.deck.filter((c) => c.id === "concentracao")).toHaveLength(1);
     expect(run.deck).toHaveLength(11);
     expect(new Set(run.deck.map((c) => c.uid)).size).toBe(11);
@@ -434,12 +434,12 @@ describe("talentos no combate", () => {
     const first = playCard(C, dur, 0, 0).state;
     expect(statusOf(first)["mark"]).toBe(3);
     expect(statusOf(playCard(C, first, 0, 0).state)["mark"]).toBe(5); // só a primeira é maior
-    const quiver = (m: Modifier[]) => {
-      const s = withStatus(withHand(fight("elfa", m, ["aljava-antiga"]), ["flecha", "flecha"], 3), 0, "mark", 3);
-      return playCard(C, s, 0, 0).state.hand.length;
-    };
-    expect(quiver([])).toBe(2); // 1 jogada, 1 comprada
-    expect(quiver([{ type: "relicAmount", relic: "aljava-antiga", amount: 1 }])).toBe(3);
+    // Aljava Maior: a Aljava Antiga aplica +1 Marca (2 no total) em cada inimigo no início do combate
+    const quiver = (m: Modifier[]) => fight("elfa", m, ["aljava-antiga"]).enemies.map((e) => e.statuses["mark"] ?? 0);
+    expect(quiver([]).every((n) => n === 1)).toBe(true);
+    const maior = activeModifiers(C, profile({ talents: { elfa: { "aljava-maior": 1 } } }), "elfa");
+    expect(quiver(maior).every((n) => n === 2)).toBe(true);
+    expect(quiver([{ type: "relicAmount", relic: "aljava-antiga", effect: "applyStatus", amount: 1 }]).every((n) => n === 2)).toBe(true);
   });
 
   it("Pés Leves e Veterano são o mesmo dado (combatBlock)", () => {
@@ -551,7 +551,7 @@ describe("Modo Equilibrado", () => {
     expect(won.profile.ascension.guerreiro).toBe(1);
   });
 
-  it("pela tela: o aviso aparece, e a run começa sem melhorias mesmo com talentos e Oficina", () => {
+  it("pela tela: o aviso aparece, e a run começa sem melhorias mesmo com talentos e Santuário do Herói", () => {
     const app = new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: new MemoryStore(), profile: { ...maxedProfile, unlocked: [] } }, () => 9);
     app.pressTitle(1);
     expect(app.balancedMode).toBe(false);
@@ -559,10 +559,12 @@ describe("Modo Equilibrado", () => {
     expect(app.balancedMode).toBe(true);
     expect(app.infoLines().join(" ")).toMatch(/Modo Equilibrado/);
     app.keyDown("1");
+    app.keyDown("Enter");
     expect(app.run).toMatchObject({ balanced: true, maxHp: 75, gold: 99, modifiers: [], phase: "map" });
     const off = new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: new MemoryStore(), profile: { ...maxedProfile, unlocked: [] } }, () => 9);
     off.pressTitle(1);
     off.keyDown("1");
+    off.keyDown("Enter");
     expect(off.run.balanced).toBe(false);
     expect(off.run.maxHp).toBeGreaterThan(75);
     expect(off.run.phase).toBe("heritage");
@@ -578,7 +580,7 @@ describe("save e perfil restauram igual", () => {
     workshop: { "corpo-forte": 2, "segunda-chance": 1, "mercador-amigo": 1 }, best: { guerreiro: { won: true, act: 3, floor: 12, ascension: 1 } },
   });
 
-  it("o perfil volta idêntico (inclusive Essência, XP, talentos e Oficina)", () => {
+  it("o perfil volta idêntico (inclusive Essência, XP, talentos e Santuário do Herói)", () => {
     const back = restoreProfile(serializeProfile(full));
     expect(back).toEqual({ ok: true, profile: full });
     expect(JSON.parse(serializeProfile(full)).version).toBe(PROFILE_VERSION);
@@ -640,6 +642,7 @@ describe("save e perfil restauram igual", () => {
     expect(app.profile).toEqual(full);
     app.pressTitle(1);
     app.keyDown("1"); // Guerreiro, com Herança
+    app.keyDown("Enter");
     expect(app.run.phase).toBe("heritage");
     app.keyDown("1"); // escolhe a 1ª carta: entra no mapa e salva
     expect(app.screen).toBe("map");
@@ -653,7 +656,7 @@ describe("save e perfil restauram igual", () => {
 
 // ---------------------------------------------------------------- Telas
 
-describe("telas: resumo, árvore de talentos, Oficina e personagem", () => {
+describe("telas: resumo, árvore de talentos, Santuário do Herói e personagem", () => {
   const mkApp = (p: Profile, store = new MemoryStore()) =>
     new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: store, profile: p }, () => 9);
   const press = (app: App, id: string) => app.pressTitle(app.titleButtons.findIndex((b) => b.id === id));
@@ -663,6 +666,7 @@ describe("telas: resumo, árvore de talentos, Oficina e personagem", () => {
     const app = mkApp(profile({ unlocked: [], xp: { guerreiro: 90 } }), store);
     press(app, "new");
     app.keyDown("1");
+    app.keyDown("Enter");
     app.run = { ...app.run, act: 2, path: Array.from({ length: 5 }, (_, i) => ({ floor: i + 1, index: 0 })), stats: { elites: 2, bosses: 1 } };
     press(app, "abandon");
     press(app, "abandon");
@@ -680,6 +684,7 @@ describe("telas: resumo, árvore de talentos, Oficina e personagem", () => {
     const app = mkApp(profile({ unlocked: [] }));
     press(app, "new");
     app.keyDown("1");
+    app.keyDown("Enter");
     const room = app.run.map.floors[0]![0]!;
     (app as unknown as { run: RunState }).run = { ...app.run, phase: "combat", position: { floor: 1, index: room.index }, path: [{ floor: 1, index: room.index }] };
     (app as unknown as { afterChange(p: string): void }).afterChange("map");
@@ -699,7 +704,7 @@ describe("telas: resumo, árvore de talentos, Oficina e personagem", () => {
     const app = mkApp(profile({ unlocked: ["chefe-do-ato-1"], xp: { guerreiro: 130, mago: 0 } }));
     press(app, "characters");
     expect(app.screen).toBe("character");
-    expect(app.viewable.map((c) => c.id)).toEqual(["guerreiro", "mago", "espadachim", "bruxa_astral"]); // a Elfa está bloqueada
+    expect(app.viewable.map((c) => c.id)).toEqual(["guerreiro", "mago", "espadachim", "bruxa_astral", "alquimista", "guardiao"]); // a Elfa está bloqueada
     expect(app.infoLines()[0]).toMatch(/Guerreiro: nível 2, 1 Ponto de Talento livre/);
     app.keyDown("ArrowRight");
     expect(app.viewed.id).toBe("mago");
@@ -724,7 +729,7 @@ describe("telas: resumo, árvore de talentos, Oficina e personagem", () => {
     expect(app.screen).toBe("character");
   });
 
-  it("Oficina: comprar com Essência; sem Essência suficiente, avisa e não compra", () => {
+  it("Santuário do Herói: comprar com Essência; sem Essência suficiente, avisa e não compra", () => {
     const app = mkApp(profile({ unlocked: [], essence: 100 }));
     press(app, "workshop");
     expect(app.screen).toBe("workshop");
@@ -745,8 +750,9 @@ describe("telas: resumo, árvore de talentos, Oficina e personagem", () => {
     }));
     press(app, "new");
     app.keyDown("1");
+    app.keyDown("Enter");
     expect(app.run.gold).toBe(99 + 20);
-    expect(app.run.maxHp).toBe(75 + 4 + 3);
+    expect(app.run.maxHp).toBe(75 + 3 + 2);
     expect(app.run.balanced).toBe(false);
   });
 
@@ -790,12 +796,12 @@ function atShop(seed: number, modifiers: Modifier[]): RunState {
   return enterRoom(C, { ...base, position: pos, path: [pos] }, node.index);
 }
 
-// ---------------------------------------------------------------- Resetar talentos e Oficina
+// ---------------------------------------------------------------- Resetar talentos e Santuário do Herói
 
 import { resetTalents, resetWorkshop, workshopSpent } from "../src/engine";
 import { RESET_BUTTON } from "../src/ui/layout";
 
-describe("resetar talentos e Oficina", () => {
+describe("resetar talentos e Santuário do Herói", () => {
   const spent = profile({
     xp: { guerreiro: 400, mago: 260 }, essence: 20,
     talents: { guerreiro: { "pele-grossa": 2, veterano: 1 }, mago: { "pele-arcana": 1 } },
@@ -826,16 +832,16 @@ describe("resetar talentos e Oficina", () => {
     expect(() => resetTalents(C, spent, "fantasma")).toThrow(/desconhecido/);
   });
 
-  it("Oficina: devolve toda a Essência gasta e zera os níveis", () => {
-    expect(workshopSpent(C, spent)).toBe(40 + 80 + 120 + 60 + 400);
+  it("Santuário do Herói: devolve toda a Essência gasta e zera os níveis", () => {
+    expect(workshopSpent(C, spent)).toBe(40 + 80 + 120 + 60 + 600);
     const r = resetWorkshop(C, spent);
-    expect(r.essence).toBe(20 + 700);
+    expect(r.essence).toBe(20 + 900);
     expect(r.workshop).toEqual({});
     expect(spent.essence).toBe(20);
     expect(workshopSpent(C, r)).toBe(0);
   });
 
-  it("Oficina: comprar e resetar não cria nem perde Essência", () => {
+  it("Santuário do Herói: comprar e resetar não cria nem perde Essência", () => {
     let p = profile({ essence: 500 });
     p = buyWorkshop(C, p, "bolsa-de-viagem");
     p = buyWorkshop(C, p, "bolsa-de-viagem");
@@ -871,7 +877,7 @@ describe("resetar talentos e Oficina", () => {
     expect(app.screen).toBe("workshop");
     app.keyDown("r");
     expect(app.confirmReset).toBe(true);
-    expect(app.notice).toMatch(/700 de Essência/);
+    expect(app.notice).toMatch(/900 de Essência/);
     app.keyDown("2"); // comprar outra coisa cancela a confirmação
     expect(app.confirmReset).toBe(false);
     expect(app.profile.workshop["corpo-forte"]).toBe(2);
@@ -884,7 +890,7 @@ describe("resetar talentos e Oficina", () => {
     app.keyDown("r");
     expect(app.profile.workshop).toEqual({});
     expect(app.profile.essence).toBe(total);
-    expect(app.notice).toMatch(/Oficina resetada/);
+    expect(app.notice).toMatch(/Santuário do Herói resetado/);
   });
 
   it("uma run que já começou não muda ao resetar (as melhorias dela estão guardadas)", () => {
@@ -909,11 +915,11 @@ describe("talentos do Espadachim Arcano e da Bruxa Astral", () => {
     expect(talent("heranca-cosmica").effects).toEqual([{ type: "heritage", rarity: "uncommon", choices: 3 }]);
   });
 
-  it("Pele de Aço e Pele Estelar: +4 de vida máxima por nível", () => {
+  it("Pele de Aço e Pele Estelar: +3 de vida máxima por nível", () => {
     for (const [ch, id] of [["espadachim", "pele-de-aco"], ["bruxa_astral", "pele-estelar"]] as const) {
       const base = mk(ch).maxHp;
       const run = mk(ch, { modifiers: activeModifiers(C, profile({ talents: { [ch]: { [id]: 2 } } }), ch) });
-      expect(run.maxHp).toBe(base + 8);
+      expect(run.maxHp).toBe(base + 6);
     }
   });
 

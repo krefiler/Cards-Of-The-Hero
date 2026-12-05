@@ -18,13 +18,13 @@
     520,
     580
   ],
-  "hpBonusCap": 0.3,
+  "hpBonusCap": 0.2,
   "talents": [
     {
       "id": "pele-grossa",
       "character": "guerreiro",
       "name": "Pele Grossa",
-      "description": "+4 de vida máxima por nível.",
+      "description": "+3 de vida máxima por nível.",
       "costs": [
         1,
         1
@@ -32,7 +32,7 @@
       "effects": [
         {
           "type": "maxHp",
-          "amount": 4
+          "amount": 3
         }
       ]
     },
@@ -140,7 +140,7 @@
       "id": "pele-arcana",
       "character": "mago",
       "name": "Pele Arcana",
-      "description": "+4 de vida máxima por nível.",
+      "description": "+3 de vida máxima por nível.",
       "costs": [
         1,
         1
@@ -148,7 +148,7 @@
       "effects": [
         {
           "type": "maxHp",
-          "amount": 4
+          "amount": 3
         }
       ]
     },
@@ -241,7 +241,7 @@
       "id": "pele-de-floresta",
       "character": "elfa",
       "name": "Pele de Floresta",
-      "description": "+4 de vida máxima por nível.",
+      "description": "+3 de vida máxima por nível.",
       "costs": [
         1,
         1
@@ -249,7 +249,7 @@
       "effects": [
         {
           "type": "maxHp",
-          "amount": 4
+          "amount": 3
         }
       ]
     },
@@ -257,7 +257,7 @@
       "id": "aljava-maior",
       "character": "elfa",
       "name": "Aljava Maior",
-      "description": "A Aljava Antiga compra +1 carta.",
+      "description": "A Aljava Antiga aplica +1 Marca em cada inimigo (2 no total).",
       "costs": [
         1
       ],
@@ -265,6 +265,7 @@
         {
           "type": "relicAmount",
           "relic": "aljava-antiga",
+          "effect": "applyStatus",
           "amount": 1
         }
       ]
@@ -320,7 +321,7 @@
       "id": "pele-de-aco",
       "character": "espadachim",
       "name": "Pele de Aço",
-      "description": "+4 de vida máxima por nível.",
+      "description": "+3 de vida máxima por nível.",
       "costs": [
         1,
         1
@@ -328,7 +329,7 @@
       "effects": [
         {
           "type": "maxHp",
-          "amount": 4
+          "amount": 3
         }
       ]
     },
@@ -426,7 +427,7 @@
       "id": "pele-estelar",
       "character": "bruxa_astral",
       "name": "Pele Estelar",
-      "description": "+4 de vida máxima por nível.",
+      "description": "+3 de vida máxima por nível.",
       "costs": [
         1,
         1
@@ -434,7 +435,7 @@
       "effects": [
         {
           "type": "maxHp",
-          "amount": 4
+          "amount": 3
         }
       ]
     },
@@ -516,6 +517,198 @@
           "choices": 3
         }
       ]
+    },
+    {
+      "id": "pele-curtida",
+      "character": "alquimista",
+      "name": "Pele Curtida",
+      "description": "+3 de vida máxima por nível.",
+      "costs": [
+        1,
+        1
+      ],
+      "effects": [
+        {
+          "type": "maxHp",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "mira-firme",
+      "character": "alquimista",
+      "name": "Mira Firme",
+      "description": "Frasco Arremessado inicial causa +1 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "frasco-arremessado",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "capa-reforcada",
+      "character": "alquimista",
+      "name": "Capa Reforçada",
+      "description": "Capa de Viajante inicial dá +1 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "capa-de-viajante",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "cinto-extra",
+      "character": "alquimista",
+      "name": "Cinto Extra",
+      "description": "O Cinto de Frascos dá +1 de Instabilidade (3 no total).",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "relicAmount",
+          "relic": "cinto-de-frascos",
+          "effect": "gainInstability",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "primeira-mistura",
+      "character": "alquimista",
+      "name": "Primeira Mistura",
+      "description": "A primeira Poção de cada combate aplica +1 Veneno.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "firstPotionPoison",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "heranca-alquimica",
+      "character": "alquimista",
+      "name": "Herança Alquímica",
+      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "heritage",
+          "rarity": "uncommon",
+          "choices": 3
+        }
+      ]
+    },
+    {
+      "id": "pele-de-casca",
+      "character": "guardiao",
+      "name": "Pele de Casca",
+      "description": "+3 de vida máxima por nível.",
+      "costs": [
+        1,
+        1
+      ],
+      "effects": [
+        {
+          "type": "maxHp",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "cajado-firme",
+      "character": "guardiao",
+      "name": "Cajado Firme",
+      "description": "Golpe de Cajado inicial causa +1 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "golpe-de-cajado",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "casca-grossa",
+      "character": "guardiao",
+      "name": "Casca Grossa",
+      "description": "Casca inicial dá +1 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "casca",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "semente-forte",
+      "character": "guardiao",
+      "name": "Semente Forte",
+      "description": "O Cogumelo da Semente Ancestral surge com +4 de vida.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "relicAmount",
+          "relic": "semente-ancestral",
+          "effect": "summonAlly",
+          "amount": 4
+        }
+      ]
+    },
+    {
+      "id": "primeiro-broto",
+      "character": "guardiao",
+      "name": "Primeiro Broto",
+      "description": "O primeiro aliado invocado em cada combate cresce na hora.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "firstAllyGrowth",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "heranca-silvestre",
+      "character": "guardiao",
+      "name": "Herança Silvestre",
+      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "heritage",
+          "rarity": "uncommon",
+          "choices": 3
+        }
+      ]
     }
   ],
   "workshop": [
@@ -538,7 +731,7 @@
     {
       "id": "corpo-forte",
       "name": "Corpo Forte",
-      "description": "+3 de vida máxima por nível.",
+      "description": "+2 de vida máxima por nível.",
       "costs": [
         60,
         120,
@@ -547,7 +740,7 @@
       "effects": [
         {
           "type": "maxHp",
-          "amount": 3
+          "amount": 2
         }
       ]
     },
@@ -614,14 +807,14 @@
     {
       "id": "segunda-chance",
       "name": "Segunda Chance",
-      "description": "Uma vez por run, ao chegar a 0 de vida, volta com 20%.",
+      "description": "Uma vez por run, ao chegar a 0 de vida, volta com 10%.",
       "costs": [
-        400
+        600
       ],
       "effects": [
         {
           "type": "revive",
-          "amount": 0.2
+          "amount": 0.1
         }
       ]
     }

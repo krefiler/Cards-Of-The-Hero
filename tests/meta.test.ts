@@ -14,7 +14,7 @@ import { botStep, chooseAction, runBotCombat } from "../src/tools/bot";
 import { cardPool, relicPool } from "../src/engine/runutil";
 import { App } from "../src/ui/app";
 import { MemoryStore, PROFILE_KEY, SAVE_KEY } from "../src/ui/storage";
-import { ASC_PLUS, characterPanelRect, mapNodeAt, nodeCenter, titleButtonRect } from "../src/ui/layout";
+import { ASC_PLUS, characterTileRect, mapNodeAt, nodeCenter, titleButtonRect } from "../src/ui/layout";
 import { withHand } from "./helpers";
 
 const unlock = (id: string) => content.unlocks.find((u) => u.id === id)!;
@@ -251,7 +251,7 @@ describe("Ascensão", () => {
   });
 
   it("nível 8: o jogador começa com 10% menos de vida máxima", () => {
-    for (const [character, maxHp, expected] of [["guerreiro", 75, 67], ["mago", 65, 58]] as const) {
+    for (const [character, maxHp, expected] of [["guerreiro", 75, 67], ["mago", 70, 63]] as const) {
       expect(createRun(content, { seed: 1, character, ascension: 7 }).maxHp).toBe(maxHp);
       const run = createRun(content, { seed: 1, character, ascension: 8 });
       expect(run.maxHp).toBe(expected);
@@ -688,7 +688,7 @@ function winFight(app: App): void {
 }
 
 describe("tela inicial: Continuar, Nova run e Abandonar run", () => {
-  it("começa na tela inicial, sem run: só Nova run, Personagens, Oficina, Desbloqueios e Importar estão ativos", () => {
+  it("começa na tela inicial, sem run: só Nova run, Personagens, Santuário do Herói, Desbloqueios e Importar estão ativos", () => {
     const app = mkApp();
     expect(app.screen).toBe("title");
     expect(app.titleButtons.map((b) => [b.id, b.enabled])).toEqual([
@@ -920,8 +920,9 @@ describe("seleção de personagem com Ascensão e semente", () => {
     expect(app.notice).toMatch(/bloqueado/);
     expect(app.notice).toMatch(/chefe do ato 1/);
     app.keyDown("2");
+    app.keyDown("Enter");
     expect(app.screen).toBe("select");
-    const p = characterPanelRect(1, 2);
+    const p = characterTileRect(1);
     app.pointerDown(...at(p));
     expect(app.screen).toBe("select");
     app.pointerMove(...at(p));
@@ -954,17 +955,19 @@ describe("seleção de personagem com Ascensão e semente", () => {
     const profile: Profile = { ...createProfile(), unlocked: ["chefe-do-ato-1"], ascension: { guerreiro: 3 } };
     const app = mkApp(new MemoryStore(), { profile });
     press(app, "new");
-    for (let i = 0; i < 6; i++) app.keyDown("ArrowRight");
+    for (let i = 0; i < 6; i++) app.keyDown("+");
     expect(app.ascensionChoice).toBe(3);
-    app.keyDown("ArrowLeft");
+    app.keyDown("-");
     expect(app.ascensionChoice).toBe(2);
     app.pointerDown(...at(ASC_PLUS));
     expect(app.ascensionChoice).toBe(3);
     app.keyDown("2"); // Mago: ainda sem Ascensão liberada
+    app.keyDown("Enter");
     expect(app.screen).toBe("select");
     expect(app.notice).toMatch(/Ascensão/);
-    app.keyDown("ArrowLeft");
+    app.keyDown("-");
     app.keyDown("1");
+    app.keyDown("Enter");
     expect(app.run.ascension).toBe(2);
     expect(app.run.maxHp).toBe(75);
   });
@@ -972,7 +975,7 @@ describe("seleção de personagem com Ascensão e semente", () => {
   it("sem Ascensão liberada o seletor fica em 0", () => {
     const app = mkApp();
     press(app, "new");
-    app.keyDown("ArrowRight");
+    app.keyDown("+");
     expect(app.ascensionChoice).toBe(0);
   });
 
@@ -984,6 +987,7 @@ describe("seleção de personagem com Ascensão e semente", () => {
       for (const ch of text) app.keyDown(ch);
       app.keyDown("Enter");
       app.keyDown("1");
+      app.keyDown("Enter");
       return app.run;
     };
     const a = withSeed("987654");

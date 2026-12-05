@@ -2,13 +2,93 @@
 import {
   availableRooms, claimHeritage, potionSlotsOf, buyPotion, buyRelic, buyRemoval, chooseEventOption, claimCard, combatOptions, createRun, enterRoom,
   eventOptionBlocked, eventPickCard, eventRemoveCard, eventUpgradeCard, finishCombat, leaveEvent, leaveShop, leaveTreasure,
-  openChest, removalPrice, restCampfire, skipCard, upgradeCard, upgradedId, type EventEffect, type RunOptions, type RunState,
+  openChest, removalPrice, restCampfire, claimPotion, buyCard, skipCard, upgradeCard, upgradedId, type EventEffect, type RunOptions, type RunState,
   applyAction, cardCost, createCombat, evalCondition, getIntent, legalActions,
   CHEIA, CRESCENTE, DANO_DA_CHEIA, FASE_POR_NOME, MINGUANTE, faseAtiva, proximaFase,
+  aliadosVivos, ataqueDosAliados, limiteDeAliados,
   type Action, type CardDef, type CombatEvent, type CombatOptions, type CombatState, type Content,
 } from "../engine";
 
 /** Quanto vale 1 ponto de Carga Arcana agora: cada ponto soma +1 de dano em cada ataque que ainda vai ser jogado na luta. */
+// ---- Alquimista: Instabilidade ----
+/** O que 1 ponto de Instabilidade vale: cada ponto aproxima a Detonação (10 de dano em todos), então pesa o dano dela. */
+const VALOR_DO_PONTO_DE_INSTABILIDADE = 2.2;
+
+function valorAlquimista(content: Content, state: CombatState, def: CardDef, alvoRef: number | undefined, alive: number): number {
+  const inst = state.instabilidade;
+  if (inst === null) return 0;
+  const limite = (state.player.statuses["philosopherStone"] ?? 0) > 0 ? 4 : 5;
+  const dano = 10 + ((state.player.statuses["philosopherStone"] ?? 0) > 0 ? 5 : 0);
+  let v = 0;
+  let ganho = def.keywords?.includes("potion") ? 1 : 0;
+  for (const e of def.effects) {
+    if (e.if && !evalCondition(content, state, e.if, "player", alvoRef)) continue;
+    if (e.type === "gainInstability") ganho += e.amount;
+    if (e.type === "damage" && e.perInstability) v += e.perInstability * inst * (e.hits ?? 1);
+    if (e.type === "detonate") v += e.perPoint * inst * alive - inst * VALOR_DO_PONTO_DE_INSTABILIDADE;
+    if (e.type === "spendInstability") v -= inst * VALOR_DO_PONTO_DE_INSTABILIDADE;
+  }
+  if (ganho > 0) {
+    // Chegar ao limite Detona agora: vale o dano em todos. Antes disso, cada ponto vale um pouco (juntar para Detonar / ligar Volátil).
+    if (inst + ganho >= limite) v += dano * alive * 0.8;
+    else v += ganho * VALOR_DO_PONTO_DE_INSTABILIDADE + (inst + ganho >= 3 && inst < 3 ? 3 : 0);
+  }
+  return v;
+}
+
+// ---- Guardião Silvestre: aliados ----
+//
+// Um aliado rende o ataque dele em cada fim de turno que ainda resta (e ele cresce +1 por turno, até 3 vezes: conta ~1,5 a mais por
+// golpe), os pontos de vida que absorvem golpes (0,25 por ponto), os Espinhos (devolvem o dano) e a Provocação (o golpe de alvo único
+// deixa de ir no herói: vale o dano que as intenções causariam, até a vida do aliado). Com o campo cheio, invocar só fortalece o mais fraco.
+
+/** Turnos de ataque que um aliado invocado agora ainda tem (mais no começo da luta). */
+const turnosRestantes = (state: CombatState): number => Math.min(5, Math.max(2, 6 - state.turn));
+
+/** Dano que as intenções de alvo único causariam no herói e no aliado com Provocação (as de todos acertam os dois). */
+function golpesDeAlvoUnico(content: Content, state: CombatState): number {
+  return state.enemies.reduce((t, e, i) => {
+    if (e.hp <= 0) return t;
+    const it = getIntent(content, state, i);
+    return it.alvo === "todos" ? t : t + it.damage * it.hits;
+  }, 0);
+}
+
+function valorDeUmAliado(content: Content, state: CombatState, id: string, vidaExtra: number): number {
+  const def = content.allies[id]!;
+  const turnos = turnosRestantes(state);
+  const tem = aliadosVivos(state);
+  const vida = def.maxHp + vidaExtra;
+  let v = (def.attack + 1.5) * turnos + vida * 0.25;
+  if (def.thorns) v += def.thorns * turnos * 0.6;
+  if (def.taunt) v += tem.some((a) => a.taunt) ? 2 : Math.min(vida, golpesDeAlvoUnico(content, state) * 1.5) + 4;
+  return v;
+}
+
+function valorDeAliados(content: Content, state: CombatState, def: CardDef, alvoRef: number | undefined, alive: number): number {
+  let v = 0;
+  const tem = aliadosVivos(state);
+  const turnos = turnosRestantes(state);
+  for (const e of def.effects) {
+    if (e.if && !evalCondition(content, state, e.if, "player", alvoRef)) continue;
+    if (e.type === "summonAlly") {
+      const n = e.count ?? 1;
+      for (let k = 0; k < n; k++) {
+        if (tem.length + k >= limiteDeAliados(state)) { if (!e.ifRoom) v += 5; }
+        else v += valorDeUmAliado(content, state, e.ally, e.hp ?? 0);
+      }
+    } else if (e.type === "buffAllies") v += tem.length * (e.hp * 0.25 + e.attack * turnos);
+    else if (e.type === "growAllies") v += (e.all ? tem.filter((a) => a.stage < 3).length : Math.min(1, tem.filter((a) => a.stage < 3).length)) * (0.5 + turnos);
+    else if (e.type === "healAllies") v += tem.reduce((t, a) => t + Math.min(e.amount, a.maxHp - a.hp), 0) * 0.7;
+    else if (e.type === "alliesAttack") v += ataqueDosAliados(state);
+    else if (e.type === "damage") {
+      v += (e.perAlly ?? 0) * tem.length * (e.hits ?? 1) * (def.target === "allEnemies" ? alive : 1);
+      v += (e.perAllyAttack ?? 0) * ataqueDosAliados(state) * (def.target === "allEnemies" ? alive : 1);
+    }
+  }
+  return v;
+}
+
 function valorDaCarga(content: Content, state: CombatState): number {
   const ataques = (cartas: { id: string }[]) => cartas.filter((c) => content.cards[c.id]?.type === "attack").length;
   const restantes = ataques(state.hand) + ataques(state.drawPile) + ataques(state.discardPile) * 0.5;
@@ -30,11 +110,11 @@ function cartasQueUsamCombo(content: Content, hand: { id: string }[]): number {
 //    elementos, então aplicar o segundo elemento vale a reação (e só ~30% do valor do próprio elemento, que some).
 //    Manter dois ao mesmo tempo: se não há outro elemento no alvo mas há na mão uma carta de elemento diferente que dá reação e a
 //    energia paga as duas, soma 50% do valor da reação (a combinação está disponível).
-//  - Marca n: cada ataque que atinge o alvo consome 1 Marca e causa +4 = 4 por Marca, limitada aos ataques que ainda dá para jogar.
-//    Gastar Marca (Detonar Marca) custa metade do valor das Marcas que somem; o +4 por golpe em alvo marcado também entra no dano.
+//  - Marca n: cada CARTA de ataque que atinge o alvo consome 1 Marca e todos os golpes dela causam +5, limitada aos ataques que ainda dá para jogar.
+//    Gastar Marca (Detonar Marca) custa metade do valor das Marcas que somem; o +5 por golpe da carta em alvo marcado também entra no dano.
 const TURNOS_RESTANTES = 3;
 const ELEMENTOS = ["burn", "chill", "shock"];
-const VALOR_DA_MARCA = 4;
+const VALOR_DA_MARCA = 5;
 
 /** n + (n-1) + (n-2): o contador que cai 1 por turno, somado nos turnos restantes. */
 function somaDecrescente(n: number): number {
@@ -86,6 +166,12 @@ function valorDeAplicarNoInimigo(
     if (state.kind === "boss") return 0;
     const it = getIntent(content, state, i);
     return it.damage * it.hits + 3;
+  }
+  if (status === "rooted") {
+    // Enraizamento: cada ponto corta pela metade um ataque (o próximo, se ele já anunciou um; os outros, quando vierem: ~60%).
+    const it = getIntent(content, state, i);
+    const porAtaque = it.damage > 0 ? it.damage * it.hits * 0.5 : danoDoInimigo(content, inimigo.defId).dano * 0.5;
+    return porAtaque * (it.damage > 0 ? 1 : 0.6) + Math.max(0, Math.min(n, 3) - 1) * porAtaque * 0.6;
   }
   const ataques = Math.max(1, ataquesNaMao(content, state.hand));
   const proprio = valorDoStatusDeClasse(status, n, golpesDoInimigo(content, state, i), ataques);
@@ -181,7 +267,7 @@ export interface DanoDoAto {
 }
 
 /** Dano e golpes médios por turno de um inimigo (o ciclo ou as opções ponderadas; só a última fase; a Força que ele ganha conta no dano). */
-function danoDoInimigo(content: Content, id: string): { dano: number; golpes: number } {
+export function danoDoInimigo(content: Content, id: string): { dano: number; golpes: number } {
   const def = content.enemies[id]!;
   const comportamento = def.phases?.length ? def.phases[def.phases.length - 1]!.behavior : def.behavior;
   const acao = (a: string) => def.actions.find((x) => x.id === a)!;
@@ -229,7 +315,8 @@ function bloqueioDaCarta(content: Content, state: CombatState, def: CardDef, alv
   for (const e of def.effects) {
     if (e.type !== "block") continue;
     if (e.if && !evalCondition(content, state, e.if, "player", alvoRef)) continue;
-    gain += e.per === "hand" ? e.amount * state.hand.length : e.per === "block" ? e.amount * block
+    gain += e.per === "ally" ? e.amount * Math.max(1, aliadosVivos(state).length)
+      : e.per === "hand" ? e.amount * state.hand.length : e.per === "block" ? e.amount * block
       : e.per === "retained" ? e.amount * state.hand.filter((c) => content.cards[c.id]?.keywords?.includes("retain")).length : e.amount;
   }
   return gain;
@@ -240,7 +327,7 @@ function danoPrevisto(content: Content, state: CombatState): number {
   return state.enemies.reduce((sum, e, i) => {
     if (e.hp <= 0) return sum;
     const intent = getIntent(content, state, i);
-    return sum + intent.damage * intent.hits;
+    return intent.alvo === "aliado" ? sum : sum + intent.damage * intent.hits; // o aliado com Provocação leva o golpe no lugar do herói
   }, 0);
 }
 
@@ -252,7 +339,7 @@ function cardValue(content: Content, state: CombatState, action: Action): number
     .reduce((sum, e, i) => {
       if (e.hp <= 0) return sum;
       const intent = getIntent(content, state, i);
-      return sum + intent.damage * intent.hits;
+      return intent.alvo === "aliado" ? sum : sum + intent.damage * intent.hits;
     }, 0);
   let blocoContado = false;
   const alvoRef = (action as { targetIndex?: number }).targetIndex;
@@ -277,9 +364,9 @@ function cardValue(content: Content, state: CombatState, action: Action): number
       const carga = e.scaleSelfStatus ? e.scaleSelfStatus.mult * (state.player.statuses[e.scaleSelfStatus.status] ?? 0) : 0;
       const base = e.amount + porCarta + carga + (e.raw || !faseAtiva(state, CHEIA) ? 0 : DANO_DA_CHEIA) + (e.scaleBlock ? block * e.scaleBlock : 0) + (e.bonus ? (alvoRef !== undefined ? (evalCondition(content, state, e.bonus.if, "player", alvoRef) ? e.bonus.amount : 0) : e.bonus.amount / 2) : 0);
       score += base * (e.hits ?? 1) * (def.target === "allEnemies" ? alive : 1) + (e.others ? base * e.others * (alive - 1) : 0);
-      // Alvo marcado: cada golpe consome 1 Marca e causa +4; alvo com Choque: o primeiro dano causa +Choque.
+      // Alvo marcado: a carta consome 1 Marca e cada golpe dela causa +5; alvo com Choque: o primeiro dano causa +Choque.
       for (const i of inimigosAtingidos) {
-        score += VALOR_DA_MARCA * Math.min(e.hits ?? 1, state.enemies[i]!.statuses["mark"] ?? 0);
+        if ((state.enemies[i]!.statuses["mark"] ?? 0) > 0) score += VALOR_DA_MARCA * (e.hits ?? 1);
         if (!e.raw) score += state.enemies[i]!.statuses["shock"] ?? 0;
       }
     }
@@ -318,6 +405,8 @@ function cardValue(content: Content, state: CombatState, action: Action): number
     }
     if (e.type === "loseHp") score -= e.amount * 1.5;
   }
+  score += valorAlquimista(content, state, def, alvoRef, alive);
+  score += valorDeAliados(content, state, def, alvoRef, alive);
   // Poderes rendem a luta toda: valem mais quanto mais cedo na luta.
   if (def.type === "power") score += 4 + 2 * Math.max(0, 5 - state.turn);
   return score / (cardCost(content, state, state.hand[action.handIndex]!) + 1);
@@ -345,7 +434,7 @@ export function staticCardValue(def: CardDef, andar = 6, contexto?: { content: C
   }
   for (const e of def.effects) {
     if (e.type === "damage") {
-      v += (e.amount + (e.perCombo ?? 0) * 3 + (e.perCardPlayed ?? 0) * 4 + (e.scaleSelfStatus ? e.scaleSelfStatus.mult * 4 : 0) + (e.scaleTargetStatus ? e.scaleTargetStatus.mult * 4 : 0) + (e.bonus?.amount ?? 0) / 2)
+      v += (e.amount + (e.perAlly ?? 0) * 2.2 + (e.perAllyAttack ?? 0) * 7 + (e.perCombo ?? 0) * 3 + (e.perCardPlayed ?? 0) * 4 + (e.scaleSelfStatus ? e.scaleSelfStatus.mult * 4 : 0) + (e.scaleTargetStatus ? e.scaleTargetStatus.mult * 4 : 0) + (e.bonus?.amount ?? 0) / 2)
         * (e.hits ?? 1) * (def.target === "allEnemies" ? 2 : 1) * (e.if ? 0.7 : 1);
     } else if (e.type === "block") {
       // Bloqueio útil por turno contra o dano médio por turno dos inimigos do ato (elites e chefe com peso maior).
@@ -361,6 +450,9 @@ export function staticCardValue(def: CardDef, andar = 6, contexto?: { content: C
     else if (e.type === "doubleStatus" && e.status === "arcaneCharge") v += 3 * VALOR_ESTATICO_DA_CARGA;
     else if (e.type === "removeStatus" && e.statuses.includes("arcaneCharge") && e.to !== "target") v -= VALOR_ESTATICO_DA_CARGA / 2;
     // Mitigação: Fraco nos inimigos tira 25% do dano deles; remover Vulnerável de si evita +50% de dano nos turnos em que ele pesa (~30%).
+    else if (defesa && e.type === "applyStatus" && e.status === "rooted" && e.to !== "self") {
+      v += 0.3 * defesa.ponderado * Math.min(e.amount, 3) * (def.target === "allEnemies" ? 1.8 : 1); // cada ponto corta um ataque pela metade
+    }
     else if (defesa && e.type === "applyStatus" && e.status === "weak" && e.to !== "self") {
       v += 0.25 * defesa.ponderado * Math.min(e.amount, 2) * (e.to === "allEnemies" || e.to === "otherEnemies" ? 1.8 : 1) * (e.if ? 0.6 : 1);
     } else if (defesa && e.type === "removeStatus" && e.to !== "target" && e.statuses.includes("vulnerable")) {
@@ -376,6 +468,15 @@ export function staticCardValue(def: CardDef, andar = 6, contexto?: { content: C
     else if (e.type === "applyStatus") v += e.amount * (e.to === "self" ? 3 : 2.5) * (e.if ? 0.6 : 1);
     else if (e.type === "heal") v += 6;
     else if (e.type === "loseHp") v -= e.amount * 1.5;
+    else if (e.type === "summonAlly") {
+      const ad = contexto?.content.allies[e.ally];
+      if (ad) v += ((ad.attack + 1.5) * 4 + (ad.maxHp + (e.hp ?? 0)) * 0.25 + (ad.thorns ?? 0) * 2 + (ad.taunt ? 10 : 0)) * (e.count ?? 1);
+      else v += 14 * (e.count ?? 1);
+    }
+    else if (e.type === "buffAllies") v += 8 + e.attack * 3;
+    else if (e.type === "growAllies") v += e.all ? 9 : 4;
+    else if (e.type === "healAllies") v += e.amount * 0.9;
+    else if (e.type === "alliesAttack") v += 7;
   }
   // Poder: vale mais quanto mais cedo na run (andar 1 de 12 rende o dobro do andar 12).
   if (def.type === "power") v += 8 + Math.max(0, 12 - andar) * 0.8;
@@ -409,7 +510,7 @@ function choosePotion(content: Content, state: CombatState, actions: Action[]): 
 }
 
 /** Descarte pedido pelo jogo: some primeiro o que não presta (maldição, estado), senão a carta de menor valor. */
-function chooseDiscard(content: Content, state: CombatState): Action {
+export function chooseDiscard(content: Content, state: CombatState): Action {
   let best = 0;
   let bestScore = Infinity;
   state.hand.forEach((card, handIndex) => {
@@ -501,7 +602,7 @@ export function runBotRun(
 }
 
 /** Um passo da política do robô: uma decisão na fase atual da run (ou uma luta inteira). */
-export function botStep(content: Content, start: RunState): RunState {
+export function botStepAntigo(content: Content, start: RunState): RunState {
   let run = start;
   {
     switch (run.phase) {
@@ -575,4 +676,84 @@ export function botStep(content: Content, start: RunState): RunState {
     }
   }
   return run;
+}
+
+// ---------- Política nova da run ----------
+//
+// O que a política antiga deixava na mesa (medido em `src/tools/diagnostico.ts`): nunca pegava poção, nunca entrava em loja
+// nem em tesouro (chegava ao Ato 2 com 250 de ouro e ao Ato 3 com 400), melhorava a primeira carta que achava na fogueira e
+// descansava só abaixo de 70%. A política nova joga como uma pessoa razoável jogaria, sem olhar a seed nem o futuro.
+
+/** Valor de uma carta no baralho (sem combate), para melhorar, remover e comprar. */
+function valorNoBaralho(content: Content, id: string, run: RunState): number {
+  return staticCardValue(content.cards[id]!, run.position?.floor ?? 6, { content, deck: run.deck.map((c) => c.id), ato: run.act });
+}
+
+/** O quanto a melhoria rende: a carta que mais ganha com ela. */
+function melhorMelhoria(content: Content, run: RunState): number | null {
+  let melhor: number | null = null, ganho = -Infinity;
+  for (const c of run.deck) {
+    const up = upgradedId(content, c.id);
+    if (!up) continue;
+    const g = valorNoBaralho(content, up, run) - valorNoBaralho(content, c.id, run);
+    if (g > ganho) { ganho = g; melhor = c.uid; }
+  }
+  return melhor;
+}
+
+/** A carta mais fraca (inicial ou maldição) para tirar do baralho, se vale tirar. */
+function cartaParaRemover(content: Content, run: RunState): number | null {
+  const candidatas = run.deck.filter((c) => {
+    const d = content.cards[c.id]!;
+    return d.rarity === "basic" || d.type === "curse" || d.type === "status";
+  });
+  if (candidatas.length === 0 || run.deck.length <= 12) return null;
+  return candidatas.reduce((a, b) => (valorNoBaralho(content, b.id, run) < valorNoBaralho(content, a.id, run) ? b : a)).uid;
+}
+
+export function botStep(content: Content, start: RunState): RunState {
+  const run = start;
+  switch (run.phase) {
+    case "map": {
+      const rooms = availableRooms(run);
+      const hp = hpRatio(run);
+      const tipo = (t: string) => rooms.find((n) => n.type === t);
+      const pick =
+        (hp < 0.6 ? tipo("rest") : undefined) ??
+        (run.gold >= 100 ? tipo("shop") : undefined) ??
+        tipo("treasure") ??
+        (hp >= 0.85 ? tipo("elite") : undefined) ??
+        (hp < 0.8 ? tipo("rest") : undefined) ??
+        (hp >= 0.5 ? tipo("event") : undefined) ??
+        tipo("combat") ?? rooms[0]!;
+      return enterRoom(content, run, pick.index);
+    }
+    case "reward": {
+      const r = run.reward!;
+      if (r.potion && !r.potionTaken && run.potions.length < potionSlotsOf(content, run)) return claimPotion(content, run);
+      const limite = 22;
+      const pick = run.deck.length < limite ? chooseRewardCard(content, r.cards, run.position?.floor ?? 6, run.deck.map((c) => c.id), run.act) : null;
+      return pick !== null ? claimCard(run, pick) : skipCard(run);
+    }
+    case "campfire": {
+      const alvo = melhorMelhoria(content, run);
+      const limite = run.act >= 2 ? 0.75 : 0.65;
+      return hpRatio(run) < limite || alvo === null ? restCampfire(content, run) : upgradeCard(content, run, alvo);
+    }
+    case "shop": {
+      const shop = run.shop!;
+      const reliquia = shop.relics.map((x, i) => ({ x, i })).filter(({ x }) => !x.sold && x.price <= run.gold).sort((a, b) => b.x.price - a.x.price)[0];
+      if (reliquia) return buyRelic(run, reliquia.i);
+      const cartas = shop.cards.map((x, i) => ({ x, i, v: valorNoBaralho(content, x.id, run) }))
+        .filter(({ x, v }) => !x.sold && x.price <= run.gold && v > 6 && run.deck.length < 22).sort((a, b) => b.v - a.v)[0];
+      if (cartas) return buyCard(run, cartas.i);
+      const pocao = shop.potions.findIndex((p) => !p.sold && p.price <= run.gold);
+      if (pocao >= 0 && run.potions.length < potionSlotsOf(content, run)) return buyPotion(content, run, pocao);
+      const fora = cartaParaRemover(content, run);
+      if (fora !== null && run.gold >= removalPrice(content, run)) return buyRemoval(content, run, fora);
+      return leaveShop(run);
+    }
+    default:
+      return botStepAntigo(content, run);
+  }
 }

@@ -17,12 +17,16 @@
       "defesa",
       "provocacao"
     ],
-    "startingRelic": "medalha-de-ferro"
+    "startingRelic": "medalha-de-ferro",
+    "funcao": "Tanque e resistência",
+    "dificuldade": 1,
+    "cor": "#b13e53",
+    "description": "Bloqueio e Força: aguente os golpes e devolva dano alto e constante."
   },
   {
     "id": "mago",
     "name": "Mago",
-    "maxHp": 65,
+    "maxHp": 70,
     "maxEnergy": 3,
     "handSize": 5,
     "starterDeck": [
@@ -37,12 +41,16 @@
       "chama",
       "brisa-gelida"
     ],
-    "startingRelic": "cristal-arcano"
+    "startingRelic": "cristal-arcano",
+    "funcao": "Elementos e reações",
+    "dificuldade": 2,
+    "cor": "#3b5dc9",
+    "description": "Carga Arcana e elementos: combine Queimadura, Gelo e feitiços em área."
   },
   {
     "id": "elfa",
     "name": "Elfa",
-    "maxHp": 70,
+    "maxHp": 72,
     "maxEnergy": 3,
     "handSize": 5,
     "starterDeck": [
@@ -57,7 +65,11 @@
       "marcar-alvo",
       "tiro-rapido"
     ],
-    "startingRelic": "aljava-antiga"
+    "startingRelic": "aljava-antiga",
+    "funcao": "Marca e precisão",
+    "dificuldade": 2,
+    "cor": "#38b764",
+    "description": "Marca nos alvos: acerte Marcados para causar dano extra e detone as Marcas."
   },
   {
     "id": "espadachim",
@@ -79,7 +91,10 @@
     ],
     "startingRelic": "bussola-arcana",
     "spriteAnimado": "espadachim_arcano",
-    "description": "Dano em sequência: cada carta jogada reforça o Combo. Gaste Carga Arcana em golpes enormes."
+    "description": "Dano em sequência: cada carta jogada reforça o Combo. Gaste Carga Arcana em golpes enormes.",
+    "funcao": "Combo e golpes finais",
+    "dificuldade": 2,
+    "cor": "#41a6f6"
   },
   {
     "id": "bruxa_astral",
@@ -102,6 +117,58 @@
     "startingRelic": "astrolabio-de-prata",
     "fasesDaLua": true,
     "spriteAnimado": "bruxa_astral",
-    "description": "Fases da lua: ataque na Cheia, compre na Crescente e defenda na Minguante."
+    "description": "Fases da lua: ataque na Cheia, compre na Crescente e defenda na Minguante.",
+    "funcao": "Fases da Lua",
+    "dificuldade": 3,
+    "cor": "#a77bf0"
+  },
+  {
+    "id": "alquimista",
+    "name": "Alquimista Errante",
+    "maxHp": 68,
+    "maxEnergy": 3,
+    "handSize": 5,
+    "starterDeck": [
+      "frasco-arremessado",
+      "frasco-arremessado",
+      "frasco-arremessado",
+      "frasco-arremessado",
+      "capa-de-viajante",
+      "capa-de-viajante",
+      "capa-de-viajante",
+      "capa-de-viajante",
+      "gota-acida",
+      "estabilizar"
+    ],
+    "startingRelic": "cinto-de-frascos",
+    "instabilidade": true,
+    "description": "Instabilidade: cada Poção enche os frascos; ao chegar a 5, Detona em todos. Veneno e controle.",
+    "funcao": "Controle e dano em área",
+    "dificuldade": 2,
+    "cor": "#a7f070"
+  },
+  {
+    "id": "guardiao",
+    "name": "Guardião Silvestre",
+    "maxHp": 72,
+    "maxEnergy": 3,
+    "handSize": 5,
+    "starterDeck": [
+      "golpe-de-cajado",
+      "golpe-de-cajado",
+      "golpe-de-cajado",
+      "golpe-de-cajado",
+      "casca",
+      "casca",
+      "casca",
+      "casca",
+      "lancas-de-raiz",
+      "esporos-aliados"
+    ],
+    "startingRelic": "semente-ancestral",
+    "description": "Aliados: invoque criaturas da floresta que crescem a cada turno, provocam os inimigos e atacam no fim do turno.",
+    "funcao": "Defesa, suporte e invocação",
+    "dificuldade": 2,
+    "cor": "#e8863a"
   }
 ]

@@ -13,7 +13,9 @@ import { cardPool } from "../src/engine/runutil";
 import { runBotRun } from "../src/tools/bot";
 import { App } from "../src/ui/app";
 import { MemoryStore } from "../src/ui/storage";
-import { characterPanelRect, titleButtonRect } from "../src/ui/layout";
+import { characterTileRect, titleButtonRect } from "../src/ui/layout";
+import { cloneCtx, enqueue } from "../src/engine/context";
+import { drain } from "../src/engine/actions";
 import { withHand, withStatus } from "./helpers";
 
 const ELFA = "elfa";
@@ -36,9 +38,9 @@ const withMarks = (s: CombatState, ...n: number[]) => n.reduce((acc, v, i) => (v
 // ---------------------------------------------------------------- A personagem
 
 describe("a Elfa arqueira (dados)", () => {
-  it("70 de vida, 3 de energia, Aljava Antiga e o baralho inicial de 10 cartas", () => {
+  it("72 de vida, 3 de energia, Aljava Antiga e o baralho inicial de 10 cartas", () => {
     const ch = C.characters[ELFA]!;
-    expect(ch).toMatchObject({ name: "Elfa", maxHp: 70, maxEnergy: 3, handSize: 5, startingRelic: "aljava-antiga" });
+    expect(ch).toMatchObject({ name: "Elfa", maxHp: 72, maxEnergy: 3, handSize: 5, startingRelic: "aljava-antiga" });
     expect(ch.starterDeck).toHaveLength(10);
     const count = (id: string) => ch.starterDeck.filter((c) => c === id).length;
     expect([count("flecha"), count("esquiva"), count("marcar-alvo"), count("tiro-rapido")]).toEqual([4, 4, 1, 1]);
@@ -100,17 +102,17 @@ describe("a Elfa arqueira (dados)", () => {
 // ---------------------------------------------------------------- Marca
 
 describe("status Marca", () => {
-  it("um ataque que atinge o alvo marcado consome 1 Marca e causa 4 de dano a mais", () => {
+  it("um ataque que atinge o alvo marcado consome 1 Marca e causa 5 de dano a mais", () => {
     let s = withMarks(hand(fresh(), ["flecha", "flecha", "flecha"]), 3);
     const first = play(s, 0, 0);
-    expect(damages(first.events)[0]).toMatchObject({ target: 0, amount: 10, hpLost: 10 }); // 6 + 4
+    expect(damages(first.events)[0]).toMatchObject({ target: 0, amount: 11, hpLost: 11 }); // 6 + 5
     expect(first.events).toContainEqual({ type: "status", target: 0, status: "mark", amount: -1, total: 2 });
     expect(marks(first.state)).toEqual([2, 0]);
     s = first.state;
     const second = play(s, 0, 0);
-    expect(damages(second.events)[0]!.amount).toBe(10);
+    expect(damages(second.events)[0]!.amount).toBe(11);
     expect(marks(second.state)).toEqual([1, 0]);
-    expect(damages(play(second.state, 0, 0).events)[0]!.amount).toBe(10);
+    expect(damages(play(second.state, 0, 0).events)[0]!.amount).toBe(11);
   });
 
   it("sem Marca o dano é o de sempre; e a Marca de um inimigo não conta para o outro", () => {
@@ -120,18 +122,26 @@ describe("status Marca", () => {
     expect(marks(r.state)).toEqual([0, 3]);
   });
 
-  it("cada golpe de um ataque de vários golpes consome uma Marca", () => {
+  it("uma carta de vários golpes consome 1 Marca por alvo, e todos os golpes dela recebem o bônus", () => {
     const s = withMarks(hand(fresh(), ["tempestade-de-flechas"], 3), 2);
     const r = play(s, 0);
     const hits = damages(r.events).filter((e) => e.target === 0).map((e) => e.amount);
-    expect(hits).toEqual([9, 9, 5, 5]); // as duas primeiras Marcas somam 4 cada
-    expect(marks(r.state)).toEqual([0, 0]);
+    expect(hits).toEqual([10, 10, 10, 10]); // 5 + 5 em todos os golpes
+    expect(marks(r.state)).toEqual([1, 0]); // só 1 Marca gasta
+  });
+
+  it("dano que não vem de carta (aliado, relíquia) não consome nem recebe o bônus", () => {
+    const ctx = cloneCtx(C, withMarks(fresh(), 3));
+    enqueue(ctx, [{ type: "damage", source: "player", target: 0, amount: 6 }]);
+    drain(ctx);
+    expect(damages(ctx.events)[0]!.amount).toBe(6);
+    expect(marks(ctx.state)).toEqual([3, 0]);
   });
 
   it("ataque em todos os inimigos consome a Marca de cada um", () => {
     const s = withMarks(hand(fresh(), ["chuva-de-flechas"]), 2, 1);
     const r = play(s, 0);
-    expect(damages(r.events).map((e) => e.amount)).toEqual([9, 9]);
+    expect(damages(r.events).map((e) => e.amount)).toEqual([10, 10]);
     expect(marks(r.state)).toEqual([1, 0]);
   });
 
@@ -139,18 +149,18 @@ describe("status Marca", () => {
     let s = withMarks(hand(fresh(), ["flecha"]), 2);
     s.enemies[0]!.block = 50;
     const r = play(s, 0, 0);
-    expect(damages(r.events)[0]).toMatchObject({ amount: 10, blocked: 10, hpLost: 0 });
+    expect(damages(r.events)[0]).toMatchObject({ amount: 11, blocked: 11, hpLost: 0 });
     expect(marks(r.state)[0]).toBe(1);
   });
 
   it("o bônus entra depois dos multiplicadores (Vulnerável) e soma com o Choque", () => {
     let s = withMarks(hand(fresh(), ["flecha"]), 1);
     s = withStatus(s, 0, "vulnerable", 2);
-    expect(damages(play(s, 0, 0).events)[0]!.amount).toBe(Math.floor(6 * 1.5) + 4);
+    expect(damages(play(s, 0, 0).events)[0]!.amount).toBe(Math.floor(6 * 1.5) + 5);
     let t = withMarks(hand(fresh(), ["flecha"]), 1);
     t = withStatus(t, 0, "shock", 3);
     const r = play(t, 0, 0);
-    expect(damages(r.events)[0]!.amount).toBe(6 + 4 + 3);
+    expect(damages(r.events)[0]!.amount).toBe(6 + 5 + 3);
     expect(r.state.enemies[0]!.statuses).toEqual({});
   });
 
@@ -188,46 +198,28 @@ describe("status Marca", () => {
 
 // ---------------------------------------------------------------- Aljava Antiga
 
-describe("relíquia Aljava Antiga (ao atingir um alvo marcado)", () => {
-  const drawn = (before: CombatState, after: CombatState, played = 1) => after.hand.length - (before.hand.length - played);
-
-  it("a primeira vez por combate que um ataque atinge um alvo marcado, compra 1 carta", () => {
-    let s = withMarks(hand(fresh({ relics: RELICS }), ["flecha", "flecha", "flecha"]), 3);
-    const first = play(s, 0, 0);
-    expect(drawn(s, first.state)).toBe(1);
-    expect(first.events).toContainEqual({ type: "relic", relic: "aljava-antiga" });
-    s = first.state;
-    const second = play(s, 0, 0); // ainda marcado, mas já foi usada neste combate
-    expect(drawn(s, second.state)).toBe(0);
-    expect(second.events.filter((e) => e.type === "relic")).toHaveLength(0);
+describe("relíquia Aljava Antiga (1 Marca em todos os inimigos no início do combate)", () => {
+  it("com a relíquia, todo inimigo começa o combate com 1 Marca", () => {
+    expect(marks(fresh({ relics: RELICS }))).toEqual([1, 1]);
+    const solo = createCombat(C, { seed: 3, character: ELFA, encounter: "goblin", relics: RELICS }).state;
+    expect(solo.enemies.map((e) => e.statuses["mark"] ?? 0)).toEqual([1]);
   });
 
-  it("não dispara em alvo sem Marca nem em carta que não ataca", () => {
-    const s = withMarks(hand(fresh({ relics: RELICS }), ["flecha", "marcar-alvo", "flecha"]), 0, 2);
-    const miss = play(s, 0, 0);
-    expect(drawn(s, miss.state)).toBe(0);
-    const skill = play(miss.state, 0, 1); // Marcar Alvo no outro: não é ataque
-    expect(skill.events.filter((e) => e.type === "relic")).toHaveLength(0);
-    expect(play(skill.state, 0, 0).events.filter((e) => e.type === "relic")).toHaveLength(0); // o alvo 0 segue sem Marca
+  it("sem a relíquia, ninguém começa marcado; combate novo, relíquia de novo", () => {
+    expect(marks(fresh())).toEqual([0, 0]);
+    expect(marks(fresh({ relics: RELICS }))).toEqual([1, 1]);
   });
 
-  it("vale também quando o golpe gasta a última Marca", () => {
-    const s = withMarks(hand(fresh({ relics: RELICS }), ["flecha", "flecha"]), 1);
+  it("o primeiro ataque a um inimigo já aproveita a Marca inicial (consome 1 e causa 5 a mais)", () => {
+    const s = hand(fresh({ relics: RELICS }), ["flecha"]);
     const r = play(s, 0, 0);
-    expect(marks(r.state)[0]).toBe(0);
-    expect(drawn(s, r.state)).toBe(1);
+    expect(damages(r.events)[0]!.amount).toBe(11);
+    expect(marks(r.state)).toEqual([0, 1]);
   });
 
-  it("sem a relíquia, nada é comprado; combate novo, relíquia de novo", () => {
-    const s = withMarks(hand(fresh(), ["flecha", "flecha"]), 3);
-    expect(drawn(s, play(s, 0, 0).state)).toBe(0);
-    const again = withMarks(hand(fresh({ relics: RELICS }), ["flecha"]), 1);
-    expect(drawn(again, play(again, 0, 0).state)).toBe(1);
-  });
-
-  it("é uma relíquia só de dados: gancho attackHit, status Marca, uma vez por combate", () => {
+  it("é uma relíquia só de dados: gancho combatStart, Marca em todos os inimigos", () => {
     expect(C.relics["aljava-antiga"]!.triggers).toEqual([
-      { on: "attackHit", targetStatus: "mark", once: "combat", effects: [{ type: "draw", amount: 1 }] },
+      { on: "combatStart", effects: [{ type: "applyStatus", status: "mark", amount: 1, to: "allEnemies" }] },
     ]);
   });
 });
@@ -339,11 +331,11 @@ describe("contador de ataques jogados no turno (Aljava Cheia)", () => {
 // ---------------------------------------------------------------- Reter
 
 describe("cartas com Reter na mão (Paciência e Mira Calma)", () => {
-  it("Paciência dá 3 de bloqueio por carta com Reter na mão (4 melhorada)", () => {
+  it("Paciência dá 4 de bloqueio por carta com Reter na mão (5 melhorada)", () => {
     const s = hand(fresh(), ["paciencia", "retirada", "esquiva-rapida", "flecha", "esquiva"]);
-    expect(play(s, 0).state.player.block).toBe(6);
+    expect(play(s, 0).state.player.block).toBe(8);
     const up = hand(fresh(), ["paciencia+", "retirada", "esquiva-rapida", "retirada"]);
-    expect(play(up, 0).state.player.block).toBe(12);
+    expect(play(up, 0).state.player.block).toBe(15);
   });
 
   it("sem cartas com Reter, não dá nada", () => {
@@ -354,15 +346,18 @@ describe("cartas com Reter na mão (Paciência e Mira Calma)", () => {
 
   it("a própria Paciência, já jogada, não conta; só as que ficaram na mão", () => {
     const r = play(hand(fresh(), ["retirada", "paciencia"]), 1);
-    expect(r.state.player.block).toBe(3);
+    expect(r.state.player.block).toBe(4);
   });
 
-  it("Mira Calma: no fim do turno, cada carta retida dá 2 de bloqueio", () => {
-    const s = withStatus(hand(fresh(), ["retirada", "esquiva-rapida", "flecha", "esquiva"]), "player", "calmAim", 1);
+  it("Mira Calma: no fim do turno, cada carta retida dá 3 de bloqueio (4 melhorada)", () => {
+    const s = withStatus(hand(fresh(), ["retirada", "esquiva-rapida", "flecha", "esquiva"]), "player", "calmAim", 3);
     const blockEvent = endTurn(C, s).events.find((e) => e.type === "block" && e.target === "player");
-    expect(blockEvent).toMatchObject({ amount: 4 }); // 2 retidas × 2
-    const two = withStatus(hand(fresh(), ["retirada", "esquiva-rapida"]), "player", "calmAim", 2);
+    expect(blockEvent).toMatchObject({ amount: 6 }); // 2 retidas × 3
+    const two = withStatus(hand(fresh(), ["retirada", "esquiva-rapida"]), "player", "calmAim", 4);
     expect(endTurn(C, two).events.find((e) => e.type === "block" && e.target === "player")).toMatchObject({ amount: 8 });
+    // a carta aplica 3 (melhorada, 4 e custa 0)
+    expect(play(hand(fresh(), ["mira-calma"]), 0).state.player.statuses["calmAim"]).toBe(3);
+    expect(play(hand(fresh(), ["mira-calma+"]), 0).state.player.statuses["calmAim"]).toBe(4);
   });
 
   it("Mira Calma sem cartas retidas não dá nada", () => {
@@ -433,7 +428,7 @@ describe("Caçada (compra se o alvo tem Marca)", () => {
   it("alvo marcado: causa 5 de dano e compra 1 carta", () => {
     const s = withMarks(hand(fresh(), ["cacada", "flecha"]), 3);
     const r = play(s, 0, 0);
-    expect(damages(r.events)[0]!.amount).toBe(9); // 5 + 4 da Marca
+    expect(damages(r.events)[0]!.amount).toBe(10); // 5 + 5 da Marca
     expect(r.state.hand).toHaveLength(2); // 1 que sobrou + 1 comprada
   });
 
@@ -456,18 +451,18 @@ describe("Caçada (compra se o alvo tem Marca)", () => {
   });
 });
 
-describe("Detonar Marca (3 de dano por Marca e remove todas)", () => {
-  it("dano de 3 por Marca do alvo (mais os 4 do próprio golpe) e remove todas", () => {
+describe("Detonar Marca (6 de dano por Marca e remove todas)", () => {
+  it("dano de 6 por Marca do alvo (mais os 5 do próprio golpe) e remove todas", () => {
     const s = withMarks(hand(fresh(), ["detonar-marca"]), 4);
     const r = play(s, 0, 0);
-    expect(damages(r.events)[0]!.amount).toBe(4 * 3 + 4);
+    expect(damages(r.events)[0]!.amount).toBe(4 * 6 + 5);
     expect(marks(r.state)[0]).toBe(0);
     expect(r.events).toContainEqual({ type: "status", target: 0, status: "mark", amount: -3, total: 0 });
   });
 
-  it("melhorada causa 4 por Marca", () => {
+  it("melhorada causa 8 por Marca", () => {
     const r = play(withMarks(hand(fresh(), ["detonar-marca+"]), 3), 0, 0);
-    expect(damages(r.events)[0]!.amount).toBe(3 * 4 + 4);
+    expect(damages(r.events)[0]!.amount).toBe(3 * 8 + 5);
     expect(marks(r.state)[0]).toBe(0);
   });
 
@@ -485,7 +480,7 @@ describe("Detonar Marca (3 de dano por Marca e remove todas)", () => {
   it("a Força do Guerreiro-style soma ao dano por Marca (é um ataque como os outros)", () => {
     let s = withMarks(hand(fresh(), ["detonar-marca"]), 2);
     s = withStatus(s, "player", "strength", 2);
-    expect(damages(play(s, 0, 0).events)[0]!.amount).toBe(2 * 3 + 2 + 4);
+    expect(damages(play(s, 0, 0).events)[0]!.amount).toBe(2 * 6 + 2 + 5);
   });
 });
 
@@ -499,20 +494,20 @@ describe("Execução (triplo contra 3 ou mais Marca)", () => {
     expect(hit("execucao", 0)).toEqual({ amount: 12, left: 0 });
   });
 
-  it("com 1 ou 2 Marca: 12 de dano, mais os 4 da Marca consumida", () => {
-    expect(hit("execucao", 1)).toEqual({ amount: 16, left: 0 });
-    expect(hit("execucao", 2)).toEqual({ amount: 16, left: 1 });
+  it("com 1 ou 2 Marca: 12 de dano, mais os 5 da Marca consumida", () => {
+    expect(hit("execucao", 1)).toEqual({ amount: 17, left: 0 });
+    expect(hit("execucao", 2)).toEqual({ amount: 17, left: 1 });
   });
 
-  it("com 3 ou mais Marca: o triplo (36), mais os 4 da Marca consumida", () => {
-    expect(hit("execucao", 3)).toEqual({ amount: 36 + 4, left: 2 });
-    expect(hit("execucao", 7)).toEqual({ amount: 40, left: 6 });
+  it("com 3 ou mais Marca: o triplo (36), mais os 5 da Marca consumida", () => {
+    expect(hit("execucao", 3)).toEqual({ amount: 36 + 5, left: 2 });
+    expect(hit("execucao", 7)).toEqual({ amount: 41, left: 6 });
   });
 
   it("melhorada: 16 de dano e o triplo (48) com 3 ou mais Marca", () => {
     expect(hit("execucao+", 0).amount).toBe(16);
-    expect(hit("execucao+", 2).amount).toBe(20);
-    expect(hit("execucao+", 3).amount).toBe(48 + 4);
+    expect(hit("execucao+", 2).amount).toBe(21);
+    expect(hit("execucao+", 3).amount).toBe(48 + 5);
   });
 
   it("o triplo vale só para o alvo da carta, não para o outro inimigo", () => {
@@ -562,7 +557,7 @@ describe("as demais cartas da Elfa fazem o que a tabela diz", () => {
 
   it("Tiro Ricocheteante: o dano dos outros também consome Marca, e inimigo morto não leva nada", () => {
     const marked = play(withMarks(hand(fresh(), ["tiro-ricocheteante"]), 0, 2), 0, 0);
-    expect(damages(marked.events).map((e) => e.amount)).toEqual([8, 8]);
+    expect(damages(marked.events).map((e) => e.amount)).toEqual([8, 9]);
     expect(marks(marked.state)).toEqual([0, 1]);
     const lone = hand(fresh(), ["tiro-ricocheteante"]);
     lone.enemies[1]!.hp = 0;
@@ -608,17 +603,18 @@ describe("seleção de personagem com três opções", () => {
     new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: new MemoryStore(), profile }, () => 99);
   const toSelect = (app: App) => app.pressTitle(app.titleButtons.findIndex((b) => b.id === "new"));
 
-  it("a tela de escolha tem cinco painéis (Guerreiro, Mago, Elfa, Espadachim e Bruxa), lado a lado, dentro da tela", () => {
+  it("a tela de escolha tem seis retratos na grade (3 colunas), dentro da tela", () => {
     const app = mk();
     toSelect(app);
-    expect(app.characters.map((c) => c.id)).toEqual(["guerreiro", "mago", ELFA, "espadachim", "bruxa_astral"]);
-    const rects = [0, 1, 2, 3, 4].map((i) => characterPanelRect(i, 5));
+    expect(app.characters.map((c) => c.id)).toEqual(["guerreiro", "mago", ELFA, "espadachim", "bruxa_astral", "alquimista", "guardiao"]);
+    const rects = [0, 1, 2, 3, 4, 5].map((i) => characterTileRect(i));
     for (const r of rects) {
       expect(r.x).toBeGreaterThanOrEqual(0);
       expect(r.x + r.w).toBeLessThanOrEqual(480);
     }
     expect(rects[1]!.x).toBeGreaterThanOrEqual(rects[0]!.x + rects[0]!.w);
     expect(rects[2]!.x).toBeGreaterThanOrEqual(rects[1]!.x + rects[1]!.w);
+    expect(rects[3]!.y).toBeGreaterThanOrEqual(rects[0]!.y + rects[0]!.h); // 3 colunas: a 4ª fica na 2ª linha
   });
 
   it("a Elfa começa bloqueada e a mensagem diz como liberar", () => {
@@ -630,24 +626,26 @@ describe("seleção de personagem com três opções", () => {
     expect(app.notice).toMatch(/bloqueado/);
     expect(app.notice).toMatch(/chefe do ato 2/);
     app.keyDown("3");
+    app.keyDown("Enter");
     expect(app.screen).toBe("select");
-    const r = characterPanelRect(2, 5);
+    const r = characterTileRect(2);
     app.pointerDown(r.x + 5, r.y + 5);
     expect(app.screen).toBe("select");
     app.pointerMove(r.x + 5, r.y + 5);
-    expect(app.infoLines()[0]).toMatch(/Elfa \(bloqueado\)/);
+    expect(app.infoLines()[0]).toMatch(/Elfa: bloqueado/);
   });
 
   it("liberada, a Elfa começa a run com a vida, o baralho e a relíquia dela", () => {
     const app = mk({ ...createProfile(), unlocked: ["chefe-do-ato-2"] });
     toSelect(app);
-    const panel = characterPanelRect(2, 5);
+    const panel = characterTileRect(2);
     app.pointerMove(panel.x + 5, panel.y + 5);
-    expect(app.infoLines()[0]).toMatch(/^Elfa: 70 PV, 10 cartas/);
+    expect(app.infoLines()[0]).toMatch(/^Elfa: 72 PV, 10 cartas/);
     expect(app.infoLines()[1]).toContain("Aljava Antiga");
     app.keyDown("3");
+    app.keyDown("Enter");
     expect(app.screen).toBe("map");
-    expect(app.run).toMatchObject({ character: ELFA, hp: 70, maxHp: 70, relics: ["aljava-antiga"] });
+    expect(app.run).toMatchObject({ character: ELFA, hp: 72, maxHp: 72, relics: ["aljava-antiga"] });
     expect(app.run.deck.map((c) => c.id)).toEqual(C.characters[ELFA]!.starterDeck);
   });
 
@@ -657,6 +655,7 @@ describe("seleção de personagem com três opções", () => {
       const app = mk(full);
       toSelect(app);
       app.keyDown(k);
+      app.keyDown("Enter");
       return app.run.map;
     });
     expect(maps[1]).toEqual(maps[0]);

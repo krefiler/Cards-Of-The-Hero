@@ -1320,28 +1320,36 @@
   {
     "id": "sopro-ardente",
     "name": "Sopro Ardente",
-    "type": "skill",
+    "type": "attack",
     "rarity": "common",
     "cost": 1,
     "target": "enemy",
     "effects": [
       {
+        "type": "damage",
+        "amount": 4
+      },
+      {
         "type": "applyStatus",
         "status": "burn",
-        "amount": 6
+        "amount": 5
       }
     ],
     "character": "mago",
-    "description": "Aplica 6 Queimar a um inimigo.",
+    "description": "Causa 4 de dano. Aplica 5 Queimar.",
     "upgrade": {
       "effects": [
         {
+          "type": "damage",
+          "amount": 6
+        },
+        {
           "type": "applyStatus",
           "status": "burn",
-          "amount": 9
+          "amount": 7
         }
       ],
-      "description": "Aplica 9 Queimar a um inimigo."
+      "description": "Causa 6 de dano. Aplica 7 Queimar."
     }
   },
   {
@@ -1565,7 +1573,7 @@
     "name": "Geada Profunda",
     "type": "skill",
     "rarity": "uncommon",
-    "cost": 1,
+    "cost": 0,
     "target": "enemy",
     "effects": [
       {
@@ -1574,10 +1582,20 @@
       }
     ],
     "character": "mago",
-    "description": "Dobra o Gelado do alvo.",
+    "description": "Custa 0. Dobra o Gelado do alvo.",
     "upgrade": {
-      "cost": 0,
-      "description": "Custa 0. Dobra o Gelado do alvo."
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "chill",
+          "amount": 2
+        },
+        {
+          "type": "doubleStatus",
+          "status": "chill"
+        }
+      ],
+      "description": "Custa 0. Aplica 2 Gelado e dobra o Gelado do alvo."
     }
   },
   {
@@ -2276,7 +2294,7 @@
         "amount": 0,
         "scaleTargetStatus": {
           "status": "mark",
-          "mult": 3
+          "mult": 6
         }
       },
       {
@@ -2288,7 +2306,7 @@
       }
     ],
     "character": "elfa",
-    "description": "Causa 3 de dano por Marca do alvo e remove todas.",
+    "description": "Causa 6 de dano por Marca do alvo e remove todas.",
     "upgrade": {
       "effects": [
         {
@@ -2296,7 +2314,7 @@
           "amount": 0,
           "scaleTargetStatus": {
             "status": "mark",
-            "mult": 4
+            "mult": 8
           }
         },
         {
@@ -2307,7 +2325,7 @@
           "to": "target"
         }
       ],
-      "description": "Causa 4 de dano por Marca do alvo e remove todas."
+      "description": "Causa 8 de dano por Marca do alvo e remove todas."
     }
   },
   {
@@ -2608,21 +2626,21 @@
     "effects": [
       {
         "type": "block",
-        "amount": 3,
+        "amount": 4,
         "per": "retained"
       }
     ],
     "character": "elfa",
-    "description": "Ganha 3 de bloqueio por carta com Reter na sua mão.",
+    "description": "Ganha 4 de bloqueio por carta com Reter na sua mão.",
     "upgrade": {
       "effects": [
         {
           "type": "block",
-          "amount": 4,
+          "amount": 5,
           "per": "retained"
         }
       ],
-      "description": "Ganha 4 de bloqueio por carta com Reter na sua mão."
+      "description": "Ganha 5 de bloqueio por carta com Reter na sua mão."
     }
   },
   {
@@ -2636,15 +2654,23 @@
       {
         "type": "applyStatus",
         "status": "calmAim",
-        "amount": 1,
+        "amount": 3,
         "to": "self"
       }
     ],
     "character": "elfa",
-    "description": "No fim do turno, cada carta retida na mão dá 2 de bloqueio.",
+    "description": "No fim do turno, cada carta retida na mão dá 3 de bloqueio.",
     "upgrade": {
       "cost": 0,
-      "description": "Custa 0. No fim do turno, cada carta retida na mão dá 2 de bloqueio."
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "calmAim",
+          "amount": 4,
+          "to": "self"
+        }
+      ],
+      "description": "Custa 0. No fim do turno, cada carta retida na mão dá 4 de bloqueio."
     }
   },
   {
@@ -4765,6 +4791,1789 @@
     "upgrade": {
       "cost": 1,
       "description": "Custa 1. Sempre que a fase mudar para Lua Cheia, cause 6 de dano a todos os inimigos."
+    }
+  },
+  {
+    "id": "frasco-arremessado",
+    "name": "Frasco Arremessado",
+    "type": "attack",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 6
+      }
+    ],
+    "keywords": [
+      "potion"
+    ],
+    "character": "alquimista",
+    "description": "Cause 6 de dano. Poção.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 8
+        }
+      ],
+      "description": "Cause 8 de dano. Poção."
+    }
+  },
+  {
+    "id": "capa-de-viajante",
+    "name": "Capa de Viajante",
+    "type": "skill",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 5
+      }
+    ],
+    "character": "alquimista",
+    "description": "Ganhe 5 de bloqueio.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 7
+        }
+      ],
+      "description": "Ganhe 7 de bloqueio."
+    }
+  },
+  {
+    "id": "gota-acida",
+    "name": "Gota Ácida",
+    "type": "attack",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 3
+      },
+      {
+        "type": "applyStatus",
+        "status": "poison",
+        "amount": 2
+      }
+    ],
+    "keywords": [
+      "potion"
+    ],
+    "character": "alquimista",
+    "description": "Cause 3 de dano. Aplique 2 Veneno. Poção.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 4
+        },
+        {
+          "type": "applyStatus",
+          "status": "poison",
+          "amount": 3
+        }
+      ],
+      "description": "Cause 4 de dano. Aplique 3 Veneno. Poção."
+    }
+  },
+  {
+    "id": "estabilizar",
+    "name": "Estabilizar",
+    "type": "skill",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 3,
+        "per": "instability"
+      },
+      {
+        "type": "spendInstability"
+      }
+    ],
+    "character": "alquimista",
+    "description": "Gaste toda a Instabilidade: ganhe 3 de bloqueio por ponto.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 4,
+          "per": "instability"
+        },
+        {
+          "type": "spendInstability"
+        }
+      ],
+      "description": "Gaste toda a Instabilidade: ganhe 4 de bloqueio por ponto."
+    }
+  },
+  {
+    "id": "pocao-acida",
+    "name": "Poção Ácida",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 6
+      },
+      {
+        "type": "applyStatus",
+        "status": "poison",
+        "amount": 2
+      }
+    ],
+    "keywords": [
+      "potion"
+    ],
+    "character": "alquimista",
+    "description": "Cause 6 de dano e aplique 2 Veneno. Poção.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 8
+        },
+        {
+          "type": "applyStatus",
+          "status": "poison",
+          "amount": 3
+        }
+      ],
+      "description": "Cause 8 de dano e aplique 3 Veneno. Poção."
+    }
+  },
+  {
+    "id": "frasco-gelido",
+    "name": "Frasco Gélido",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 5
+      },
+      {
+        "type": "applyStatus",
+        "status": "weak",
+        "amount": 1
+      }
+    ],
+    "keywords": [
+      "potion"
+    ],
+    "character": "alquimista",
+    "description": "Cause 5 de dano. Aplique 1 Fraco. Poção.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 7
+        },
+        {
+          "type": "applyStatus",
+          "status": "weak",
+          "amount": 1
+        }
+      ],
+      "description": "Cause 7 de dano. Aplique 1 Fraco. Poção."
+    }
+  },
+  {
+    "id": "garrafa-incendiaria",
+    "name": "Garrafa Incendiária",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 2,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 7
+      }
+    ],
+    "keywords": [
+      "potion"
+    ],
+    "character": "alquimista",
+    "description": "Cause 7 de dano a todos os inimigos. Poção.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 9
+        }
+      ],
+      "description": "Cause 9 de dano a todos os inimigos. Poção."
+    }
+  },
+  {
+    "id": "nevoa-toxica",
+    "name": "Névoa Tóxica",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "poison",
+        "amount": 3,
+        "to": "allEnemies"
+      }
+    ],
+    "keywords": [
+      "potion"
+    ],
+    "character": "alquimista",
+    "description": "Aplique 3 Veneno a todos os inimigos. Poção.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "poison",
+          "amount": 4,
+          "to": "allEnemies"
+        }
+      ],
+      "description": "Aplique 4 Veneno a todos os inimigos. Poção."
+    }
+  },
+  {
+    "id": "bancada-portatil",
+    "name": "Bancada Portátil",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 7
+      },
+      {
+        "type": "draw",
+        "amount": 1,
+        "if": {
+          "type": "instability",
+          "min": 3
+        }
+      }
+    ],
+    "character": "alquimista",
+    "description": "Ganhe 7 de bloqueio. Volátil: compre 1 carta.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 9
+        },
+        {
+          "type": "draw",
+          "amount": 1,
+          "if": {
+            "type": "instability",
+            "min": 3
+          }
+        }
+      ],
+      "description": "Ganhe 9 de bloqueio. Volátil: compre 1 carta."
+    }
+  },
+  {
+    "id": "destilar",
+    "name": "Destilar",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 0,
+    "target": "self",
+    "effects": [
+      {
+        "type": "gainInstability",
+        "amount": 1
+      },
+      {
+        "type": "draw",
+        "amount": 1
+      }
+    ],
+    "character": "alquimista",
+    "description": "Ganhe 1 de Instabilidade. Compre 1 carta.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "gainInstability",
+          "amount": 1
+        },
+        {
+          "type": "draw",
+          "amount": 2
+        }
+      ],
+      "description": "Ganhe 1 de Instabilidade. Compre 2 cartas."
+    }
+  },
+  {
+    "id": "po-de-faisca",
+    "name": "Pó de Faísca",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 0,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 3
+      },
+      {
+        "type": "damage",
+        "amount": 3,
+        "others": 1,
+        "if": {
+          "type": "instability",
+          "min": 3
+        }
+      }
+    ],
+    "character": "alquimista",
+    "description": "Cause 3 de dano. Volátil: cause 3 a todos os inimigos.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 4
+        },
+        {
+          "type": "damage",
+          "amount": 4,
+          "others": 1,
+          "if": {
+            "type": "instability",
+            "min": 3
+          }
+        }
+      ],
+      "description": "Cause 4 de dano. Volátil: cause 4 a todos os inimigos."
+    }
+  },
+  {
+    "id": "frasco-de-fumaca",
+    "name": "Frasco de Fumaça",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 6
+      },
+      {
+        "type": "applyStatus",
+        "status": "weak",
+        "amount": 1,
+        "to": "allEnemies"
+      }
+    ],
+    "keywords": [
+      "potion"
+    ],
+    "character": "alquimista",
+    "description": "Ganhe 6 de bloqueio. Aplique 1 Fraco a todos. Poção.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 8
+        },
+        {
+          "type": "applyStatus",
+          "status": "weak",
+          "amount": 1,
+          "to": "allEnemies"
+        }
+      ],
+      "description": "Ganhe 8 de bloqueio. Aplique 1 Fraco a todos. Poção."
+    }
+  },
+  {
+    "id": "folhear-o-livro",
+    "name": "Folhear o Livro",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "draw",
+        "amount": 2
+      },
+      {
+        "type": "discard",
+        "count": 1
+      }
+    ],
+    "character": "alquimista",
+    "description": "Compre 2 cartas. Descarte 1.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "draw",
+          "amount": 3
+        },
+        {
+          "type": "discard",
+          "count": 1
+        }
+      ],
+      "description": "Compre 3 cartas. Descarte 1."
+    }
+  },
+  {
+    "id": "acido-corrosivo",
+    "name": "Ácido Corrosivo",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 5
+      },
+      {
+        "type": "applyStatus",
+        "status": "poison",
+        "amount": 3,
+        "if": {
+          "type": "hasStatus",
+          "who": "target",
+          "status": "poison"
+        }
+      }
+    ],
+    "character": "alquimista",
+    "description": "Cause 5 de dano. Se o alvo tiver Veneno, aplique +3 Veneno.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 7
+        },
+        {
+          "type": "applyStatus",
+          "status": "poison",
+          "amount": 4,
+          "if": {
+            "type": "hasStatus",
+            "who": "target",
+            "status": "poison"
+          }
+        }
+      ],
+      "description": "Cause 7 de dano. Se o alvo tiver Veneno, aplique +4 Veneno."
+    }
+  },
+  {
+    "id": "residuo",
+    "name": "Resíduo",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 7
+      },
+      {
+        "type": "gainInstability",
+        "amount": 1
+      }
+    ],
+    "character": "alquimista",
+    "description": "Ganhe 7 de bloqueio. Ganhe 1 de Instabilidade.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 9
+        },
+        {
+          "type": "gainInstability",
+          "amount": 1
+        }
+      ],
+      "description": "Ganhe 9 de bloqueio. Ganhe 1 de Instabilidade."
+    }
+  },
+  {
+    "id": "reacao-instavel",
+    "name": "Reação Instável",
+    "type": "attack",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 12
+      },
+      {
+        "type": "gainInstability",
+        "amount": 2
+      }
+    ],
+    "character": "alquimista",
+    "description": "Cause 12 de dano a todos os inimigos. Ganhe 2 de Instabilidade.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 16
+        },
+        {
+          "type": "gainInstability",
+          "amount": 2
+        }
+      ],
+      "description": "Cause 16 de dano a todos os inimigos. Ganhe 2 de Instabilidade."
+    }
+  },
+  {
+    "id": "mistura-curativa",
+    "name": "Mistura Curativa",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "heal",
+        "amount": 8
+      },
+      {
+        "type": "cleanse",
+        "count": 1
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "character": "alquimista",
+    "description": "Cure 8 de vida. Remova 1 efeito negativo. Exaurir.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "heal",
+          "amount": 10
+        },
+        {
+          "type": "cleanse",
+          "count": 1
+        }
+      ],
+      "description": "Cure 10 de vida. Remova 1 efeito negativo. Exaurir."
+    }
+  },
+  {
+    "id": "detonador",
+    "name": "Detonador",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "detonate",
+        "perPoint": 3
+      }
+    ],
+    "character": "alquimista",
+    "description": "Detone agora: cause 3 de dano a todos por ponto de Instabilidade.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "detonate",
+          "perPoint": 4
+        }
+      ],
+      "description": "Detone agora: cause 4 de dano a todos por ponto de Instabilidade."
+    }
+  },
+  {
+    "id": "veneno-concentrado",
+    "name": "Veneno Concentrado",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "doubleStatus",
+        "status": "poison"
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "character": "alquimista",
+    "description": "Dobre o Veneno de um inimigo. Exaurir.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Dobre o Veneno de um inimigo. Exaurir."
+    }
+  },
+  {
+    "id": "frasco-explosivo",
+    "name": "Frasco Explosivo",
+    "type": "attack",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 8
+      },
+      {
+        "type": "gainInstability",
+        "amount": 1
+      }
+    ],
+    "keywords": [
+      "potion"
+    ],
+    "character": "alquimista",
+    "description": "Cause 8 de dano. Ganhe +1 de Instabilidade extra. Poção.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 10
+        },
+        {
+          "type": "gainInstability",
+          "amount": 1
+        }
+      ],
+      "description": "Cause 10 de dano. Ganhe +1 de Instabilidade extra. Poção."
+    }
+  },
+  {
+    "id": "elixir-de-ferro",
+    "name": "Elixir de Ferro",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 10
+      }
+    ],
+    "keywords": [
+      "potion"
+    ],
+    "character": "alquimista",
+    "description": "Ganhe 10 de bloqueio. Poção.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 13
+        }
+      ],
+      "description": "Ganhe 13 de bloqueio. Poção."
+    }
+  },
+  {
+    "id": "transmutar",
+    "name": "Transmutar",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 0,
+    "target": "self",
+    "effects": [
+      {
+        "type": "addCard",
+        "card": "pocao-acida",
+        "count": 1,
+        "to": "hand",
+        "free": true
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "character": "alquimista",
+    "description": "Adicione 1 Poção Ácida à mão. Ela custa 0 neste turno. Exaurir.",
+    "upgrade": {
+      "keywords": [],
+      "description": "Adicione 1 Poção Ácida à mão. Ela custa 0 neste turno."
+    }
+  },
+  {
+    "id": "laboratorio-ambulante",
+    "name": "Laboratório Ambulante",
+    "type": "power",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "walkingLab",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "alquimista",
+    "description": "Sempre que Detonar, ganhe 8 de bloqueio.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Sempre que Detonar, ganhe 8 de bloqueio."
+    }
+  },
+  {
+    "id": "toxina-lenta",
+    "name": "Toxina Lenta",
+    "type": "power",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "slowToxin",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "alquimista",
+    "description": "No fim do seu turno, aplique 1 Veneno a todos os inimigos.",
+    "upgrade": {
+      "cost": 0,
+      "description": "No fim do seu turno, aplique 1 Veneno a todos os inimigos."
+    }
+  },
+  {
+    "id": "catalisador",
+    "name": "Catalisador",
+    "type": "power",
+    "rarity": "rare",
+    "cost": 3,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "catalyst",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "alquimista",
+    "description": "A primeira Poção de cada turno tem o efeito dobrado.",
+    "upgrade": {
+      "cost": 2,
+      "description": "A primeira Poção de cada turno tem o efeito dobrado."
+    }
+  },
+  {
+    "id": "grande-explosao",
+    "name": "Grande Explosão",
+    "type": "attack",
+    "rarity": "rare",
+    "cost": 3,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 20,
+        "perInstability": 4
+      },
+      {
+        "type": "spendInstability"
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "character": "alquimista",
+    "description": "Cause 20 de dano a todos. Gaste toda a Instabilidade: +4 de dano por ponto. Exaurir.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 26,
+          "perInstability": 5
+        },
+        {
+          "type": "spendInstability"
+        }
+      ],
+      "description": "Cause 26 de dano a todos. Gaste toda a Instabilidade: +5 de dano por ponto. Exaurir."
+    }
+  },
+  {
+    "id": "pedra-filosofal",
+    "name": "Pedra Filosofal",
+    "type": "power",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "philosopherStone",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "alquimista",
+    "description": "A Detonação acontece com 4 de Instabilidade e causa +5 de dano.",
+    "upgrade": {
+      "cost": 1,
+      "description": "A Detonação acontece com 4 de Instabilidade e causa +5 de dano."
+    }
+  },
+  {
+    "id": "praga",
+    "name": "Praga",
+    "type": "skill",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "poison",
+        "amount": 6,
+        "to": "allEnemies"
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "character": "alquimista",
+    "description": "Aplique 6 Veneno a todos os inimigos. Exaurir.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "poison",
+          "amount": 8,
+          "to": "allEnemies"
+        }
+      ],
+      "description": "Aplique 8 Veneno a todos os inimigos. Exaurir."
+    }
+  },
+  {
+    "id": "reacao-em-cadeia",
+    "name": "Reação em Cadeia",
+    "type": "attack",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 10,
+        "onKillOthers": 10
+      }
+    ],
+    "character": "alquimista",
+    "description": "Cause 10 de dano. Se o alvo morrer, cause 10 a todos os outros.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 13,
+          "onKillOthers": 13
+        }
+      ],
+      "description": "Cause 13 de dano. Se o alvo morrer, cause 13 a todos os outros."
+    }
+  },
+  {
+    "id": "alquimia-proibida",
+    "name": "Alquimia Proibida",
+    "type": "power",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "forbiddenAlchemy",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "alquimista",
+    "description": "Sempre que aplicar Veneno, aplique +1.",
+    "upgrade": {
+      "cost": 1,
+      "description": "Sempre que aplicar Veneno, aplique +1."
+    }
+  },
+  {
+    "id": "golpe-de-cajado",
+    "name": "Golpe de Cajado",
+    "type": "attack",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 6
+      }
+    ],
+    "character": "guardiao",
+    "description": "Cause 6 de dano.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 8
+        }
+      ],
+      "description": "Cause 8 de dano."
+    }
+  },
+  {
+    "id": "casca",
+    "name": "Casca",
+    "type": "skill",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 5
+      }
+    ],
+    "character": "guardiao",
+    "description": "Ganhe 5 de bloqueio.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 7
+        }
+      ],
+      "description": "Ganhe 7 de bloqueio."
+    }
+  },
+  {
+    "id": "lancas-de-raiz",
+    "name": "Lanças de Raiz",
+    "type": "attack",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 6
+      },
+      {
+        "type": "applyStatus",
+        "status": "rooted",
+        "amount": 1
+      }
+    ],
+    "character": "guardiao",
+    "description": "Cause 6 de dano. Aplique 1 Enraizamento.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 8
+        },
+        {
+          "type": "applyStatus",
+          "status": "rooted",
+          "amount": 1
+        }
+      ],
+      "description": "Cause 8 de dano. Aplique 1 Enraizamento."
+    }
+  },
+  {
+    "id": "esporos-aliados",
+    "name": "Esporos Aliados",
+    "type": "skill",
+    "rarity": "basic",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "summonAlly",
+        "ally": "cogumelo-aliado"
+      }
+    ],
+    "character": "guardiao",
+    "description": "Invoque um Cogumelo Aliado.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "summonAlly",
+          "ally": "cogumelo-aliado",
+          "hp": 2
+        }
+      ],
+      "description": "Invoque um Cogumelo Aliado com +2 de vida."
+    }
+  },
+  {
+    "id": "barreira-viva",
+    "name": "Barreira Viva",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 12
+      }
+    ],
+    "character": "guardiao",
+    "description": "Ganhe 12 de bloqueio.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 16
+        }
+      ],
+      "description": "Ganhe 16 de bloqueio."
+    }
+  },
+  {
+    "id": "brotar",
+    "name": "Brotar",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "summonAlly",
+        "ally": "raiz-espinhosa"
+      }
+    ],
+    "character": "guardiao",
+    "description": "Invoque uma Raiz Espinhosa.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "summonAlly",
+          "ally": "raiz-espinhosa",
+          "hp": 2
+        }
+      ],
+      "description": "Invoque uma Raiz Espinhosa com +2 de vida."
+    }
+  },
+  {
+    "id": "seiva-fortalecedora",
+    "name": "Seiva Fortalecedora",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "buffAllies",
+        "hp": 4,
+        "attack": 1
+      }
+    ],
+    "character": "guardiao",
+    "description": "Seus aliados ganham +4 de vida e +1 de ataque.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "buffAllies",
+          "hp": 5,
+          "attack": 1
+        }
+      ],
+      "description": "Seus aliados ganham +5 de vida e +1 de ataque."
+    }
+  },
+  {
+    "id": "chicote-de-vinha",
+    "name": "Chicote de Vinha",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 5,
+        "perAlly": 2
+      }
+    ],
+    "character": "guardiao",
+    "description": "Cause 5 de dano, +2 por aliado em campo.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 7,
+          "perAlly": 3
+        }
+      ],
+      "description": "Cause 7 de dano, +3 por aliado em campo."
+    }
+  },
+  {
+    "id": "adubo",
+    "name": "Adubo",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 0,
+    "target": "self",
+    "effects": [
+      {
+        "type": "growAllies"
+      },
+      {
+        "type": "draw",
+        "amount": 1
+      }
+    ],
+    "character": "guardiao",
+    "description": "Um aliado cresce agora. Compre 1 carta.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "growAllies"
+        },
+        {
+          "type": "draw",
+          "amount": 2
+        }
+      ],
+      "description": "Um aliado cresce agora. Compre 2 cartas."
+    }
+  },
+  {
+    "id": "pele-de-musgo",
+    "name": "Pele de Musgo",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 8
+      }
+    ],
+    "character": "guardiao",
+    "description": "Ganhe 8 de bloqueio.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 10
+        }
+      ],
+      "description": "Ganhe 10 de bloqueio."
+    }
+  },
+  {
+    "id": "ordem-da-floresta",
+    "name": "Ordem da Floresta",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "alliesAttack"
+      }
+    ],
+    "character": "guardiao",
+    "description": "Seus aliados atacam agora.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Seus aliados atacam agora."
+    }
+  },
+  {
+    "id": "raizes-presas",
+    "name": "Raízes Presas",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "rooted",
+        "amount": 2
+      }
+    ],
+    "character": "guardiao",
+    "description": "Aplique 2 Enraizamento.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "rooted",
+          "amount": 3
+        }
+      ],
+      "description": "Aplique 3 Enraizamento."
+    }
+  },
+  {
+    "id": "chuva-de-folhas",
+    "name": "Chuva de Folhas",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 4
+      }
+    ],
+    "character": "guardiao",
+    "description": "Cause 4 de dano a todos os inimigos.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 5
+        }
+      ],
+      "description": "Cause 5 de dano a todos os inimigos."
+    }
+  },
+  {
+    "id": "orvalho-da-manha",
+    "name": "Orvalho da Manhã",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "draw",
+        "amount": 2
+      },
+      {
+        "type": "healAllies",
+        "amount": 3
+      }
+    ],
+    "character": "guardiao",
+    "description": "Compre 2 cartas. Cure 3 de vida de cada aliado.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "draw",
+          "amount": 3
+        },
+        {
+          "type": "healAllies",
+          "amount": 4
+        }
+      ],
+      "description": "Compre 3 cartas. Cure 4 de vida de cada aliado."
+    }
+  },
+  {
+    "id": "escudo-de-espinhos",
+    "name": "Escudo de Espinhos",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 4
+      },
+      {
+        "type": "applyStatus",
+        "status": "thorns",
+        "amount": 3,
+        "to": "self"
+      }
+    ],
+    "character": "guardiao",
+    "description": "Ganhe 4 de bloqueio e 3 Espinhos.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 5
+        },
+        {
+          "type": "applyStatus",
+          "status": "thorns",
+          "amount": 4,
+          "to": "self"
+        }
+      ],
+      "description": "Ganhe 5 de bloqueio e 4 Espinhos."
+    }
+  },
+  {
+    "id": "guardiao-de-musgo",
+    "name": "Guardião de Musgo",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "summonAlly",
+        "ally": "guardiao-de-musgo"
+      }
+    ],
+    "character": "guardiao",
+    "description": "Invoque um Guardião de Musgo.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "summonAlly",
+          "ally": "guardiao-de-musgo",
+          "hp": 4
+        }
+      ],
+      "description": "Invoque um Guardião de Musgo com +4 de vida."
+    }
+  },
+  {
+    "id": "ciclo-natural",
+    "name": "Ciclo Natural",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 3,
+    "target": "self",
+    "effects": [
+      {
+        "type": "heal",
+        "amount": 10
+      },
+      {
+        "type": "healAllies",
+        "amount": 10
+      },
+      {
+        "type": "cleanse",
+        "count": 1
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "character": "guardiao",
+    "description": "Cure 10 de vida (você e seus aliados). Remova 1 efeito negativo. Exaurir.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "heal",
+          "amount": 13
+        },
+        {
+          "type": "healAllies",
+          "amount": 13
+        },
+        {
+          "type": "cleanse",
+          "count": 1
+        }
+      ],
+      "description": "Cure 13 de vida (você e seus aliados). Remova 1 efeito negativo. Exaurir."
+    }
+  },
+  {
+    "id": "furia-da-floresta",
+    "name": "Fúria da Floresta",
+    "type": "attack",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 8,
+        "perAlly": 4
+      }
+    ],
+    "character": "guardiao",
+    "description": "Cause 8 de dano, +4 por aliado em campo.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 10,
+          "perAlly": 5
+        }
+      ],
+      "description": "Cause 10 de dano, +5 por aliado em campo."
+    }
+  },
+  {
+    "id": "esporos-paralisantes",
+    "name": "Esporos Paralisantes",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "weak",
+        "amount": 1
+      },
+      {
+        "type": "applyStatus",
+        "status": "rooted",
+        "amount": 1
+      }
+    ],
+    "character": "guardiao",
+    "description": "Aplique 1 Fraco e 1 Enraizamento a todos os inimigos.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "weak",
+          "amount": 2
+        },
+        {
+          "type": "applyStatus",
+          "status": "rooted",
+          "amount": 1
+        }
+      ],
+      "description": "Aplique 2 Fraco e 1 Enraizamento a todos os inimigos."
+    }
+  },
+  {
+    "id": "crescimento-rapido",
+    "name": "Crescimento Rápido",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "growAllies",
+        "all": true
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "character": "guardiao",
+    "description": "Todos os aliados crescem agora. Exaurir.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Todos os aliados crescem agora. Exaurir."
+    }
+  },
+  {
+    "id": "raizes-profundas",
+    "name": "Raízes Profundas",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 6,
+        "per": "ally"
+      }
+    ],
+    "character": "guardiao",
+    "description": "Ganhe 6 de bloqueio por aliado (mínimo 6).",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 8,
+          "per": "ally"
+        }
+      ],
+      "description": "Ganhe 8 de bloqueio por aliado (mínimo 8)."
+    }
+  },
+  {
+    "id": "simbiose",
+    "name": "Simbiose",
+    "type": "power",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "symbiosis",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "guardiao",
+    "description": "Sempre que um aliado levar dano, ganhe 2 de bloqueio.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Sempre que um aliado levar dano, ganhe 2 de bloqueio."
+    }
+  },
+  {
+    "id": "floresta-raivosa",
+    "name": "Floresta Raivosa",
+    "type": "power",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "forestRage",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "guardiao",
+    "description": "Seus aliados ganham +1 de ataque.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Seus aliados ganham +1 de ataque."
+    }
+  },
+  {
+    "id": "semeadura-eterna",
+    "name": "Semeadura Eterna",
+    "type": "power",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "eternalSeeding",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "guardiao",
+    "description": "No início do turno, se houver espaço, invoque um Cogumelo Aliado.",
+    "upgrade": {
+      "cost": 1,
+      "description": "No início do turno, se houver espaço, invoque um Cogumelo Aliado."
+    }
+  },
+  {
+    "id": "arvore-mae",
+    "name": "Árvore-Mãe",
+    "type": "power",
+    "rarity": "rare",
+    "cost": 3,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "motherTree",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "guardiao",
+    "description": "Seus aliados já surgem Adultos.",
+    "upgrade": {
+      "cost": 2,
+      "description": "Seus aliados já surgem Adultos."
+    }
+  },
+  {
+    "id": "despertar-da-floresta",
+    "name": "Despertar da Floresta",
+    "type": "skill",
+    "rarity": "rare",
+    "cost": 3,
+    "target": "self",
+    "effects": [
+      {
+        "type": "summonAlly",
+        "ally": "cogumelo-aliado"
+      },
+      {
+        "type": "summonAlly",
+        "ally": "guardiao-de-musgo"
+      },
+      {
+        "type": "summonAlly",
+        "ally": "raiz-espinhosa"
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "character": "guardiao",
+    "description": "Invoque um aliado de cada tipo. Exaurir.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "summonAlly",
+          "ally": "cogumelo-aliado",
+          "hp": 2
+        },
+        {
+          "type": "summonAlly",
+          "ally": "guardiao-de-musgo",
+          "hp": 4
+        },
+        {
+          "type": "summonAlly",
+          "ally": "raiz-espinhosa",
+          "hp": 2
+        }
+      ],
+      "description": "Invoque um aliado de cada tipo, com +30% de vida. Exaurir."
+    }
+  },
+  {
+    "id": "floresta-antiga",
+    "name": "Floresta Antiga",
+    "type": "power",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "ancientForest",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "guardiao",
+    "description": "Você pode ter até 4 aliados em campo.",
+    "upgrade": {
+      "cost": 1,
+      "description": "Você pode ter até 4 aliados em campo."
+    }
+  },
+  {
+    "id": "raizes-eternas",
+    "name": "Raízes Eternas",
+    "type": "skill",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 12
+      },
+      {
+        "type": "applyStatus",
+        "status": "eternalRoots",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "guardiao",
+    "description": "Ganhe 12 de bloqueio. Seu bloqueio não some no próximo turno.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 16
+        },
+        {
+          "type": "applyStatus",
+          "status": "eternalRoots",
+          "amount": 1,
+          "to": "self"
+        }
+      ],
+      "description": "Ganhe 16 de bloqueio. Seu bloqueio não some no próximo turno."
+    }
+  },
+  {
+    "id": "ira-do-guardiao",
+    "name": "Ira do Guardião",
+    "type": "attack",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 0,
+        "perAllyAttack": 2
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "character": "guardiao",
+    "description": "Cause a todos os inimigos o dobro da soma do ataque dos seus aliados. Exaurir.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 0,
+          "perAllyAttack": 3
+        }
+      ],
+      "description": "Cause a todos os inimigos o triplo da soma do ataque dos seus aliados. Exaurir."
+    }
+  },
+  {
+    "id": "coracao-da-floresta",
+    "name": "Coração da Floresta",
+    "type": "power",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "heartForest",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "guardiao",
+    "description": "No fim do turno, cure 2 de vida de cada aliado e ganhe 1 de bloqueio por aliado.",
+    "upgrade": {
+      "cost": 1,
+      "description": "No fim do turno, cure 2 de vida de cada aliado e ganhe 1 de bloqueio por aliado."
     }
   }
 ]

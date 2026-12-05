@@ -83,7 +83,7 @@ describe("ao entrar", () => {
     expect(local.pacote.perfil).toBe("perfil-9");
   });
 
-  it("os dois mudaram: tela de conflito com as duas datas e o nível da Oficina de cada um", async () => {
+  it("os dois mudaram: tela de conflito com as duas datas e o nível do Santuário do Herói de cada um", async () => {
     const local = localDeMentira({ perfil: "perfil-1" });
     await criar(local).sincronizar(uid);
     local.pacote.perfil = "perfil-4"; // local mudou

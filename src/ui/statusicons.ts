@@ -52,6 +52,15 @@ const STYLES: Record<string, StatusStyle> = {
   eternalMoon: { glyph: "star", color: "#b4cddc" },
   eclipseTotal: { glyph: "eye", color: "#ffcd75" },
   stunned: { glyph: "bolt", color: "#ffe14d" },
+  // Guardião Silvestre: verde e laranja
+  rooted: { glyph: "down", color: "#9aa32e" },
+  symbiosis: { glyph: "shield", color: "#4f9a3f" },
+  forestRage: { glyph: "up", color: "#e8863a" },
+  eternalSeeding: { glyph: "star", color: "#e8863a" },
+  motherTree: { glyph: "star", color: "#4f9a3f" },
+  ancientForest: { glyph: "eye", color: "#4f9a3f" },
+  eternalRoots: { glyph: "shield", color: "#9aa32e" },
+  heartForest: { glyph: "drop", color: "#e8863a" },
   // Poderes e outros bônus
   flameAura: { glyph: "flame", color: "#ffcd75" },
   overload: { glyph: "bolt", color: "#ffcd75" },

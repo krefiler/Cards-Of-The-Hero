@@ -9,7 +9,7 @@ import {
 } from "../src/render/retratos";
 import { limparCacheDeSprites, type DepsDeCarregamento, type Fonte } from "../src/render/sprites";
 import { App } from "../src/ui/app";
-import { characterPanelRect, HERO, powerRect } from "../src/ui/layout";
+import { SELECT_DETAIL, HERO, powerRect } from "../src/ui/layout";
 import { Renderer } from "../src/ui/render";
 import { MemoryStore } from "../src/ui/storage";
 
@@ -207,6 +207,7 @@ function tela() {
 async function selecao() {
   const app = new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: new MemoryStore(), profile: fullProfile(C) }, () => 9);
   app.pressTitle(app.titleButtons.findIndex((b) => b.id === "new"));
+  app.keyDown("4"); // seleciona o Espadachim (o painel da direita mostra o card dele)
   const { ctx, calls, texts } = tela();
   const renderer = new Renderer(ctx, app, 1, undefined, undefined, (u, r) => carregarRetratos(u, retDeps(), r));
   const frame = () => { app.update(16); renderer.frame(); };
@@ -226,18 +227,20 @@ describe("tela de seleção de herói", () => {
     const d = cards[0]!.args as number[];
     expect(d.slice(1, 5)).toEqual([0, 0, 136, 235]); // a medida real, sem esticar
     expect([d[7], d[8]]).toEqual([68, 117.5]);
-    // O card fica dentro do painel dele (o 4º).
-    const p = characterPanelRect(3, 5);
+    // O card fica dentro do painel do selecionado (à direita da grade).
+    const p = SELECT_DETAIL;
     expect(d[5]).toBeGreaterThanOrEqual(p.x);
     expect(d[5]! + d[7]!).toBeLessThanOrEqual(p.x + p.w);
     expect(d[6]! + d[8]!).toBeLessThanOrEqual(p.y + p.h);
     // Texto: nome, números e descrição, do jogo.
     expect(s.texts.some((t) => t.startsWith("Espadachim"))).toBe(true);
-    expect(s.texts.some((t) => t.startsWith("PV 72 EN 3"))).toBe(true);
+    expect(s.texts.some((t) => /^PV 72\s+Energia 3/.test(t))).toBe(true);
+    expect(s.texts).toContain("Espadachim Arcano"); // o nome inteiro, sem cortar
+    expect(s.texts).toContain("Dificuldade");
     expect(s.texts.join(" ")).toMatch(/Dano em sequência/);
     expect(C.characters["espadachim"]!.description).toMatch(/Combo/);
-    // Os outros painéis seguem como antes (sem card).
-    expect(s.texts.some((t) => t.startsWith("1. Guerreiro"))).toBe(true);
+    // Os outros heróis ficam só na grade (um número em cada retrato), sem card.
+    expect(["1", "2", "3", "4", "5", "6"].every((n) => s.texts.includes(n))).toBe(true);
   });
 
   it("a moldura do card é desenhada no código (retângulos), não faz parte da imagem", async () => {
@@ -255,7 +258,8 @@ describe("tela de seleção de herói", () => {
     await new Promise((r) => setTimeout(r, 20));
     renderer.frame();
     expect(draws(calls)).toHaveLength(0);
-    expect(texts.some((t) => t.startsWith("4. Esp"))).toBe(true); // o painel antigo (o nome é cortado no painel mais estreito)
+    expect(texts).toContain("Guerreiro"); // o painel do selecionado, sem imagem: quadro com o nome
+    expect(texts).toContain("Dificuldade");
   });
 });
 
@@ -376,6 +380,7 @@ describe("ícone do herói em listas e menus", () => {
     const app = new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: new MemoryStore(), profile: fullProfile(C) }, () => 9);
     app.pressTitle(app.titleButtons.findIndex((b) => b.id === "new"));
     app.keyDown("4");
+    app.keyDown("Enter");
     app.pressTitle(app.titleButtons.findIndex((b) => b.id === "abandon"));
     app.pressTitle(app.titleButtons.findIndex((b) => b.id === "abandon"));
     expect(app.screen).toBe("summary");

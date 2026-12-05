@@ -1,0 +1,28 @@
+[
+  {
+    "id": "cogumelo-aliado",
+    "name": "Cogumelo Aliado",
+    "maxHp": 8,
+    "attack": 3,
+    "cor": "#e8863a",
+    "description": "Um cogumelo bravo: sem especial."
+  },
+  {
+    "id": "guardiao-de-musgo",
+    "name": "Guardião de Musgo",
+    "maxHp": 14,
+    "attack": 1,
+    "taunt": true,
+    "cor": "#4f9a3f",
+    "description": "Provocação: os ataques inimigos de alvo único vão nele."
+  },
+  {
+    "id": "raiz-espinhosa",
+    "name": "Raiz Espinhosa",
+    "maxHp": 6,
+    "attack": 4,
+    "thorns": 2,
+    "cor": "#9aa32e",
+    "description": "Espinhos 2: quem a atacar leva 2 de dano."
+  }
+]

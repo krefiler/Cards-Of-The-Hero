@@ -1,0 +1,359 @@
+// Simulação realista: dois robôs (genérico e especialista) em três perfis de progressão, na Ascensão 0.
+// Uso: tsx src/tools/realista.ts --heroi guerreiro --robo especialista --perfil medio --runs 300     (imprime um JSON com as contagens)
+//      tsx src/tools/realista.ts --tabela dir      (lê os JSON de `dir` e imprime as tabelas)
+import { spawn } from "node:child_process";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { content as realContent } from "../data";
+import {
+  activeModifiers, buyTalent, combatOptions, createProfile, createRun, finishCombat, levelFromXp, talentPoints, talentsOf,
+  type Content, type Profile, type RunState,
+} from "../engine";
+import { botStep, runBotCombat } from "./bot";
+import { botStepEspecialista, lutaEspecialista } from "./especialista";
+
+export type Robo = "generico" | "especialista";
+export type PerfilDeProgressao = "novo" | "medio" | "maximo";
+
+/** O quanto cada tipo de talento vale para o robô (por ponto gasto): vida pesa mais, depois bloqueio/dano e o resto. */
+const VALOR_DO_TALENTO: Record<string, number> = { maxHp: 4, heritage: 3, combatBlock: 2.5, cardBlock: 2, cardDamage: 2, relicAmount: 1.8, startCard: 2, firstPotionPoison: 1.8, firstAllyGrowth: 1.8 };
+
+/** Monta o perfil: "novo" (nada), "médio" (nível 5, talentos escolhidos, metade dos níveis do Santuário) ou "máximo" (nível 10, tudo). */
+export function perfilDeProgressao(content: Content, character: string, perfil: PerfilDeProgressao): Profile {
+  const p = createProfile();
+  if (perfil === "novo") return p;
+  const nivel = perfil === "medio" ? 5 : content.progression.levelXp.length + 1;
+  p.xp[character] = content.progression.levelXp.slice(0, nivel - 1).reduce((a, b) => a + b, 0);
+  // Talentos: do que mais rende por ponto ao que menos rende, até acabarem os pontos.
+  let guardado = p;
+  for (;;) {
+    const livres = talentPoints(content, guardado, character).free;
+    const opcoes = talentsOf(content, character)
+      .map((t) => ({ t, nivel: guardado.talents[character]?.[t.id] ?? 0 }))
+      .filter(({ t, nivel }) => nivel < t.costs.length && t.costs[nivel]! <= livres)
+      .map(({ t, nivel }) => ({ t, valor: (VALOR_DO_TALENTO[t.effects[0]!.type] ?? 1) * (1 / t.costs[nivel]!) }))
+      .sort((a, b) => b.valor - a.valor);
+    if (opcoes.length === 0) break;
+    guardado = buyTalent(content, guardado, character, opcoes[0]!.t.id);
+  }
+  for (const w of content.progression.workshop) {
+    const niveis = perfil === "maximo" ? w.costs.length : Math.floor(w.costs.length / 2);
+    if (niveis > 0) guardado.workshop[w.id] = niveis;
+  }
+  return guardado;
+}
+
+export interface Contagens {
+  heroi: string; robo: Robo; perfil: PerfilDeProgressao; runs: number;
+  /** Runs que derrotaram o chefe do ato N (1 a 3; a 3ª é a vitória da run). */
+  venceAto: number[];
+  /** Mortes por "ato:tipo". */
+  mortes: Record<string, number>;
+  pocoesPegas: number; pocoesUsadas: Record<string, number>; pocoesSobraram: number;
+  ouroGasto: number; melhoradas: number; baralho: number; reliquias: number;
+  nivelMedioNoFim: number; ms: number;
+  /** Por ato (2 e 3): dano do herói nos inimigos do chefe, turnos e lutas contra o chefe. */
+  chefe?: Record<string, { dano: number; turnos: number; lutas: number }>;
+}
+
+export function simular(content: Content, heroi: string, robo: Robo, perfil: PerfilDeProgressao, n: number, maxPassos = 6000): Contagens {
+  const c: Contagens = {
+    heroi, robo, perfil, runs: n, venceAto: [0, 0, 0], mortes: {}, pocoesPegas: 0, pocoesUsadas: { normal: 0, elite: 0, boss: 0 }, pocoesSobraram: 0,
+    ouroGasto: 0, melhoradas: 0, baralho: 0, reliquias: 0, nivelMedioNoFim: levelFromXp(content, 0), ms: 0,
+    chefe: { "2": { dano: 0, turnos: 0, lutas: 0 }, "3": { dano: 0, turnos: 0, lutas: 0 } },
+  };
+  const modificadores = activeModifiers(content, perfilDeProgressao(content, heroi, perfil), heroi);
+  const passo = robo === "generico" ? botStep : botStepEspecialista;
+  const t0 = performance.now();
+  for (let seed = 1; seed <= n; seed++) {
+    let run: RunState = createRun(content, { seed, character: heroi, modifiers: modificadores });
+    let ultimaLuta: { ato: number; tipo: string; venceu: boolean } | null = null;
+    for (let i = 0; i < maxPassos && run.phase !== "dead" && run.phase !== "won"; i++) {
+      if (run.phase === "combat") {
+        const opts = combatOptions(content, run);
+        const luta = robo === "generico" ? runBotCombat(content, opts) : lutaEspecialista(content, opts);
+        const tipo = opts.kind ?? "normal";
+        c.pocoesUsadas[tipo] = (c.pocoesUsadas[tipo] ?? 0) + (opts.potions?.length ?? 0) - luta.state.potions.length;
+        ultimaLuta = { ato: run.act, tipo, venceu: luta.result === "won" };
+        if (tipo === "boss" && luta.result === "won" && run.act >= 1 && run.act <= 3) c.venceAto[run.act - 1]!++;
+        if (tipo === "boss" && (run.act === 2 || run.act === 3)) {
+          const b = c.chefe![String(run.act)]!;
+          for (const ev of luta.events) {
+            if (ev.type === "damage" && typeof ev.target === "number") b.dano += ev.hpLost;
+            else if (ev.type === "hpLoss" && typeof ev.target === "number") b.dano += ev.amount;
+          }
+          b.turnos += luta.state.turn;
+          b.lutas++;
+        }
+        run = finishCombat(content, run, luta.state);
+      } else {
+        const antes = run;
+        run = passo(content, run);
+        if (run.potions.length > antes.potions.length) c.pocoesPegas += run.potions.length - antes.potions.length;
+        if (antes.phase === "shop" && run.gold < antes.gold) c.ouroGasto += antes.gold - run.gold;
+        else if (antes.phase === "shop" && run.gold === antes.gold && run.deck.length < antes.deck.length) c.ouroGasto += 0;
+      }
+    }
+    if (run.phase !== "won") {
+      const k = ultimaLuta ? `${ultimaLuta.ato}:${ultimaLuta.tipo}` : "0:?";
+      c.mortes[k] = (c.mortes[k] ?? 0) + 1;
+    }
+    c.pocoesSobraram += run.potions.length;
+    c.melhoradas += run.deck.filter((x) => x.id.endsWith("+")).length;
+    c.baralho += run.deck.length;
+    c.reliquias += run.relics.length;
+  }
+  c.ms = performance.now() - t0;
+  return c;
+}
+
+// ---------- Tabelas ----------
+
+const pc = (k: number, n: number) => `${((100 * k) / n).toFixed(0)}%`.padStart(4);
+
+function tabelas(dir: string): string[] {
+  const todos = readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(`${dir}/${f}`, "utf8")) as Contagens);
+  const ordemH = ["guerreiro", "mago", "elfa", "espadachim", "bruxa_astral", "alquimista", "guardiao"];
+  const ordemP: PerfilDeProgressao[] = ["novo", "medio", "maximo"];
+  const out: string[] = [];
+  out.push("Vitória por ato (A1 | A2 | run) e vida: % das runs. Linha: herói, robô; colunas: perfil novo / médio / máximo");
+  out.push("herói        robô          novo A1/A2/run     médio A1/A2/run    máximo A1/A2/run");
+  for (const h of ordemH) for (const r of ["generico", "especialista"] as Robo[]) {
+    const cel = ordemP.map((p) => {
+      const c = todos.find((x) => x.heroi === h && x.robo === r && x.perfil === p);
+      return c ? `${pc(c.venceAto[0]!, c.runs)} ${pc(c.venceAto[1]!, c.runs)} ${pc(c.venceAto[2]!, c.runs)}` : "   -";
+    });
+    out.push(`${h.padEnd(12)} ${r.padEnd(12)}  ${cel.join("      ")}`);
+  }
+  out.push("");
+  out.push("Por herói/robô/perfil: poções pegas/usadas(normal+elite+chefe)/sobraram por run | ouro gasto | melhoradas | baralho | relíquias | ms por run | onde morre (ato:tipo)");
+  for (const h of ordemH) for (const r of ["generico", "especialista"] as Robo[]) for (const p of ordemP) {
+    const c = todos.find((x) => x.heroi === h && x.robo === r && x.perfil === p);
+    if (!c) continue;
+    const u = c.pocoesUsadas;
+    const mortes = Object.entries(c.mortes).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k}=${pc(v, c.runs).trim()}`).join(" ");
+    out.push(`${h.slice(0, 6)} ${r.slice(0, 4)} ${p.slice(0, 3)}: pç ${(c.pocoesPegas / c.runs).toFixed(1)}/${((u["normal"]! + u["elite"]! + u["boss"]!) / c.runs).toFixed(1)}(${u["normal"]}+${u["elite"]}+${u["boss"]})/${(c.pocoesSobraram / c.runs).toFixed(1)} | ouro ${(c.ouroGasto / c.runs).toFixed(0)} | +${(c.melhoradas / c.runs).toFixed(1)} | ${(c.baralho / c.runs).toFixed(1)} | ${(c.reliquias / c.runs).toFixed(1)} | ${(c.ms / c.runs).toFixed(0)}ms | ${mortes}`);
+  }
+  return out;
+}
+
+// ---------- Medição de progressão e de cartas (robô genérico, em paralelo) ----------
+//
+// `--medicao`: planeja as tarefas (peça de progressão por peça, e as cartas de Mago, Elfa e Espadachim), roda cada uma em um processo
+// (as sementes são fixas: o resultado não depende de quantos processos rodam), junta e grava tudo em `relatorios/medicao-1/`.
+
+type Peca = { tipo: "base" } | { tipo: "workshop"; id: string } | { tipo: "grupo"; grupo: string };
+export interface Tarefa { id: string; heroi: string; peca: Peca; de: number; ate: number; coletar: boolean }
+
+/** Os talentos agrupados pelo tipo do efeito: vida, cartas iniciais, relíquia, Herança e a mecânica própria da classe. */
+const GRUPO_DO_TALENTO: Record<string, string> = {
+  maxHp: "talentos: vida", cardDamage: "talentos: cartas iniciais", cardBlock: "talentos: cartas iniciais", cardStatus: "talentos: cartas iniciais",
+  startCard: "talentos: cartas iniciais", relicAmount: "talentos: relíquia", relicDraw: "talentos: relíquia", heritage: "talentos: Herança",
+};
+const grupoDe = (t: { effects: { type: string }[] }) => GRUPO_DO_TALENTO[t.effects[0]!.type] ?? "talentos: mecânica da classe";
+
+function perfilDaPeca(content: Content, heroi: string, peca: Peca): Profile {
+  const p = createProfile();
+  if (peca.tipo === "workshop") p.workshop[peca.id] = content.progression.workshop.find((w) => w.id === peca.id)!.costs.length;
+  if (peca.tipo === "grupo") {
+    for (const t of talentsOf(content, heroi)) if (grupoDe(t) === peca.grupo) (p.talents[heroi] ??= {})[t.id] = t.costs.length;
+  }
+  return p;
+}
+
+interface CartaMedida { of: number; es: number; jo: number; cr: number; ca3: number; ca2: number }
+export interface Medida {
+  tarefa: Tarefa; runs: number; ato2: number; ato3: number; venceu: number; ms: number;
+  cartas: Record<string, CartaMedida>;
+  /** Por ato (2 e 3): dano total causado nos inimigos dos chefes, turnos e lutas. */
+  chefe: Record<string, { dano: number; turnos: number; lutas: number }>;
+}
+
+const base = (id: string) => id.replace(/\+$/, "");
+
+export function medir(content: Content, t: Tarefa, maxPassos = 6000): Medida {
+  const m: Medida = { tarefa: t, runs: 0, ato2: 0, ato3: 0, venceu: 0, ms: 0, cartas: {}, chefe: { "2": { dano: 0, turnos: 0, lutas: 0 }, "3": { dano: 0, turnos: 0, lutas: 0 } } };
+  const carta = (id: string) => (m.cartas[base(id)] ??= { of: 0, es: 0, jo: 0, cr: 0, ca3: 0, ca2: 0 });
+  const mods = activeModifiers(content, perfilDaPeca(content, t.heroi, t.peca), t.heroi);
+  const t0 = performance.now();
+  for (let seed = t.de; seed <= t.ate; seed++) {
+    let run: RunState = createRun(content, { seed, character: t.heroi, modifiers: mods });
+    let ofertaVista = "";
+    let lojaVista = "";
+    for (let i = 0; i < maxPassos && run.phase !== "dead" && run.phase !== "won"; i++) {
+      if (run.phase === "combat") {
+        const opts = combatOptions(content, run);
+        const luta = runBotCombat(content, opts);
+        if (t.coletar) {
+          for (const ev of luta.events) if (ev.type === "cardPlayed") carta(ev.card.id).jo++;
+          if (opts.kind === "boss" && (run.act === 2 || run.act === 3)) {
+            const c = m.chefe[String(run.act)]!;
+            for (const ev of luta.events) {
+              if (ev.type === "damage" && typeof ev.target === "number") c.dano += ev.hpLost;
+              else if (ev.type === "hpLoss" && typeof ev.target === "number") c.dano += ev.amount;
+            }
+            c.turnos += luta.turns;
+            c.lutas++;
+          }
+        }
+        run = finishCombat(content, run, luta.state);
+        continue;
+      }
+      if (t.coletar && run.phase === "reward" && run.reward && ofertaVista !== `${run.act}:${run.fights}`) {
+        ofertaVista = `${run.act}:${run.fights}`;
+        for (const id of run.reward.cards) carta(id).of++;
+      }
+      if (t.coletar && run.phase === "shop" && run.shop && lojaVista !== `${run.act}:${run.fights}`) {
+        lojaVista = `${run.act}:${run.fights}`;
+        for (const x of run.shop.cards) carta(x.id).of++;
+      }
+      const antes = run;
+      run = botStep(content, run);
+      if (t.coletar && (antes.phase === "reward" || antes.phase === "shop") && run.deck.length > antes.deck.length) {
+        const vistos = new Set(antes.deck.map((c) => c.uid));
+        for (const c of run.deck) if (!vistos.has(c.uid)) carta(c.id).es++;
+      }
+    }
+    m.runs++;
+    const chegou = run.phase === "won" || run.act >= 3;
+    const chegou2 = run.phase === "won" || run.act >= 2;
+    if (chegou2) m.ato2++;
+    if (chegou) m.ato3++;
+    if (run.phase === "won") m.venceu++;
+    if (t.coletar) for (const id of new Set(run.deck.map((c) => base(c.id)))) { const c = carta(id); c.cr++; if (chegou) c.ca3++; if (chegou2) c.ca2++; }
+  }
+  m.ms = performance.now() - t0;
+  return m;
+}
+
+const pct = (a: number, b: number) => (b ? (100 * a) / b : 0);
+
+/** Roda as tarefas em até `nucleos` processos; devolve `null` se passou do limite de tempo. */
+async function rodarTarefas(tarefas: Tarefa[], dirTmp: string, nucleos: number, limiteMs: number): Promise<Medida[] | null> {
+  const inicio = Date.now();
+  const fila = [...tarefas];
+  const filhos = new Set<ReturnType<typeof spawn>>();
+  let estourou = false;
+  const um = (): Promise<void> => new Promise((resolve) => {
+    const t = fila.shift();
+    if (!t) { resolve(); return; }
+    const filho = spawn("node_modules/.bin/tsx", ["src/tools/realista.ts", "--tarefa", JSON.stringify(t), "--saida", `${dirTmp}/${t.id}.json`], { stdio: "ignore" });
+    filhos.add(filho);
+    filho.on("exit", () => { filhos.delete(filho); if (Date.now() - inicio > limiteMs) estourou = true; resolve(um()); });
+  });
+  const limite = setTimeout(() => { estourou = true; fila.length = 0; for (const f of filhos) f.kill(); }, limiteMs);
+  await Promise.all(Array.from({ length: nucleos }, um));
+  clearTimeout(limite);
+  if (estourou) return null;
+  return tarefas.map((t) => JSON.parse(readFileSync(`${dirTmp}/${t.id}.json`, "utf8")) as Medida);
+}
+
+function somar(ms: Medida[]): Medida {
+  const r: Medida = { tarefa: ms[0]!.tarefa, runs: 0, ato2: 0, ato3: 0, venceu: 0, ms: 0, cartas: {}, chefe: { "2": { dano: 0, turnos: 0, lutas: 0 }, "3": { dano: 0, turnos: 0, lutas: 0 } } };
+  for (const m of ms) {
+    r.runs += m.runs; r.ato2 += m.ato2; r.ato3 += m.ato3; r.venceu += m.venceu; r.ms += m.ms;
+    for (const [id, c] of Object.entries(m.cartas)) {
+      const x = (r.cartas[id] ??= { of: 0, es: 0, jo: 0, cr: 0, ca3: 0, ca2: 0 });
+      x.of += c.of; x.es += c.es; x.jo += c.jo; x.cr += c.cr; x.ca3 += c.ca3; x.ca2 += c.ca2;
+    }
+    for (const a of ["2", "3"]) { r.chefe[a]!.dano += m.chefe[a]!.dano; r.chefe[a]!.turnos += m.chefe[a]!.turnos; r.chefe[a]!.lutas += m.chefe[a]!.lutas; }
+  }
+  return r;
+}
+
+async function medicao(): Promise<void> {
+  const dir = "relatorios/medicao-1";
+  const tmp = `${dir}/.tmp`;
+  mkdirSync(tmp, { recursive: true });
+  const tarefas: Tarefa[] = [];
+  const herois1 = ["guerreiro", "espadachim", "alquimista"];
+  const pecas = (h: string): { nome: string; peca: Peca }[] => [
+    { nome: "base (perfil novo)", peca: { tipo: "base" } },
+    ...realContent.progression.workshop.map((w) => ({ nome: `santuário: ${w.name}`, peca: { tipo: "workshop", id: w.id } as Peca })),
+    ...[...new Set(talentsOf(realContent, h).map(grupoDe))].map((g) => ({ nome: g, peca: { tipo: "grupo", grupo: g } as Peca })),
+  ];
+  for (const h of herois1) pecas(h).forEach((p, i) => tarefas.push({ id: `prog-${h}-${i}`, heroi: h, peca: p.peca, de: 1, ate: 200, coletar: false }));
+  for (const h of ["mago", "elfa", "espadachim"]) for (let k = 0; k < 10; k++) tarefas.push({ id: `cartas-${h}-${k}`, heroi: h, peca: { tipo: "base" }, de: 1 + k * 30, ate: (k + 1) * 30, coletar: true });
+  const feitas = await rodarTarefas(tarefas, tmp, 10, 5 * 60_000);
+  if (!feitas) { console.log("Passou de 5 minutos e foi interrompido. Reduza as runs ou rode por partes."); rmSync(tmp, { recursive: true, force: true }); return; }
+  rmSync(tmp, { recursive: true, force: true });
+
+  // 1) Progressão
+  const linhas: string[] = ["heroi,peca,runs,vitoria_run_pct,chegada_ato3_pct,delta_vitoria_pp,delta_ato3_pp"];
+  const bruto: unknown[] = [];
+  const delta = new Map<string, Record<string, { v: number; a: number }>>();
+  for (const h of herois1) {
+    const lista = pecas(h);
+    const medidas = lista.map((p, i) => ({ p, m: feitas[tarefas.findIndex((t) => t.id === `prog-${h}-${i}`)]! }));
+    const b = medidas[0]!.m;
+    for (const { p, m } of medidas) {
+      const dv = pct(m.venceu, m.runs) - pct(b.venceu, b.runs), da = pct(m.ato3, m.runs) - pct(b.ato3, b.runs);
+      linhas.push(`${h},${p.nome},${m.runs},${pct(m.venceu, m.runs).toFixed(1)},${pct(m.ato3, m.runs).toFixed(1)},${dv.toFixed(1)},${da.toFixed(1)}`);
+      bruto.push({ heroi: h, peca: p.nome, runs: m.runs, venceu: m.venceu, ato3: m.ato3, ms: m.ms });
+      if (p.peca.tipo !== "base") { const d = delta.get(p.nome) ?? {}; d[h] = { v: dv, a: da }; delta.set(p.nome, d); }
+    }
+  }
+  writeFileSync(`${dir}/progressao.json`, JSON.stringify(bruto, null, 1));
+  writeFileSync(`${dir}/progressao.csv`, linhas.join("\n") + "\n");
+
+  // 2) Cartas e chefes
+  const csv: string[] = ["heroi,carta,oferecida_por_run,escolhida_por_run,jogada_por_run,runs_com,ato3_com_pct,runs_sem,ato3_sem_pct,delta_ato3_pp,ato2_com_pct,ato2_sem_pct,delta_ato2_pp"];
+  const cartasJson: Record<string, unknown> = {};
+  const extremos: string[] = [];
+  const chefes: string[] = [];
+  for (const h of ["mago", "elfa", "espadachim"]) {
+    const m = somar(feitas.filter((x) => x.tarefa.id.startsWith(`cartas-${h}-`)));
+    const linhasH = Object.entries(m.cartas).map(([id, c]) => {
+      const sem = m.runs - c.cr, ato3Sem = m.ato3 - c.ca3;
+      const a2 = pct(c.ca2, c.cr), a2Sem = pct(m.ato2 - c.ca2, sem);
+      // A Elfa quase nunca chega ao Ato 3 com o robô genérico: para ela o ranking usa a chegada ao Ato 2.
+      const ref3 = m.ato3 >= 15;
+      return { id, c, sem, dA: ref3 ? pct(c.ca3, c.cr) - pct(ato3Sem, sem) : a2 - a2Sem, com: ref3 ? pct(c.ca3, c.cr) : a2, semP: ref3 ? pct(ato3Sem, sem) : a2Sem, d3: pct(c.ca3, c.cr) - pct(ato3Sem, sem), a2, a2Sem };
+    });
+    for (const x of linhasH) {
+      csv.push(`${h},${realContent.cards[x.id]?.name ?? x.id},${(x.c.of / m.runs).toFixed(2)},${(x.c.es / m.runs).toFixed(2)},${(x.c.jo / m.runs).toFixed(1)},${x.c.cr},${x.com.toFixed(1)},${x.sem},${pct(m.ato3 - x.c.ca3, x.sem).toFixed(1)},${x.d3.toFixed(1)},${x.a2.toFixed(1)},${x.a2Sem.toFixed(1)},${(x.a2 - x.a2Sem).toFixed(1)}`);
+    }
+    cartasJson[h] = m;
+    const usaveis = linhasH.filter((x) => x.c.cr >= 20 && x.sem >= 20).sort((a, b) => b.dA - a.dA);
+    if (h !== "espadachim") {
+      const fmt = (x: (typeof linhasH)[number]) => `${(realContent.cards[x.id]?.name ?? x.id).slice(0, 20).padEnd(20)} ${(x.c.of / m.runs).toFixed(2).padStart(5)} ${(x.c.es / m.runs).toFixed(2).padStart(5)} ${(x.c.jo / m.runs).toFixed(1).padStart(5)} ${x.com.toFixed(0).padStart(4)}% ${x.semP.toFixed(0).padStart(4)}% ${(x.dA >= 0 ? "+" : "") + x.dA.toFixed(0)}`;
+      extremos.push(`${h.toUpperCase()} (${m.runs} runs; ${m.ato3} chegaram ao A3${m.ato3 < 15 ? " — poucos: ranking e colunas A+/A- usam a chegada ao Ato 2" : ""}; 4 melhores e 4 piores; tudo em cartas.csv)`);
+      extremos.push("carta                 ofer. escol. jogada   A+    A-   Δpp");
+      for (const x of [...usaveis.slice(0, 4), ...usaveis.slice(-4)]) extremos.push(fmt(x));
+    }
+    const c2 = m.chefe["2"]!, c3 = m.chefe["3"]!;
+    chefes.push(`${h.padEnd(10)} ${(c2.dano / Math.max(1, c2.turnos)).toFixed(1).padStart(6)} (${c2.lutas} lutas) ${(c3.dano / Math.max(1, c3.turnos)).toFixed(1).padStart(6)} (${c3.lutas} lutas)`);
+  }
+  writeFileSync(`${dir}/cartas.csv`, csv.join("\n") + "\n");
+  writeFileSync(`${dir}/cartas.json`, JSON.stringify(cartasJson));
+
+  const saida: string[] = ["PESO DE CADA PROGRESSÃO (200 runs, genérico; Δ em pontos percentuais sobre o perfil novo)"];
+  const bases = herois1.map((h) => { const m = feitas.find((x) => x.tarefa.id === `prog-${h}-0`)!; return `${h} ${pct(m.venceu, m.runs).toFixed(0)}% run / ${pct(m.ato3, m.runs).toFixed(0)}% A3`; });
+  saida.push(`base: ${bases.join(" | ")}`);
+  saida.push("peça                                   Guerreiro      Espadachim     Alquimista     (Δ run / Δ A3)");
+  const ordem = [...delta.entries()].sort((a, b) => {
+    const media = (d: Record<string, { v: number }>) => Object.values(d).reduce((t, x) => t + x.v, 0) / Math.max(1, Object.keys(d).length);
+    return media(b[1]) - media(a[1]);
+  });
+  for (const [nome, d] of ordem) {
+    const f = (h: string) => (d[h] ? `${d[h]!.v >= 0 ? "+" : ""}${d[h]!.v.toFixed(0)}/${d[h]!.a >= 0 ? "+" : ""}${d[h]!.a.toFixed(0)}`.padEnd(14) : "-".padEnd(14));
+    saida.push(`${nome.slice(0, 38).padEnd(38) } ${f("guerreiro")} ${f("espadachim")} ${f("alquimista")}`);
+  }
+  saida.push("");
+  saida.push("CARTAS DE MAGO E ELFA (300 runs, perfil novo, genérico)");
+  saida.push(...extremos);
+  saida.push("DANO MÉDIO POR TURNO NOS CHEFES (todos os efeitos, pelas lutas vencidas ou não) — Ato 2 | Ato 3");
+  saida.push(...chefes);
+  console.log(saida.join("\n"));
+}
+
+function main(): void {
+  const arg = (nome: string) => { const i = process.argv.indexOf(nome); return i >= 0 ? process.argv[i + 1] : undefined; };
+  const tarefa = arg("--tarefa");
+  if (tarefa) { writeFileSync(arg("--saida")!, JSON.stringify(medir(realContent, JSON.parse(tarefa) as Tarefa))); return; }
+  if (process.argv.includes("--medicao")) { void medicao(); return; }
+  const dir = arg("--tabela");
+  if (dir) { console.log(tabelas(dir).join("\n")); return; }
+  const c = simular(realContent, arg("--heroi") ?? "guerreiro", (arg("--robo") ?? "generico") as Robo, (arg("--perfil") ?? "novo") as PerfilDeProgressao, Number(arg("--runs") ?? 300));
+  console.log(JSON.stringify(c));
+}
+if (process.argv[1]?.endsWith("realista.ts")) main();

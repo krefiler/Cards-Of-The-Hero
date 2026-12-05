@@ -11,7 +11,9 @@ export type Condition =
   /** O Combo do turno, antes da carta que está sendo jogada, é `min` ou mais. */
   | { type: "combo"; min: number }
   /** A Fase da Lua do herói (Bruxa Astral) é `fase` (ou, com `not`, é outra). Sem Fases da Lua na luta, é falsa. */
-  | { type: "fase"; fase: "crescente" | "cheia" | "minguante"; not?: boolean };
+  | { type: "fase"; fase: "crescente" | "cheia" | "minguante"; not?: boolean }
+  /** A Instabilidade do herói (Alquimista Errante) é `min` ou mais, medida antes da carta que está sendo jogada ("Volátil:"). */
+  | { type: "instability"; min: number };
 
 interface Conditional {
   /** Se existir e for falsa, o efeito é ignorado. */
@@ -44,9 +46,19 @@ export type Effect = Conditional &
         scaleSelfStatus?: { status: string; mult: number };
         /** Além do alvo, cada outro inimigo vivo recebe esta fração (0 a 1) do dano, arredondada para baixo. */
         others?: number;
+        /** Soma `mult` × a Instabilidade do herói (medida antes da carta) ao dano. */
+        perInstability?: number;
+        /** Se este golpe matar o alvo, cada outro inimigo vivo recebe esta quantidade de dano (Reação em Cadeia). */
+        onKillOthers?: number;
+        /** Soma `mult` × os aliados vivos do herói (medidos antes da carta) ao dano. */
+        perAlly?: number;
+        /** Soma `mult` × a soma do ataque dos aliados vivos (medida antes da carta) ao dano. */
+        perAllyAttack?: number;
+        /** Só ações de inimigo: o ataque acerta o herói e todos os aliados (sem Provocação). */
+        area?: boolean;
       }
     /** `per`: o ganho é `amount` × (cartas na mão | bloqueio atual), medido na hora. */
-    | { type: "block"; amount: number; per?: "hand" | "block" | "retained" }
+    | { type: "block"; amount: number; per?: "hand" | "block" | "retained" | "instability" | "ally" }
     | { type: "draw"; amount: number }
     | { type: "gainEnergy"; amount: number }
     /** Perde vida direto, ignorando o bloqueio. */
@@ -64,7 +76,25 @@ export type Effect = Conditional &
     /** O jogador escolhe `count` cartas da mão para descartar (todas, se tiver menos que isso). */
     | { type: "discard"; count: number }
     /** Cria `count` cópias da carta (ex.: Queimadura) no jogador. `drawPile` embaralha na pilha de compra. */
-    | { type: "addCard"; card: string; count: number; to: "drawPile" | "discardPile" | "hand" }
+    | { type: "addCard"; card: string; count: number; to: "drawPile" | "discardPile" | "hand"; /** A carta custa 0 até o fim do turno. */ free?: boolean }
+    /** Soma `amount` à Instabilidade do herói (Alquimista Errante); ao chegar no limite, Detona. */
+    | { type: "gainInstability"; amount: number }
+    /** Zera a Instabilidade sem Detonar ("gaste toda a Instabilidade"). */
+    | { type: "spendInstability" }
+    /** "Detone agora": causa `perPoint` de dano a todos os inimigos por ponto de Instabilidade e zera (dispara "ao Detonar"). */
+    | { type: "detonate"; perPoint: number }
+    /** Remove `count` efeitos negativos do herói. */
+    | { type: "cleanse"; count: number }
+    /** Invoca `count` aliados do tipo `ally` (Sistema de Aliados). `hp` soma vida ao aliado; `ifRoom`: só se houver espaço no campo. */
+    | { type: "summonAlly"; ally: string; count?: number; hp?: number; ifRoom?: boolean }
+    /** Todos os aliados ganham `hp` de vida (máxima e atual) e `attack` de ataque. */
+    | { type: "buffAllies"; hp: number; attack: number }
+    /** Cresce um aliado (o que mais tem a crescer), ou todos com `all`. */
+    | { type: "growAllies"; all?: boolean }
+    /** Cura `amount` de vida de cada aliado. */
+    | { type: "healAllies"; amount: number }
+    /** Os aliados atacam agora (como no fim do turno). */
+    | { type: "alliesAttack" }
     /** Soma `amount` ao Combo do turno (o contador que sobe 1 a cada carta jogada). */
     | { type: "gainCombo"; amount: number }
     /** Avança a Fase da Lua `times` vezes (padrão 1): Crescente → Cheia → Minguante → Crescente. */
@@ -80,7 +110,7 @@ export type Effect = Conditional &
     | { type: "summon"; enemy: string; count: number; max: number }
   );
 
-export type Keyword = "exhaust" | "ethereal" | "innate" | "retain" | "unplayable";
+export type Keyword = "exhaust" | "ethereal" | "innate" | "retain" | "unplayable" | "potion";
 
 export type CardTarget = "enemy" | "self" | "allEnemies";
 
@@ -161,6 +191,21 @@ export interface EnemyDef {
   sprite?: string;
 }
 
+/** Tipo de aliado (Sistema de Aliados): só dados. */
+export interface AllyDef {
+  id: string;
+  name: string;
+  maxHp: number;
+  attack: number;
+  /** Os ataques inimigos de alvo único vão neste aliado antes do herói. */
+  taunt?: boolean;
+  /** Quem o ataca leva este dano direto de volta. */
+  thorns?: number;
+  /** Cor da forma simples (#rrggbb) enquanto não há arte. */
+  cor?: string;
+  description?: string;
+}
+
 export interface CharacterDef {
   id: string;
   name: string;
@@ -173,10 +218,18 @@ export interface CharacterDef {
   sprite?: string;
   /** O herói joga com Fases da Lua (Bruxa Astral): a luta começa na Crescente. */
   fasesDaLua?: boolean;
+  /** O herói joga com Instabilidade e Detonação (Alquimista Errante): a luta começa com 0. */
+  instabilidade?: boolean;
   /** Nome do sprite animado no catálogo da tela (`SPRITES`); sem ele, vale `sprite` ou o retângulo com o nome. */
   spriteAnimado?: string;
   /** Texto curto da classe, mostrado abaixo do card na tela de escolha do herói. */
   description?: string;
+  /** A função em uma linha, na tela de escolha (ex.: "Controle e dano em área"). */
+  funcao?: string;
+  /** Dificuldade de jogar, de 1 a 3 (diamantes na tela de escolha). */
+  dificuldade?: 1 | 2 | 3;
+  /** Cor da classe (#rrggbb): o quadrado com a inicial de quem não tem arte. */
+  cor?: string;
 }
 
 /** Quando a relíquia dispara: os ganchos do combate, mais `rest` (descansar na fogueira, na run). */
@@ -369,6 +422,8 @@ export interface Content {
   relics: Record<string, RelicDef>;
   events: Record<string, EventDef>;
   reactions: Record<string, ReactionDef>;
+  /** Tipos de aliado (vazio nos conteúdos sem aliados). */
+  allies: Record<string, AllyDef>;
   /** Atos em ordem: `acts[0]` é o ato 1. */
   acts: ActConfig[];
   run: RunConfig;
@@ -376,14 +431,14 @@ export interface Content {
   ascension: AscensionLevel[];
   /** Marcos de desbloqueio (condição + recompensa). */
   unlocks: UnlockDef[];
-  /** Essência, nível, talentos e Oficina (melhorias entre runs). */
+  /** Essência, nível, talentos e Santuário do Herói (melhorias entre runs). */
   progression: ProgressionConfig;
 }
 
 // ---- Melhorias entre runs (dados) ----
 
 /**
- * Um bônus aplicado quando a run começa (ou a cada combate). Os de talentos e da Oficina ganham o `amount` multiplicado
+ * Um bônus aplicado quando a run começa (ou a cada combate). Os de talentos e do Santuário do Herói ganham o `amount` multiplicado
  * pelo nível comprado. A run guarda a lista já expandida em `RunState.modifiers`.
  */
 export type Modifier =
@@ -414,6 +469,10 @@ export type Modifier =
   | { type: "firstAttackCombo"; amount: number }
   /** A primeira vez em cada combate que uma carta avança a fase da lua, compra `amount` carta(s). */
   | { type: "firstPhaseDraw"; amount: number }
+  /** A primeira Poção (carta com a palavra Poção) de cada combate aplica `amount` de Veneno a mais. */
+  | { type: "firstPotionPoison"; amount: number }
+  /** O primeiro aliado invocado em cada combate cresce `amount` vez(es) na hora. */
+  | { type: "firstAllyGrowth"; amount: number }
   /** Começa cada combate com este bloqueio. */
   | { type: "combatBlock"; amount: number }
   /** A primeira aplicação do status (ou de qualquer status elemental) em cada combate soma `amount`. */
@@ -512,6 +571,8 @@ export interface UnlockDef {
 export interface CardInstance {
   uid: number;
   id: string;
+  /** Custa 0 até o fim do turno (ex.: a Poção Ácida criada por Transmutar). */
+  gratis?: boolean;
 }
 
 /** Nome do status → contador. Status com contador 0 são removidos. */
@@ -550,6 +611,21 @@ export interface PlayerState {
   handSize: number;
 }
 
+/** Aliado em campo (Sistema de Aliados). A vida máxima e o ataque já incluem o crescimento. */
+export interface CombatAlly {
+  uid: number;
+  defId: string;
+  name: string;
+  hp: number;
+  maxHp: number;
+  attack: number;
+  /** Quantas vezes já cresceu (0 a 3; 3 é Adulto). */
+  stage: number;
+  taunt: boolean;
+  thorns: number;
+  statuses: Statuses;
+}
+
 export interface CombatState {
   /** Ato em que a luta acontece (escala dos inimigos reaproveitados). */
   act: number;
@@ -566,6 +642,8 @@ export interface CombatState {
   /** Poderes já jogados nesta luta. */
   powerPile: CardInstance[];
   enemies: CombatEnemy[];
+  /** Aliados do herói em campo, na ordem em que entraram (vazio nas classes que não os usam). */
+  allies: CombatAlly[];
   /** Relíquias do herói, em ordem de aquisição. */
   relics: string[];
   /** Gatilhos `once: "combat"` já disparados, como `<relíquia>:<índice do gatilho>`. */
@@ -596,6 +674,8 @@ export interface CombatState {
   combo: number;
   /** Fase da Lua do herói (0 Crescente, 1 Cheia, 2 Minguante); null nas classes que não usam Fases da Lua. */
   fase: number | null;
+  /** Instabilidade do herói (Alquimista Errante): de 0 até o limite; null nas classes que não a usam. */
+  instabilidade: number | null;
   /** Gatilhos "uma vez por turno" já usados neste turno (zeram no início do turno). */
   turnUsed: string[];
   /** Status gastos por um golpe (Choque) que saem do alvo quando a ação termina, se nenhuma reação os consumiu antes. */
@@ -656,7 +736,20 @@ export type CombatEvent =
   | { type: "combo"; amount: number; total: number }
   /** A Fase da Lua mudou de `from` para `phase` (0 Crescente, 1 Cheia, 2 Minguante). */
   | { type: "moon"; from: number; phase: number }
+  /** A Instabilidade mudou em `amount` e agora vale `total`. */
+  | { type: "instability"; amount: number; total: number }
+  /** O herói Detonou: `damage` de dano a cada inimigo vivo (a Instabilidade já voltou a 0). */
+  | { type: "detonation"; damage: number }
   | { type: "flee"; enemy: number }
+  /** Um aliado entrou em campo. */
+  | { type: "allySummon"; ally: CombatAlly }
+  /** O aliado mudou (cresceu, foi fortalecido ou curado): `ally` é o novo estado. */
+  | { type: "allyChange"; ally: CombatAlly; cause: "grow" | "buff" | "heal" }
+  /** O aliado atacou o inimigo `target` (o evento `damage` do inimigo vem logo depois). */
+  | { type: "allyAttack"; uid: number; target: number }
+  /** Um inimigo (`source`) feriu o aliado (`hpLost` de vida perdida). */
+  | { type: "allyDamage"; uid: number; source: EntityRef; amount: number; hpLost: number; hp: number }
+  | { type: "allyDeath"; uid: number }
   /** O jogador bateu o limite de cartas por turno (trava contra loops): o turno dele é encerrado em seguida. */
   | { type: "turnLimit"; limit: number }
   /** Um inimigo entrou na luta, no espaço `index` (novo ou no lugar de um invocado morto). */
@@ -674,7 +767,7 @@ export type CombatEvent =
  */
 export type GameAction =
   | {
-      type: "damage"; source: EntityRef; target: EntityRef; amount: number; hits?: number;
+      type: "damage"; source: EntityRef; target: EntityRef; amount: number; hits?: number; card?: boolean;
       /** Soma `scaleBlock` × o bloqueio do atacante, na hora da execução. */
       scaleBlock?: number;
       /** Dano direto (ex.: Espinhos): ignora Força/Fraco/Vulnerável e não dispara "dano recebido". */
@@ -685,13 +778,30 @@ export type GameAction =
       random?: boolean;
       /** Soma `mult` × o contador do status de quem ataca, na hora da execução. */
       scaleSelfStatus?: { status: string; mult: number };
+      /** Se o golpe matar o alvo, cada outro inimigo vivo recebe este dano (Reação em Cadeia). */
+      onKillOthers?: number;
+      /** O alvo é o aliado com este uid (`target` é ignorado). */
+      allyUid?: number;
+      /** Ataque "a todos" de inimigo: acerta o herói sem passar pela Provocação (os aliados vêm em ações à parte). */
+      area?: boolean;
+      /** Enraizamento: o golpe causa metade do dano. */
+      half?: boolean;
     }
   | { type: "loseHp"; target: EntityRef; amount: number }
-  | { type: "gainBlock"; target: EntityRef; amount: number; per?: "hand" | "block" | "retained" }
+  | { type: "gainBlock"; target: EntityRef; amount: number; per?: "hand" | "block" | "retained" | "instability" | "ally" }
   | { type: "draw"; amount: number }
   | { type: "gainEnergy"; amount: number }
   | { type: "gainCombo"; amount: number }
   | { type: "advancePhase" }
+  | { type: "gainInstability"; amount: number }
+  | { type: "spendInstability" }
+  | { type: "detonate"; perPoint: number }
+  | { type: "cleanse"; count: number }
+  | { type: "summonAlly"; ally: string; count: number; hp?: number; ifRoom?: boolean }
+  | { type: "buffAllies"; hp: number; attack: number }
+  | { type: "growAllies"; all: boolean }
+  | { type: "healAllies"; amount: number }
+  | { type: "alliesAttack" }
   | {
       type: "applyStatus"; target: EntityRef; status: string; amount: number;
       /** Quem aplicou (para bônus do aplicador e para a reação). */
@@ -704,7 +814,7 @@ export type GameAction =
   | { type: "removeStatus"; target: EntityRef; statuses: string[] }
   | { type: "discard"; count: number }
   | { type: "reaction"; target: EntityRef; elements: [string, string]; source: EntityRef }
-  | { type: "addCard"; card: string; count: number; to: "drawPile" | "discardPile" | "hand" }
+  | { type: "addCard"; card: string; count: number; to: "drawPile" | "discardPile" | "hand"; free?: boolean }
   | { type: "heal"; target: EntityRef; amount?: number; percent?: number }
   | { type: "gainGold"; amount: number }
   | { type: "summon"; enemy: string; count: number; max: number }

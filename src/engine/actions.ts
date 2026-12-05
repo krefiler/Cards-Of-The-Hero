@@ -5,6 +5,8 @@ import {
 } from "./context";
 import { nextFloat, nextInt, shuffle } from "./rng";
 import { enemyAscension } from "./ascension";
+import { changeInstability, detonateNow, spendInstability } from "./alquimia";
+import { aliadoProvocador, aliadosVivos, ataqueDosAliados, crescerTodos, crescerUm, curarAliados, fortalecerAliados, invocarAliados } from "./aliados";
 import { BLOQUEIO_DA_MINGUANTE, CARTAS_DA_CRESCENTE, CHEIA, CRESCENTE, DANO_DA_CHEIA, MINGUANTE, faseAtiva, proximaFase } from "./lua";
 import { relicEffects, takeFirstStatusBonus, takeOncePerCombat } from "./modifiers";
 import { scaleDown, spawnEnemy } from "./scaling";
@@ -42,7 +44,9 @@ export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, 
         for (const target of targets) {
           const bonus = e.bonus && evalCondition(content, state, e.bonus.if, actor, target) ? e.bonus.amount : 0;
           // Dano por Combo (o de antes desta carta) e por cartas jogadas no turno (esta inclusive): medidos aqui, no começo.
-          const porCartas = (e.perCombo ?? 0) * state.combo + (e.perCardPlayed ?? 0) * Math.min(state.stats.cardsThisTurn, e.perCardPlayedMax ?? Infinity);
+          const porCartas = (e.perCombo ?? 0) * state.combo + (e.perCardPlayed ?? 0) * Math.min(state.stats.cardsThisTurn, e.perCardPlayedMax ?? Infinity)
+            + (e.perInstability ?? 0) * (state.instabilidade ?? 0)
+            + (e.perAlly ?? 0) * aliadosVivos(state).length + (e.perAllyAttack ?? 0) * ataqueDosAliados(state);
           const scale = actor === "player" ? 1 : state.enemies[actor]!.dmgScale;
           out.push({
             type: "damage", source: actor, target, amount: scaleDown(e.amount + bonus + porCartas, scale),
@@ -51,7 +55,18 @@ export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, 
             ...(e.scaleTargetStatus ? { scaleTargetStatus: e.scaleTargetStatus } : {}),
             ...(e.scaleSelfStatus ? { scaleSelfStatus: e.scaleSelfStatus } : {}),
             ...(e.raw ? { raw: true } : {}),
+            ...(e.onKillOthers ? { onKillOthers: e.onKillOthers } : {}),
+            ...(e.area ? { area: true } : {}),
           });
+          if (e.area && typeof actor === "number") {
+            // Ataque "a todos": além do herói, cada aliado vivo leva o mesmo golpe (a Provocação não desvia).
+            for (const ally of aliadosVivos(state)) {
+              out.push({
+                type: "damage", source: actor, target, amount: scaleDown(e.amount + bonus + porCartas, scale), allyUid: ally.uid,
+                ...(e.hits && e.hits > 1 ? { hits: e.hits } : {}),
+              });
+            }
+          }
           if (e.others) {
             // Estilhaços: cada outro inimigo vivo recebe uma fração do dano.
             const splash = scaleDown(Math.floor(e.amount * e.others), scale);
@@ -97,13 +112,40 @@ export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, 
         out.push({ type: "discard", count: e.count });
         break;
       case "addCard":
-        out.push({ type: "addCard", card: e.card, count: e.count, to: e.to });
+        out.push({ type: "addCard", card: e.card, count: e.count, to: e.to, ...(e.free ? { free: true } : {}) });
         break;
       case "gainCombo":
         out.push({ type: "gainCombo", amount: e.amount });
         break;
+      case "gainInstability":
+        out.push({ type: "gainInstability", amount: e.amount });
+        break;
+      case "spendInstability":
+        out.push({ type: "spendInstability" });
+        break;
+      case "detonate":
+        out.push({ type: "detonate", perPoint: e.perPoint });
+        break;
+      case "cleanse":
+        out.push({ type: "cleanse", count: e.count });
+        break;
       case "advancePhase":
         for (let i = 0; i < (e.times ?? 1); i++) out.push({ type: "advancePhase" });
+        break;
+      case "summonAlly":
+        out.push({ type: "summonAlly", ally: e.ally, count: e.count ?? 1, ...(e.hp ? { hp: e.hp } : {}), ...(e.ifRoom ? { ifRoom: true } : {}) });
+        break;
+      case "buffAllies":
+        out.push({ type: "buffAllies", hp: e.hp, attack: e.attack });
+        break;
+      case "growAllies":
+        out.push({ type: "growAllies", all: e.all === true });
+        break;
+      case "healAllies":
+        out.push({ type: "healAllies", amount: e.amount });
+        break;
+      case "alliesAttack":
+        out.push({ type: "alliesAttack" });
         break;
       case "heal":
         out.push({
@@ -267,9 +309,26 @@ function execute(ctx: Ctx, a: GameAction): void {
           ...(a.scaleSelfStatus ? { scaleSelfStatus: a.scaleSelfStatus } : {}),
           ...(a.random ? { random: true } : {}),
           ...(a.raw ? { raw: true } : {}),
+          ...(a.onKillOthers ? { onKillOthers: a.onKillOthers } : {}),
+          ...(a.allyUid !== undefined ? { allyUid: a.allyUid } : {}),
+          ...(a.area ? { area: true } : {}),
+          ...(a.half ? { half: true } : {}),
+          ...(a.card ? { card: true } : {}),
         };
         enqueue(ctx, Array.from({ length: a.hits! }, () => single));
         return;
+      }
+      if (a.allyUid !== undefined) {
+        hitAlly(ctx, a);
+        return;
+      }
+      if (typeof a.source === "number" && a.target === "player" && !a.raw && !a.area) {
+        // Ataque inimigo de alvo único: o primeiro aliado com Provocação o recebe no lugar do herói.
+        const provocador = aliadoProvocador(state);
+        if (provocador) {
+          hitAlly(ctx, { ...a, allyUid: provocador.uid });
+          return;
+        }
       }
       let targetRef = a.target;
       if (a.random) {
@@ -287,9 +346,10 @@ function execute(ctx: Ctx, a: GameAction): void {
         + (a.scaleTargetStatus ? Math.floor((target.statuses[a.scaleTargetStatus.status] ?? 0) * a.scaleTargetStatus.mult) : 0)
         + (a.scaleSelfStatus ? Math.floor((source.statuses[a.scaleSelfStatus.status] ?? 0) * a.scaleSelfStatus.mult) : 0);
       let amount = a.raw ? base : calcDamage(base, source.statuses, target.statuses);
+      if (a.half) amount = Math.floor(amount / 2); // Enraizamento: o ataque causa metade do dano
       const hitStatuses = { ...target.statuses }; // como o alvo estava antes do golpe (para "ao atingir")
       const playerAttack = !a.raw && a.source === "player";
-      if (playerAttack) amount += consumeDamageBonus(ctx, targetRef);
+      if (playerAttack) amount += consumeDamageBonus(ctx, targetRef, a.card === true);
       const blocked = Math.min(target.block, amount);
       const hpLost = amount - blocked;
       target.block -= blocked;
@@ -297,7 +357,12 @@ function execute(ctx: Ctx, a: GameAction): void {
       ctx.events.push({ type: "damage", target: targetRef, amount, blocked, hpLost, hp: target.hp });
       if (target.hp === 0) onDeath(ctx, targetRef);
       checkPhase(ctx, targetRef);
+      // Reação em Cadeia: se o golpe matou o alvo, os outros inimigos vivos recebem o dano extra.
+      const cadeia: GameAction[] = target.hp === 0 && a.onKillOthers && a.source === "player" && typeof targetRef === "number"
+        ? state.enemies.flatMap((e, i): GameAction[] => (i !== targetRef && e.hp > 0 ? [{ type: "damage", source: a.source, target: i, amount: a.onKillOthers! }] : []))
+        : [];
       enqueue(ctx, [
+        ...cadeia,
         ...(a.raw ? [] : damageTakenHooks(ctx, targetRef, { source: a.source, amount, blocked, hpLost })),
         ...hpLostHooks(ctx, targetRef, hpLost),
         ...(playerAttack ? relicHooks(ctx, "attackHit", { targetStatuses: hitStatuses }) : []),
@@ -351,6 +416,8 @@ function execute(ctx: Ctx, a: GameAction): void {
       if (!isAlive(state, a.target)) return;
       const target = entity(state, a.target);
       const gain = a.per === "hand" ? a.amount * state.hand.length : a.per === "block" ? a.amount * target.block
+        : a.per === "instability" ? a.amount * (state.instabilidade ?? 0)
+        : a.per === "ally" ? a.amount * Math.max(1, aliadosVivos(state).length)
         : a.per === "retained" ? a.amount * retainedCount(ctx) : a.amount;
       if (gain <= 0) return;
       target.block += gain;
@@ -363,11 +430,46 @@ function execute(ctx: Ctx, a: GameAction): void {
     case "gainCombo":
       enqueue(ctx, changeCombo(ctx, a.amount));
       return;
+    case "gainInstability":
+      enqueue(ctx, changeInstability(ctx, a.amount));
+      return;
+    case "spendInstability":
+      spendInstability(ctx);
+      return;
+    case "detonate":
+      enqueue(ctx, detonateNow(ctx, a.perPoint));
+      return;
+    case "cleanse": {
+      for (let n = 0; n < a.count; n++) {
+        const id = Object.keys(state.player.statuses).find((s) => STATUSES[s]?.debuff);
+        if (!id) break;
+        const had = state.player.statuses[id]!;
+        delete state.player.statuses[id];
+        ctx.events.push({ type: "status", target: "player", status: id, amount: -had, total: 0 });
+      }
+      return;
+    }
     case "advancePhase": {
       const compra = state.fase !== null ? takeOncePerCombat(state.modifiers, state.modsUsed, "firstPhaseDraw") : 0;
       enqueue(ctx, [...changePhase(ctx), ...(compra > 0 ? [{ type: "draw", amount: compra } as const] : [])]);
       return;
     }
+    case "summonAlly":
+      invocarAliados(ctx, a.ally, a.count, a.hp ?? 0, a.ifRoom === true);
+      return;
+    case "buffAllies":
+      fortalecerAliados(ctx, a.hp, a.attack);
+      return;
+    case "growAllies":
+      if (a.all) crescerTodos(ctx);
+      else crescerUm(ctx);
+      return;
+    case "healAllies":
+      curarAliados(ctx, a.amount);
+      return;
+    case "alliesAttack":
+      alliesAttack(ctx);
+      return;
     case "gainEnergy":
       state.player.energy += a.amount;
       ctx.events.push({ type: "energy", amount: a.amount, total: state.player.energy });
@@ -428,7 +530,7 @@ function execute(ctx: Ctx, a: GameAction): void {
     }
     case "addCard": {
       for (let i = 0; i < a.count; i++) {
-        const card: CardInstance = { uid: state.nextUid++, id: a.card };
+        const card: CardInstance = { uid: state.nextUid++, id: a.card, ...(a.free ? { gratis: true } : {}) };
         let pile = a.to;
         if (pile === "hand" && state.hand.length >= HAND_LIMIT) pile = "discardPile";
         if (pile === "drawPile") state.drawPile.splice(nextInt(state.rng, state.drawPile.length + 1), 0, card);
@@ -439,6 +541,8 @@ function execute(ctx: Ctx, a: GameAction): void {
       return;
     }
     case "cardResolved": {
+      a.card = { ...a.card }; // cópia: o estado de entrada não pode ser alterado
+      delete a.card.gratis; // a Poção criada por Transmutar só custa 0 enquanto está na mão
       if (ctx.content.cards[a.card.id]!.type === "power") {
         state.powerPile.push(a.card);
         ctx.events.push({ type: "power", card: a.card });
@@ -459,6 +563,7 @@ function execute(ctx: Ctx, a: GameAction): void {
       if (!keepsBlock(state, "player")) state.player.block = 0;
       state.player.energy = state.player.maxEnergy;
       ctx.events.push({ type: "turnStart", turn: state.turn });
+      crescerTodos(ctx); // Sistema de Aliados: todo aliado cresce no início do turno
       // A fase da lua avança sozinha a partir do 2º turno (menos com a Lua Eterna), antes da compra.
       const porSi = state.turn >= 2 && state.fase !== null && (state.player.statuses["eternalMoon"] ?? 0) === 0 ? changePhase(ctx) : [];
       let count = state.player.handSize + (faseAtiva(state, CRESCENTE) ? CARTAS_DA_CRESCENTE : 0);
@@ -482,6 +587,7 @@ function execute(ctx: Ctx, a: GameAction): void {
       let discarded = 0;
       const handEnd: GameAction[] = [];
       const holdsHand = keepsHand(state);
+      for (const card of state.hand) delete card.gratis; // "custa 0 neste turno" acaba com o turno
       for (const card of state.hand) {
         const inHand = ctx.content.cards[card.id]!.onTurnEndInHand;
         if (inHand) handEnd.push(...effectsToActions(ctx, inHand, "player", ["player"]));
@@ -535,7 +641,16 @@ function execute(ctx: Ctx, a: GameAction): void {
       const action = findEnemyAction(ctx, a.enemy);
       ctx.events.push({ type: "enemyAction", enemy: a.enemy, action: action.id });
       enemy.history.push(action.id);
-      enqueue(ctx, effectsToActions(ctx, action.effects, a.enemy, ["player"]));
+      let acoes = effectsToActions(ctx, action.effects, a.enemy, ["player"]);
+      if ((enemy.statuses["rooted"] ?? 0) > 0 && acoes.some((x) => x.type === "damage")) {
+        // Enraizamento: este ataque causa metade do dano e gasta 1 ponto.
+        acoes = acoes.map((x): GameAction => (x.type === "damage" ? { ...x, half: true } : x));
+        const resta = enemy.statuses["rooted"]! - 1;
+        if (resta <= 0) delete enemy.statuses["rooted"];
+        else enemy.statuses["rooted"] = resta;
+        ctx.events.push({ type: "status", target: a.enemy, status: "rooted", amount: -1, total: Math.max(0, resta) });
+      }
+      enqueue(ctx, acoes);
       return;
     }
     case "endEnemyTurn": {
@@ -547,8 +662,49 @@ function execute(ctx: Ctx, a: GameAction): void {
   }
 }
 
+/** Um inimigo fere um aliado: sem bloqueio (o do herói não o protege), com Espinhos do aliado e a Simbiose do herói. */
+function hitAlly(ctx: Ctx, a: Extract<GameAction, { type: "damage" }>): void {
+  const { state } = ctx;
+  const ally = state.allies.find((x) => x.uid === a.allyUid && x.hp > 0);
+  if (!ally || !isAlive(state, a.source)) return;
+  const source = entity(state, a.source);
+  let amount = a.raw ? a.amount : calcDamage(a.amount, source.statuses, ally.statuses);
+  if (a.half) amount = Math.floor(amount / 2);
+  ally.hp = Math.max(0, ally.hp - amount);
+  ctx.events.push({ type: "allyDamage", uid: ally.uid, source: a.source, amount, hpLost: amount, hp: ally.hp });
+  const extra: GameAction[] = [];
+  if (ally.thorns > 0 && typeof a.source === "number") extra.push({ type: "damage", source: "player", target: a.source, amount: ally.thorns, raw: true });
+  const simbiose = state.player.statuses["symbiosis"] ?? 0;
+  if (simbiose > 0 && amount > 0) extra.push({ type: "gainBlock", target: "player", amount: 2 * simbiose });
+  if (ally.hp === 0) {
+    state.allies = state.allies.filter((x) => x.uid !== ally.uid);
+    ctx.events.push({ type: "allyDeath", uid: ally.uid });
+  }
+  enqueue(ctx, extra);
+}
+
+/** Cada aliado vivo ataca o primeiro inimigo vivo (na ordem do campo) com o seu ataque. */
+function alliesAttack(ctx: Ctx): void {
+  const { state } = ctx;
+  for (const ally of [...state.allies]) {
+    if (ally.hp <= 0) continue;
+    const index = state.enemies.findIndex((e) => e.hp > 0);
+    if (index < 0) return;
+    const target = state.enemies[index]!;
+    ctx.events.push({ type: "allyAttack", uid: ally.uid, target: index });
+    const amount = calcDamage(ally.attack, ally.statuses, target.statuses);
+    const blocked = Math.min(target.block, amount);
+    const hpLost = amount - blocked;
+    target.block -= blocked;
+    target.hp = Math.max(0, target.hp - hpLost);
+    ctx.events.push({ type: "damage", target: index, amount, blocked, hpLost, hp: target.hp });
+    if (target.hp === 0) onDeath(ctx, index);
+    checkPhase(ctx, index);
+  }
+}
+
 /** Choque, Marca e afins: soma o dano extra de ataques do jogador no alvo e consome (parte d)o status. */
-function consumeDamageBonus(ctx: Ctx, target: EntityRef): number {
+function consumeDamageBonus(ctx: Ctx, target: EntityRef, fromCard: boolean): number {
   const { state } = ctx;
   const statuses = entity(ctx.state, target).statuses;
   let extra = 0;
@@ -556,6 +712,14 @@ function consumeDamageBonus(ctx: Ctx, target: EntityRef): number {
     const def = STATUSES[id];
     const bonus = def?.damageTakenBonus?.(statuses[id]!);
     if (bonus === undefined) continue;
+    if (def!.damageTakenPerCard) {
+      // Marca: só carta conta, e a carta paga 1 Marca por alvo; os demais golpes dela no alvo só recebem o bônus.
+      if (!fromCard) continue;
+      const key = `${target}:${id}`;
+      ctx.cardHits ??= [];
+      if (ctx.cardHits.includes(key)) { extra += bonus; continue; }
+      ctx.cardHits.push(key);
+    }
     const had = statuses[id]!;
     const used = Math.min(had, def!.damageTakenConsume?.(had) ?? had); // o Choque some todo; a Marca gasta 1 por golpe
     if (used >= had) {

@@ -28,13 +28,13 @@ export interface Profile {
   unlocked: string[];
   /** Maior nível de Ascensão liberado por personagem (0 ou ausente: nenhum). */
   ascension: Record<string, number>;
-  /** Essência: a moeda da Oficina. */
+  /** Essência: a moeda do Santuário do Herói. */
   essence: number;
   /** XP total por personagem (o nível sai daí). */
   xp: Record<string, number>;
   /** Níveis comprados na árvore de talentos, por personagem. */
   talents: Record<string, Record<string, number>>;
-  /** Níveis comprados na Oficina (vale para todos os personagens). */
+  /** Níveis comprados no Santuário do Herói (vale para todos os personagens). */
   workshop: Record<string, number>;
 }
 
@@ -185,7 +185,7 @@ const isNumMap = (v: unknown): v is Record<string, number> =>
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** Perfis da versão 1 (sem Essência, XP, talentos e Oficina) ganham esses campos vazios: nada do que já tinham se perde. */
+/** Perfis da versão 1 (sem Essência, XP, talentos e Santuário do Herói) ganham esses campos vazios: nada do que já tinham se perde. */
 function migrateProfile(p: Record<string, unknown>, from: number): Record<string, unknown> {
   return from === 1 ? { ...createProfile(), ...p } : p;
 }

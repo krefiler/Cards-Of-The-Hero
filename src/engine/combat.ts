@@ -6,8 +6,9 @@ import { enemyAscension } from "./ascension";
 import { modifiedCard, takeOncePerCombat } from "./modifiers";
 import { scaleDown, spawnEnemy } from "./scaling";
 import { calcDamage } from "./statuses";
+import { aliadoProvocador } from "./aliados";
 import type {
-  Action, CardInstance, CombatState, Content, EncounterKind, EntityRef, Modifier, StepResult,
+  Action, CardInstance, CombatState, Content, EncounterKind, EntityRef, GameAction, Modifier, StepResult,
 } from "./types";
 
 export interface CombatOptions {
@@ -54,12 +55,12 @@ export function createCombat(content: Content, opts: CombatOptions): StepResult 
       maxHp: opts.maxHp ?? character.maxHp, block: 0, statuses: {},
       energy: 0, maxEnergy: character.maxEnergy, handSize: character.handSize,
     },
-    drawPile: [], hand: [], discardPile: [], exhaustPile: [], powerPile: [], enemies: [],
+    drawPile: [], hand: [], discardPile: [], exhaustPile: [], powerPile: [], enemies: [], allies: [],
     relics: [...(opts.relics ?? [])], relicUsed: [], potions: [...(opts.potions ?? [])], goldGained: 0, pending: null,
     kind: opts.kind ?? "normal", ascension: opts.ascension ?? 0,
     stats: { cardsThisTurn: 0, maxCardsInTurn: 0, reactions: 0, attacksThisTurn: 0 },
     modifiers: [...(opts.modifiers ?? [])], modsUsed: [], revive: opts.revive ?? null, reviveUsed: false,
-    potionSlots: opts.potionSlots ?? content.run.potionSlots, spent: [], combo: 0, fase: character.fasesDaLua ? 0 : null, turnUsed: [],
+    potionSlots: opts.potionSlots ?? content.run.potionSlots, spent: [], combo: 0, fase: character.fasesDaLua ? 0 : null, instabilidade: character.instabilidade ? 0 : null, turnUsed: [],
   };
   for (const id of state.relics) if (!content.relics[id]) throw new EngineError(`Relíquia desconhecida: ${id}`);
   for (const id of state.potions) if (!content.potions[id]) throw new EngineError(`Poção desconhecida: ${id}`);
@@ -90,7 +91,7 @@ export function createCombat(content: Content, opts: CombatOptions): StepResult 
 
 /** Custo em energia da carta agora (considera `costIf`). */
 export function cardCost(content: Content, state: CombatState, card: CardInstance): number {
-  return cardCostFor(content.cards[card.id]!, state.player);
+  return card.gratis ? 0 : cardCostFor(content.cards[card.id]!, state.player);
 }
 
 /** Joga a carta na posição `handIndex`. Não altera o estado recebido. */
@@ -103,7 +104,7 @@ export function playCard(
   if (!card) throw new EngineError(`Não há carta na posição ${handIndex} da mão`);
   const def = content.cards[card.id]!;
   if (hasKeyword({ content, state } as Ctx, card, "unplayable")) throw new EngineError(`${def.name} é injogável`);
-  const cost = cardCostFor(def, state.player);
+  const cost = card.gratis ? 0 : cardCostFor(def, state.player);
   if (cost > state.player.energy) {
     throw new EngineError(`Energia insuficiente para ${def.name} (custo ${cost}, tem ${state.player.energy})`);
   }
@@ -142,15 +143,31 @@ export function playCard(
 
   // Os efeitos viram ações com o Combo de antes desta carta (condições "Combo N+" e "dano por Combo"); depois o Combo sobe 1.
   // Os vários golpes de uma carta contam como UMA carta jogada.
-  const efeitos = effectsToActions(ctx, modifiedCard(def, s.modifiers).effects, "player", targets);
+  let efeitos = effectsToActions(ctx, modifiedCard(def, s.modifiers).effects, "player", targets);
+  // Poção (Alquimista): soma 1 de Instabilidade depois do efeito. Catalisador: a primeira do turno tem o efeito dobrado.
+  const pocao = def.keywords?.includes("potion") === true && s.instabilidade !== null;
+  if (pocao) {
+    if ((s.player.statuses["catalyst"] ?? 0) > 0 && !s.turnUsed.includes("catalyst")) {
+      s.turnUsed.push("catalyst");
+      efeitos = [...efeitos, ...effectsToActions(ctx, modifiedCard(def, s.modifiers).effects, "player", targets)];
+    }
+    // Primeira Mistura (talento): a primeira Poção do combate aplica Veneno a mais.
+    const veneno = takeOncePerCombat(s.modifiers, s.modsUsed, "firstPotionPoison");
+    if (veneno > 0) {
+      const alvos = def.target === "self" ? s.enemies.flatMap((e, i) => (e.hp > 0 ? [i] : [])) : targets;
+      efeitos = [...efeitos, ...alvos.map((target): GameAction => ({ type: "applyStatus", target, status: "poison", amount: veneno, source: "player" }))];
+    }
+    efeitos = [...efeitos, { type: "gainInstability", amount: 1 }];
+  }
   const bonusDoPrimeiroAtaque = def.type === "attack" ? takeOncePerCombat(s.modifiers, s.modsUsed, "firstAttackCombo") : 0;
   const ganchosDoCombo = changeCombo(ctx, 1 + bonusDoPrimeiroAtaque);
   // Ganchos de "carta jogada" rodam antes dos efeitos; a carta só vai para a pilha no fim.
+  // O dano da carta é marcado: só ele consome e recebe o bônus por carta (Marca).
   enqueue(ctx, [
     ...cardPlayedHooks(ctx, card),
     ...relicHooks(ctx, "cardPlayed", { targets, cardType: def.type }),
     ...ganchosDoCombo,
-    ...efeitos,
+    ...efeitos.map((a): GameAction => (a.type === "damage" ? { ...a, card: true } : a)),
     { type: "cardResolved", card },
   ]);
   drain(ctx);
@@ -193,6 +210,7 @@ export function endTurn(content: Content, state: CombatState): StepResult {
   const ctx = cloneCtx(content, state);
   enqueue(ctx, [
     { type: "endPlayerTurn" },
+    { type: "alliesAttack" }, // os aliados atacam no fim do turno do jogador, antes dos inimigos
     ...ctx.state.enemies.map((_, enemy) => ({ type: "startEnemyTurn" as const, enemy })),
     { type: "startPlayerTurn" },
   ]);
@@ -253,7 +271,7 @@ export function legalActions(content: Content, state: CombatState): Action[] {
   state.hand.forEach((card, handIndex) => {
     const def = content.cards[card.id]!;
     if (def.keywords?.includes("unplayable")) return;
-    if (cardCostFor(def, state.player) > state.player.energy) return;
+    if ((card.gratis ? 0 : cardCostFor(def, state.player)) > state.player.energy) return;
     if (def.target === "enemy") {
       state.enemies.forEach((e, targetIndex) => {
         if (e.hp > 0) actions.push({ type: "playCard", handIndex, targetIndex });
@@ -287,20 +305,30 @@ export interface Intent {
   damage: number;
   hits: number;
   block: number;
+  /** Quem leva o ataque: o herói, o aliado com Provocação (`allyUid`) ou todos (`area`: herói e aliados). */
+  alvo: "heroi" | "aliado" | "todos";
+  allyUid: number | null;
 }
 
 /** O que o inimigo anunciou para o próximo turno dele. */
 export function getIntent(content: Content, state: CombatState, enemyIndex: number): Intent {
   const action = findEnemyAction({ content, state, events: [], queue: [] }, enemyIndex);
-  let damage = 0, hits = 0, block = 0;
+  let damage = 0, hits = 0, block = 0, area = false;
   for (const e of action.effects) {
     if (e.type === "damage") {
       damage = previewDamage(state, enemyIndex, "player", scaleDown(e.amount, state.enemies[enemyIndex]!.dmgScale));
       hits = e.hits ?? 1;
+      area = e.area === true;
     }
     if (e.type === "block") block += e.amount;
   }
-  return { action: action.id, kind: action.intent, damage, hits, block };
+  // Enraizamento: o próximo ataque causa metade do dano.
+  if (hits > 0 && (state.enemies[enemyIndex]!.statuses["rooted"] ?? 0) > 0) damage = Math.floor(damage / 2);
+  const provocador = hits > 0 && !area ? aliadoProvocador(state) : null;
+  return {
+    action: action.id, kind: action.intent, damage, hits, block,
+    alvo: hits === 0 ? "heroi" : area ? "todos" : provocador ? "aliado" : "heroi", allyUid: provocador?.uid ?? null,
+  };
 }
 
 function assertNoPending(state: CombatState): void {

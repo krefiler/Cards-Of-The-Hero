@@ -201,7 +201,8 @@ describe("perfil editado à mão", () => {
     expect(app.profile).toEqual(good);
     app.pressTitle(1);
     app.keyDown("1");
-    expect(app.run.maxHp).toBe(75 + 8 + 3);
+    app.keyDown("Enter");
+    expect(app.run.maxHp).toBe(75 + 6 + 2);
     expect(restoreRun(C, store.getItem(SAVE_KEY)!).ok).toBe(true);
   });
 });

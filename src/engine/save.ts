@@ -131,7 +131,7 @@ const MAX_FIGHTS = 300;
 
 /**
  * Confere os números do save com o que o jogo pode produzir: vida dentro do máximo (e o máximo igual ao da criação da run),
- * melhorias entre runs dentro do que a árvore de talentos e a Oficina dão, ouro e baralho em tamanhos razoáveis.
+ * melhorias entre runs dentro do que a árvore de talentos e o Santuário do Herói dão, ouro e baralho em tamanhos razoáveis.
  * Devolve o motivo do primeiro problema, ou null.
  */
 export function implausible(content: Content, run: RunState): string | null {
@@ -148,7 +148,7 @@ export function implausible(content: Content, run: RunState): string | null {
   const slots = content.run.potionSlots + run.modifiers.reduce((n, m) => (m.type === "potionSlots" ? n + m.amount : n), 0);
   if (run.potions.length > slots) return "poções demais";
   if (run.balanced && run.modifiers.length > 0) return "Modo Equilibrado com melhorias";
-  // Melhorias: só as que a árvore e a Oficina dão, até o nível máximo.
+  // Melhorias: só as que a árvore e o Santuário do Herói dão, até o nível máximo.
   const key = (m: Modifier) => JSON.stringify({ ...m, amount: undefined });
   const room = new Map<string, number>();
   for (const m of possibleModifiers(content, run.character)) room.set(key(m), (room.get(key(m)) ?? 0) + ("amount" in m ? m.amount : 1));

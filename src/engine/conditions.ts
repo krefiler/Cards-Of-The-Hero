@@ -23,6 +23,9 @@ export function evalCondition(
       if (state.fase === null) return false;
       return (state.fase === FASE_POR_NOME[cond.fase]) !== (cond.not === true);
     }
+    case "instability":
+      // A Instabilidade é a de antes da carta que está sendo jogada (o +1 da Poção só entra depois dos efeitos).
+      return state.instabilidade !== null && state.instabilidade >= cond.min;
     case "intendsAttack": {
       if (target === undefined || target === "player") return false;
       const enemy = state.enemies[target]!;

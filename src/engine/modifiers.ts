@@ -64,13 +64,16 @@ export function relicEffects(relicId: string, effects: Effect[], mods: readonly 
     const extra = own.reduce((sum, m) => (m.effect === undefined
       ? (e.type === "heal" && e.amount !== undefined) || e.type === "draw" || e.type === "block" || e.type === "gainEnergy"
       : m.effect === e.type) ? sum + m.amount : sum, 0);
-    return extra === 0 ? e : ({ ...e, amount: (e as { amount: number }).amount + extra } as Effect);
+    if (extra === 0) return e;
+    // Aliados invocados: o bônus vira vida a mais (Semente Forte), não quantidade.
+    if (e.type === "summonAlly") return { ...e, hp: (e.hp ?? 0) + extra };
+    return { ...e, amount: (e as { amount: number }).amount + extra } as Effect;
   });
   return compras > 0 ? [...base, { type: "draw", amount: compras }] : base;
 }
 
 /** Marca como usado e devolve o bônus "uma vez por combate" do tipo dado (soma de `amount`), ou 0 se já foi usado. */
-export function takeOncePerCombat(mods: readonly Modifier[], used: string[], type: "firstAttackCombo" | "firstPhaseDraw"): number {
+export function takeOncePerCombat(mods: readonly Modifier[], used: string[], type: "firstAttackCombo" | "firstPhaseDraw" | "firstPotionPoison"): number {
   let bonus = 0;
   mods.forEach((m, i) => {
     if (m.type !== type) return;

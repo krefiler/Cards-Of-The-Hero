@@ -2,6 +2,7 @@
 import act1 from "../data/act1.json";
 import act2 from "../data/act2.json";
 import act3 from "../data/act3.json";
+import allies from "../data/allies.json";
 import ascension from "../data/ascension.json";
 import cards from "../data/cards.json";
 import characters from "../data/characters.json";
@@ -18,7 +19,7 @@ import { buildContent, type RawContent } from "./engine/content";
 
 /** Dados crus, antes de indexar e validar (útil para montar variações em testes e ferramentas). */
 export const rawContent = {
-  cards, enemies, characters, encounters, potions, relics, events, reactions, acts: [act1, act2, act3], run, ascension, unlocks, progression,
+  cards, enemies, characters, encounters, potions, relics, events, reactions, allies, acts: [act1, act2, act3], run, ascension, unlocks, progression,
 } as unknown as RawContent;
 
 export const content = buildContent(rawContent);

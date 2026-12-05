@@ -106,7 +106,7 @@ export interface RunState {
   locked: string[];
   /** Contadores da run lidos pelos marcos de desbloqueio e pela Essência. */
   stats: RunStats;
-  /** Melhorias entre runs que valem nesta run (talentos e Oficina, já multiplicados pelo nível). Vazio no Modo Equilibrado. */
+  /** Melhorias entre runs que valem nesta run (talentos e Santuário do Herói, já multiplicados pelo nível). Vazio no Modo Equilibrado. */
   modifiers: Modifier[];
   /** Modo Equilibrado: nenhuma melhoria vale e a run não rende Essência nem XP (mas conta para desbloqueios). */
   balanced: boolean;
@@ -530,7 +530,7 @@ const RARITIES: PoolRarity[] = ["common", "uncommon", "rare"];
 function rollShop(content: Content, run: RunState, floor: number): ShopState {
   const rng = createRng(deriveSeed(run.seed, SHOP_SALT + floor));
   const cfg = content.run.shop;
-  // O desconto da Oficina entra depois do sorteio, então o estoque e a ordem dos sorteios não mudam.
+  // O desconto do Santuário do Herói entra depois do sorteio, então o estoque e a ordem dos sorteios não mudam.
   const price = ([lo, hi]: [number, number]) => discounted(content, run, lo + nextInt(rng, hi - lo + 1));
   const take = <T>(list: T[]): T => list.splice(nextInt(rng, list.length), 1)[0]!;
 
@@ -568,7 +568,7 @@ export function removalPrice(content: Content, run: RunState): number {
   return discounted(content, run, content.run.shop.removeBase + content.run.shop.removeStep * run.removals);
 }
 
-/** Preço com o desconto da Oficina (arredondado, no mínimo 1). */
+/** Preço com o desconto do Santuário do Herói (arredondado, no mínimo 1). */
 function discounted(_content: Content, run: RunState, price: number): number {
   const d = sumModifiers(run.modifiers, "shopDiscount");
   return d > 0 ? Math.max(1, Math.round(price * (1 - d))) : price;

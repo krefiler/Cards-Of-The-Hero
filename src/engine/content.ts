@@ -1,7 +1,7 @@
 import { MAX_LINKS } from "./map";
 import { STATUSES } from "./statuses";
 import type {
-  ActConfig, AscensionLevel, CardDef, EnemyBehavior, CharacterDef, Condition, Content, PotionDef, EncounterDef, Effect, EnemyDef, EventDef,
+  ActConfig, AllyDef, AscensionLevel, CardDef, EnemyBehavior, CharacterDef, Condition, Content, PotionDef, EncounterDef, Effect, EnemyDef, EventDef,
   EventEffect, ReactionDef, RelicDef, RoomRule, RunConfig, UnlockCondition, UnlockDef, ProgressionConfig, Modifier,
 } from "./types";
 
@@ -15,8 +15,9 @@ const isInt = (n: unknown): n is number => Number.isInteger(n);
 const RELIC_HOOKS = ["combatStart", "combatEnd", "turnStart", "cardPlayed", "enemyDefeated", "shuffle", "rest", "reaction", "attackHit", "fullMoon"];
 
 function validateCondition(c: Condition, where: string): void {
-  check(["hpBelowHalf", "hasStatus", "intendsAttack", "combo", "fase"].includes(c.type), `${where}: condição desconhecida "${c.type}"`);
+  check(["hpBelowHalf", "hasStatus", "intendsAttack", "combo", "fase", "instability"].includes(c.type), `${where}: condição desconhecida "${c.type}"`);
   if (c.type === "combo") check(isInt(c.min) && c.min > 0, `${where}: combo.min deve ser inteiro > 0`);
+  if (c.type === "instability") check(isInt(c.min) && c.min > 0, `${where}: instability.min deve ser inteiro > 0`);
   if (c.type === "fase") check(["crescente", "cheia", "minguante"].includes(c.fase), `${where}: fase inválida "${c.fase}"`);
   if (c.type === "hasStatus") {
     check(c.status in STATUSES, `${where}: status "${c.status}" não existe`);
@@ -66,6 +67,23 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
     if (e.if) validateCondition(e.if, where);
     return;
   }
+  if (e.type === "gainInstability" || e.type === "cleanse") {
+    check(side === "card", `${where}: inimigos não usam ${e.type}`);
+    check(isInt(e.type === "cleanse" ? e.count : e.amount) && (e.type === "cleanse" ? e.count : e.amount) > 0, `${where}: ${e.type} deve ser inteiro > 0`);
+    if (e.if) validateCondition(e.if, where);
+    return;
+  }
+  if (e.type === "spendInstability") {
+    check(side === "card", `${where}: inimigos não gastam Instabilidade`);
+    if (e.if) validateCondition(e.if, where);
+    return;
+  }
+  if (e.type === "detonate") {
+    check(side === "card", `${where}: inimigos não Detonam`);
+    check(isInt(e.perPoint) && e.perPoint > 0, `${where}: detonate.perPoint deve ser inteiro > 0`);
+    if (e.if) validateCondition(e.if, where);
+    return;
+  }
   if (e.type === "gainCombo") {
     check(side === "card", `${where}: inimigos não ganham Combo`);
     check(isInt(e.amount) && e.amount > 0, `${where}: gainCombo.amount deve ser inteiro > 0`);
@@ -78,6 +96,20 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
     if (e.if) validateCondition(e.if, where);
     return;
   }
+  if (e.type === "summonAlly" || e.type === "buffAllies" || e.type === "growAllies" || e.type === "healAllies" || e.type === "alliesAttack") {
+    check(side === "card", `${where}: inimigos não usam ${e.type}`);
+    if (e.type === "summonAlly") {
+      check(typeof e.ally === "string" && e.ally.length > 0, `${where}: summonAlly sem aliado`);
+      check(e.count === undefined || (isInt(e.count) && e.count > 0), `${where}: summonAlly.count deve ser inteiro > 0`);
+      check(e.hp === undefined || (isInt(e.hp) && e.hp > 0), `${where}: summonAlly.hp deve ser inteiro > 0`);
+    }
+    if (e.type === "buffAllies") {
+      check(isInt(e.hp) && isInt(e.attack) && e.hp >= 0 && e.attack >= 0 && e.hp + e.attack > 0, `${where}: buffAllies precisa de hp e/ou attack inteiros`);
+    }
+    if (e.type === "healAllies") check(isInt(e.amount) && e.amount > 0, `${where}: healAllies.amount deve ser inteiro > 0`);
+    if (e.if) validateCondition(e.if, where);
+    return;
+  }
   if (e.type === "gainGold") {
     check(side === "card", `${where}: inimigos não ganham ouro`);
     check(isInt(e.amount) && e.amount > 0, `${where}: gainGold.amount deve ser inteiro > 0`);
@@ -85,7 +117,7 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
     return;
   }
   const scaled = e.type === "damage" && ((e.scaleBlock ?? 0) > 0 || e.scaleTargetStatus !== undefined || (e.perCombo ?? 0) > 0
-    || (e.perCardPlayed ?? 0) > 0 || e.scaleSelfStatus !== undefined);
+    || (e.perCardPlayed ?? 0) > 0 || e.scaleSelfStatus !== undefined || (e.perInstability ?? 0) > 0 || (e.perAllyAttack ?? 0) > 0);
   check(isInt(e.amount) && (e.amount > 0 || (scaled && e.amount === 0)), `${where}: amount deve ser inteiro > 0`);
   if (e.if) validateCondition(e.if, where);
   if (e.type === "damage") {
@@ -97,7 +129,9 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
     }
     if (e.random) check(side === "card", `${where}: inimigos não sorteiam alvo`);
     if (e.perCardPlayedMax !== undefined) check(isInt(e.perCardPlayedMax) && e.perCardPlayedMax > 0 && (e.perCardPlayed ?? 0) > 0, `${where}: perCardPlayedMax deve ser inteiro > 0 e usado com perCardPlayed`);
-    for (const k of ["perCombo", "perCardPlayed"] as const) {
+    if (e.onKillOthers !== undefined) check(side === "card" && isInt(e.onKillOthers) && e.onKillOthers > 0, `${where}: onKillOthers deve ser inteiro > 0 (só cartas)`);
+    if (e.area !== undefined) check(side === "enemy" && e.area === true, `${where}: area só vale em ataques de inimigo`);
+    for (const k of ["perCombo", "perCardPlayed", "perInstability", "perAlly", "perAllyAttack"] as const) {
       if (e[k] !== undefined) check(side === "card" && e[k]! > 0, `${where}: ${k} deve ser > 0 (só cartas)`);
     }
     if (e.scaleSelfStatus) {
@@ -112,7 +146,7 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
     }
   }
   if (e.type === "block" && e.per !== undefined) {
-    check(e.per === "hand" || e.per === "block" || e.per === "retained", `${where}: "per" inválido`);
+    check(e.per === "hand" || e.per === "block" || e.per === "retained" || e.per === "instability" || e.per === "ally", `${where}: "per" inválido`);
   }
   if (side === "enemy") {
     check(
@@ -153,6 +187,8 @@ export interface RawContent {
   relics: RelicDef[];
   events: EventDef[];
   reactions: ReactionDef[];
+  /** Tipos de aliado (opcional: sem eles nenhuma carta invoca). */
+  allies?: AllyDef[];
   /** Atos em ordem (o primeiro é o ato 1). */
   acts: ActConfig[];
   run: RunConfig;
@@ -160,11 +196,11 @@ export interface RawContent {
   ascension?: AscensionLevel[];
   /** Marcos de desbloqueio (opcional: sem ele nada é bloqueado). */
   unlocks?: UnlockDef[];
-  /** Essência, nível, talentos e Oficina (opcional: sem ela não há melhorias entre runs). */
+  /** Essência, nível, talentos e Santuário do Herói (opcional: sem ela não há melhorias entre runs). */
   progression?: ProgressionConfig;
 }
 
-/** Sem dados de progressão: nada rende Essência nem XP, e não há talentos nem Oficina. */
+/** Sem dados de progressão: nada rende Essência nem XP, e não há talentos nem Santuário do Herói. */
 export const NO_PROGRESSION: ProgressionConfig = {
   essence: { perFloor: 0, perElite: 0, perBoss: 0, victory: 0, perAscension: 0 },
   xpPerEssence: 0, levelXp: [], hpBonusCap: 0.3, talents: [], workshop: [],
@@ -181,6 +217,7 @@ export function buildContent(raw: RawContent): Content {
     relics: indexById(raw.relics, "relíquia"),
     events: indexById(raw.events, "evento"),
     reactions: indexById(raw.reactions, "reação"),
+    allies: indexById(raw.allies ?? [], "aliado"),
     acts: raw.acts,
     run: raw.run,
     ascension: raw.ascension ?? [],
@@ -216,7 +253,7 @@ export function buildContent(raw: RawContent): Content {
     check(c.effects.length > 0 || unplayable, `carta ${c.id}: sem efeitos`);
     check((c.type !== "status" && c.type !== "curse") || unplayable, `carta ${c.id}: carta de estado ou maldição deve ser injogável`);
     for (const k of c.keywords ?? []) {
-      check(["exhaust", "ethereal", "innate", "retain", "unplayable"].includes(k), `carta ${c.id}: palavra-chave "${k}" desconhecida`);
+      check(["exhaust", "ethereal", "innate", "retain", "unplayable", "potion"].includes(k), `carta ${c.id}: palavra-chave "${k}" desconhecida`);
     }
     for (const e of c.onTurnEndInHand ?? []) validateEffect(e, `carta ${c.id} (fim do turno na mão)`, "card");
     for (const e of c.onDraw ?? []) validateEffect(e, `carta ${c.id} (ao ser comprada)`, "card");
@@ -227,6 +264,13 @@ export function buildContent(raw: RawContent): Content {
         check(c.target !== "self", `carta ${c.id}: dano exige target enemy ou allEnemies`);
       }
     }
+  }
+
+  for (const al of Object.values(content.allies)) {
+    check(isInt(al.maxHp) && al.maxHp > 0, `aliado ${al.id}: maxHp inválido`);
+    check(isInt(al.attack) && al.attack >= 0, `aliado ${al.id}: attack inválido`);
+    check(al.thorns === undefined || (isInt(al.thorns) && al.thorns > 0), `aliado ${al.id}: thorns inválido`);
+    check(al.cor === undefined || /^#[0-9a-fA-F]{6}$/.test(al.cor), `aliado ${al.id}: cor deve ser #rrggbb`);
   }
 
   for (const en of Object.values(content.enemies)) {
@@ -247,6 +291,8 @@ export function buildContent(raw: RawContent): Content {
   for (const ch of Object.values(content.characters)) {
     check(ch.starterDeck.length > 0, `personagem ${ch.id}: baralho vazio`);
     check(isInt(ch.handSize) && ch.handSize > 0, `personagem ${ch.id}: handSize inválido`);
+    check(ch.dificuldade === undefined || [1, 2, 3].includes(ch.dificuldade), `personagem ${ch.id}: dificuldade deve ser 1, 2 ou 3`);
+    check(ch.cor === undefined || /^#[0-9a-fA-F]{6}$/.test(ch.cor), `personagem ${ch.id}: cor deve ser #rrggbb`);
     for (const id of ch.starterDeck) {
       check(id in content.cards, `personagem ${ch.id}: carta "${id}" não existe`);
       const owner = content.cards[id]!.character;
@@ -327,6 +373,7 @@ export function buildContent(raw: RawContent): Content {
   for (const e of effectLists.flat()) {
     if (e.type === "addCard") check(e.card in content.cards, `addCard: carta "${e.card}" não existe`);
     if (e.type === "summon") check(e.enemy in content.enemies, `summon: inimigo "${e.enemy}" não existe`);
+    if (e.type === "summonAlly") check(e.ally in content.allies, `summonAlly: aliado "${e.ally}" não existe`);
   }
   for (const en of Object.values(content.enemies)) {
     check(en.act === undefined || (isInt(en.act) && en.act >= 1), `inimigo ${en.id}: act inválido`);
@@ -552,7 +599,7 @@ function validateUnlocks(content: Content): void {
 
 const MODIFIER_TYPES = [
   "maxHp", "gold", "potionSlots", "campfireHeal", "shopDiscount", "rareChance", "revive", "cardDamage", "cardBlock", "cardStatus",
-  "relicAmount", "relicDraw", "firstAttackCombo", "firstPhaseDraw", "combatBlock", "firstStatusBonus", "startCard", "heritage",
+  "relicAmount", "relicDraw", "firstAttackCombo", "firstPhaseDraw", "firstPotionPoison", "firstAllyGrowth", "combatBlock", "firstStatusBonus", "startCard", "heritage",
 ];
 
 function validateModifier(content: Content, m: Modifier, where: string): void {
@@ -572,7 +619,7 @@ function validateModifier(content: Content, m: Modifier, where: string): void {
       check(isInt(m.amount), `${where}: amount deve ser inteiro`);
       if (m.type === "relicAmount" && m.effect !== undefined) check(typeof m.effect === "string", `${where}: effect inválido`);
       break;
-    case "firstAttackCombo": case "firstPhaseDraw": check(isInt(m.amount), `${where}: amount deve ser inteiro`); break;
+    case "firstAttackCombo": case "firstPhaseDraw": case "firstPotionPoison": case "firstAllyGrowth": check(isInt(m.amount), `${where}: amount deve ser inteiro`); break;
     case "firstStatusBonus":
       check(isInt(m.amount), `${where}: amount deve ser inteiro`);
       check((m.status === undefined) !== (m.element === undefined), `${where}: use status OU element`);
@@ -610,5 +657,5 @@ function validateProgression(content: Content): void {
     check(t.character in content.characters, `talento ${t.id}: personagem "${t.character}" não existe`);
     entry("talento", t);
   }
-  for (const w of p.workshop) entry("oficina", w);
+  for (const w of p.workshop) entry("santuário", w);
 }

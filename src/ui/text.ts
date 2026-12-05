@@ -2,7 +2,7 @@
 import { STATUSES, getIntent, type CardDef, type CombatState, type Content, type Keyword, type UnlockDef } from "../engine";
 
 export const KEYWORD_NAMES: Record<Keyword, string> = {
-  exhaust: "Exaurir", ethereal: "Etérea", innate: "Inata", retain: "Reter", unplayable: "Injogável",
+  exhaust: "Exaurir", ethereal: "Etérea", innate: "Inata", retain: "Reter", unplayable: "Injogável", potion: "Poção",
 };
 
 export function statusName(id: string): string {
@@ -12,6 +12,9 @@ export function statusName(id: string): string {
 export function statusAbbr(id: string): string {
   return statusName(id).slice(0, 3).toUpperCase();
 }
+
+/** Nome curto do aliado nas linhas da carta. */
+const ALIADO_CURTO: Record<string, string> = { "cogumelo-aliado": "Cogumelo", "guardiao-de-musgo": "Musgo", "raiz-espinhosa": "Raiz" };
 
 const ROTULO_CURTO = { crescente: "Cresc", cheia: "Cheia", minguante: "Ming" } as const;
 
@@ -23,20 +26,29 @@ export function cardSummary(def: CardDef): string[] {
     // Efeito de fase da lua: o resumo mostra "Cheia: 9" (o valor da fase) em vez de um asterisco, e a tela destaca a linha na fase certa.
     const faseCond = e.if?.type === "fase" && !e.if.not ? e.if.fase : undefined;
     const bonusDeFase = e.type === "damage" && e.bonus?.if.type === "fase" && !e.bonus.if.not ? e.bonus : undefined;
-    const mark = (e.if && e.if.type !== "fase") || (e.type === "damage" && e.bonus && !bonusDeFase) ? "*" : "";
+    const volatil = e.if?.type === "instability";
+    const mark = (e.if && e.if.type !== "fase" && !volatil) || (e.type === "damage" && e.bonus && !bonusDeFase) ? "*" : "";
     // (Efeito condicional: veja a descrição da carta.)
     if (e.type === "damage") {
       const hits = (e.hits ?? 1) > 1 ? `x${e.hits}` : "";
       if (e.scaleTargetStatus) lines.push(`dano=${statusName(e.scaleTargetStatus.status)} x${e.scaleTargetStatus.mult}`);
       else if (e.perCombo) lines.push(`${e.perCombo} dano/Combo${hits ? ` ${hits}` : ""}`);
       else if (e.perCardPlayed) lines.push(`${e.perCardPlayed} dano/carta`);
+      else if (e.perInstability) lines.push(`${e.amount}+${e.perInstability}/Instab. dano`);
+      else if (e.perAlly) lines.push(`${e.amount}+${e.perAlly}/aliado dano`);
+      else if (e.perAllyAttack) lines.push(`${e.perAllyAttack}x atq aliados`);
       else if (e.scaleSelfStatus) lines.push(`${e.amount}+${e.scaleSelfStatus.mult}/${statusName(e.scaleSelfStatus.status).split(" ").pop()} dano`);
       else if (e.scaleBlock) lines.push(`dano=bloq${e.scaleBlock > 1 ? ` x${e.scaleBlock}` : ""}${mark}`);
       else lines.push(`${e.amount}${hits} ${e.random ? "dano aleat." : "dano"}${mark}`);
       if (e.others) lines.push(`${Math.floor(e.amount * e.others)} aos outros`);
+      if (e.onKillOthers) lines.push(`morte: ${e.onKillOthers} aos outros`);
     } else if (e.type === "block") {
-      lines.push(e.per === "hand" ? `${e.amount} bloq/carta${mark}` : e.per === "retained" ? `${e.amount} bloq/ret.` : e.per === "block" ? `dobra bloq${mark}` : `${e.amount} bloq${mark}`);
-    } else if (e.type === "gainCombo") lines.push(`+${e.amount} Combo${mark}`);
+      lines.push(e.per === "ally" ? `${e.amount} bloq/aliado` : e.per === "instability" ? `${e.amount} bloq/Instab.` : e.per === "hand" ? `${e.amount} bloq/carta${mark}` : e.per === "retained" ? `${e.amount} bloq/ret.` : e.per === "block" ? `dobra bloq${mark}` : `${e.amount} bloq${mark}`);
+    } else if (e.type === "gainInstability") lines.push(`+${e.amount} Instab.`);
+    else if (e.type === "spendInstability") lines.push("gasta Instab.");
+    else if (e.type === "detonate") lines.push(`Detona: ${e.perPoint}/Instab.`);
+    else if (e.type === "cleanse") lines.push(`limpa ${e.count} debuff`);
+    else if (e.type === "gainCombo") lines.push(`+${e.amount} Combo${mark}`);
     else if (e.type === "draw") lines.push(`+${e.amount} carta${e.amount > 1 ? "s" : ""}${mark}`);
     else if (e.type === "gainEnergy") lines.push(`+${e.amount} energia${mark}`);
     else if (e.type === "loseHp") lines.push(`-${e.amount} vida${mark}`);
@@ -48,8 +60,18 @@ export function cardSummary(def: CardDef): string[] {
     else if (e.type === "doubleStatus") lines.push(`dobra ${statusName(e.status)}`);
     else if (e.type === "discard") lines.push(`descarte ${e.count}`);
     else if (e.type === "advancePhase") lines.push(e.times && e.times > 1 ? `Avança ${e.times} fases` : "Avança a fase");
+    else if (e.type === "summonAlly") lines.push(`Invoca ${e.count && e.count > 1 ? `${e.count} ` : ""}${ALIADO_CURTO[e.ally] ?? e.ally}${e.hp ? ` +${e.hp} vida` : ""}`);
+    else if (e.type === "buffAllies") lines.push(`aliados +${e.hp} vida +${e.attack} atq`);
+    else if (e.type === "growAllies") lines.push(e.all ? "todos crescem" : "um aliado cresce");
+    else if (e.type === "healAllies") lines.push(`cura ${e.amount} aliados`);
+    else if (e.type === "alliesAttack") lines.push("aliados atacam");
     if (bonusDeFase && e.type === "damage") {
       lines.push(`${ROTULO_CURTO[bonusDeFase.if.type === "fase" ? bonusDeFase.if.fase : "cheia"]}: ${e.amount + bonusDeFase.amount}${(e.hits ?? 1) > 1 ? ` x${e.hits}` : ""}`);
+    }
+    if (volatil) {
+      // O que o efeito faz só com Instabilidade 3+: "Volát: +1 carta".
+      const novas = lines.splice(antes).map((l) => `Volát: ${l}`);
+      lines.push(...novas);
     }
     if (faseCond) {
       // O que o efeito faz só nessa fase (soma ao valor base): "Ming: +4 bloq".
@@ -72,6 +94,9 @@ export interface IntentInfo {
   label: string;
   /** Descrição por extenso, para a linha de informação. */
   description: string;
+  /** Quem o ataque acerta: o herói, o aliado com Provocação (`allyUid`) ou todos (herói e aliados). */
+  alvo: "heroi" | "aliado" | "todos";
+  allyUid: number | null;
 }
 
 /** O que mostrar acima de um inimigo, calculado pelo motor (com Força, Fraco etc. já aplicados). */
@@ -83,7 +108,9 @@ export function intentInfo(content: Content, state: CombatState, index: number):
   const long: string[] = [];
   if (intent.hits > 0) {
     parts.push(intent.hits > 1 ? `${intent.damage}x${intent.hits}` : `${intent.damage}`);
-    long.push(`ataca por ${intent.damage}${intent.hits > 1 ? ` (${intent.hits} vezes)` : ""}`);
+    const quem = intent.alvo === "aliado" ? ` ${state.allies.find((a) => a.uid === intent.allyUid)?.name ?? "um aliado"}`
+      : intent.alvo === "todos" && state.allies.length > 0 ? " todos" : "";
+    long.push(`ataca${quem} por ${intent.damage}${intent.hits > 1 ? ` (${intent.hits} vezes)` : ""}`);
   }
   if (intent.block > 0) {
     parts.push(`+${intent.block}`);
@@ -108,7 +135,7 @@ export function intentInfo(content: Content, state: CombatState, index: number):
     long.push(`${self ? "ganha" : "aplica"} ${e.amount} de ${statusName(e.status)}`);
   }
   if (parts.length === 0 && action.text) long.push(action.text);
-  return { kind: intent.kind, label: parts.join(" ") || (action.text ? "..." : ""), description: long.join(", ") };
+  return { kind: intent.kind, label: parts.join(" ") || (action.text ? "..." : ""), description: long.join(", "), alvo: intent.alvo, allyUid: intent.allyUid };
 }
 
 /** Texto da recompensa de um marco de desbloqueio (para a tela de desbloqueios). */

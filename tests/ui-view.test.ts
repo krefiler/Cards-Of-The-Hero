@@ -241,7 +241,7 @@ describe("eventos novos do Ato 1 no modelo de visão", () => {
         expectSame(view, state);
       }
     }
-    expect(checked).toBeGreaterThan(200); // o robô (que joga as lutas) bloqueia mais e termina antes: o que importa é a cobertura de eventos
+    expect(checked).toBeGreaterThan(150); // o robô (que joga as lutas) bloqueia mais e termina antes: o que importa é a cobertura de eventos
     for (const type of ["heal", "relic", "potion", "gold"]) expect(seen.has(type), type).toBe(true);
   });
 

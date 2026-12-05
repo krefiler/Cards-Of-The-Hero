@@ -130,7 +130,9 @@ describe("estoque da loja", () => {
   it("sem relíquias sobrando, a loja simplesmente não as oferece", () => {
     const all = Object.keys(content.relics);
     expect(shopAt(2, (r) => ({ ...r, relics: all })).shop!.relics).toEqual([]);
-    expect(shopAt(2, (r) => ({ ...r, relics: all.slice(0, -1) })).shop!.relics).toHaveLength(1);
+    const vendaveis = all.filter((id) => content.relics[id]!.rarity !== "starter");
+    const sobra = vendaveis[vendaveis.length - 1]!;
+    expect(shopAt(2, (r) => ({ ...r, relics: all.filter((id) => id !== sobra) })).shop!.relics).toHaveLength(1);
   });
 
   describe("sorteio determinístico, com a semente da run", () => {
@@ -374,7 +376,7 @@ describe("relíquia de elite", () => {
   it("com todas as relíquias na mão, a elite não dá nenhuma", () => {
     const { after } = winElite(3, Object.keys(content.relics));
     expect(after.reward!.relic).toBeNull();
-    expect(after.relics).toHaveLength(14);
+    expect(after.relics).toHaveLength(16);
   });
 
   it("combate comum e chefe não dão relíquia", () => {

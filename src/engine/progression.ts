@@ -1,4 +1,4 @@
-// Melhorias entre runs: Essência, XP, nível por personagem, Pontos de Talento, árvore de talentos e Oficina.
+// Melhorias entre runs: Essência, XP, nível por personagem, Pontos de Talento, árvore de talentos e Santuário do Herói.
 // Tudo é função pura sobre o perfil e os dados (`content.progression`); nenhum talento ou melhoria é citado no código.
 import { EngineError } from "./context";
 import { scaleModifier } from "./modifiers";
@@ -122,7 +122,7 @@ export function resetTalents(content: Content, profile: Profile, character: stri
   return p;
 }
 
-// ---------- Oficina ----------
+// ---------- Santuário do Herói ----------
 
 export function workshopLevel(profile: Profile, id: string): number {
   return profile.workshop[id] ?? 0;
@@ -146,15 +146,15 @@ export function buyWorkshop(content: Content, profile: Profile, id: string): Pro
   return p;
 }
 
-/** Essência gasta nas melhorias já compradas da Oficina. */
+/** Essência gasta nas melhorias já compradas do Santuário do Herói. */
 export function workshopSpent(content: Content, profile: Profile): number {
   return content.progression.workshop.reduce((sum, w) => sum + w.costs.slice(0, workshopLevel(profile, w.id)).reduce((a, b) => a + b, 0), 0);
 }
 
-/** Desfaz todas as compras da Oficina e devolve toda a Essência gasta. Falha se não há nenhuma compra. */
+/** Desfaz todas as compras do Santuário do Herói e devolve toda a Essência gasta. Falha se não há nenhuma compra. */
 export function resetWorkshop(content: Content, profile: Profile): Profile {
   const spent = workshopSpent(content, profile);
-  if (spent === 0) throw new EngineError("Não há melhorias da Oficina para resetar");
+  if (spent === 0) throw new EngineError("Não há melhorias do Santuário do Herói para resetar");
   const p = JSON.parse(JSON.stringify(profile)) as Profile;
   p.essence += spent;
   p.workshop = {};
@@ -163,7 +163,7 @@ export function resetWorkshop(content: Content, profile: Profile): Profile {
 
 // ---------- Modificadores ativos ----------
 
-/** Os modificadores que o personagem leva para uma run: talentos dele e Oficina, já multiplicados pelo nível comprado. */
+/** Os modificadores que o personagem leva para uma run: talentos dele e Santuário do Herói, já multiplicados pelo nível comprado. */
 export function activeModifiers(content: Content, profile: Profile, character: string): Modifier[] {
   const out: Modifier[] = [];
   for (const t of talentsOf(content, character)) {
@@ -177,7 +177,7 @@ export function activeModifiers(content: Content, profile: Profile, character: s
   return out;
 }
 
-/** Todos os modificadores que o personagem poderia ter na run, com talentos e Oficina no nível máximo (limite do que é possível). */
+/** Todos os modificadores que o personagem poderia ter na run, com talentos e Santuário do Herói no nível máximo (limite do que é possível). */
 export function possibleModifiers(content: Content, character: string): Modifier[] {
   return [
     ...talentsOf(content, character).flatMap((t) => t.effects.map((m) => scaleModifier(m, t.costs.length))),

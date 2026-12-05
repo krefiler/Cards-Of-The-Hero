@@ -10,7 +10,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "sim": "tsx src/tools/sim.ts"
+    "sim": "tsx src/tools/sim.ts",
+    "diagnostico": "tsx src/tools/diagnostico.ts"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

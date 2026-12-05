@@ -14,7 +14,7 @@ import { carregarEfeitos, limparCacheDeEfeitos } from "../src/render/efeitos";
 import { carregarSprite, limparCacheDeSprites, type DepsDeCarregamento, type Fonte } from "../src/render/sprites";
 import { runBotRun } from "../src/tools/bot";
 import { App } from "../src/ui/app";
-import { characterPanelRect } from "../src/ui/layout";
+import { characterTileRect } from "../src/ui/layout";
 import { Renderer, QUADRO_GOLPE_HABILIDADE } from "../src/ui/render";
 import { statusStyle } from "../src/ui/statusicons";
 import { withHand, withStatus } from "./helpers";
@@ -455,17 +455,18 @@ describe("seleção de herói e interface", () => {
   const mk = (profile = createProfile()) =>
     new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: undefined, profile }, () => 9);
 
-  it("a tela de escolha tem cinco painéis, e o Espadachim começa liberado", () => {
+  it("a tela de escolha tem a grade de retratos, e o Espadachim começa liberado", () => {
     const app = mk();
     app.pressTitle(app.titleButtons.findIndex((b) => b.id === "new"));
-    expect(app.characters.map((c) => c.id)).toEqual(["guerreiro", "mago", "elfa", ESP, "bruxa_astral"]);
-    const rects = [0, 1, 2, 3, 4].map((i) => characterPanelRect(i, 5));
+    expect(app.characters.map((c) => c.id)).toEqual(["guerreiro", "mago", "elfa", ESP, "bruxa_astral", "alquimista", "guardiao"]);
+    const rects = [0, 1, 2, 3, 4, 5].map((i) => characterTileRect(i));
     for (const r of rects) {
       expect(r.x).toBeGreaterThanOrEqual(0);
       expect(r.x + r.w).toBeLessThanOrEqual(480);
     }
-    for (let i = 1; i < 5; i++) expect(rects[i]!.x).toBeGreaterThanOrEqual(rects[i - 1]!.x + rects[i - 1]!.w);
+    expect(rects[1]!.x).toBeGreaterThanOrEqual(rects[0]!.x + rects[0]!.w);
     app.keyDown("4");
+    app.keyDown("Enter");
     expect(app.screen).toBe("map");
     expect(app.run).toMatchObject({ character: ESP, hp: 72, maxHp: 72, relics: ["bussola-arcana"] });
     expect(app.run.deck.map((c) => c.id)).toEqual(C.characters[ESP]!.starterDeck);

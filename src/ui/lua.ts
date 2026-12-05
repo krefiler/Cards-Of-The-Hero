@@ -1,6 +1,6 @@
 // Fases da Lua na tela (Bruxa Astral): as três luas do HUD em pixel art (24x24, desenhadas em código), a dica ao passar o
 // mouse e o destaque do texto das cartas quando a fase atual bate com a condição. Puro: sem canvas nem DOM.
-import { BLOQUEIO_DA_MINGUANTE, CARTAS_DA_CRESCENTE, DANO_DA_CHEIA, NOMES_DAS_FASES, proximaFase } from "../engine";
+import { BLOQUEIO_DA_MINGUANTE, CARTAS_DA_CRESCENTE, DANO_DA_CHEIA, INSTABILIDADE_VOLATIL, NOMES_DAS_FASES, proximaFase } from "../engine";
 
 /** Lado de uma lua em pixels internos (12 unidades de tela). */
 export const LUA_PX = 24;
@@ -88,6 +88,8 @@ export type RotuloDeFase = "Crescente" | "Cheia" | "Minguante";
 const ROTULOS: { texto: string; fase: number }[] = [
   { texto: "Crescente:", fase: 0 }, { texto: "Cheia:", fase: 1 }, { texto: "Minguante:", fase: 2 },
   { texto: "Cresc:", fase: 0 }, { texto: "Ming:", fase: 2 },
+  // Rótulos do Alquimista: valem com Instabilidade 3+ (fase -1 = "não é de fase").
+  { texto: "Volátil:", fase: -1 }, { texto: "Volát:", fase: -1 },
 ];
 
 /** A fase de uma linha que começa com "Crescente:", "Cheia:" ou "Minguante:" (também as abreviações), ou null. */
@@ -97,6 +99,12 @@ export function faseDaLinha(linha: string): number | null {
 }
 
 /** A condição de fase da carta bate com a fase de agora? (o Eclipse Total liga as três) */
+/** A linha começa com "Volát:" (o efeito só vale com Instabilidade 3+)? */
+export const ehLinhaVolatil = (linha: string): boolean => linha.startsWith("Volát:") || linha.startsWith("Volátil:");
+
+/** O "Volátil:" da carta vale agora? */
+export const volatilAtivo = (instabilidade: number | null): boolean => instabilidade !== null && instabilidade >= INSTABILIDADE_VOLATIL;
+
 export function faseBate(fase: number | null, statuses: Record<string, number>, da: number): boolean {
   return fase !== null && (fase === da || (statuses["eclipseTotal"] ?? 0) > 0);
 }
@@ -107,7 +115,7 @@ export interface Trecho { texto: string; destaque: boolean }
  * Parte as linhas já quebradas do texto de uma carta em trechos, marcando como destaque o que vem depois de um rótulo
  * de fase ("Cheia: cause 9.") até o ponto final, quando a fase atual é aquela. O destaque continua pelas linhas seguintes.
  */
-export function destacarFases(linhas: string[], fase: number | null, statuses: Record<string, number>): Trecho[][] {
+export function destacarFases(linhas: string[], fase: number | null, statuses: Record<string, number>, instabilidade: number | null = null): Trecho[][] {
   let ativo = false;
   return linhas.map((linha) => {
     const trechos: Trecho[] = [];
@@ -117,7 +125,7 @@ export function destacarFases(linhas: string[], fase: number | null, statuses: R
       const rotulo = ROTULOS.find((r) => linha.startsWith(r.texto, i) && (i === 0 || linha[i - 1] === " "));
       if (rotulo) {
         fecha();
-        ativo = faseBate(fase, statuses, rotulo.fase);
+        ativo = rotulo.fase === -1 ? volatilAtivo(instabilidade) : faseBate(fase, statuses, rotulo.fase);
         atual = rotulo.texto;
         i += rotulo.texto.length - 1;
         continue;

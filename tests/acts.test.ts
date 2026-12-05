@@ -366,7 +366,7 @@ describe("dados dos atos 2 e 3", () => {
     const dragon = E("dragao-do-cume");
     expect(dragon.behavior).toEqual({ type: "cycle", order: ["garra", "escamas", "sopro"] });
     expect(dragon.actions.find((a) => a.id === "sopro")!.effects).toEqual([
-      { type: "damage", amount: 10 }, { type: "addCard", card: "queimadura", count: 1, to: "drawPile" },
+      { type: "damage", amount: 10, area: true }, { type: "addCard", card: "queimadura", count: 1, to: "drawPile" },
     ]);
     expect(dmgOf("dragao-do-cume", "garra")).toEqual([18, 1]);
     expect(dragon.phases![0]).toEqual({ whenHpBelow: 0.5, behavior: { type: "cycle", order: ["rajada", "rajada", "sopro-infernal"], intro: ["furia-do-dragao"] } });

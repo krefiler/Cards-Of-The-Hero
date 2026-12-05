@@ -27,12 +27,16 @@ export interface StatusDef {
   damageTakenBonus?(stacks: number): number;
   /** Quanto do contador cada ataque consome ao dar o bônus acima (padrão: tudo, como o Choque). */
   damageTakenConsume?(stacks: number): number;
+  /** O bônus vale só para dano de carta e é cobrado uma vez por carta e por alvo (todos os golpes da carta recebem o bônus). */
+  damageTakenPerCard?: boolean;
   /** Enquanto o dono tem o status, a próxima carta que jogar custa 0 (o status perde 1 ao pagá-la). */
   playsFree?: boolean;
   /** Dispara no dono quando o Combo do turno muda (`antes` e `depois`). */
   onComboChange?(h: HookBase & { antes: number; depois: number }): GameAction[];
   /** Dispara no dono quando a Fase da Lua avança (`antes` e `depois`: 0 Crescente, 1 Cheia, 2 Minguante). */
   onPhaseChange?(h: HookBase & { antes: number; depois: number }): GameAction[];
+  /** Dispara no dono quando ele Detona (Instabilidade, Alquimista Errante). */
+  onDetonate?(h: HookBase): GameAction[];
   /** O dono não descarta a mão no fim do turno (cartas etéreas ainda são exauridas). */
   keepsHand?: boolean;
   /** Bônus ao aplicar outro status: o dono é quem aplica (ex.: Aura Flamejante soma 1 ao Queimar aplicado). */
@@ -215,9 +219,10 @@ function retainedInHand(h: HookBase): number {
 
 registerStatus({
   id: "mark", name: "Marca", debuff: true,
-  description: "Cada ataque que atinge o alvo consome 1 Marca e causa 4 de dano a mais.",
-  damageTakenBonus: () => 4,
+  description: "Cada carta de ataque que atinge o alvo consome 1 Marca e faz todos os seus golpes nele causarem 5 de dano a mais.",
+  damageTakenBonus: () => 5,
   damageTakenConsume: () => 1,
+  damageTakenPerCard: true,
 });
 
 registerStatus({
@@ -234,9 +239,9 @@ registerStatus({
 
 registerStatus({
   id: "calmAim", name: "Mira Calma", debuff: false,
-  description: "No fim do turno, cada carta retida na mão dá 2 de bloqueio.",
+  description: "No fim do turno, cada carta retida na mão dá 1 de bloqueio por ponto.",
   onTurnEnd: (h) => {
-    const gain = retainedInHand(h) * 2 * h.stacks;
+    const gain = retainedInHand(h) * h.stacks;
     return gain > 0 ? [{ type: "gainBlock", target: h.owner, amount: gain }] : [];
   },
 });
@@ -337,6 +342,94 @@ registerStatus({
 registerStatus({
   id: "eclipseTotal", name: "Eclipse Total", debuff: false,
   description: "Os bônus das três fases da lua ficam ativos ao mesmo tempo.",
+});
+
+// ---------- Instabilidade e Veneno (Alquimista Errante) ----------
+
+// A Instabilidade não é um status (é o `instabilidade` do combate); este registro só dá o nome e o texto da dica.
+registerStatus({
+  id: "instability", name: "Instabilidade", debuff: false,
+  description: "Cartas com Poção somam 1. Ao chegar a 5, você Detona: 10 de dano a todos os inimigos, e volta a 0.",
+});
+
+registerStatus({
+  id: "walkingLab", name: "Laboratório Ambulante", debuff: false,
+  description: "Sempre que você Detonar, ganhe 8 de bloqueio.",
+  onDetonate: ({ owner, stacks }) => [{ type: "gainBlock", target: owner, amount: 8 * stacks }],
+});
+
+registerStatus({
+  id: "slowToxin", name: "Toxina Lenta", debuff: false,
+  description: "No fim do seu turno, aplica 1 Veneno a todos os inimigos.",
+  onTurnEnd: ({ state, owner, stacks }) =>
+    state.enemies.flatMap((e, i): GameAction[] =>
+      e.hp > 0 ? [{ type: "applyStatus", target: i, status: "poison", amount: stacks, source: owner }] : []),
+});
+
+registerStatus({
+  id: "catalyst", name: "Catalisador", debuff: false,
+  description: "A primeira Poção de cada turno tem o efeito dobrado.",
+});
+
+registerStatus({
+  id: "philosopherStone", name: "Pedra Filosofal", debuff: false,
+  description: "Você Detona com 4 de Instabilidade, e a Detonação causa 5 de dano a mais.",
+});
+
+registerStatus({
+  id: "forbiddenAlchemy", name: "Alquimia Proibida", debuff: false,
+  description: "Sempre que aplicar Veneno, aplica 1 a mais.",
+  appliedBonus: ({ status, stacks }) => (status === "poison" ? stacks : 0),
+});
+
+// ---------- Aliados (Guardião Silvestre) ----------
+
+registerStatus({
+  id: "rooted", name: "Enraizamento", debuff: true,
+  description: "O próximo ataque do inimigo causa metade do dano. Cada ponto vale para um ataque.",
+});
+
+registerStatus({
+  id: "symbiosis", name: "Simbiose", debuff: false,
+  description: "Sempre que um aliado levar dano, ganhe 2 de bloqueio.",
+});
+
+registerStatus({
+  id: "forestRage", name: "Floresta Raivosa", debuff: false,
+  description: "Seus aliados ganham +1 de ataque (os novos já surgem assim).",
+  onApplied: ({ amount }) => [{ type: "buffAllies", hp: 0, attack: amount }],
+});
+
+registerStatus({
+  id: "eternalSeeding", name: "Semeadura Eterna", debuff: false,
+  description: "No início do turno, se houver espaço, invoque um Cogumelo Aliado.",
+  onTurnStart: ({ stacks }) => [{ type: "summonAlly", ally: "cogumelo-aliado", count: stacks, ifRoom: true }],
+});
+
+registerStatus({
+  id: "motherTree", name: "Árvore-Mãe", debuff: false,
+  description: "Seus aliados já surgem Adultos.",
+});
+
+registerStatus({
+  id: "ancientForest", name: "Floresta Antiga", debuff: false,
+  description: "Você pode ter até 4 aliados em campo.",
+});
+
+registerStatus({
+  id: "eternalRoots", name: "Raízes Eternas", debuff: false, keepsBlock: true,
+  description: "Seu bloqueio não some no início do próximo turno.",
+  // Vale uma vez só: some ao começar o turno (depois de o bloqueio ter sido mantido).
+  onTurnStart: ({ owner, stacks }) => [{ type: "applyStatus", target: owner, status: "eternalRoots", amount: -stacks }],
+});
+
+registerStatus({
+  id: "heartForest", name: "Coração da Floresta", debuff: false,
+  description: "No fim do turno, cure 2 de vida de cada aliado e ganhe 1 de bloqueio por aliado.",
+  onTurnEnd: ({ state, owner, stacks }) => {
+    const vivos = state.allies.filter((a) => a.hp > 0).length;
+    return vivos === 0 ? [] : [{ type: "healAllies", amount: 2 * stacks }, { type: "gainBlock", target: owner, amount: vivos * stacks }];
+  },
 });
 
 registerStatus({

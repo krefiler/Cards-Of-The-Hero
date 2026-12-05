@@ -1,7 +1,7 @@
 // Sincronização do save local com o da nuvem. Regras:
 //  - Ao entrar: sem save na nuvem, o local sobe; sem save local, o da nuvem desce; iguais, nada; se só um lado mudou desde a última
 //    sincronização, o que mudou vence; se os dois divergem (ou nunca sincronizaram), o jogador escolhe numa tela de conflito.
-//  - Depois: autosave a cada mudança local (combate, fim de run, Oficina). Sem conexão o jogo segue com o save local e tenta de novo
+//  - Depois: autosave a cada mudança local (combate, fim de run, Santuário do Herói). Sem conexão o jogo segue com o save local e tenta de novo
 //    na próxima mudança, ao reconectar ou no próximo login.
 import { traduzirErro } from "./erros";
 import type { DadosGuardados, RepositorioDeSaves, SaveNaNuvem } from "./tipos";
@@ -38,7 +38,7 @@ export interface ArmazenamentoLocal {
 export interface ResumoDoSave {
   /** ISO 8601, ou null se não se sabe. */
   atualizadoEm: string | null;
-  /** Soma dos níveis comprados na Oficina (null se o perfil não pôde ser lido). */
+  /** Soma dos níveis comprados no Santuário do Herói (null se o perfil não pôde ser lido). */
   nivelOficina: number | null;
   temRun: boolean;
 }
@@ -54,7 +54,7 @@ export type ResultadoDeSincronia =
 
 export interface OpcoesDoSincronizador {
   agora?: () => string;
-  /** Nível da Oficina de um texto de perfil (null se ilegível). */
+  /** Nível do Santuário do Herói de um texto de perfil (null se ilegível). */
   nivelOficina?: (textoPerfil: string) => number | null;
   /** Texto de um perfil novo, para quando só há run local. */
   perfilVazio?: () => string;
@@ -170,7 +170,9 @@ export class Sincronizador {
   }
 
   private async rodarEnvio(): Promise<void> {
+    const dono = this.usuarioId; // a conta pode sair durante o envio: o registro é da conta que enviou
     do {
+      if (this.usuarioId !== dono) return; // saiu (ou trocou de conta): não envia o que mudou depois
       this.sujo = false;
       const pacote = this.local.ler();
       const perfil = pacote.perfil ?? this.opcoes.perfilVazio?.() ?? null;
@@ -178,7 +180,7 @@ export class Sincronizador {
       this.mudar("salvando");
       try {
         const em = await this.repo.salvar({ texto: perfil }, pacote.run === null ? null : { texto: pacote.run });
-        this.local.gravarMeta({ ...this.local.lerMeta(), usuarioId: this.usuarioId, sincronizadoEm: em, pendente: this.sujo });
+        this.local.gravarMeta({ ...this.local.lerMeta(), usuarioId: dono, sincronizadoEm: em, pendente: this.sujo });
         this.mudar("salvo");
       } catch (e) {
         this.falhou(e);
