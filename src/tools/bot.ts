@@ -273,7 +273,7 @@ function cardValue(content: Content, state: CombatState, action: Action): number
       score -= (state.player.statuses["arcaneCharge"] ?? 0) * valorDaCarga(content, state) * 0.6; // gastar a Carga tem custo
     }
     if (e.type === "damage") {
-      const porCarta = (e.perCombo ?? 0) * state.combo + (e.perCardPlayed ?? 0) * (state.stats.cardsThisTurn + 1);
+      const porCarta = (e.perCombo ?? 0) * state.combo + (e.perCardPlayed ?? 0) * Math.min(state.stats.cardsThisTurn + 1, e.perCardPlayedMax ?? Infinity);
       const carga = e.scaleSelfStatus ? e.scaleSelfStatus.mult * (state.player.statuses[e.scaleSelfStatus.status] ?? 0) : 0;
       const base = e.amount + porCarta + carga + (e.raw || !faseAtiva(state, CHEIA) ? 0 : DANO_DA_CHEIA) + (e.scaleBlock ? block * e.scaleBlock : 0) + (e.bonus ? (alvoRef !== undefined ? (evalCondition(content, state, e.bonus.if, "player", alvoRef) ? e.bonus.amount : 0) : e.bonus.amount / 2) : 0);
       score += base * (e.hits ?? 1) * (def.target === "allEnemies" ? alive : 1) + (e.others ? base * e.others * (alive - 1) : 0);

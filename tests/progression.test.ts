@@ -44,7 +44,7 @@ describe("dados de progressão", () => {
   });
 
   it("6 talentos por personagem, cada um com 1 a 2 níveis, só efeitos em dados", () => {
-    for (const ch of ["guerreiro", "mago", "elfa"]) {
+    for (const ch of ["guerreiro", "mago", "elfa", "espadachim", "bruxa_astral"]) {
       const list = talentsOf(C, ch);
       expect(list, ch).toHaveLength(6);
       for (const t of list) {
@@ -894,5 +894,129 @@ describe("resetar talentos e Oficina", () => {
     resetWorkshop(C, spent);
     expect(JSON.stringify(run.modifiers)).toBe(mods);
     expect(run.maxHp).toBeGreaterThan(75);
+  });
+});
+
+describe("talentos do Espadachim Arcano e da Bruxa Astral", () => {
+  const comboDe = (s: CombatState) => s.combo;
+
+  it("ids, nomes e custos dos 12 talentos novos", () => {
+    expect(talentsOf(C, "espadachim").map((t) => t.id)).toEqual(["pele-de-aco", "lamina-afiada", "guarda-firme", "bussola-calibrada", "primeiro-movimento", "heranca-da-lamina"]);
+    expect(talentsOf(C, "bruxa_astral").map((t) => t.id)).toEqual(["pele-estelar", "foco-estelar", "veu-reforcado", "astrolabio-polido", "orbita-inicial", "heranca-cosmica"]);
+    expect(talent("pele-de-aco").costs).toEqual([1, 1]);
+    expect(talent("pele-estelar").costs).toEqual([1, 1]);
+    expect(talent("heranca-da-lamina").effects).toEqual([{ type: "heritage", rarity: "uncommon", choices: 3 }]);
+    expect(talent("heranca-cosmica").effects).toEqual([{ type: "heritage", rarity: "uncommon", choices: 3 }]);
+  });
+
+  it("Pele de Aço e Pele Estelar: +4 de vida máxima por nível", () => {
+    for (const [ch, id] of [["espadachim", "pele-de-aco"], ["bruxa_astral", "pele-estelar"]] as const) {
+      const base = mk(ch).maxHp;
+      const run = mk(ch, { modifiers: activeModifiers(C, profile({ talents: { [ch]: { [id]: 2 } } }), ch) });
+      expect(run.maxHp).toBe(base + 8);
+    }
+  });
+
+  it("Lâmina Afiada, Guarda Firme, Foco Estelar e Véu Reforçado: +1 nas cartas iniciais", () => {
+    const esp = activeModifiers(C, profile({ talents: { espadachim: { "lamina-afiada": 1, "guarda-firme": 1 } } }), "espadachim");
+    expect(modifiedCard(C.cards["golpe-de-espada"]!, esp).effects[0]).toMatchObject({ amount: C.cards["golpe-de-espada"]!.effects[0]!["amount" as never] as number + 1 });
+    for (const id of ["golpe-de-espada", "corte-arcano"]) {
+      const antes = (C.cards[id]!.effects[0] as { amount: number }).amount;
+      expect((modifiedCard(C.cards[id]!, esp).effects[0] as { amount: number }).amount).toBe(antes + 1);
+      expect((modifiedCard(C.cards[id + "+"]!, esp).effects[0] as { amount: number }).amount).toBe((C.cards[id + "+"]!.effects[0] as { amount: number }).amount + 1);
+    }
+    for (const id of ["guarda", "postura-arcana"]) {
+      const antes = (C.cards[id]!.effects[0] as { amount: number }).amount;
+      expect((modifiedCard(C.cards[id]!, esp).effects[0] as { amount: number }).amount).toBe(antes + 1);
+    }
+    const bru = activeModifiers(C, profile({ talents: { bruxa_astral: { "foco-estelar": 1, "veu-reforcado": 1 } } }), "bruxa_astral");
+    for (const id of ["projetil-estelar", "veu-estelar"]) {
+      const antes = (C.cards[id]!.effects[0] as { amount: number }).amount;
+      expect((modifiedCard(C.cards[id]!, bru).effects[0] as { amount: number }).amount).toBe(antes + 1);
+    }
+  });
+
+  it("Bússola Calibrada: 2 de Combo no início do combate; a Carga Arcana continua 1", () => {
+    const abrir = (m: Modifier[]) => createCombat(C, { seed: 3, character: "espadachim", encounter: "dupla-de-goblins", relics: ["bussola-arcana"], modifiers: m }).state;
+    const sem = abrir([]);
+    const com = abrir(activeModifiers(C, profile({ talents: { espadachim: { "bussola-calibrada": 1 } } }), "espadachim"));
+    expect(comboDe(sem)).toBe(1);
+    expect(comboDe(com)).toBe(2);
+    expect(sem.player.statuses["arcaneCharge"]).toBe(1);
+    expect(com.player.statuses["arcaneCharge"]).toBe(1);
+  });
+
+  it("Primeiro Movimento: só o primeiro ataque do combate dá +1 de Combo", () => {
+    const mods: Modifier[] = [{ type: "firstAttackCombo", amount: 1 }];
+    let s = withHand(fight("espadachim", mods), ["guarda", "golpe-de-espada", "golpe-de-espada", "golpe-de-espada"], 5);
+    s = playCard(C, s, 0).state; // habilidade: não conta
+    expect(s.combo).toBe(1);
+    s = playCard(C, s, 0, 0).state; // 1º ataque: +1 de Combo a mais
+    expect(s.combo).toBe(3);
+    s = playCard(C, s, 0, 0).state; // 2º ataque: só o +1 normal
+    expect(s.combo).toBe(4);
+    // sem o talento, cada carta soma 1
+    let t = withHand(fight("espadachim", []), ["golpe-de-espada", "golpe-de-espada"], 5);
+    t = playCard(C, t, 0, 0).state;
+    expect(t.combo).toBe(1);
+    // no combate seguinte vale de novo
+    let u = withHand(fight("espadachim", mods), ["golpe-de-espada"], 5);
+    u = playCard(C, u, 0, 0).state;
+    expect(u.combo).toBe(2);
+  });
+
+  it("Astrolábio Polido: ao ativar o Astrolábio, além da energia, compra 1 carta", () => {
+    const girar = (m: Modifier[]) => {
+      let s = withHand(fight("bruxa_astral", m, ["astrolabio-de-prata"]), ["girar-astros", "constelacao"], 5);
+      s.fase = 0; // Crescente: girar leva à Cheia
+      const e0 = s.player.energy, h0 = s.hand.length;
+      s = playCard(C, s, 0, 0).state;
+      return { energia: s.player.energy - e0, mao: s.hand.length - h0 };
+    };
+    const base = girar([]);
+    const polido = girar([{ type: "relicDraw", relic: "astrolabio-de-prata", amount: 1 }]);
+    expect(polido.mao).toBe(base.mao + 1);
+    expect(polido.energia).toBe(base.energia);
+  });
+
+  it("Órbita Inicial: compra 1 na primeira vez que uma carta avança a fase; o avanço do turno não conta", () => {
+    const mods: Modifier[] = [{ type: "firstPhaseDraw", amount: 1 }];
+    const abrir = (m: Modifier[]) => {
+      const s = withHand(fight("bruxa_astral", m), ["fenda-no-tempo", "fenda-no-tempo", "fenda-no-tempo"], 9);
+      s.fase = 0;
+      return s;
+    };
+    const m0 = abrir(mods).hand.length;
+    let s = abrir(mods);
+    s = playCard(C, s, 0).state;
+    expect(s.hand.length - m0).toBe(-1 + 1); // jogou 1 carta, comprou 1
+    s = playCard(C, s, 0).state;
+    expect(s.hand.length - m0).toBe(-2 + 1); // 2ª vez: sem compra
+    const sem = playCard(C, abrir([]), 0).state;
+    expect(sem.hand.length - m0).toBe(-1);
+    // o avanço automático do início do turno não gasta nem dispara o bônus
+    let t = fight("bruxa_astral", mods);
+    t = endTurn(C, t).state;
+    expect(t.modsUsed).toEqual([]);
+  });
+
+  it("o Modo Equilibrado continua ignorando os talentos novos", () => {
+    const prof = profile({ xp: { espadachim: 580, bruxa_astral: 580 }, talents: { espadachim: { "primeiro-movimento": 1 }, bruxa_astral: { "orbita-inicial": 1 } } });
+    for (const ch of ["espadachim", "bruxa_astral"]) {
+      expect(mk(ch, { balanced: true, modifiers: activeModifiers(C, prof, ch) }).modifiers).toEqual([]);
+    }
+  });
+
+  it("a árvore de talentos mostra e vende os 6 de cada um (teclas 1 a 6)", () => {
+    const app = new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: new MemoryStore(), profile: profile({ unlocked: [], xp: { espadachim: 5000, bruxa_astral: 5000 } }) }, () => 9);
+    app.pressTitle(app.titleButtons.findIndex((b) => b.id === "characters"));
+    for (const ch of ["espadachim", "bruxa_astral"]) {
+      while (app.viewed.id !== ch) app.keyDown("ArrowRight");
+      app.keyDown("t");
+      expect(app.screen).toBe("talents");
+      for (const k of ["1", "2", "3", "4", "5", "6"]) app.keyDown(k);
+      expect(Object.keys(app.profile.talents[ch]!)).toEqual(talentsOf(C, ch).map((t) => t.id));
+      app.keyDown("Escape");
+    }
   });
 });

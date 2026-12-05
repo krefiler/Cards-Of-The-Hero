@@ -96,6 +96,7 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
       check(e.scaleTargetStatus.mult > 0, `${where}: scaleTargetStatus.mult deve ser > 0`);
     }
     if (e.random) check(side === "card", `${where}: inimigos não sorteiam alvo`);
+    if (e.perCardPlayedMax !== undefined) check(isInt(e.perCardPlayedMax) && e.perCardPlayedMax > 0 && (e.perCardPlayed ?? 0) > 0, `${where}: perCardPlayedMax deve ser inteiro > 0 e usado com perCardPlayed`);
     for (const k of ["perCombo", "perCardPlayed"] as const) {
       if (e[k] !== undefined) check(side === "card" && e[k]! > 0, `${where}: ${k} deve ser > 0 (só cartas)`);
     }
@@ -551,7 +552,7 @@ function validateUnlocks(content: Content): void {
 
 const MODIFIER_TYPES = [
   "maxHp", "gold", "potionSlots", "campfireHeal", "shopDiscount", "rareChance", "revive", "cardDamage", "cardBlock", "cardStatus",
-  "relicAmount", "combatBlock", "firstStatusBonus", "startCard", "heritage",
+  "relicAmount", "relicDraw", "firstAttackCombo", "firstPhaseDraw", "combatBlock", "firstStatusBonus", "startCard", "heritage",
 ];
 
 function validateModifier(content: Content, m: Modifier, where: string): void {
@@ -566,7 +567,12 @@ function validateModifier(content: Content, m: Modifier, where: string): void {
       check(isInt(m.amount), `${where}: amount deve ser inteiro`);
       if (m.type === "cardStatus" && m.status !== undefined) check(m.status in STATUSES, `${where}: status "${m.status}" não existe`);
       break;
-    case "relicAmount": check(m.relic in content.relics, `${where}: relíquia "${m.relic}" não existe`); check(isInt(m.amount), `${where}: amount deve ser inteiro`); break;
+    case "relicAmount": case "relicDraw":
+      check(m.relic in content.relics, `${where}: relíquia "${m.relic}" não existe`);
+      check(isInt(m.amount), `${where}: amount deve ser inteiro`);
+      if (m.type === "relicAmount" && m.effect !== undefined) check(typeof m.effect === "string", `${where}: effect inválido`);
+      break;
+    case "firstAttackCombo": case "firstPhaseDraw": check(isInt(m.amount), `${where}: amount deve ser inteiro`); break;
     case "firstStatusBonus":
       check(isInt(m.amount), `${where}: amount deve ser inteiro`);
       check((m.status === undefined) !== (m.element === undefined), `${where}: use status OU element`);

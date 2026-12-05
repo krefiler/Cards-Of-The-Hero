@@ -179,11 +179,19 @@ describe("Combo", () => {
     expect(dmg(play(hand(fresh(), ["finalizador"]), 0, 0).events)[0]!.amount).toBe(0); // Combo 0
   });
 
-  it("Tempestade de Aço: 3 de dano por carta jogada neste turno, inclusive ela", () => {
-    expect(dmg(play(hand(fresh(), ["tempestade-de-aco"]), 0, 0).events)[0]!.amount).toBe(3); // 1 carta
+  it("Tempestade de Aço: 2 de dano por carta jogada neste turno, inclusive ela (3 na melhorada), contando no máximo 10 cartas", () => {
+    expect(dmg(play(hand(fresh(), ["tempestade-de-aco"]), 0, 0).events)[0]!.amount).toBe(2); // 1 carta
     const tres = sequence(fresh(), ["guarda", "guarda"]).state;
-    expect(dmg(play(hand(tres, ["tempestade-de-aco"]), 0, 0).events)[0]!.amount).toBe(9); // 3 cartas
-    expect(dmg(play(hand(tres, ["tempestade-de-aco+"]), 0, 0).events)[0]!.amount).toBe(12);
+    expect(dmg(play(hand(tres, ["tempestade-de-aco"]), 0, 0).events)[0]!.amount).toBe(6); // 3 cartas
+    expect(dmg(play(hand(tres, ["tempestade-de-aco+"]), 0, 0).events)[0]!.amount).toBe(9);
+    // O teto: a partir da 10ª carta o dano não cresce mais.
+    const muitas = hand(fresh(), ["tempestade-de-aco", "tempestade-de-aco+"]);
+    muitas.stats.cardsThisTurn = 14;
+    expect(dmg(play(muitas, 0, 0).events)[0]!.amount).toBe(20); // 2 x 10
+    expect(dmg(play(muitas, 1, 0).events)[0]!.amount).toBe(30); // 3 x 10
+    const nove = hand(fresh(), ["tempestade-de-aco"]);
+    nove.stats.cardsThisTurn = 9;
+    expect(dmg(play(nove, 0, 0).events)[0]!.amount).toBe(20); // esta é a 10ª carta
   });
 
   it("a contagem de cartas da Tempestade zera a cada turno (e não é o Combo: Ritmo soma ao Combo, não às cartas)", () => {
@@ -191,7 +199,7 @@ describe("Combo", () => {
     expect(s.combo).toBe(4);
     expect(s.stats.cardsThisTurn).toBe(2);
     const t = hand(s, ["tempestade-de-aco"]);
-    expect(dmg(play(t, 0, 0).events)[0]!.amount).toBe(9);
+    expect(dmg(play(t, 0, 0).events)[0]!.amount).toBe(6);
     const novo = endTurn(C, s).state;
     expect(novo.stats.cardsThisTurn).toBe(0);
   });
@@ -337,10 +345,10 @@ describe("Carga Arcana", () => {
 // ---------------------------------------------------------------- Custos especiais
 
 describe("custos especiais", () => {
-  it("Investida Etérea: causa 14 e a PRÓXIMA carta custa 0 (só uma)", () => {
+  it("Investida Etérea: causa 11 e a PRÓXIMA carta custa 0 (só uma)", () => {
     let s = hand(fresh(), ["investida-etera", "combo-fluido", "combo-fluido"], 4);
     const r = play(s, 0, 0);
-    expect(dmg(r.events)[0]!.amount).toBe(14);
+    expect(dmg(r.events)[0]!.amount).toBe(11);
     s = r.state;
     expect(s.player.energy).toBe(2);
     expect(s.player.statuses["freeNext"]).toBe(1);

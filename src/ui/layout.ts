@@ -15,12 +15,12 @@ export const H = INTERNAL_H / UNIT;
 
 export interface Rect { x: number; y: number; w: number; h: number }
 
-export const CARD_W = 60;
-export const CARD_H = 82;
-export const HAND_Y = 188;
-export const HAND_HOVER_Y = 182;
-export const HAND_CENTER_X = 215;
-export const HAND_MAX_W = 320;
+/** A carta montada tem 132x184 pixels internos = 66x92 unidades. */
+export const CARD_W = 66;
+export const CARD_H = 92;
+export const HAND_Y = 178;
+export const HAND_CENTER_X = 218;
+export const HAND_MAX_W = 330;
 
 export const HERO: Rect = { x: 40, y: 50, w: 56, h: 52 };
 export const END_TURN: Rect = { x: 384, y: 166, w: 90, h: 20 };
@@ -40,13 +40,16 @@ export function intentRect(index: number): Rect {
 
 // ---------- Carta ampliada (só ao passar o mouse na mão) ----------
 
-export const PREVIEW_W = 90;
+/** A carta sob o mouse cresce para cerca de 1,3x (84 / 66 unidades) e fica encostada na base da tela. */
+export const PREVIEW_W = 84;
 export const PREVIEW_H = 118;
+/** Quanto a carta ampliada sobe além de encostar na base da tela (unidades; 6 = 12 pixels internos). */
+export const PREVIEW_RISE = 6;
 
 /** A carta ampliada da mão: centrada na carta sob o mouse, encostada na base da tela, sem passar do botão de encerrar o turno. */
 export function previewRect(card: Rect): Rect {
   const x = Math.round(card.x + card.w / 2 - PREVIEW_W / 2);
-  return { x: Math.max(4, Math.min(x, END_TURN.x - 4 - PREVIEW_W)), y: H - PREVIEW_H, w: PREVIEW_W, h: PREVIEW_H };
+  return { x: Math.max(4, Math.min(x, END_TURN.x - 4 - PREVIEW_W)), y: H - PREVIEW_H - PREVIEW_RISE, w: PREVIEW_W, h: PREVIEW_H };
 }
 
 // ---------- Poderes ativos ----------
@@ -115,12 +118,10 @@ export function handRects(count: number, hover = -1): Rect[] {
   const step = count <= 1 ? 0 : Math.min(CARD_W + 4, (HAND_MAX_W - CARD_W) / (count - 1));
   const total = CARD_W + step * (count - 1);
   const x0 = Math.round(HAND_CENTER_X - total / 2);
-  return Array.from({ length: count }, (_, i) => ({
-    x: Math.round(x0 + step * i),
-    y: i === hover ? HAND_HOVER_Y : HAND_Y,
-    w: CARD_W,
-    h: CARD_H,
-  }));
+  const base = Array.from({ length: count }, (_, i): Rect => ({ x: Math.round(x0 + step * i), y: HAND_Y, w: CARD_W, h: CARD_H }));
+  // A carta sob o mouse ocupa o espaço da ampliada (cresce, sobe e vai para a frente das vizinhas).
+  if (hover >= 0 && hover < count) base[hover] = previewRect(base[hover]!);
+  return base;
 }
 
 /** Índice da carta sob o ponto, ou -1. A carta mais à direita fica por cima, e a elevada tem prioridade. */
@@ -155,11 +156,20 @@ export interface DisplayMetrics {
  */
 export function displayMetrics(windowW: number, windowH: number, dpr = 1): DisplayMetrics {
   const ratio = dpr > 0 ? dpr : 1;
-  const scale = Math.max(1, Math.floor(Math.min((windowW * ratio) / INTERNAL_W, (windowH * ratio) / INTERNAL_H)));
-  const width = INTERNAL_W * scale;
-  const height = INTERNAL_H * scale;
+  const fit = Math.min((windowW * ratio) / INTERNAL_W, (windowH * ratio) / INTERNAL_H);
+  const whole = Math.floor(fit);
+  // Escala inteira quando a sobra é pequena; senão a fracionada (vizinho mais próximo) para o jogo ocupar a janela.
+  const inteira = whole >= 1 && (whole / fit) ** 2 >= 1 - SOBRA_MAXIMA;
+  const scale = Math.max(MENOR_ESCALA, inteira ? whole : fit);
+  const width = Math.floor(INTERNAL_W * scale);
+  const height = Math.floor(INTERNAL_H * scale);
   return { scale, width, height, cssWidth: width / ratio, cssHeight: height / ratio };
 }
+
+/** Quanto da área do jogo pode ficar vazia com a escala inteira antes de passar à fracionada. */
+export const SOBRA_MAXIMA = 0.15;
+/** Menor escala permitida (janelas bem pequenas). */
+export const MENOR_ESCALA = 0.25;
 
 /**
  * Onde pôr o canvas na janela, em pixels CSS: centrado, mas com o canto em pixel *físico* inteiro. Centralizar por CSS
@@ -183,7 +193,7 @@ export function toGameCoords(
 // ---------- Telas fora do combate ----------
 
 /** A carta da recompensa é desenhada 1,5x maior (cada pixel dela vira 3 pixels internos, ainda inteiros). */
-export const REWARD_SCALE = 1.5;
+export const REWARD_SCALE = 1;
 export const REWARD_CARD_W = CARD_W * REWARD_SCALE;
 export const REWARD_CARD_H = CARD_H * REWARD_SCALE;
 export const REWARD_SKIP: Rect = { x: 150, y: 204, w: 100, h: 20 };
@@ -194,9 +204,9 @@ export const DECK_CLOSE: Rect = { x: 396, y: 22, w: 80, h: 18 };
 
 /** Cartas da recompensa, lado a lado e centralizadas (em tamanho 2x). */
 export function rewardCardRect(index: number, count: number): Rect {
-  const gap = 12;
+  const gap = 24;
   const total = count * REWARD_CARD_W + (count - 1) * gap;
-  return { x: Math.round((W - total) / 2) + index * (REWARD_CARD_W + gap), y: 62, w: REWARD_CARD_W, h: REWARD_CARD_H };
+  return { x: Math.round((W - total) / 2) + index * (REWARD_CARD_W + gap), y: 68, w: REWARD_CARD_W, h: REWARD_CARD_H };
 }
 
 export function rewardIndexAt(count: number, x: number, y: number): number {
@@ -207,7 +217,7 @@ export function rewardIndexAt(count: number, x: number, y: number): number {
 export const CAMP_REST: Rect = { x: 90, y: 22, w: 160, h: 20 };
 export const CAMP_UPGRADE: Rect = { x: 258, y: 22, w: 120, h: 20 };
 
-export const GRID = { cols: 7, rows: 2, x0: 12, y0: 62, dx: 66, dy: 92 };
+export const GRID = { cols: 7, rows: 2, x0: 6, y0: 56, dx: 68, dy: 94 };
 
 /** Quadro da `slot`-ésima carta visível do baralho (0 = canto superior esquerdo). */
 export function gridRect(slot: number): Rect {
@@ -327,7 +337,7 @@ export const SHOP_REMOVE: Rect = { x: 346, y: 38, w: 128, h: 24 };
 export const SHOP_LEAVE: Rect = { x: 346, y: 70, w: 128, h: 24 };
 
 export function shopCardRect(index: number): Rect {
-  return { x: 8 + index * 66, y: 34, w: CARD_W, h: CARD_H };
+  return { x: 6 + index * 67, y: 34, w: CARD_W, h: CARD_H };
 }
 
 /** Relíquias e poções à venda: duas por linha, abaixo das cartas. */

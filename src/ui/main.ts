@@ -1,5 +1,7 @@
 import "@fontsource/silkscreen/latin-400.css";
 import "@fontsource/silkscreen/latin-700.css";
+import "@fontsource/pixelify-sans/latin-400.css";
+import "@fontsource/pixelify-sans/latin-700.css";
 import { content } from "../data";
 import { App } from "./app";
 import { clienteCompartilhado } from "../nuvem/cliente";
@@ -62,9 +64,10 @@ const app = new App(content, {
 const renderer = new Renderer(ctx, app);
 
 /**
- * Tamanho do canvas: 960x540 pixels internos vezes uma escala inteira medida em pixels *físicos*
- * (janela × devicePixelRatio). O canvas tem exatamente esse tamanho físico e o CSS o devolve ao tamanho da janela,
- * então cada pixel interno vira um bloco inteiro de pixels da tela, sem borrar. Sobra de espaço vira barra.
+ * Tamanho do canvas: 960x540 pixels internos vezes a maior escala que caiba na janela, medida em pixels *físicos*
+ * (janela × devicePixelRatio). A escala é inteira quando a sobra é pequena (cada pixel interno vira um bloco inteiro,
+ * sem borrar) e fracionada, com vizinho mais próximo, quando a inteira deixaria mais de ~15% vazio. O CSS devolve o
+ * canvas ao tamanho da janela; o que sobrar vira barra.
  */
 function resize(): void {
   const m = displayMetrics(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
@@ -114,6 +117,24 @@ const guarded = <A extends unknown[]>(fn: (...args: A) => void) => (...args: A):
 };
 
 window.addEventListener("resize", resize);
+
+/** Tela cheia: botão discreto no canto e a tecla F (Esc sai, pelo próprio navegador). */
+function alternarTelaCheia(): void {
+  if (!document.fullscreenEnabled) return;
+  if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+  else void document.documentElement.requestFullscreen().catch(() => undefined);
+}
+const botaoTelaCheia = document.createElement("button");
+botaoTelaCheia.type = "button";
+botaoTelaCheia.title = "Tela cheia (F)";
+botaoTelaCheia.setAttribute("aria-label", "Tela cheia (F)");
+botaoTelaCheia.style.cssText = "position:fixed;right:4px;top:4px;width:22px;height:22px;padding:0;border:1px solid #566c86;border-radius:3px;background:rgba(26,28,44,0.6);color:#b4cddc;opacity:0.45;cursor:pointer;z-index:5;display:flex;align-items:center;justify-content:center";
+botaoTelaCheia.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 4V1h3M8 1h3v3M11 8v3H8M4 11H1V8"/></svg>';
+botaoTelaCheia.onmouseenter = () => { botaoTelaCheia.style.opacity = "1"; };
+botaoTelaCheia.onmouseleave = () => { botaoTelaCheia.style.opacity = "0.45"; };
+botaoTelaCheia.onclick = () => { alternarTelaCheia(); botaoTelaCheia.blur(); };
+if (document.fullscreenEnabled) document.body.appendChild(botaoTelaCheia);
+document.addEventListener("fullscreenchange", resize);
 canvas.addEventListener("mousemove", guarded((e: MouseEvent) => { const p = toGame(e); app.pointerMove(p.x, p.y); }));
 canvas.addEventListener("mousedown", guarded((e: MouseEvent) => { const p = toGame(e); app.pointerMove(p.x, p.y); app.pointerDown(p.x, p.y, e.button); }));
 canvas.addEventListener("wheel", (e) => { e.preventDefault(); guarded(() => app.wheel(e.deltaY))(); }, { passive: false });
@@ -131,6 +152,11 @@ const EFEITOS_DEBUG: Record<string, "corte_arcano" | "impacto" | "aura" | "estoc
   q: "corte_arcano", w: "impacto", e: "aura", r: "estocada",
 };
 window.addEventListener("keydown", guarded((e: KeyboardEvent) => {
+  if (e.key.toLowerCase() === "f" && !e.ctrlKey && !e.metaKey && !e.altKey && !app.digitando()) {
+    e.preventDefault();
+    alternarTelaCheia();
+    return;
+  }
   if (debug && app.screen === "combat") {
     if (/^[1-7]$/.test(e.key)) {
       renderer.debugAnimacao(ANIMACOES_DEBUG[Number(e.key) - 1]!);
@@ -155,6 +181,8 @@ void app.iniciarNuvem();
 void Promise.all([
   document.fonts.load('16px "Silkscreen"'),
   document.fonts.load('bold 16px "Silkscreen"'),
+  document.fonts.load('11px "Pixelify Sans"'),
+  document.fonts.load('bold 11px "Pixelify Sans"'),
 ]).catch(() => undefined).then(() => {
   let last = performance.now();
   function loop(now: number): void {

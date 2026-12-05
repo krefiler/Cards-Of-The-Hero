@@ -728,6 +728,18 @@ Derrota paga o mesmo, sem o bônus de vitória. Assim até uma run ruim rende pr
 | Elfa | Pés Leves | Começa cada combate com 3 de bloqueio |
 | Elfa | Marca Duradoura | A primeira Marca de cada combate dura 1 ataque a mais |
 | Elfa | Herança da Caça | Escolhe 1 entre 3 cartas incomuns no início da run |
+| Espadachim Arcano | Pele de Aço (2 níveis) | +4 de vida máxima |
+| Espadachim Arcano | Lâmina Afiada | Golpe de Espada e Corte Arcano iniciais causam +1 de dano |
+| Espadachim Arcano | Guarda Firme | Guarda e Postura Arcana iniciais dão +1 de bloqueio |
+| Espadachim Arcano | Bússola Calibrada | A Bússola Arcana dá +1 de Combo (2 no total; a Carga Arcana continua 1) |
+| Espadachim Arcano | Primeiro Movimento | O primeiro ataque de cada combate dá +1 de Combo |
+| Espadachim Arcano | Herança da Lâmina | Escolhe 1 entre 3 cartas incomuns no início da run |
+| Bruxa Astral | Pele Estelar (2 níveis) | +4 de vida máxima |
+| Bruxa Astral | Foco Estelar | Projétil Estelar inicial causa +1 de dano |
+| Bruxa Astral | Véu Reforçado | Véu Estelar inicial dá +1 de bloqueio |
+| Bruxa Astral | Astrolábio Polido | O Astrolábio de Prata também compra 1 carta |
+| Bruxa Astral | Órbita Inicial | A primeira vez em cada combate que uma carta avança a fase, compra 1 carta (o avanço do início do turno não conta) |
+| Bruxa Astral | Herança Cósmica | Escolhe 1 entre 3 cartas incomuns no início da run |
 
 **Oficina (compartilhada, comprada com Essência).** Vale para todos os personagens.
 
@@ -792,8 +804,8 @@ Legenda: C = comum, I = incomum, R = rara, P = poder. Custo entre parênteses. V
 | --- | --- | --- | --- | --- | --- |
 | 1 | Golpe de Espada | Ataque | Inicial | 1 | Cause 6 de dano. |
 | 2 | Guarda | Habilidade | Inicial | 1 | Ganhe 5 de bloqueio. |
-| 3 | Corte Arcano | Ataque | Inicial | 1 | Cause 8 de dano. |
-| 4 | Postura Arcana | Habilidade | Inicial | 1 | Ganhe 8 de bloqueio. |
+| 3 | Corte Arcano | Ataque | Inicial | 1 | Cause 7 de dano. |
+| 4 | Postura Arcana | Habilidade | Inicial | 1 | Ganhe 7 de bloqueio. |
 | 5 | Combo Fluido | Ataque | C | 2 | Cause 6 de dano 2 vezes. |
 | 6 | Estocada Rápida | Ataque | C | 0 | Cause 4 de dano. |
 | 7 | Passo Lateral | Habilidade | C | 0 | Ganhe 3 de bloqueio. Compre 1 carta. |
@@ -802,7 +814,7 @@ Legenda: C = comum, I = incomum, R = rara, P = poder. Custo entre parênteses. V
 | 10 | Corte em Arco | Ataque | C | 1 | Cause 4 de dano a todos os inimigos. |
 | 11 | Finalizador | Ataque | I | 1 | Cause 3 de dano por ponto de Combo. |
 | 12 | Dança das Lâminas | Ataque | I | 1 | Cause 5 de dano a todos os inimigos. Combo 3+: cause novamente. |
-| 13 | Tempestade de Aço | Ataque | I | 2 | Cause 3 de dano por carta jogada neste turno (inclui esta). |
+| 13 | Tempestade de Aço | Ataque | I | 2 | Cause 2 de dano por carta jogada neste turno (inclui esta; no máximo 10 cartas). |
 | 14 | Fôlego | Habilidade | I | 0 | Ganhe 1 de energia. Ganhe +1 de Combo. Exaurir. |
 | 15 | Sequência Perfeita | Ataque | R | 2 | Cause 4 de dano 4 vezes. |
 | 16 | Ritmo Perfeito | Poder | R | 1 | Comece cada turno com 2 de Combo. |
@@ -810,7 +822,7 @@ Legenda: C = comum, I = incomum, R = rara, P = poder. Custo entre parênteses. V
 | 18 | Lâmina Encantada | Habilidade | C | 1 | Ganhe 2 de Carga Arcana. |
 | 19 | Canalizar | Ataque | C | 1 | Cause 6 de dano. Ganhe 1 de Carga Arcana. |
 | 20 | Escudo de Energia | Habilidade | C | 1 | Ganhe 7 de bloqueio. Ganhe 1 de Carga Arcana. |
-| 21 | Investida Etérea | Ataque | I | 2 | Cause 14 de dano. Sua próxima carta custa 0. |
+| 21 | Investida Etérea | Ataque | I | 2 | Cause 11 de dano. Sua próxima carta custa 0. |
 | 22 | Descarga Arcana | Ataque | I | 2 | Cause 8 de dano, mais 3 por Carga Arcana. Perca toda a Carga. |
 | 23 | Ressonância | Habilidade | I | 1 | Dobre sua Carga Arcana. Exaurir. |
 | 24 | Aura Turquesa | Poder | I | 1 | No fim do turno, ganhe 1 de Carga Arcana. |
@@ -840,6 +852,36 @@ Legenda: C = comum, I = incomum, R = rara, P = poder. Custo entre parênteses. V
 - Se a Carga Arcana compete bem com o Combo, ou se o jogador sempre escolhe um só arquétipo.
 - Custo e efeito de Eclipse (30+ de dano a 3 de energia).
 - Retrato, ícone e arte das cartas: aguardando a entrega do ChatGPT.
+
+## Rebalanceamento do Espadachim Arcano e da Bruxa Astral (4 de dezembro de 2026)
+
+Aplicado em `data/cards.json` (os valores das tabelas de cada classe acima já são os novos; entre parênteses, a versão melhorada).
+
+| Classe | Carta | Antes | Depois |
+|---|---|---|---|
+| Espadachim | Corte Arcano | 8 de dano (11) | 7 (10) |
+| Espadachim | Postura Arcana | 8 de bloqueio (11) | 7 (10) |
+| Espadachim | Investida Etérea | 14 de dano (18) | 11 (14); a próxima carta continua custando 0 |
+| Espadachim | Tempestade de Aço | 3 de dano por carta (4) | 2 (3), contando no máximo 10 cartas |
+| Bruxa | Lua Eterna | custo 2 (1) | custo 3 (2) |
+| Bruxa | Singularidade | custo 2 | custo 1 |
+| Bruxa | Constelação | custo 2 (1) | custo 1 (0) |
+| Bruxa | Fenda no Tempo | melhorada: 1 de energia, sem Exaurir | melhorada: 2 de energia, avança a fase, Exaurir |
+| Bruxa | Poeira Cósmica (`poeira-cosmica`) | substituída por **Lua Nova** (`lua-nova`): habilidade comum, custo 0, 4 de bloqueio (6); Crescente: ganhe 1 de energia | |
+| Bruxa | Maré Noturna (`mare-noturna`) | substituída por **Maré Crescente** (`mare-crescente`): habilidade incomum, custo 1, 6 de bloqueio (8), Reter; Crescente: compre 2 cartas | |
+
+Saves antigos: um id antigo no baralho (ou em recompensas e lojas) vira a carta nova correspondente ao carregar, depois de conferida a assinatura do save (`CARTAS_RENOMEADAS` em `src/engine/save.ts`).
+
+Resultado do robô (300 runs por herói, as mesmas sementes antes e depois; só Espadachim e Bruxa mudaram):
+
+| Herói | | Vence o Ato 1 | Chega ao Ato 3 | Chega ao chefe final | Vence a run | Vida média ao entrar no chefe do Ato 1 |
+|---|---|---|---|---|---|---|
+| Espadachim | antes | 92,0% | 11,0% | 2,3% | 0,7% | 85% |
+| Espadachim | depois | 90,7% | 9,0% | 1,7% | 0,7% | 85% |
+| Bruxa Astral | antes | 84,0% | 2,0% | 1,0% | 0,0% | 85% |
+| Bruxa Astral | depois | 89,3% | 4,0% | 1,7% | 0,0% | 86% |
+
+Ficou como está, sem outros ajustes: o Guerreiro (93,7% no Ato 1) e o Espadachim (90,7%) seguem bem acima do Mago (57,0%) e da Elfa (58,7%); a Bruxa (89,3%) subiu para perto do grupo de cima. Nenhuma classe vence a run completa com frequência.
 
 ## Pendências guardadas de balanceamento
 
@@ -1019,13 +1061,13 @@ Legenda: C = comum, I = incomum, R = rara, P = poder. "Avance a fase" move Cresc
 | 10 | Fulgor | Habilidade | C | 0 | Ganhe 3 de bloqueio. Avance a fase. |
 | 11 | Escudo de Cristal | Habilidade | C | 1 | Ganhe 7 de bloqueio. Minguante: ganhe 11. |
 | 12 | Eclipse Parcial | Habilidade | C | 1 | Aplique 2 Fraco. Minguante: aplique também 2 Vulnerável. |
-| 13 | Poeira Cósmica | Habilidade | C | 0 | Ganhe 4 de bloqueio. Minguante: compre 1 carta. |
+| 13 | Lua Nova | Habilidade | C | 0 | Ganhe 4 de bloqueio. Crescente: ganhe 1 de energia. |
 | 14 | Raio Lunar | Ataque | C | 1 | Cause 6 de dano. Crescente: compre 1 carta. |
 | 15 | Fragmento Estelar | Ataque | C | 1 | Cause 4 de dano 2 vezes. Cheia: 3 vezes. |
-| 16 | Singularidade | Habilidade | I | 2 | Aplique 2 Vulnerável. Minguante: aplique 3. |
-| 17 | Constelação | Habilidade | I | 2 | Compre 2 cartas. Avance a fase 2 vezes. |
+| 16 | Singularidade | Habilidade | I | 1 | Aplique 2 Vulnerável. Minguante: aplique 3. |
+| 17 | Constelação | Habilidade | I | 1 | Compre 2 cartas. Avance a fase 2 vezes. |
 | 18 | Supernova | Ataque | I | 2 | Cause 12 de dano. Cheia: cause 20. |
-| 19 | Maré Noturna | Habilidade | I | 1 | Ganhe 6 de bloqueio. Reter. |
+| 19 | Maré Crescente | Habilidade | I | 1 | Ganhe 6 de bloqueio. Reter. Crescente: compre 2 cartas. |
 | 20 | Gravidade | Habilidade | I | 1 | Aplique 1 Vulnerável a todos os inimigos. Minguante: aplique 2. |
 | 21 | Fenda no Tempo | Habilidade | I | 0 | Ganhe 1 de energia. Avance a fase. Exaurir. |
 | 22 | Maré Lunar | Poder | I | 1 | Sempre que a fase avançar, ganhe 2 de bloqueio. |
@@ -1034,7 +1076,7 @@ Legenda: C = comum, I = incomum, R = rara, P = poder. "Avance a fase" move Cresc
 | 25 | Colapso Astral | Ataque | R | 3 | Cause 18 de dano a todos os inimigos. Exaurir. |
 | 26 | Buraco Negro | Habilidade | R | 3 | Atordoe 1 inimigo e aplique 3 Vulnerável a ele. Exaurir. |
 | 27 | Eclipse Total | Poder | R | 3 | Os bônus das três fases ficam ativos ao mesmo tempo. |
-| 28 | Lua Eterna | Poder | R | 2 | A fase não avança mais sozinha no início do turno (só por cartas). |
+| 28 | Lua Eterna | Poder | R | 3 | A fase não avança mais sozinha no início do turno (só por cartas). |
 | 29 | Chuva de Estrelas | Ataque | R | 2 | Cause 4 de dano 5 vezes a inimigos aleatórios. |
 | 30 | Mestra do Cosmos | Poder | R | 2 | Sempre que a fase mudar para Lua Cheia, cause 6 de dano a todos os inimigos. |
 
@@ -1071,7 +1113,7 @@ Total: 45 quadros, uma faixa de 7200x160. Efeitos em quadros de 192x192:
 | projetil\_estelar | Projétil Estelar, Lança Celeste, Raio Lunar | 6 |
 | cometa | Cometa, Supernova, Chuva de Meteoros | 8 |
 | singularidade | Singularidade, Gravidade, Buraco Negro (redemoinho) | 8, em loop |
-| constelacao | Constelação, Alinhamento, Girar Astros | 6 |
+| constelacao | Constelação, Alinhamento, Girar Astros | 8 |
 | colapso\_astral | Colapso Astral, Aurora | 8 |
 | escudo\_astral | Véu Estelar, Escudo de Cristal e demais bloqueios (efeito\_escudo) | 6 |
 

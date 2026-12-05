@@ -83,6 +83,11 @@ export class App {
   /** Texto do campo de semente (vazio: semente aleatória) e se o campo está recebendo teclas. */
   seedText = "";
   seedFocus = false;
+
+  /** O jogador está digitando num campo de texto (conta, semente): teclas como F não são atalhos. */
+  digitando(): boolean {
+    return this.seedFocus || this.mode === "conta";
+  }
   /** O primeiro clique em "Abandonar run" só pede confirmação. */
   confirmAbandon = false;
   /** Modo Equilibrado ligado para a próxima run (sem melhorias, Essência nem XP). */

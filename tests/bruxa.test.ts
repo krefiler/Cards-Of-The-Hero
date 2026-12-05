@@ -1,6 +1,6 @@
 // Bruxa Astral (5ª classe): Fases da Lua, as 30 cartas, a Astrolábio de Prata, o Atordoado e a parte visual.
 import { describe, expect, it } from "vitest";
-import { createCombat, endTurn, playCard, type CombatEvent, type CombatState } from "../src/engine";
+import { createCombat, createRun, endTurn, playCard, restoreRun, serializeRun, type CombatEvent, type CombatState } from "../src/engine";
 import { content as C } from "../src/data";
 import { SPRITES } from "../src/render/catalogo";
 import { cardSummary } from "../src/ui/text";
@@ -200,7 +200,7 @@ describe("poderes e relíquia", () => {
     let s = withFase(hand(fresh({ relics: ["astrolabio-de-prata"] }), ["constelacao", "girar-astros", "girar-astros", "girar-astros"], 20), 0);
     // Crescente → Minguante passa pela Cheia: +1 de energia (Constelação custa 2).
     s = play(s, 0).state;
-    expect(s.player.energy).toBe(20 - 2 + 1);
+    expect(s.player.energy).toBe(20 - 1 + 1); // Constelação custa 1
     // Volta à Cheia (Minguante → Crescente → Cheia): sem energia nova.
     const e = s.player.energy;
     s = play(s, 0).state; // Girar: Crescente
@@ -275,5 +275,78 @@ describe("parte visual (texto)", () => {
     expect(texto("escudo-de-cristal")).toMatch(/Ming/);
     expect(texto("cometa")).toMatch(/Cheia/);
     expect(texto("raio-lunar")).toMatch(/Cresc/);
+  });
+});
+
+describe("rebalanceamento: Bruxa e Espadachim", () => {
+  it("custos novos: Lua Eterna 3 (2 melhorada), Singularidade 1, Constelação 1 (0 melhorada)", () => {
+    const c = (id: string) => C.cards[id]!.cost;
+    expect([c("lua-eterna"), c("lua-eterna+")]).toEqual([3, 2]);
+    expect([c("singularidade"), c("singularidade+")]).toEqual([1, 1]);
+    expect([c("constelacao"), c("constelacao+")]).toEqual([1, 0]);
+    expect(C.cards["lua-eterna+"]!.description).toMatch(/Custa 2/);
+    expect(C.cards["constelacao+"]!.description).toMatch(/Custa 0/);
+  });
+
+  it("Fenda no Tempo melhorada: 2 de energia, avança a fase e continua exaurindo", () => {
+    const r = cast("fenda-no-tempo+", 0);
+    expect(r.state.player.energy).toBe(10 + 2);
+    expect(r.state.fase).toBe(1);
+    expect(C.cards["fenda-no-tempo+"]!.keywords ?? C.cards["fenda-no-tempo"]!.keywords).toContain("exhaust");
+    expect(r.state.exhaustPile.map((x) => x.id)).toContain("fenda-no-tempo+");
+    expect(C.cards["fenda-no-tempo+"]!.description).toBe("Ganhe 2 de energia. Avance a fase. Exaurir.");
+  });
+
+  it("Lua Nova: 4 de bloqueio (6 melhorada), custo 0; só na Crescente ganha 1 de energia", () => {
+    expect(C.cards["lua-nova"]).toMatchObject({ name: "Lua Nova", type: "skill", rarity: "common", cost: 0, character: BX });
+    expect(C.cards["lua-nova"]!.description).toBe("Ganhe 4 de bloqueio. Crescente: ganhe 1 de energia.");
+    const cres = cast("lua-nova", 0);
+    expect([cres.state.player.block, cres.state.player.energy]).toEqual([4, 10 + 1]);
+    const cheia = cast("lua-nova", 1);
+    expect([cheia.state.player.block, cheia.state.player.energy]).toEqual([4, 10]);
+    expect(cast("lua-nova+", 0).state.player.block).toBe(6);
+    expect(cast("lua-nova+", 2).state.player.energy).toBe(10);
+  });
+
+  it("Maré Crescente: 6 de bloqueio (8 melhorada), custo 1, Reter; na Crescente compra 2 cartas", () => {
+    expect(C.cards["mare-crescente"]).toMatchObject({ name: "Maré Crescente", type: "skill", rarity: "uncommon", cost: 1, keywords: ["retain"], character: BX });
+    expect(C.cards["mare-crescente"]!.description).toBe("Ganhe 6 de bloqueio. Reter. Crescente: compre 2 cartas.");
+    const cres = cast("mare-crescente", 0);
+    const sem = cast("mare-crescente", 1);
+    expect(cres.state.player.block).toBe(6);
+    expect(cres.state.hand.length).toBe(sem.state.hand.length + 2);
+    expect(cast("mare-crescente+", 1).state.player.block).toBe(8);
+  });
+
+  it("as cartas antigas (Poeira Cósmica, Maré Noturna) saíram dos dados e o total continua 30", () => {
+    for (const id of ["poeira-cosmica", "poeira-cosmica+", "mare-noturna", "mare-noturna+"]) expect(C.cards[id], id).toBeUndefined();
+    expect(Object.values(C.cards).filter((c) => c.character === BX && !c.upgradeOf)).toHaveLength(30);
+  });
+
+  it("save antigo com os ids velhos no baralho (e em recompensas) vira as cartas novas, sem erro", () => {
+    const run = createRun(C, { seed: 11, character: BX });
+    run.deck = [
+      ...run.deck,
+      { uid: run.nextUid, id: "poeira-cosmica" }, { uid: run.nextUid + 1, id: "poeira-cosmica+" },
+      { uid: run.nextUid + 2, id: "mare-noturna" }, { uid: run.nextUid + 3, id: "mare-noturna+" },
+    ];
+    run.nextUid += 4;
+    const r = restoreRun(C, serializeRun(run));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const ids = r.run.deck.map((c) => c.id);
+    expect(ids).toEqual(expect.arrayContaining(["lua-nova", "lua-nova+", "mare-crescente", "mare-crescente+"]));
+    for (const velho of ["poeira-cosmica", "mare-noturna"]) expect(ids.some((id) => id.startsWith(velho))).toBe(false);
+    // Um save sem os ids antigos continua igual.
+    const normal = restoreRun(C, serializeRun(createRun(C, { seed: 12, character: BX })));
+    expect(normal.ok).toBe(true);
+  });
+
+  it("um save editado à mão continua sendo recusado (a troca de ids vem depois da assinatura)", () => {
+    const run = createRun(C, { seed: 13, character: BX });
+    const obj = JSON.parse(serializeRun(run)) as { run: { gold: number } };
+    obj.run.gold += 500;
+    const r = restoreRun(C, JSON.stringify(obj));
+    expect(r.ok).toBe(false);
   });
 });

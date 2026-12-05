@@ -35,13 +35,28 @@ describe("resolução e escala", () => {
   });
 });
 
-describe("exibição: escala inteira, proporção 16:9 e devicePixelRatio", () => {
-  it("a escala é inteira e medida em pixels físicos; o canvas é 960x540 vezes ela", () => {
+describe("exibição: maior escala que cabe, inteira ou fracionada, proporção 16:9 e devicePixelRatio", () => {
+  it("escala inteira quando a sobra é pequena (até ~15% da área)", () => {
     expect(displayMetrics(1920, 1080, 1)).toEqual({ scale: 2, width: 1920, height: 1080, cssWidth: 1920, cssHeight: 1080 });
-    expect(displayMetrics(1440, 900, 1).scale).toBe(1);
     expect(displayMetrics(2880, 1800, 1).scale).toBe(3);
     expect(displayMetrics(3840, 2160, 1).scale).toBe(4);
-    expect(displayMetrics(1919, 1079, 1).scale).toBe(1); // 1,99 → 1, nunca 1,99
+    expect(displayMetrics(2000, 1100, 1).scale).toBe(2); // 2,03 → sobra mínima: fica em 2
+    expect(displayMetrics(1000, 600, 1).scale).toBe(1); // 1,04 → fica em 1
+  });
+
+  it("escala fracionada quando a inteira deixaria mais de ~15% vazio: o jogo ocupa a janela", () => {
+    const m = displayMetrics(1440, 900, 1); // 1,5 em vez de 1
+    expect(m.scale).toBeCloseTo(1.5);
+    expect([m.width, m.height]).toEqual([1440, 810]);
+    expect(displayMetrics(1919, 1079, 1).scale).toBeCloseTo(1919 / 960 > 1079 / 540 ? 1079 / 540 : 1919 / 960, 3); // 1,998: não cai para 1
+    expect(displayMetrics(1366, 768, 1).width).toBe(1365);
+  });
+
+  it("janela menor que a tela interna encolhe o jogo (fracionada) em vez de cortar", () => {
+    const m = displayMetrics(500, 300, 1);
+    expect(m.scale).toBeCloseTo(500 / 960); // limitada pela largura
+    expect(m.cssHeight).toBeLessThanOrEqual(300);
+    expect(displayMetrics(10, 10, 1).scale).toBe(0.25); // nunca abaixo do mínimo
   });
 
   it("com devicePixelRatio 2 o canvas tem o dobro de pixels físicos e o CSS o devolve ao tamanho da janela", () => {
@@ -53,30 +68,39 @@ describe("exibição: escala inteira, proporção 16:9 e devicePixelRatio", () =
     expect([retina.cssWidth, retina.cssHeight]).toEqual([1920, 1080]);
   });
 
-  it("devicePixelRatio fracionário: o canvas continua em múltiplo inteiro, só o CSS fica fracionário", () => {
-    const m = displayMetrics(1536, 864, 1.25); // 1920x1080 físicos
+  it("devicePixelRatio fracionário: 1536x864 a 1,25 são 1920x1080 físicos, escala 2", () => {
+    const m = displayMetrics(1536, 864, 1.25);
     expect(m.scale).toBe(2);
     expect([m.width, m.height]).toEqual([1920, 1080]);
     expect(m.cssWidth).toBeCloseTo(1536);
     expect(m.cssHeight).toBeCloseTo(864);
   });
 
-  it("a proporção é sempre 16:9, a escala é sempre inteira e o canvas nunca passa da janela (salvo o mínimo 1)", () => {
+  it("a proporção é 16:9 (até o arredondamento) e o canvas nunca passa da janela", () => {
     for (let w = 300; w < 4200; w += 173) for (let h = 200; h < 2400; h += 111) for (const dpr of [1, 1.25, 1.5, 2, 3]) {
       const m = displayMetrics(w, h, dpr);
-      expect(Number.isInteger(m.scale)).toBe(true);
-      expect(m.scale).toBeGreaterThanOrEqual(1);
-      expect(m.width / m.height).toBeCloseTo(16 / 9);
-      expect(m.width).toBe(INTERNAL_W * m.scale);
-      if (w * dpr >= INTERNAL_W && h * dpr >= INTERNAL_H) {
+      expect(m.scale).toBeGreaterThanOrEqual(0.25);
+      expect(Math.abs(m.width / m.height - 16 / 9)).toBeLessThan(0.02);
+      if (m.scale > 0.25) {
         expect(m.cssWidth).toBeLessThanOrEqual(w + 1e-6);
         expect(m.cssHeight).toBeLessThanOrEqual(h + 1e-6);
+      }
+      // quando a escala é inteira, a sobra é de no máximo ~15% da área do jogo em tela cheia na dimensão limitante
+      if (Number.isInteger(m.scale)) {
+        const fit = Math.min((w * dpr) / 960, (h * dpr) / 540);
+        expect((m.scale / fit) ** 2).toBeGreaterThanOrEqual(0.85 - 1e-9);
       }
     }
   });
 
-  it("janela menor que a tela interna usa escala 1", () => {
-    expect(displayMetrics(500, 300, 1).scale).toBe(1);
+  it("o clique acerta em qualquer escala: converte a posição da janela em unidades de tela", () => {
+    for (const unit of [1.5, 2, 2.4, 3.75]) {
+      for (const [gx = 0, gy = 0] of [[0, 0], [10, 3], [239, 135], [479, 269]]) {
+        const left = 37, top = 12;
+        const p = toGameCoords(left + (gx + 0.5) * unit, top + (gy + 0.5) * unit, left, top, unit);
+        expect(p).toEqual({ x: gx, y: gy });
+      }
+    }
   });
 });
 
@@ -99,6 +123,19 @@ describe("mão de cartas", () => {
     expect(six[1]!.x).toBeLessThan(six[0]!.x + CARD_W);
     const ten = handRects(10);
     for (let i = 1; i < 10; i++) expect(ten[i]!.x).toBeGreaterThan(ten[i - 1]!.x + 20);
+  });
+
+  it("a carta sob o mouse cresce para ~1,3x, sobe e não cobre os inimigos nem as intenções", () => {
+    for (const n of [1, 5, 10]) for (let i = 0; i < n; i++) {
+      const base = handRects(n)[i]!;
+      const zoom = handRects(n, i)[i]!;
+      expect(zoom.w / base.w).toBeGreaterThan(1.2);
+      expect(zoom.w / base.w).toBeLessThan(1.4);
+      expect(zoom.y).toBeLessThan(base.y);
+      expect(zoom.y + zoom.h).toBeLessThanOrEqual(H);
+      expect(zoom.y).toBeGreaterThanOrEqual(enemyRect(0).y + enemyRect(0).h + 4 + 22 + 12); // abaixo da 1ª fileira de ícones de status (a 2ª é rara)
+      expect(base.y - zoom.y).toBeGreaterThanOrEqual(26 + 6 - 1); // sobe além de só crescer
+    }
   });
 
   it("a carta sob o mouse sobe", () => {
@@ -157,17 +194,16 @@ describe("espaços de inimigo com invocação", () => {
   });
 });
 
-describe("exibição nítida: escala inteira e canvas em pixel físico inteiro", () => {
+describe("exibição nítida: canvas em pixel físico inteiro", () => {
   const janelas: [number, number][] = [[800, 450], [1366, 768], [1440, 900], [1920, 1080], [2560, 1300], [300, 200], [1, 1]];
   const dprs = [1, 1.25, 1.5, 1.75, 2, 2.5, 3];
 
-  it("a escala é sempre inteira e nunca menor que 1, em qualquer janela e devicePixelRatio", () => {
+  it("o canvas tem tamanho físico inteiro e a escala medida em pixels físicos", () => {
     for (const [w, h] of janelas) for (const d of dprs) {
       const m = displayMetrics(w, h, d);
-      expect(Number.isInteger(m.scale), `${w}x${h}@${d}`).toBe(true);
-      expect(m.scale).toBeGreaterThanOrEqual(1);
-      expect(m.width).toBe(INTERNAL_W * m.scale);
-      expect(m.height).toBe(INTERNAL_H * m.scale);
+      expect(Number.isInteger(m.width), `${w}x${h}@${d}`).toBe(true);
+      expect(Number.isInteger(m.height), `${w}x${h}@${d}`).toBe(true);
+      expect(m.width).toBe(Math.floor(INTERNAL_W * m.scale));
     }
   });
 
@@ -183,7 +219,9 @@ describe("exibição nítida: escala inteira e canvas em pixel físico inteiro",
     }
   });
 
-  it("exemplo: 1366x768 a 1x tem escala 1 e fica centrado em pixels inteiros", () => {
-    expect(canvasOffset(1366, 768, 1)).toEqual({ left: 203, top: 114 });
+  it("exemplo: 1366x768 a 1x ocupa a janela (escala fracionada) e fica centrado em pixels inteiros", () => {
+    const m = displayMetrics(1366, 768, 1);
+    expect([m.width, m.height]).toEqual([1365, 768]);
+    expect(canvasOffset(1366, 768, 1)).toEqual({ left: 0, top: 0 });
   });
 });

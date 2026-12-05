@@ -41,6 +41,31 @@ const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x)
  * ou citar cartas, relíquias, poções ou personagens que o conteúdo atual não tem.
  * Runs terminadas (vitória ou derrota) não são salvas, então não voltam.
  */
+/**
+ * Cartas que mudaram de id numa versão nova do jogo: um save antigo com o id da esquerda passa a ter a carta da direita (e a
+ * versão melhorada `+` acompanha). A troca vale para qualquer lugar do save em que o id apareça (baralho, recompensa, loja...).
+ */
+export const CARTAS_RENOMEADAS: Readonly<Record<string, string>> = {
+  "poeira-cosmica": "lua-nova",
+  "mare-noturna": "mare-crescente",
+};
+
+/** Troca, em todo o valor `v` (e dentro dele), os ids de cartas renomeadas pelos novos. Devolve o valor trocado. */
+export function migrarCartasRenomeadas<T>(v: T): T {
+  const troca = (s: string): string => {
+    const melhorada = s.endsWith("+");
+    const novo = CARTAS_RENOMEADAS[melhorada ? s.slice(0, -1) : s];
+    return novo === undefined ? s : melhorada ? `${novo}+` : novo;
+  };
+  const anda = (x: unknown): unknown => {
+    if (typeof x === "string") return troca(x);
+    if (Array.isArray(x)) return x.map(anda);
+    if (isObj(x)) return Object.fromEntries(Object.entries(x).map(([k, val]) => [k, anda(val)]));
+    return x;
+  };
+  return anda(v) as T;
+}
+
 export function restoreRun(content: Content, text: string): RestoreResult {
   let data: unknown;
   try {
@@ -65,7 +90,8 @@ export function restoreRun(content: Content, text: string): RestoreResult {
   if (data.version !== SAVE_VERSION) {
     return fail("version", `O save é da versão ${fileVersion} do formato e o jogo usa a ${SAVE_VERSION}. Ele não foi carregado nem apagado`, fileVersion);
   }
-  const run = data.run;
+  // Cartas que mudaram de id depois que o save foi gravado (a assinatura já foi conferida acima, com o texto original).
+  const run = migrarCartasRenomeadas(data.run);
   const bad = (why: string) => fail("invalid", `Save corrompido: ${why}`, data.version as number);
   if (!isObj(run)) return bad("sem a run");
   if (!isInt(run.seed) || !isObj(run.rng) || !isInt(run.rng.state)) return bad("semente ou gerador de números inválidos");

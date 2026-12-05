@@ -3,7 +3,7 @@ import { cardCostFor, freePlayStatus } from "./conditions";
 import { EngineError, cardPlayedHooks, cloneCtx, enqueue, entity, type Ctx } from "./context";
 import { createRng, shuffle } from "./rng";
 import { enemyAscension } from "./ascension";
-import { modifiedCard } from "./modifiers";
+import { modifiedCard, takeOncePerCombat } from "./modifiers";
 import { scaleDown, spawnEnemy } from "./scaling";
 import { calcDamage } from "./statuses";
 import type {
@@ -143,7 +143,8 @@ export function playCard(
   // Os efeitos viram ações com o Combo de antes desta carta (condições "Combo N+" e "dano por Combo"); depois o Combo sobe 1.
   // Os vários golpes de uma carta contam como UMA carta jogada.
   const efeitos = effectsToActions(ctx, modifiedCard(def, s.modifiers).effects, "player", targets);
-  const ganchosDoCombo = changeCombo(ctx, 1);
+  const bonusDoPrimeiroAtaque = def.type === "attack" ? takeOncePerCombat(s.modifiers, s.modsUsed, "firstAttackCombo") : 0;
+  const ganchosDoCombo = changeCombo(ctx, 1 + bonusDoPrimeiroAtaque);
   // Ganchos de "carta jogada" rodam antes dos efeitos; a carta só vai para a pilha no fim.
   enqueue(ctx, [
     ...cardPlayedHooks(ctx, card),

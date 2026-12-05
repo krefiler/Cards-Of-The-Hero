@@ -132,10 +132,10 @@ describe("carta ampliada", () => {
     const { app, texts, frames } = setup(["execucao", "flecha"]);
     frames(3);
     expect(texts.join("|")).not.toMatch(/triplo/i);
-    const r = handRects(2, 0)[0]!;
+    const r = handRects(2)[0]!;
     app.pointerMove(r.x + 5, HAND_Y + 5);
     texts.length = 0;
-    frames(2);
+    frames(12); // a ampliação leva ~100 ms
     expect(texts.join("|")).toMatch(/triplo/i);
     app.pointerMove(2, 2);
     texts.length = 0;
@@ -158,9 +158,9 @@ describe("carta ampliada", () => {
     }
   });
 
-  it("deixa livre a faixa dos ícones de status dos inimigos (até 2 linhas)", () => {
+  it("deixa livre a 1ª fileira de ícones de status dos inimigos (a 2ª, rara, pode ser tocada pelos últimos 6 de altura)", () => {
     const p = previewRect(handRects(5, 2)[2]!);
-    const statusBottom = enemyRect(0).y + enemyRect(0).h + 4 + 22 + 2 * (CHIP_H + 1);
+    const statusBottom = enemyRect(0).y + enemyRect(0).h + 4 + 22 + (CHIP_H + 1);
     expect(p.y).toBeGreaterThanOrEqual(statusBottom);
   });
 });

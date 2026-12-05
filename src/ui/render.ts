@@ -32,7 +32,7 @@ import {
   CHIP_H, CHIP_ICON, GLYPHS, PLAY_FLIGHT_MS, TooltipTimer, destinationOf, layoutChips, powerCounter, powerIcons, statusStyle,
   type CardDestination,
 } from "./statusicons";
-import { FONT_FAMILY, ellipsize, fitLine, snapPos, snapSize, wrapLines, type Measure } from "./typography";
+import { FONTE_DAS_CARTAS, FONT_FAMILY, TAMANHO_BASE_DAS_CARTAS, ellipsize, fitLine, snapPos, snapSize, wrapLines, type Measure } from "./typography";
 import type { FxColor, ViewEntity } from "./view";
 
 // Paleta de 22 cores; o contorno é um azul quase preto, não preto puro.
@@ -48,6 +48,100 @@ const RARITY_NAME: Record<CardDef["rarity"], string> = { basic: "inicial", commo
 const RARITY: Record<CardDef["rarity"], string> = { basic: C.mist, common: C.snow, uncommon: C.sky, rare: C.gold };
 const TYPE_COLOR: Record<CardDef["type"], string> = { attack: C.red, skill: C.blue, power: C.plum, status: C.slate, curse: C.night };
 const TYPE_LABEL: Record<CardDef["type"], string> = { attack: "ATQ", skill: "HAB", power: "PDR", status: "EST", curse: "MLD" };
+/** Carta montada (moldura pronta + ilustração): 132x184 pixels, 1 pixel da arte = 1 pixel interno. */
+const MONTADA = { w: 132, h: 184, arte: { x: 6, y: 8, w: 120, h: 90 }, orbe: { x: 13, y: 13 }, fita: { y: 96, h: 16, x: 12, w: 108 }, caixa: { x: 10, y: 116, w: 112, h: 58 } };
+const MOLDURA_DA_RARIDADE: Record<CardDef["rarity"], string> = { basic: "comum", common: "comum", uncommon: "incomum", rare: "rara" };
+/** Quanto a carta montada ocupa na tela, em unidades (cada unidade = 2 pixels internos). */
+const LEGADO_W = 60, LEGADO_H = 82;
+
+/** Caminho da ilustração da carta (por id, sem o "+" da versão melhorada), se o personagem tem arte de cartas. */
+const PERSONAGENS_COM_ARTE = new Set(["espadachim", "bruxa_astral"]);
+export function arteDaCarta(def: Pick<CardDef, "id" | "character" | "upgradeOf">): string | undefined {
+  if (!def.character || !PERSONAGENS_COM_ARTE.has(def.character)) return undefined;
+  return `/assets/cartas/${def.character}/${def.upgradeOf ?? def.id.replace(/\+$/, "")}.png`;
+}
+export function molduraDaCarta(rarity: CardDef["rarity"], sobreposicao: boolean): string {
+  return `/assets/cartas/molduras/moldura_${MOLDURA_DA_RARIDADE[rarity]}${sobreposicao ? "_sobreposicao" : ""}.png`;
+}
+
+/** Duração da ampliação da carta sob o mouse e quanto as vizinhas se afastam (unidades). */
+const ZOOM_MS = 100;
+const ZOOM_AFASTA = 6;
+
+/** Imagens da silhueta da moldura (132x184 com 1 pixel de margem em volta): contorno dourado, contorno cinza e sombra. */
+interface Silhuetas { dourado: HTMLCanvasElement; cinza: HTMLCanvasElement; sombra: HTMLCanvasElement; selecao: HTMLCanvasElement }
+/** Margem (pixels) das imagens de silhueta: cabe o contorno de 2 pixels da seleção. */
+const MARGEM_SILHUETA = 2;
+const silhuetasPorMoldura = new Map<string, Silhuetas | null>();
+
+/**
+ * Silhueta da carta = transparência da moldura + a da sobreposição (o orbe faz parte) + a janela da ilustração.
+ * O contorno são os pixels que a máscara expandida em 1 pixel (4 direções) ganha. Calculado uma vez por moldura e guardado.
+ */
+function silhuetasDaMoldura(rarity: CardDef["rarity"], img: { moldura: HTMLImageElement; sobre: HTMLImageElement }): Silhuetas | null {
+  const chave = molduraDaCarta(rarity, false);
+  const guardada = silhuetasPorMoldura.get(chave);
+  if (guardada !== undefined) return guardada;
+  const resultado = calcularSilhuetas(img);
+  silhuetasPorMoldura.set(chave, resultado);
+  return resultado;
+}
+
+function calcularSilhuetas(img: { moldura: HTMLImageElement; sobre: HTMLImageElement }): Silhuetas | null {
+  if (typeof document === "undefined") return null;
+  const M = MONTADA, P = MARGEM_SILHUETA;
+  const W2 = M.w + 2 * P, H2 = M.h + 2 * P;
+  const nova = () => {
+    const c = document.createElement("canvas");
+    c.width = W2;
+    c.height = H2;
+    return c;
+  };
+  const tmp = nova();
+  const tctx = tmp.getContext("2d", { willReadFrequently: true });
+  if (!tctx) return null;
+  tctx.drawImage(img.moldura, P, P);
+  tctx.drawImage(img.sobre, P, P);
+  tctx.fillStyle = "#000";
+  tctx.fillRect(P + M.arte.x, P + M.arte.y, M.arte.w, M.arte.h);
+  const dados = tctx.getImageData(0, 0, W2, H2).data;
+  const dentro = new Uint8Array(W2 * H2);
+  for (let i = 0; i < dentro.length; i++) dentro[i] = dados[i * 4 + 3]! >= 128 ? 1 : 0;
+  /** Pixels que a máscara ganha ao ser expandida 1 pixel nas 4 direções (só os novos). */
+  const expandir = (m: Uint8Array): Uint8Array => {
+    const novo = new Uint8Array(W2 * H2);
+    for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) {
+      const i = y * W2 + x;
+      if (m[i]) continue;
+      if ((x > 0 && m[i - 1]) || (x < W2 - 1 && m[i + 1]) || (y > 0 && m[i - W2]) || (y < H2 - 1 && m[i + W2])) novo[i] = 1;
+    }
+    return novo;
+  };
+  const borda = expandir(dentro);
+  const maior = dentro.map((v, i) => v | borda[i]!);
+  const borda2 = expandir(maior);
+  const selecao = borda.map((v, i) => v | borda2[i]!); // contorno de 2 pixels
+  const pintar = (mascara: Uint8Array, cor: string): HTMLCanvasElement => {
+    const c = nova();
+    const cx = c.getContext("2d")!;
+    const im = cx.createImageData(W2, H2);
+    for (let i = 0; i < mascara.length; i++) if (mascara[i]) im.data[i * 4 + 3] = 255;
+    cx.putImageData(im, 0, 0);
+    cx.globalCompositeOperation = "source-in";
+    cx.fillStyle = cor;
+    cx.fillRect(0, 0, W2, H2);
+    return c;
+  };
+  return { dourado: pintar(borda, C.gold), cinza: pintar(borda, C.slate), sombra: pintar(dentro, "#0a0b16"), selecao: pintar(selecao, "#ffd24a") };
+}
+
+/** Tamanho (px da carta) dos dígitos, na fonte do jogo: 16 = 2x a grade de 8 dela, nítido. */
+const TAMANHO_DOS_DIGITOS = 16;
+/** Separa o texto em trechos de letras e de dígitos (cada um com a sua fonte). */
+function partirDigitos(t: string): { texto: string; digitos: boolean }[] {
+  return t.split(/(\d+)/).filter(Boolean).map((texto) => ({ texto, digitos: /^\d+$/.test(texto) }));
+}
+
 const ENEMY_COLORS = [C.red, C.green, C.coral, C.plum, C.teal];
 const FX_COLOR: Record<FxColor, string> = {
   damage: C.rose, block: C.ice, poison: C.lime, buff: C.gold, debuff: C.coral, heal: C.lime,
@@ -120,6 +214,8 @@ const ROSTO_X = 4, ROSTO_Y = 4, ROSTO_BORDA = 1, ROSTO_LADO = 24;
 export class Renderer {
   private sprites = new SpriteStore();
   private cardPos = new Map<number, Pt>();
+  /** Progresso (0 a 1) da ampliação de cada carta da mão, por uid. */
+  private zoomT = new Map<number, number>();
   /** Cartas que já saíram voando para o destino quando foram jogadas (o `cardGone` delas não repete a viagem). */
   private launched = new Set<number>();
   private flying: { card: CardInstance; from: Pt; to: Pt; t0: number; dur: number; shrink: number }[] = [];
@@ -172,7 +268,7 @@ export class Renderer {
   ) {}
 
   setScale(scale: number): void {
-    this.scale = Math.max(1, Math.floor(scale));
+    this.scale = Math.max(0.25, scale); // inteira quando a sobra é pequena, fracionada quando não
     this.ctx.imageSmoothingEnabled = false;
   }
 
@@ -237,7 +333,6 @@ export class Renderer {
     this.endButton();
     this.info();
     this.hand(dt);
-    this.preview();
     this.drawFlying();
     this.drawBanner();
     this.discardPrompt();
@@ -953,10 +1048,9 @@ export class Renderer {
   // ---------- Cartas ----------
 
   private hand(dt: number): void {
-    const { ctx, game } = this;
+    const { game } = this;
     const hand = game.view.hand;
-    const rects = handRects(hand.length, game.busy ? -1 : game.hoverCard);
-    const order = hand.map((_, i) => i).sort((a, b) => Number(a === game.hoverCard) - Number(b === game.hoverCard) || a - b);
+    const rects = handRects(hand.length); // posições de base; a ampliada é desenhada à parte
     const k = Math.min(1, dt * 0.02);
     hand.forEach((card, i) => {
       const target = rects[i]!;
@@ -965,6 +1059,21 @@ export class Renderer {
       const ny = Math.abs(target.y - cur.y) < 0.5 ? target.y : cur.y + (target.y - cur.y) * k;
       this.cardPos.set(card.uid, { x: nx, y: ny });
     });
+    // Progresso da ampliação de cada carta (0 a 1, ~100 ms; sem animação com "reduzir movimento").
+    const alvo = game.busy ? -1 : game.hoverCard;
+    const reduzir = this.app.opcoes.reduzirMovimento;
+    const progresso = hand.map((card, i) => {
+      const atual = this.zoomT.get(card.uid) ?? 0;
+      const t = i === alvo ? (reduzir ? 1 : Math.min(1, atual + dt / ZOOM_MS)) : (reduzir ? 0 : Math.max(0, atual - dt / ZOOM_MS));
+      if (t > 0) this.zoomT.set(card.uid, t); else this.zoomT.delete(card.uid);
+      return t;
+    });
+    for (const uid of this.zoomT.keys()) if (!hand.some((c) => c.uid === uid)) this.zoomT.delete(uid);
+    // As vizinhas se afastam para os lados enquanto a carta ampliada cresce.
+    const foco = progresso.reduce((best, t, i) => (t > (progresso[best] ?? 0) ? i : best), alvo >= 0 ? alvo : 0);
+    const afasta = ease(progresso[foco] ?? 0) * ZOOM_AFASTA;
+    // Quem está mais ampliado desenha por último (à frente).
+    const order = hand.map((_, i) => i).sort((a, b) => progresso[a]! - progresso[b]! || a - b);
     for (const i of order) {
       const card = hand[i]!;
       const p = this.cardPos.get(card.uid)!;
@@ -972,10 +1081,86 @@ export class Renderer {
       const cost = cardCostFor(def, game.view.player);
       const discarding = game.discardPending > 0 && !game.busy;
       const playable = !game.busy && cost <= game.view.energy && !def.keywords?.includes("unplayable");
-      this.card(def, Math.round(p.x), Math.round(p.y), {
-        dim: !playable && !discarding, selected: game.selected === i || (discarding && game.hoverCard === i), index: i, cost,
-      });
+      const o = { dim: !playable && !discarding, selected: game.selected === i || (discarding && game.hoverCard === i), index: i, cost };
+      const t = ease(progresso[i]!);
+      const lado = i === foco || afasta === 0 ? 0 : Math.sign(i - foco) * afasta;
+      const base: Rect = { x: p.x + lado, y: p.y, w: CARD_W, h: CARD_H };
+      if (t <= 0) {
+        this.card(def, Math.round(base.x), Math.round(base.y), o);
+        continue;
+      }
+      const fim = previewRect(rects[i]!);
+      const de = (a: number, b: number) => a + (b - a) * t;
+      const r = { x: de(base.x, fim.x), y: de(base.y, fim.y), w: de(base.w, fim.w), h: de(base.h, fim.h) };
+      const imgs = this.montagem(def);
+      if (!imgs && t < 1) {
+        this.card(def, Math.round(base.x), Math.round(base.y), o);
+        continue;
+      }
+      const sil = imgs ? silhuetasDaMoldura(def.rarity, imgs) : null;
+      this.sombraDaCarta(r, t, sil);
+      if (imgs) this.card(def, r.x, r.y, { ...o, escala: r.w / CARD_W });
+      else this.previewAntigo(def, fim, cost);
+      if (!o.selected) this.brilhoDaCarta(r, t, !o.dim, sil); // se também está selecionada, vale a seleção
     }
+  }
+
+  /** Desenha uma imagem pré-calculada da carta (132x184 com 2 pixels de margem) na posição e escala dela, sem suavização. */
+  private desenharSilhueta(img: HTMLCanvasElement, r: Rect, dx: number, dy: number, alpha: number): void {
+    const { ctx } = this;
+    ctx.save();
+    ctx.translate(Math.round(r.x * UNIT) / UNIT, Math.round(r.y * UNIT) / UNIT);
+    const z = r.w / CARD_W;
+    ctx.scale(z / UNIT, z / UNIT);
+    ctx.imageSmoothingEnabled = false;
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(img, dx - MARGEM_SILHUETA, dy - MARGEM_SILHUETA);
+    ctx.restore();
+  }
+
+  /**
+   * Sombra da carta erguida: a silhueta dela (moldura + orbe) deslocada para baixo, em duas camadas chapadas, sem desfoque.
+   * Sem silhueta (carta sem moldura nova), um retângulo no mesmo esquema.
+   */
+  private sombraDaCarta(r: Rect, t: number, sil: Silhuetas | null): void {
+    if (sil) {
+      this.desenharSilhueta(sil.sombra, r, 2, 7, 0.16 * t);
+      this.desenharSilhueta(sil.sombra, r, 1, 4, 0.3 * t);
+      return;
+    }
+    const { ctx } = this;
+    const a = (v: number) => Math.round(v * UNIT) / UNIT;
+    ctx.save();
+    ctx.fillStyle = `rgba(10,11,22,${0.22 * t})`;
+    ctx.fillRect(a(r.x - 1), a(r.y + 3), a(r.w + 3), a(r.h + 3));
+    ctx.fillStyle = `rgba(10,11,22,${0.3 * t})`;
+    ctx.fillRect(a(r.x + 1), a(r.y + 3), a(r.w + 1), a(r.h + 2));
+    ctx.restore();
+  }
+
+  /**
+   * Contorno de 1 pixel em volta da carta erguida: dourado com pulso lento e discreto; cinza se não dá para jogá-la.
+   * Segue a silhueta da moldura (cantos recortados, orbe, volutas); só o retângulo das cartas sem moldura nova.
+   */
+  private brilhoDaCarta(r: Rect, t: number, jogavel: boolean, sil: Silhuetas | null): void {
+    const { ctx } = this;
+    const pulso = this.app.opcoes.reduzirMovimento ? 1 : 0.7 + 0.3 * Math.sin((this.game.time / 2400) * Math.PI * 2);
+    const alpha = t * (jogavel ? pulso : 0.85);
+    if (sil) {
+      this.desenharSilhueta(jogavel ? sil.dourado : sil.cinza, r, 0, 0, alpha);
+      return;
+    }
+    const px = 1 / UNIT;
+    const x = Math.round(r.x * UNIT) / UNIT - px, y = Math.round(r.y * UNIT) / UNIT - px;
+    const w = Math.round(r.w * UNIT) / UNIT + 2 * px, h = Math.round(r.h * UNIT) / UNIT + 2 * px;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = jogavel ? C.gold : C.slate;
+    ctx.fillRect(x, y, w, px);
+    ctx.fillRect(x, y + h - px, w, px);
+    ctx.fillRect(x, y, px, h);
+    ctx.fillRect(x + w - px, y, px, h);
+    ctx.restore();
   }
 
   /** Cartas em viagem (jogadas, descartadas, exauridas): do lugar onde estavam até o destino, em `dur` ms. */
@@ -993,15 +1178,9 @@ export class Renderer {
     }
   }
 
-  /** A carta ampliada: só aparece com o mouse sobre uma carta da mão, encostada na base da tela (não cobre ninguém). */
-  private preview(): void {
+  /** A carta ampliada das classes sem ilustração: o desenho de antes, com o texto inteiro. */
+  private previewAntigo(def: CardDef, r: Rect, cost: number): void {
     const { ctx, game } = this;
-    const i = game.hoverCard;
-    const card = game.view.hand[i];
-    if (!card || game.busy) return;
-    const def = game.cardDef(card.id);
-    const r = previewRect(handRects(game.view.hand.length, i)[i]!);
-    const cost = cardCostFor(def, game.view.player);
     rect(ctx, r.x - 1, r.y - 1, r.w + 2, r.h + 2, C.ink);
     rect(ctx, r.x, r.y, r.w, r.h, RARITY[def.rarity]);
     rect(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, TYPE_COLOR[def.type]);
@@ -1064,14 +1243,128 @@ export class Renderer {
     ctx.restore();
   }
 
-  private card(def: CardDef, x: number, y: number, o: { dim: boolean; selected: boolean; index?: number; cost?: number }): void {
+  /** Desenha a carta (66x92 unidades): montada com as molduras prontas se tem ilustração; senão, o desenho de antes, centrado. */
+  private card(def: CardDef, x: number, y: number, o: { dim: boolean; selected: boolean; index?: number; cost?: number; escala?: number }): void {
+    const imgs = this.montagem(def);
+    if (imgs) this.cardMontada(def, imgs, x, y, o);
+    else this.cardAntiga(def, x + (CARD_W - LEGADO_W) / 2, y + (CARD_H - LEGADO_H) / 2, o);
+  }
+
+  /** As três imagens da carta montada (ilustração, moldura, sobreposição), se já carregaram com o tamanho certo. */
+  private montagem(def: CardDef): { arte: HTMLImageElement; moldura: HTMLImageElement; sobre: HTMLImageElement } | null {
+    const arte = this.sprites.get(arteDaCarta(def));
+    if (!arte) return null;
+    const moldura = this.sprites.get(molduraDaCarta(def.rarity, false));
+    const sobre = this.sprites.get(molduraDaCarta(def.rarity, true));
+    const ok = (i: HTMLImageElement | null, w: number, h: number): i is HTMLImageElement => !!i && i.naturalWidth === w && i.naturalHeight === h;
+    return ok(arte, MONTADA.arte.w, MONTADA.arte.h) && ok(moldura, MONTADA.w, MONTADA.h) && ok(sobre, MONTADA.w, MONTADA.h) ? { arte, moldura, sobre } : null;
+  }
+
+  /**
+   * Monta a carta: ilustração na janela, moldura por cima, sobreposição (orbe de custo) por cima de tudo, depois os textos.
+   * Tudo em pixels da imagem (1 pixel = 1 pixel interno), sem suavização; a fonte é a do jogo no tamanho nativo dela (8 px) ou 16 px.
+   */
+  private cardMontada(
+    def: CardDef, img: { arte: HTMLImageElement; moldura: HTMLImageElement; sobre: HTMLImageElement },
+    x: number, y: number, o: { dim: boolean; selected: boolean; index?: number; cost?: number; escala?: number },
+  ): void {
+    const { ctx } = this;
+    const M = MONTADA;
+    // Carta selecionada: contorno dourado forte de 2 pixels, fixo, seguindo a silhueta da moldura (atrás da carta)
+    if (o.selected) {
+      const sil = silhuetasDaMoldura(def.rarity, img);
+      const zs = o.escala ?? 1;
+      if (sil) this.desenharSilhueta(sil.selecao, { x, y, w: CARD_W * zs, h: CARD_H * zs }, 0, 0, 1);
+    }
+    ctx.save();
+    ctx.translate(Math.round(x * UNIT) / UNIT, Math.round(y * UNIT) / UNIT);
+    const z = o.escala ?? 1; // 1 = tamanho normal; a ampliada da mão passa de 1 (vizinho mais próximo, sem suavização)
+    ctx.scale(z / UNIT, z / UNIT); // daqui em diante, 1 = 1 pixel da carta
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img.arte, M.arte.x, M.arte.y);
+    ctx.drawImage(img.moldura, 0, 0);
+    ctx.drawImage(img.sobre, 0, 0);
+    // Custo, no orbe (fonte do jogo, branco com sombra)
+    const custo = `${o.cost ?? def.cost}`;
+    ctx.textBaseline = "alphabetic";
+    ctx.textAlign = "left";
+    ctx.font = fontePx(16);
+    // Centro da tinta do número no centro do orbe (medido pelo contorno real das letras)
+    const mt = ctx.measureText(custo);
+    const esq = mt.actualBoundingBoxLeft ?? 0, dir = mt.actualBoundingBoxRight ?? mt.width;
+    const subida = mt.actualBoundingBoxAscent ?? 10, descida = mt.actualBoundingBoxDescent ?? 0;
+    const cx = Math.round(M.orbe.x - (dir - esq) / 2), cy = Math.round(M.orbe.y + (subida - descida) / 2);
+    ctx.fillStyle = C.ink;
+    ctx.fillText(custo, cx + 1, cy + 1);
+    ctx.fillStyle = C.snow;
+    ctx.fillText(custo, cx, cy);
+    // Nome e descrição: Pixelify Sans, com a base das letras num pixel inteiro (baseline alfabética)
+    ctx.textBaseline = "alphabetic";
+    const T = TAMANHO_BASE_DAS_CARTAS;
+    // Letras em Pixelify Sans; dígitos na fonte do jogo (5, 6, 8 e 9 ficam inconfundíveis; na Pixelify o 5 parece um S)
+    const medirMisto = (negrito: boolean) => (t: string) => partirDigitos(t).reduce((w, p) => {
+      ctx.font = p.digitos ? fontePx(TAMANHO_DOS_DIGITOS) : fonteDaCarta(T, negrito);
+      return w + ctx.measureText(p.texto).width;
+    }, 0);
+    const escreverMisto = (t: string, x0: number, base: number, negrito: boolean, cor: string) => {
+      let px = x0;
+      for (const p of partirDigitos(t)) {
+        ctx.font = p.digitos ? fontePx(TAMANHO_DOS_DIGITOS) : fonteDaCarta(T, negrito);
+        ctx.fillStyle = cor;
+        ctx.fillText(p.texto, Math.round(px), base);
+        px += ctx.measureText(p.texto).width;
+      }
+    };
+    const medirNome = medirMisto(true);
+    const medirTexto = medirMisto(false);
+    // Nome na fita (negrito, caixa mista); se não couber, abrevia a maior palavra com "."
+    const nome = fitLine(medirNome, def.name, M.fita.w);
+    ctx.textAlign = "left";
+    escreverMisto(nome, M.fita.x + M.fita.w / 2 - medirNome(nome) / 2, M.fita.y + 12, true, C.ink);
+    // Descrição na caixa azul, centrada: inteira se couber em 5 linhas, senão o resumo
+    const emCombate = this.app.screen === "combat";
+    const kws = (def.keywords ?? []).map((k) => KEYWORD_NAMES[k]).join(", ");
+    const corpo = emCombate ? this.game.cardText(def.id) : def.description ?? cardSummary(def).join(", ");
+    const texto = kws && !corpo.includes(kws) ? `${corpo} ${kws}.` : corpo;
+    const larg = M.caixa.w - 8;
+    const MAX_LINHAS = 5, PASSO = 11;
+    let linhas = wrapLines(medirTexto, texto, larg, 99);
+    if (linhas.length > MAX_LINHAS) linhas = cardSummary(def).map((l) => fitLine(medirTexto, l, larg)).slice(0, MAX_LINHAS);
+    const altura = (linhas.length - 1) * PASSO + 7; // do topo das maiúsculas à base da última linha
+    const base0 = Math.round(M.caixa.y + (M.caixa.h - altura) / 2) + 7;
+    const trechos = emCombate ? destacarFases(linhas, this.game.view.fase, this.game.view.player.statuses) : linhas.map((l) => [{ texto: l, destaque: false }]);
+    ctx.textAlign = "left";
+    trechos.forEach((partes, i) => {
+      let px = M.caixa.x + M.caixa.w / 2 - partes.reduce((t, p) => t + medirTexto(p.texto), 0) / 2;
+      for (const p of partes) {
+        escreverMisto(p.texto, px, base0 + i * PASSO, false, p.destaque ? C.gold : C.snow);
+        px += medirTexto(p.texto);
+      }
+    });
+    ctx.textBaseline = "top";
+    if (o.dim) {
+      ctx.fillStyle = "rgba(26,28,44,0.55)";
+      ctx.fillRect(0, 0, M.w, M.h);
+    }
+    if (o.index !== undefined && o.index < 9) {
+      ctx.textAlign = "right";
+      ctx.font = fontePx(8);
+      ctx.fillStyle = C.ink;
+      ctx.fillText(`${o.index + 1}`, M.w - 5, M.h - 9);
+      ctx.fillStyle = C.mist;
+      ctx.fillText(`${o.index + 1}`, M.w - 6, M.h - 10);
+    }
+    ctx.restore();
+  }
+
+  private cardAntiga(def: CardDef, x: number, y: number, o: { dim: boolean; selected: boolean; index?: number; cost?: number }): void {
     const { ctx } = this;
     const border = o.selected ? C.gold : RARITY[def.rarity];
-    rect(ctx, x - 1, y - 1, CARD_W + 2, CARD_H + 2, C.ink);
-    rect(ctx, x, y, CARD_W, CARD_H, border);
-    rect(ctx, x + 1, y + 1, CARD_W - 2, CARD_H - 2, TYPE_COLOR[def.type]);
+    rect(ctx, x - 1, y - 1, LEGADO_W + 2, LEGADO_H + 2, C.ink);
+    rect(ctx, x, y, LEGADO_W, LEGADO_H, border);
+    rect(ctx, x + 1, y + 1, LEGADO_W - 2, LEGADO_H - 2, TYPE_COLOR[def.type]);
     // Arte: usa o sprite se existir, senão um retângulo com o nome
-    const art = { x: x + 2, y: y + 14, w: CARD_W - 4, h: 20 };
+    const art = { x: x + 2, y: y + 14, w: LEGADO_W - 4, h: 20 };
     rect(ctx, art.x, art.y, art.w, art.h, C.ink);
     const img = this.sprites.get(def.sprite);
     if (img) ctx.drawImage(img, pxInterno(art.x), pxInterno(art.y), pxInterno(art.w), pxInterno(art.h));
@@ -1079,13 +1372,13 @@ export class Renderer {
       rect(ctx, art.x + 1, art.y + 1, art.w - 2, art.h - 2, C.dusk);
       const lines = wrapLines(measurer(ctx, 8, false), def.name, art.w - 2, 2);
       const top = art.y + Math.floor((art.h - lines.length * 9) / 2) + 1;
-      lines.forEach((l, i) => text(ctx, l, x + CARD_W / 2, top + i * 9, { align: "center", color: C.snow }));
+      lines.forEach((l, i) => text(ctx, l, x + LEGADO_W / 2, top + i * 9, { align: "center", color: C.snow }));
     }
     // Custo e tipo
     disc(ctx, x + 8, y + 7, 6, C.ink);
     disc(ctx, x + 8, y + 7, 5, C.gold);
     text(ctx, `${o.cost ?? def.cost}`, x + 8, y + 3, { bold: true, align: "center", color: C.ink, shadow: false });
-    text(ctx, TYPE_LABEL[def.type], x + CARD_W - 4, y + 3, { align: "right", color: C.snow });
+    text(ctx, TYPE_LABEL[def.type], x + LEGADO_W - 4, y + 3, { align: "right", color: C.snow });
     // Resumo dos efeitos
     const fit = measurer(ctx, 8, false);
     const emCombate = this.app.screen === "combat";
@@ -1093,10 +1386,10 @@ export class Renderer {
       // Linha de fase da lua ("Cheia: 9"): em dourado quando a fase de agora é aquela.
       const da = emCombate ? faseDaLinha(l) : null;
       const ativa = da !== null && faseBate(this.game.view.fase, this.game.view.player.statuses, da);
-      text(ctx, fitLine(fit, l, CARD_W - 4), x + CARD_W / 2, y + 37 + i * 9, { align: "center", color: ativa ? C.gold : C.snow, maxW: CARD_W - 4 });
+      text(ctx, fitLine(fit, l, LEGADO_W - 4), x + LEGADO_W / 2, y + 37 + i * 9, { align: "center", color: ativa ? C.gold : C.snow, maxW: LEGADO_W - 4 });
     });
-    if (o.dim) rect(ctx, x, y, CARD_W, CARD_H, "rgba(26,28,44,0.55)");
-    if (o.index !== undefined && o.index < 9) text(ctx, `${o.index + 1}`, x + 3, y + CARD_H - 10, { color: C.mist });
+    if (o.dim) rect(ctx, x, y, LEGADO_W, LEGADO_H, "rgba(26,28,44,0.55)");
+    if (o.index !== undefined && o.index < 9) text(ctx, `${o.index + 1}`, x + 3, y + LEGADO_H - 10, { color: C.mist });
   }
 
   // ---------- Mapa, recompensa e fogueira ----------
@@ -1491,9 +1784,9 @@ export class Renderer {
     const n = this.app.ownedCount(id);
     if (n === 0) return;
     const { ctx } = this;
-    rect(ctx, r.x + 2, r.y + r.h - 14, r.w - 4, 12, C.ink);
-    strokeRect(ctx, r.x + 2, r.y + r.h - 14, r.w - 4, 12, C.gold);
-    text(ctx, `Você tem ${n}`, r.x + r.w / 2, r.y + r.h - 12, { align: "center", color: C.gold, maxW: r.w - 8, shadow: false });
+    rect(ctx, r.x + 2, r.y - 14, r.w - 4, 12, C.ink);
+    strokeRect(ctx, r.x + 2, r.y - 14, r.w - 4, 12, C.gold);
+    text(ctx, `Você tem ${n}`, r.x + r.w / 2, r.y - 12, { align: "center", color: C.gold, maxW: r.w - 8, shadow: false });
   }
 
   /** Herança: escolher 1 entre algumas cartas no início da run. */
@@ -1900,6 +2193,11 @@ function disc(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, 
     ctx.fillRect(Math.round(cx) - half, Math.round(cy) + dy, half * 2, 1);
   }
 }
+
+/** Fonte do jogo em pixels da carta montada (8 e 16 px ficam nítidos: a fonte é desenhada numa grade de 8). */
+/** Fonte do texto das cartas (nome em negrito). */
+const fonteDaCarta = (px: number, negrito: boolean) => `${negrito ? "bold " : ""}${px}px ${FONTE_DAS_CARTAS}`;
+const fontePx = (px: number) => `${px}px ${FONT_FAMILY}`;
 
 const fontFor = (size: number, bold: boolean) => `${bold ? "bold " : ""}${snapSize(size)}px ${FONT_FAMILY}`;
 

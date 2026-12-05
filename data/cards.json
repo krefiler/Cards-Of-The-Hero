@@ -2828,19 +2828,19 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 8
+        "amount": 7
       }
     ],
     "character": "espadachim",
-    "description": "Cause 8 de dano.",
+    "description": "Cause 7 de dano.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
-          "amount": 11
+          "amount": 10
         }
       ],
-      "description": "Cause 11 de dano."
+      "description": "Cause 10 de dano."
     }
   },
   {
@@ -2853,19 +2853,19 @@
     "effects": [
       {
         "type": "block",
-        "amount": 8
+        "amount": 7
       }
     ],
     "character": "espadachim",
-    "description": "Ganhe 8 de bloqueio.",
+    "description": "Ganhe 7 de bloqueio.",
     "upgrade": {
       "effects": [
         {
           "type": "block",
-          "amount": 11
+          "amount": 10
         }
       ],
-      "description": "Ganhe 11 de bloqueio."
+      "description": "Ganhe 10 de bloqueio."
     }
   },
   {
@@ -3136,21 +3136,23 @@
       {
         "type": "damage",
         "amount": 0,
-        "perCardPlayed": 3
+        "perCardPlayed": 2,
+        "perCardPlayedMax": 10
       }
     ],
     "character": "espadachim",
-    "description": "Cause 3 de dano por carta jogada neste turno (inclui esta).",
+    "description": "Cause 2 de dano por carta jogada neste turno (inclui esta; no máximo 10 cartas).",
     "efeito": "combo",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
           "amount": 0,
-          "perCardPlayed": 4
+          "perCardPlayed": 3,
+          "perCardPlayedMax": 10
         }
       ],
-      "description": "Cause 4 de dano por carta jogada neste turno (inclui esta)."
+      "description": "Cause 3 de dano por carta jogada neste turno (inclui esta; no máximo 10 cartas)."
     }
   },
   {
@@ -3374,7 +3376,7 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 14
+        "amount": 11
       },
       {
         "type": "applyStatus",
@@ -3385,12 +3387,12 @@
     ],
     "animacao": "investida",
     "character": "espadachim",
-    "description": "Cause 14 de dano. Sua próxima carta custa 0.",
+    "description": "Cause 11 de dano. Sua próxima carta custa 0.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
-          "amount": 18
+          "amount": 14
         },
         {
           "type": "applyStatus",
@@ -3399,7 +3401,7 @@
           "to": "self"
         }
       ],
-      "description": "Cause 18 de dano. Sua próxima carta custa 0."
+      "description": "Cause 14 de dano. Sua próxima carta custa 0."
     }
   },
   {
@@ -4141,8 +4143,8 @@
     "animacao": "habilidade"
   },
   {
-    "id": "poeira-cosmica",
-    "name": "Poeira Cósmica",
+    "id": "lua-nova",
+    "name": "Lua Nova",
     "type": "skill",
     "rarity": "common",
     "cost": 0,
@@ -4153,32 +4155,32 @@
         "amount": 4
       },
       {
-        "type": "draw",
+        "type": "gainEnergy",
         "amount": 1,
         "if": {
           "type": "fase",
-          "fase": "minguante"
+          "fase": "crescente"
         }
       }
     ],
     "character": "bruxa_astral",
-    "description": "Ganhe 4 de bloqueio. Minguante: compre 1 carta.",
+    "description": "Ganhe 4 de bloqueio. Crescente: ganhe 1 de energia.",
     "upgrade": {
       "effects": [
         {
           "type": "block",
-          "amount": 5
+          "amount": 6
         },
         {
-          "type": "draw",
+          "type": "gainEnergy",
           "amount": 1,
           "if": {
             "type": "fase",
-            "fase": "minguante"
+            "fase": "crescente"
           }
         }
       ],
-      "description": "Ganhe 5 de bloqueio. Minguante: compre 1 carta."
+      "description": "Ganhe 6 de bloqueio. Crescente: ganhe 1 de energia."
     }
   },
   {
@@ -4284,7 +4286,7 @@
     "name": "Singularidade",
     "type": "skill",
     "rarity": "uncommon",
-    "cost": 2,
+    "cost": 1,
     "target": "enemy",
     "effects": [
       {
@@ -4331,7 +4333,7 @@
     "name": "Constelação",
     "type": "skill",
     "rarity": "uncommon",
-    "cost": 2,
+    "cost": 1,
     "target": "self",
     "effects": [
       {
@@ -4348,8 +4350,8 @@
     "efeito": "constelacao",
     "animacao": "habilidade",
     "upgrade": {
-      "cost": 1,
-      "description": "Custa 1. Compre 2 cartas. Avance a fase 2 vezes."
+      "cost": 0,
+      "description": "Custa 0. Compre 2 cartas. Avance a fase 2 vezes."
     }
   },
   {
@@ -4393,8 +4395,8 @@
     }
   },
   {
-    "id": "mare-noturna",
-    "name": "Maré Noturna",
+    "id": "mare-crescente",
+    "name": "Maré Crescente",
     "type": "skill",
     "rarity": "uncommon",
     "cost": 1,
@@ -4403,21 +4405,37 @@
       {
         "type": "block",
         "amount": 6
+      },
+      {
+        "type": "draw",
+        "amount": 2,
+        "if": {
+          "type": "fase",
+          "fase": "crescente"
+        }
       }
     ],
     "keywords": [
       "retain"
     ],
     "character": "bruxa_astral",
-    "description": "Ganhe 6 de bloqueio. Reter.",
+    "description": "Ganhe 6 de bloqueio. Reter. Crescente: compre 2 cartas.",
     "upgrade": {
       "effects": [
         {
           "type": "block",
           "amount": 8
+        },
+        {
+          "type": "draw",
+          "amount": 2,
+          "if": {
+            "type": "fase",
+            "fase": "crescente"
+          }
         }
       ],
-      "description": "Ganhe 8 de bloqueio. Reter."
+      "description": "Ganhe 8 de bloqueio. Reter. Crescente: compre 2 cartas."
     }
   },
   {
@@ -4491,8 +4509,16 @@
     "efeito": "constelacao",
     "animacao": "habilidade",
     "upgrade": {
-      "keywords": [],
-      "description": "Ganhe 1 de energia. Avance a fase."
+      "effects": [
+        {
+          "type": "gainEnergy",
+          "amount": 2
+        },
+        {
+          "type": "advancePhase"
+        }
+      ],
+      "description": "Ganhe 2 de energia. Avance a fase. Exaurir."
     }
   },
   {
@@ -4672,7 +4698,7 @@
     "name": "Lua Eterna",
     "type": "power",
     "rarity": "rare",
-    "cost": 2,
+    "cost": 3,
     "target": "self",
     "effects": [
       {
@@ -4685,8 +4711,8 @@
     "character": "bruxa_astral",
     "description": "A fase não avança mais sozinha no início do turno (só por cartas).",
     "upgrade": {
-      "cost": 1,
-      "description": "Custa 1. A fase não avança mais sozinha no início do turno (só por cartas)."
+      "cost": 2,
+      "description": "Custa 2. A fase não avança mais sozinha no início do turno (só por cartas)."
     }
   },
   {

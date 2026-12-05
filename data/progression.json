@@ -315,6 +315,207 @@
           "choices": 3
         }
       ]
+    },
+    {
+      "id": "pele-de-aco",
+      "character": "espadachim",
+      "name": "Pele de Aço",
+      "description": "+4 de vida máxima por nível.",
+      "costs": [
+        1,
+        1
+      ],
+      "effects": [
+        {
+          "type": "maxHp",
+          "amount": 4
+        }
+      ]
+    },
+    {
+      "id": "lamina-afiada",
+      "character": "espadachim",
+      "name": "Lâmina Afiada",
+      "description": "Golpe de Espada e Corte Arcano iniciais causam +1 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "golpe-de-espada",
+          "amount": 1
+        },
+        {
+          "type": "cardDamage",
+          "card": "corte-arcano",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "guarda-firme",
+      "character": "espadachim",
+      "name": "Guarda Firme",
+      "description": "Guarda e Postura Arcana iniciais dão +1 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "guarda",
+          "amount": 1
+        },
+        {
+          "type": "cardBlock",
+          "card": "postura-arcana",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "bussola-calibrada",
+      "character": "espadachim",
+      "name": "Bússola Calibrada",
+      "description": "A Bússola Arcana dá +1 de Combo.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "relicAmount",
+          "relic": "bussola-arcana",
+          "effect": "gainCombo",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "primeiro-movimento",
+      "character": "espadachim",
+      "name": "Primeiro Movimento",
+      "description": "O primeiro ataque de cada combate dá +1 de Combo.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "firstAttackCombo",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "heranca-da-lamina",
+      "character": "espadachim",
+      "name": "Herança da Lâmina",
+      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "heritage",
+          "rarity": "uncommon",
+          "choices": 3
+        }
+      ]
+    },
+    {
+      "id": "pele-estelar",
+      "character": "bruxa_astral",
+      "name": "Pele Estelar",
+      "description": "+4 de vida máxima por nível.",
+      "costs": [
+        1,
+        1
+      ],
+      "effects": [
+        {
+          "type": "maxHp",
+          "amount": 4
+        }
+      ]
+    },
+    {
+      "id": "foco-estelar",
+      "character": "bruxa_astral",
+      "name": "Foco Estelar",
+      "description": "Projétil Estelar inicial causa +1 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "projetil-estelar",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "veu-reforcado",
+      "character": "bruxa_astral",
+      "name": "Véu Reforçado",
+      "description": "Véu Estelar inicial dá +1 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "veu-estelar",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "astrolabio-polido",
+      "character": "bruxa_astral",
+      "name": "Astrolábio Polido",
+      "description": "O Astrolábio de Prata também compra 1 carta.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "relicDraw",
+          "relic": "astrolabio-de-prata",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "orbita-inicial",
+      "character": "bruxa_astral",
+      "name": "Órbita Inicial",
+      "description": "A primeira vez em cada combate que uma carta avançar a fase, compre 1 carta.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "firstPhaseDraw",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "heranca-cosmica",
+      "character": "bruxa_astral",
+      "name": "Herança Cósmica",
+      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "heritage",
+          "rarity": "uncommon",
+          "choices": 3
+        }
+      ]
     }
   ],
   "workshop": [

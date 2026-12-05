@@ -6,6 +6,14 @@
 
 export const FONT_FAMILY = '"Silkscreen", "Courier New", monospace';
 
+/**
+ * Fonte do texto das cartas (nome e descrição). Pixelify Sans: o "pixel" dela mede 1/11 do tamanho, então 11, 22, 33...
+ * ficam nítidos. Para trocar a fonte das cartas ou, depois, a do resto da interface, mude só estas constantes.
+ */
+export const FONTE_DAS_CARTAS = '"Pixelify Sans", "Courier New", monospace';
+/** Tamanho (px da carta) em que o pixel da fonte das cartas vira 1 pixel da tela. */
+export const TAMANHO_BASE_DAS_CARTAS = 11;
+
 /** Tamanhos permitidos, em unidades de tela: texto, título, destaque e título grande. */
 export const SIZES = [8, 12, 16, 24] as const;
 export type FontSize = (typeof SIZES)[number];

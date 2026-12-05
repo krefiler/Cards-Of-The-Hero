@@ -38,6 +38,8 @@ export type Effect = Conditional &
         perCombo?: number;
         /** Soma `mult` × as cartas jogadas neste turno (esta inclusive) ao dano. */
         perCardPlayed?: number;
+        /** Teto de cartas contadas por `perCardPlayed` (ex.: 10: da 11ª carta em diante o dano não cresce). */
+        perCardPlayedMax?: number;
         /** Soma `mult` × o contador do status de quem ataca, medido na hora de causar o dano (ex.: Carga Arcana). */
         scaleSelfStatus?: { status: string; mult: number };
         /** Além do alvo, cada outro inimigo vivo recebe esta fração (0 a 1) do dano, arredondada para baixo. */
@@ -404,8 +406,14 @@ export type Modifier =
   | { type: "cardBlock"; card: string; amount: number }
   /** A carta aplica `amount` a mais dos status que aplica (só `status`, se dado). */
   | { type: "cardStatus"; card: string; amount: number; status?: string }
-  /** Soma `amount` ao valor dos efeitos da relíquia (cura, compra de cartas, bloqueio...). */
-  | { type: "relicAmount"; relic: string; amount: number }
+  /** Soma `amount` ao valor dos efeitos da relíquia (cura, compra de cartas, bloqueio...); com `effect`, só aos desse tipo (ex.: gainCombo). */
+  | { type: "relicAmount"; relic: string; amount: number; effect?: Effect["type"] }
+  /** Quando a relíquia dispara, o herói também compra `amount` carta(s). */
+  | { type: "relicDraw"; relic: string; amount: number }
+  /** O primeiro ataque de cada combate dá `amount` de Combo a mais. */
+  | { type: "firstAttackCombo"; amount: number }
+  /** A primeira vez em cada combate que uma carta avança a fase da lua, compra `amount` carta(s). */
+  | { type: "firstPhaseDraw"; amount: number }
   /** Começa cada combate com este bloqueio. */
   | { type: "combatBlock"; amount: number }
   /** A primeira aplicação do status (ou de qualquer status elemental) em cada combate soma `amount`. */

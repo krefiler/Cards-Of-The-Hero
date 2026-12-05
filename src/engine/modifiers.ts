@@ -56,10 +56,28 @@ export function takeFirstStatusBonus(mods: readonly Modifier[], used: string[], 
 
 /** Efeitos de uma relíquia com os bônus `relicAmount` somados (cura, compra, bloqueio, energia). */
 export function relicEffects(relicId: string, effects: Effect[], mods: readonly Modifier[]): Effect[] {
-  const extra = mods.reduce((sum, m) => (m.type === "relicAmount" && m.relic === relicId ? sum + m.amount : sum), 0);
-  if (extra === 0) return effects;
-  return effects.map((e): Effect =>
-    (e.type === "heal" && e.amount !== undefined) || e.type === "draw" || e.type === "block" || e.type === "gainEnergy"
-      ? ({ ...e, amount: (e as { amount: number }).amount + extra } as Effect)
-      : e);
+  const own = mods.filter((m): m is Extract<Modifier, { type: "relicAmount" }> => m.type === "relicAmount" && m.relic === relicId);
+  const compras = mods.reduce((sum, m) => (m.type === "relicDraw" && m.relic === relicId ? sum + m.amount : sum), 0);
+  if (own.length === 0 && compras === 0) return effects;
+  const base = own.length === 0 ? effects : effects.map((e): Effect => {
+    // Sem `effect`, vale para cura, compra, bloqueio e energia; com `effect`, só para esse tipo de efeito.
+    const extra = own.reduce((sum, m) => (m.effect === undefined
+      ? (e.type === "heal" && e.amount !== undefined) || e.type === "draw" || e.type === "block" || e.type === "gainEnergy"
+      : m.effect === e.type) ? sum + m.amount : sum, 0);
+    return extra === 0 ? e : ({ ...e, amount: (e as { amount: number }).amount + extra } as Effect);
+  });
+  return compras > 0 ? [...base, { type: "draw", amount: compras }] : base;
+}
+
+/** Marca como usado e devolve o bônus "uma vez por combate" do tipo dado (soma de `amount`), ou 0 se já foi usado. */
+export function takeOncePerCombat(mods: readonly Modifier[], used: string[], type: "firstAttackCombo" | "firstPhaseDraw"): number {
+  let bonus = 0;
+  mods.forEach((m, i) => {
+    if (m.type !== type) return;
+    const key = `${type}:${i}`;
+    if (used.includes(key)) return;
+    used.push(key);
+    bonus += m.amount;
+  });
+  return bonus;
 }

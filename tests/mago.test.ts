@@ -947,6 +947,7 @@ describe("combate do Mago na tela", () => {
   };
   const click = (g: Game, i: number) => {
     const r = handRects(g.view.hand.length)[i]!;
+    g.pointerMove(2, 2); // tira o mouse da carta ampliada antes (ela cobre um pouco as vizinhas)
     g.pointerMove(r.x + 4, HAND_Y + 20);
     g.pointerDown(r.x + 4, HAND_Y + 20);
   };

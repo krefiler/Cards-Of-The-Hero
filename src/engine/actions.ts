@@ -6,7 +6,7 @@ import {
 import { nextFloat, nextInt, shuffle } from "./rng";
 import { enemyAscension } from "./ascension";
 import { BLOQUEIO_DA_MINGUANTE, CARTAS_DA_CRESCENTE, CHEIA, CRESCENTE, DANO_DA_CHEIA, MINGUANTE, faseAtiva, proximaFase } from "./lua";
-import { relicEffects, takeFirstStatusBonus } from "./modifiers";
+import { relicEffects, takeFirstStatusBonus, takeOncePerCombat } from "./modifiers";
 import { scaleDown, spawnEnemy } from "./scaling";
 import { STATUSES, calcDamage } from "./statuses";
 import type {
@@ -42,7 +42,7 @@ export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, 
         for (const target of targets) {
           const bonus = e.bonus && evalCondition(content, state, e.bonus.if, actor, target) ? e.bonus.amount : 0;
           // Dano por Combo (o de antes desta carta) e por cartas jogadas no turno (esta inclusive): medidos aqui, no começo.
-          const porCartas = (e.perCombo ?? 0) * state.combo + (e.perCardPlayed ?? 0) * state.stats.cardsThisTurn;
+          const porCartas = (e.perCombo ?? 0) * state.combo + (e.perCardPlayed ?? 0) * Math.min(state.stats.cardsThisTurn, e.perCardPlayedMax ?? Infinity);
           const scale = actor === "player" ? 1 : state.enemies[actor]!.dmgScale;
           out.push({
             type: "damage", source: actor, target, amount: scaleDown(e.amount + bonus + porCartas, scale),
@@ -363,9 +363,11 @@ function execute(ctx: Ctx, a: GameAction): void {
     case "gainCombo":
       enqueue(ctx, changeCombo(ctx, a.amount));
       return;
-    case "advancePhase":
-      enqueue(ctx, changePhase(ctx));
+    case "advancePhase": {
+      const compra = state.fase !== null ? takeOncePerCombat(state.modifiers, state.modsUsed, "firstPhaseDraw") : 0;
+      enqueue(ctx, [...changePhase(ctx), ...(compra > 0 ? [{ type: "draw", amount: compra } as const] : [])]);
       return;
+    }
     case "gainEnergy":
       state.player.energy += a.amount;
       ctx.events.push({ type: "energy", amount: a.amount, total: state.player.energy });
