@@ -7,7 +7,7 @@ import { BibliotecaDeEfeitos, EFEITOS_POR_TRAS, ORIGEM_POR_EFEITO, carregarEfeit
 import { SPRITES } from "../src/render/catalogo";
 import { carregarSprite, limparCacheDeSprites, type DepsDeCarregamento, type Fonte } from "../src/render/sprites";
 import { App } from "../src/ui/app";
-import { allyRect, enemyRect } from "../src/ui/layout";
+import { allyPlace, enemyRect } from "../src/ui/layout";
 import { Renderer, ESCUDO_PX_POR_EFEITO, LEGIAO_PX, PACTO_DESLOCAMENTO_PX } from "../src/ui/render";
 
 const DIR = new URL("../public/assets/sprites/herois/necromante/", import.meta.url);
@@ -114,8 +114,8 @@ describe("efeitos do Necromante no combate", () => {
     expect(c.ate(() => c.efeitos().includes("erguer_ossos"))).toBe(true);
     expect(c.r.heroAnim!.nome).toBe("habilidade");
     const e = c.r.bib!.ativos.find((x) => x.nome === "erguer_ossos")!;
-    const r = allyRect(0);
-    expect([e.x, e.y]).toEqual([r.x + r.w / 2, r.y + r.h]);
+    const p = allyPlace(0, 1);
+    expect([e.x, e.y]).toEqual([p.cx, p.feet]);
   });
 
   it("Horda: um efeito por aliado que surge", async () => {
@@ -170,7 +170,7 @@ describe("efeitos do Necromante no combate", () => {
     c.joga("sacrificio", undefined, { sacrificeUid: uid });
     expect(c.ate(() => c.efeitos().includes("explosao_ossos"))).toBe(true);
     const e = c.r.bib!.ativos.find((x) => x.nome === "explosao_ossos")!;
-    const r = allyRect(0);
-    expect([e.x, e.y]).toEqual([r.x + r.w / 2, r.y + r.h / 2]);
+    const p = allyPlace(0, 2); // o sacrifício acontece com 2 aliados em campo
+    expect([e.x, e.y]).toEqual([p.cx, p.feet - 16]);
   });
 });

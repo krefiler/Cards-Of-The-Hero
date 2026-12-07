@@ -404,7 +404,7 @@ export class Game {
   }
 
   private allyAt(x: number, y: number): number {
-    return this.state.allies.findIndex((a, i) => a.hp > 0 && inside(allyRect(i), x, y));
+    return this.state.allies.findIndex((a, i) => a.hp > 0 && inside(allyRect(i, this.state.allies.length), x, y));
   }
 
   pointerMove(x: number, y: number): void {

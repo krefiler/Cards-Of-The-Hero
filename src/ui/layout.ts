@@ -32,11 +32,52 @@ export function enemyRect(index: number): Rect {
   return { x: 150 + index * 62, y: 50, w: 56, h: 52 };
 }
 
-/** Aliados (Sistema de Aliados): fila de 2 colunas entre o herói e os inimigos; cada espaço tem o corpo, a barra de vida e o texto. */
-export const ALLY_W = 23;
-export const ALLY_H = 38;
-export function allyRect(index: number): Rect {
-  return { x: 98 + (index % 2) * 25, y: 50 + Math.floor(index / 2) * 42, w: ALLY_W, h: ALLY_H };
+/**
+ * Aliados: ficam à frente do herói, entre ele e os inimigos, em duas fileiras alternadas (o 1º atrás, o 2º à frente, o 3º atrás...).
+ * A de trás fica mais alta na tela e um pouco menor (90%); a da frente, mais baixa. Os dois grupos de x se intercalam, então um
+ * não cobre o outro. Abaixo dos inimigos (e da barra de vida deles) e acima da mão. Com mais de 5 aliados (7 com o Senhor dos
+ * Mortos) o espaçamento e a escala diminuem.
+ */
+export const ALLY_W = 26;
+export const ALLY_H = 48;
+/** Largura e altura (em unidades) das formas simples dos aliados sem arte. */
+export const ALLY_FORMA_W = 23;
+export const ALLY_FORMA_H = 38;
+const ALLY_X0 = 112;
+const ALLY_FEET_TRAS = 160;
+const ALLY_FEET_FRENTE = 176;
+/** Pixels internos por pixel do sprite do aliado: a fileira da frente e a de trás (90% da frente). */
+const ALLY_ESCALA_FRENTE = 0.55;
+const ALLY_ESCALA_TRAS = 0.5;
+/** A partir de quantos aliados o campo aperta (o espaçamento e a escala caem para ~85%). */
+export const ALLY_CAMPO_NORMAL = 5;
+
+export interface AllyPlace {
+  /** Centro e pé (chão) do aliado, em unidades. */
+  cx: number;
+  feet: number;
+  /** Escala do sprite (pixels internos por pixel do desenho). */
+  escala: number;
+  /** Fileira: a de trás é desenhada primeiro. */
+  fileira: "tras" | "frente";
+}
+
+export function allyPlace(index: number, total: number): AllyPlace {
+  const aperta = total > ALLY_CAMPO_NORMAL;
+  const k = aperta ? 0.85 : 1;
+  const tras = index % 2 === 0;
+  return {
+    cx: ALLY_X0 + index * (aperta ? 28 : 34),
+    feet: tras ? ALLY_FEET_TRAS : ALLY_FEET_FRENTE,
+    escala: (tras ? ALLY_ESCALA_TRAS : ALLY_ESCALA_FRENTE) * k,
+    fileira: tras ? "tras" : "frente",
+  };
+}
+
+/** Área do aliado `index` (de `total`): do alto da barra de vida até o chão. Serve para o mouse, a mira e as setas de intenção. */
+export function allyRect(index: number, total = index + 1): Rect {
+  const p = allyPlace(index, total);
+  return { x: Math.round(p.cx - ALLY_W / 2), y: p.feet - ALLY_H, w: ALLY_W, h: ALLY_H };
 }
 
 /** Faixa da intenção do inimigo `index`: logo acima dele. */

@@ -46,6 +46,21 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
   },
 };
 
+/** Sprite de um aliado: o JSON da folha (160x160, âncora 80,152) e a altura do corpo parado em pixels do sprite (para pôr a barra de vida acima da cabeça). */
+export interface SpriteDeAliado {
+  folha: string;
+  altura: number;
+}
+
+const PASTA_ALIADOS = "/assets/sprites/aliados/";
+
+/** Aliados com arte animada, pelo id do aliado (`allies.json`). Os demais (os do Guardião, por enquanto) usam as formas simples. */
+export const SPRITES_ALIADOS: Record<string, SpriteDeAliado> = {
+  esqueleto: { folha: `${PASTA_ALIADOS}esqueleto/aliado_esqueleto_160_v1.json`, altura: 82 },
+  "cavaleiro-ossudo": { folha: `${PASTA_ALIADOS}cavaleiro_ossudo/aliado_cavaleiro_ossudo_160_v1.json`, altura: 114 },
+  "espirito-do-veu": { folha: `${PASTA_ALIADOS}espirito_do_veu/aliado_espirito_do_veu_160_v1.json`, altura: 104 },
+};
+
 /** Caminhos do sprite `nome` (o campo `spriteAnimado` do personagem), ou undefined se não existe no catálogo. */
 export function caminhosDoSprite(nome: string | undefined): CaminhosDoSprite | undefined {
   return nome === undefined ? undefined : SPRITES[nome];

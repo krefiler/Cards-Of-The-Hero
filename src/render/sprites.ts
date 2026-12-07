@@ -171,6 +171,8 @@ export interface OpcoesDeDesenho {
   flash?: boolean;
   /** Pixels internos por unidade do contexto (o jogo desenha em unidades de 2 pixels). Padrão 1. */
   pixelsPorUnidade?: number;
+  /** Aceita escala fracionada (os aliados, menores que o herói). Sem isto a escala tem de ser inteira. */
+  escalaLivre?: boolean;
 }
 
 export class SpriteAnimado {
@@ -330,7 +332,7 @@ function desenharQuadro(
   ctx: CanvasRenderingContext2D, r: Recursos, imagem: Fonte, n: number, x: number, y: number, escala: number,
   opcoes: OpcoesDeDesenho, tinta: () => CanvasLike | null,
 ): void {
-  if (!Number.isInteger(escala) || escala < 1) throw new Error(`A escala do sprite deve ser um inteiro >= 1 (veio ${escala})`);
+  if (opcoes.escalaLivre ? !(escala > 0) : !Number.isInteger(escala) || escala < 1) throw new Error(`A escala do sprite deve ser um inteiro >= 1 (veio ${escala})`);
   const ppu = opcoes.pixelsPorUnidade ?? 1;
   const { largura, altura } = r.def.frame;
   const px = 1 / ppu; // um pixel interno, na unidade do contexto

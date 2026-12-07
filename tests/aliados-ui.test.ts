@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createCombat, endTurn, fullProfile, playCard, type CombatState } from "../src/engine";
 import { content as C } from "../src/data";
 import { App } from "../src/ui/app";
-import { ALLY_H, ALLY_W, HERO, W, allyRect, enemyRect, intentRect, type Rect } from "../src/ui/layout";
+import { ALLY_H, ALLY_W, HAND_Y, HERO, W, allyPlace, allyRect, enemyRect, intentRect, type Rect } from "../src/ui/layout";
 import { Renderer } from "../src/ui/render";
 import { intentInfo } from "../src/ui/text";
 import { applyEvent, initialView, snapView } from "../src/ui/view";
@@ -43,18 +43,30 @@ function setup() {
 }
 
 describe("layout dos aliados", () => {
-  it("até 4 espaços entre o herói e os inimigos, sem se sobrepor e dentro da tela", () => {
-    const rs = [0, 1, 2, 3].map(allyRect);
-    for (const r of rs) {
-      expect(r.w).toBe(ALLY_W);
-      expect(r.h).toBe(ALLY_H);
-      expect(r.x).toBeGreaterThanOrEqual(HERO.x + HERO.w);
-      expect(r.x + r.w).toBeLessThanOrEqual(enemyRect(0).x);
-      expect(r.y + r.h).toBeLessThanOrEqual(188);
-      expect(r.x + r.w).toBeLessThanOrEqual(W);
-      expect(overlap(r, intentRect(0))).toBe(false);
+  it("5 aliados (7 com o Senhor dos Mortos) à frente do herói, em duas fileiras, sem se cobrir e fora da área dos inimigos e da mão", () => {
+    for (const n of [1, 3, 5, 7]) {
+      const rs = Array.from({ length: n }, (_, i) => allyRect(i, n));
+      const ps = Array.from({ length: n }, (_, i) => allyPlace(i, n));
+      rs.forEach((r, i) => {
+        expect(r.w).toBe(ALLY_W);
+        expect(r.h).toBe(ALLY_H);
+        expect(r.x, `x ${i}/${n}`).toBeGreaterThanOrEqual(HERO.x + HERO.w);
+        expect(r.x + r.w).toBeLessThanOrEqual(W);
+        expect(ps[i]!.feet, `pé ${i}/${n}`).toBeLessThanOrEqual(HAND_Y);
+        expect(r.y).toBeGreaterThanOrEqual(enemyRect(0).y + enemyRect(0).h + 4); // abaixo dos inimigos (o corpo deles termina antes da barra de vida)
+      });
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) expect(overlap(rs[i]!, rs[j]!), `${i}/${j} de ${n}`).toBe(false);
     }
-    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) expect(overlap(rs[i]!, rs[j]!), `${i}/${j}`).toBe(false);
+  });
+
+  it("fileiras alternadas: a de trás é mais alta na tela e 90% da escala da frente; o campo apertado encolhe", () => {
+    const normal = Array.from({ length: 5 }, (_, i) => allyPlace(i, 5));
+    expect(normal.map((p) => p.fileira)).toEqual(["tras", "frente", "tras", "frente", "tras"]);
+    expect(normal[0]!.feet).toBeLessThan(normal[1]!.feet);
+    expect(normal[0]!.escala / normal[1]!.escala).toBeCloseTo(0.9, 1);
+    const apertado = Array.from({ length: 7 }, (_, i) => allyPlace(i, 7));
+    expect(apertado[1]!.escala).toBeLessThan(normal[1]!.escala);
+    expect(apertado[6]!.cx).toBeLessThan(enemyRect(2).x + 140);
   });
 });
 

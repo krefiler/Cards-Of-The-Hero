@@ -17,13 +17,13 @@ import {
   H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, RESET_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
   ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, characterTileRect, LIST_VIEW, TALENT_VIEW, TALENT_ROW_H, talentChipRect, TREE_ROW_H, TREE_NODE_H, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
-  shopPotionRect, shopRelicRect, intentRect, allyRect, ALLY_W, ALLY_H, placeTooltip, powerRect, previewRect, POWER_ICON, type Rect,
+  shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, ALLY_FORMA_W, ALLY_FORMA_H, type AllyPlace, placeTooltip, powerRect, previewRect, POWER_ICON, type Rect,
 } from "./layout";
 import { SpriteStore } from "./sprites";
 import { tipoDeJogada } from "../render/animacao";
 import { carregarEfeitos, type BibliotecaDeEfeitos, type EfeitoAtivo } from "../render/efeitos";
 import { FLASH_ALVO_MS, HIT_STOP_MS, emFlash, recuoDoAlvo, tremorDeTela } from "../render/impacto";
-import { caminhosDoSprite } from "../render/catalogo";
+import { SPRITES_ALIADOS, caminhosDoSprite } from "../render/catalogo";
 import { TEXTO_DE_PRIVACIDADE } from "./conta";
 import { carregarRetratos, expressaoAgora, type Retratos } from "../render/retratos";
 import { QUADRO_EFEITO, QUADRO_IMPACTO, QUADRO_LANCAMENTO, TREMOR_DANO_PX, carregarSprite, type SpriteAnimado } from "../render/sprites";
@@ -229,6 +229,9 @@ interface Hotspot { key: string; rect: Rect; title: string; body: string; color:
 /** Rosto do herói no HUD de combate (unidades de 2 px): a moldura começa a 8 px (4 unidades) das bordas; o rosto é de 48x48 px. */
 const ROSTO_X = 4, ROSTO_Y = 4, ROSTO_BORDA = 1, ROSTO_LADO = 24;
 
+/** Aliado que acabou de sair do campo: com arte, o sprite toca o "morrer" até o fim; sem arte, some em 0,5 s. */
+interface Fantasma { ally: ViewAlly; index: number; total: number; t0: number; anim?: SpriteAnimado; fimT?: number }
+
 export class Renderer {
   private sprites = new SpriteStore();
   private cardPos = new Map<number, Pt>();
@@ -244,7 +247,12 @@ export class Renderer {
   private shakes = new Map<string, number>();
   private lunges = new Map<string, number>();
   /** Aliados que acabaram de morrer: somem em fade no lugar em que estavam. */
-  private fantasmas: { ally: ViewAlly; index: number; t0: number }[] = [];
+  private fantasmas: Fantasma[] = [];
+  /** Aliados com arte: o sprite de cada um (com o relógio próprio), os pedidos de carga (uid → quando) e a posição suavizada. */
+  private aliadoAnims = new Map<number, SpriteAnimado>();
+  private aliadoPedidos = new Map<number, number>();
+  private posAliados = new Map<number, AllyPlace>();
+  private aliadosT = 0;
   /** Efeitos que esperam a hora de tocar (os ossos que se erguem depois do pacto): quando e o que fazer. */
   private agendados: { ate: number; fn: () => void }[] = [];
   /** Os ossos de uma invocação só se erguem depois deste instante (o Pacto Funerário vem antes). */
@@ -346,6 +354,8 @@ export class Renderer {
     // A contagem para encerrar o turno sozinho espera as cartas voarem, o herói parar de animar e os efeitos acabarem.
     g.telaOcupada = () => this.flying.length > 0 || (this.heroAnim !== null && this.heroAnim.nome !== "parado") || (this.bib?.ativos.length ?? 0) > 0 || this.agendados.length > 0;
     this.heroAnim?.atualizar(dt);
+    for (const s of this.aliadoAnims.values()) s.atualizar(dt);
+    for (const f of this.fantasmas) f.anim?.atualizar(dt);
     this.bib?.atualizar(dt);
     this.forgetCardsOutsideHand();
     this.hotspots = [];
@@ -472,6 +482,9 @@ export class Renderer {
     this.shakes.clear();
     this.lunges.clear();
     this.fantasmas = [];
+    this.aliadoAnims.clear();
+    this.aliadoPedidos.clear();
+    this.posAliados.clear();
     this.agendados = [];
     this.erguerDepoisDe = 0;
     this.banner = null;
@@ -493,7 +506,7 @@ export class Renderer {
   private rectDoAlvo(ref: FxTarget): Rect {
     if (typeof ref !== "object") return entityRect(ref);
     const i = this.game.view.allies.findIndex((a) => a.uid === ref.ally);
-    return allyRect(Math.max(0, i));
+    return allyRect(Math.max(0, i), this.game.view.allies.length);
   }
 
   private consumeFx(): void {
@@ -513,11 +526,23 @@ export class Renderer {
           // Dano que passou (o golpe acertou): impacto no alvo, com parada, flash, tremor de tela e recuo.
           if (fx.target === "player") this.rostoDanoT0 = g.time;
           this.impactoEm(this.key(fx.target), true);
+          if (typeof fx.target === "object") this.aliadoAnims.get(fx.target.ally)?.tocar("dano"); // aliado com arte: animação de dano
           if (fx.target === "player" && this.heroAnim && !(fx.propria && this.heroAnim.nome === "habilidade")) this.iniciarDano();
           break;
         case "lunge": this.lunges.set(this.key(fx.enemy), entry.t); break;
-        case "allyLunge": this.lunges.set(`a${fx.uid}`, entry.t); break;
-        case "allyGone": this.fantasmas.push({ ally: fx.ally, index: fx.index, t0: entry.t }); break;
+        case "allyLunge":
+          this.lunges.set(`a${fx.uid}`, entry.t);
+          this.aliadoAnims.get(fx.uid)?.tocar("atacar");
+          break;
+        case "allyGone": {
+          // Com arte: o sprite toca o "morrer" inteiro e só então some (vale para morte, sacrifício e fim do tempo do Espírito).
+          const anim = this.aliadoAnims.get(fx.ally.uid);
+          this.aliadoAnims.delete(fx.ally.uid);
+          this.aliadoPedidos.delete(fx.ally.uid);
+          anim?.tocar("morrer");
+          this.fantasmas.push({ ally: fx.ally, index: fx.index, total: this.game.view.allies.length + 1, t0: entry.t, ...(anim ? { anim } : {}) });
+          break;
+        }
         case "banner": this.banner = { text: fx.text, t0: entry.t }; break;
         case "death":
           if (fx.target === "player") {
@@ -629,8 +654,8 @@ export class Renderer {
     const bib = this.bib;
     if (!bib?.nomes.includes(nome)) return;
     const tocar = () => {
-      const r = allyRect(index);
-      bib.tocarEfeito(nome, r.x + r.w / 2, nome === "erguer_ossos" ? r.y + r.h : r.y + r.h / 2);
+      const p = allyPlace(index, this.game.view.allies.length);
+      bib.tocarEfeito(nome, p.cx, nome === "erguer_ossos" ? p.feet : p.feet - 16);
     };
     const agora = this.game.time;
     if (nome === "erguer_ossos" && this.erguerDepoisDe > agora) this.agendados.push({ ate: this.erguerDepoisDe, fn: tocar });
@@ -951,14 +976,17 @@ export class Renderer {
   }
 
   /**
-   * Os aliados (Sistema de Aliados): fila entre o herói e os inimigos, cada um com corpo na cor do tipo, barra de vida,
-   * ataque, ícones de Provocação e Espinhos e os pontos de crescimento. Sem arte: formas simples em verde e laranja.
-   * Também marca quem cada inimigo vai acertar (a Provocação desvia os ataques de alvo único).
+   * Os aliados: à frente do herói, em duas fileiras alternadas (ver `allyPlace`), desenhados de trás para a frente. Quem tem arte
+   * (Esqueleto, Cavaleiro Ossudo, Espírito do Véu) é um sprite animado; os demais (os do Guardião) são formas simples. Acima de cada
+   * um ficam o ataque, a vida e a barra (e, no Espírito, os turnos que restam). Também marca quem cada inimigo vai acertar.
    */
   private aliados(now: number): void {
     const { ctx, game } = this;
     const { view, state, content } = game;
     if (view.allies.length === 0 && this.fantasmas.length === 0) return;
+    const total = view.allies.length;
+    const dt = Math.max(0, Math.min(100, now - this.aliadosT));
+    this.aliadosT = now;
     // Quem cada ataque anunciado vai acertar: o herói, o aliado com Provocação ou todos.
     const visados = new Map<number, number>();
     let miraNoHeroi = 0;
@@ -970,11 +998,11 @@ export class Renderer {
       const de = enemyRect(i);
       if (info.alvo === "aliado" && info.allyUid !== null) {
         const k = view.allies.findIndex((a) => a.uid === info.allyUid);
-        if (k >= 0) { visados.set(info.allyUid, (visados.get(info.allyUid) ?? 0) + 1); setas.push({ de, para: allyRect(k) }); }
+        if (k >= 0) { visados.set(info.allyUid, (visados.get(info.allyUid) ?? 0) + 1); setas.push({ de, para: allyRect(k, total) }); }
       } else if (info.alvo === "todos") {
         miraNoHeroi++;
         setas.push({ de, para: HERO });
-        view.allies.forEach((a, k) => { visados.set(a.uid, (visados.get(a.uid) ?? 0) + 1); setas.push({ de, para: allyRect(k) }); });
+        view.allies.forEach((a, k) => { visados.set(a.uid, (visados.get(a.uid) ?? 0) + 1); setas.push({ de, para: allyRect(k, total) }); });
       } else {
         miraNoHeroi++;
         setas.push({ de, para: HERO });
@@ -988,69 +1016,163 @@ export class Renderer {
       for (let p = 1; p < passos; p += 2) rect(ctx, Math.round(x0 + ((x1 - x0) * p) / passos), Math.round(y0 + ((y1 - y0) * p) / passos), 1, 1, C.coral);
     }
     ctx.globalAlpha = 1;
-    view.allies.forEach((a, i) => this.aliado(a, allyRect(i), now, visados.get(a.uid) ?? 0, true, i));
-    if (miraNoHeroi > 0 && view.allies.length > 0) this.hotspots.push({ key: "alvo-heroi", rect: { x: HERO.x, y: HERO.y + HERO.h - 12, w: HERO.w, h: 12 }, title: "Alvo dos ataques", body: `${miraNoHeroi} ataque${miraNoHeroi > 1 ? "s" : ""} inimigo${miraNoHeroi > 1 ? "s" : ""} vai${miraNoHeroi > 1 ? "o" : ""} acertar você.`, color: C.coral });
-    // Aliados que acabaram de morrer: somem em 0,5 s.
-    this.fantasmas = this.fantasmas.filter((f) => game.time - f.t0 < 500);
-    for (const f of this.fantasmas) {
-      ctx.globalAlpha = Math.max(0, 1 - (game.time - f.t0) / 500);
-      this.aliado(f.ally, allyRect(f.index), now, 0, false);
+    // Os que morreram: com arte, tocam o "morrer" inteiro e só então somem; sem arte, somem em 0,5 s.
+    for (const f of this.fantasmas) if (f.anim && f.anim.terminou && f.fimT === undefined) f.fimT = game.time;
+    this.fantasmas = this.fantasmas.filter((f) => (f.anim ? f.fimT === undefined || game.time - f.fimT < 140 : game.time - f.t0 < 500));
+    for (const u of [...this.posAliados.keys()]) {
+      if (!view.allies.some((a) => a.uid === u) && !this.fantasmas.some((f) => f.ally.uid === u)) this.posAliados.delete(u);
+    }
+    type Item = { ally: ViewAlly; lugar: AllyPlace; indice: number; fantasma?: Fantasma };
+    const itens: Item[] = view.allies.map((a, i) => ({ ally: a, lugar: this.lugarSuave(a.uid, allyPlace(i, total), dt), indice: i }));
+    for (const f of this.fantasmas) itens.push({ ally: f.ally, lugar: this.posAliados.get(f.ally.uid) ?? allyPlace(f.index, f.total), indice: -1, fantasma: f });
+    itens.sort((x, y) => x.lugar.feet - y.lugar.feet || x.lugar.cx - y.lugar.cx); // de trás para a frente
+    for (const it of itens) {
+      if (it.fantasma) {
+        const f = it.fantasma;
+        if (!f.anim) ctx.globalAlpha = Math.max(0, 1 - (game.time - f.t0) / 500);
+        this.aliado(it.ally, it.lugar, now, 0, false, -1, f.anim ?? null, total);
+        ctx.globalAlpha = 1;
+      } else this.aliado(it.ally, it.lugar, now, visados.get(it.ally.uid) ?? 0, true, it.indice, this.animDoAliado(it.ally), total);
     }
     ctx.globalAlpha = 1;
+    if (miraNoHeroi > 0 && view.allies.length > 0) this.hotspots.push({ key: "alvo-heroi", rect: { x: HERO.x, y: HERO.y + HERO.h - 12, w: HERO.w, h: 12 }, title: "Alvo dos ataques", body: `${miraNoHeroi} ataque${miraNoHeroi > 1 ? "s" : ""} inimigo${miraNoHeroi > 1 ? "s" : ""} vai${miraNoHeroi > 1 ? "o" : ""} acertar você.`, color: C.coral });
   }
 
-  /** Um aliado: corpo, ícones, pontos de crescimento, ataque, barra de vida e dica ao passar o mouse. */
-  private aliado(a: ViewAlly, base: Rect, now: number, visado: number, comDica = true, indice = -1): void {
+  /** A posição do aliado desliza até o lugar novo (quando um colega some ou entra, o campo se reorganiza sem pulo). */
+  private lugarSuave(uid: number, alvo: AllyPlace, dtMs: number): AllyPlace {
+    const atual = this.posAliados.get(uid);
+    if (!atual) { this.posAliados.set(uid, { ...alvo }); return alvo; }
+    const f = this.app.opcoes.reduzirMovimento ? 1 : 1 - Math.exp(-dtMs / 90);
+    atual.cx += (alvo.cx - atual.cx) * f;
+    atual.feet += (alvo.feet - atual.feet) * f;
+    atual.escala += (alvo.escala - atual.escala) * f;
+    atual.fileira = alvo.fileira;
+    return atual;
+  }
+
+  /** O sprite animado do aliado (null se ele não tem arte ou se a folha ainda está carregando). Cada aliado tem o seu, com o relógio próprio. */
+  private animDoAliado(a: ViewAlly): SpriteAnimado | null {
+    const arte = SPRITES_ALIADOS[a.defId];
+    if (!arte) return null;
+    const feito = this.aliadoAnims.get(a.uid);
+    if (feito) return feito;
+    if (!this.aliadoPedidos.has(a.uid)) {
+      this.aliadoPedidos.set(a.uid, this.game.time);
+      this.carregar(arte.folha).then((s) => {
+        if (!this.aliadoPedidos.has(a.uid)) return; // o combate acabou ou o aliado já se foi
+        s.tocar("parado");
+        this.aliadoAnims.set(a.uid, s);
+      }).catch(() => { /* sem a arte, ficam as formas simples */ });
+    }
+    return null;
+  }
+
+  /** Um aliado: sprite animado (ou forma simples), barra de vida, ataque e ícones acima, e a dica ao passar o mouse. */
+  private aliado(a: ViewAlly, lugar: AllyPlace, now: number, visado: number, comDica: boolean, indice: number, anim: SpriteAnimado | null, total: number): void {
+    const arte = SPRITES_ALIADOS[a.defId];
+    if (arte && anim) { this.aliadoComArte(a, lugar, now, visado, comDica, indice, anim, arte.altura); }
+    else if (arte && comDica && this.game.time - (this.aliadoPedidos.get(a.uid) ?? -1e9) < 800) { /* carregando a folha: nada a mostrar por um instante */ }
+    else this.aliadoForma(a, lugar, now, visado, comDica, indice);
+    if (comDica) {
+      const def = this.app.content.allies[a.defId];
+      const cor = def?.cor ?? C.green;
+      const estagio = a.noGrowth ? "Não cresce" : a.stage >= 3 ? "Adulto" : `crescimento ${a.stage}/3`;
+      const extras = [a.turns !== undefined ? `Some em ${a.turns} turno${a.turns > 1 ? "s" : ""} (sem dar Alma).` : "", a.ignoresBlock ? "O ataque ignora bloqueio." : "", a.taunt ? "Provocação: os ataques inimigos de alvo único vão nele." : "", a.thorns > 0 ? `Espinhos ${a.thorns}: quem o atacar leva ${a.thorns} de dano.` : "", def?.description && !a.taunt && a.thorns === 0 && a.turns === undefined && !a.ignoresBlock && !a.noGrowth ? def.description : ""].filter(Boolean);
+      this.hotspots.push({
+        key: `a:${a.uid}`, rect: allyRect(indice, total), title: a.name,
+        body: [`Vida ${a.hp}/${a.maxHp}. Ataque ${a.attack}. ${estagio}.`, ...extras, "Ataca o primeiro inimigo no fim do seu turno."].join(" "), color: cor,
+      });
+    }
+  }
+
+  /** Acima do aliado: (turnos e ícones), o ataque (dourado) e a vida, e a barra de vida. `topo` é o y da cabeça. */
+  private barraDoAliado(a: ViewAlly, cx: number, topo: number, visado: number): void {
     const { ctx } = this;
-    const r = comDica ? this.offset(`a${a.uid}`, base, now, false) : base;
-    const cor = this.app.content.allies[a.defId]?.cor ?? C.green;
-    rect(ctx, r.x + 1, r.y + 19, ALLY_W - 2, 3, "rgba(26,28,44,0.5)"); // sombra
-    outlined(ctx, r.x + 2, r.y + 3, ALLY_W - 4, 16, cor);
+    const barY = topo - 6;
+    rect(ctx, cx - 13, barY - 1, 26, 6, visado > 0 ? C.coral : C.ink);
+    rect(ctx, cx - 12, barY, 24, 4, C.plum);
+    rect(ctx, cx - 12, barY, Math.round((24 * Math.max(0, a.hp)) / a.maxHp), 4, C.green);
+    const textoY = barY - 9;
+    text(ctx, `${a.attack}`, cx - 12, textoY, { color: C.gold, bold: true });
+    text(ctx, `${a.hp}/${a.maxHp}`, cx + 13, textoY, { align: "right", color: C.snow });
+    let x = cx - 13;
+    const chipY = textoY - 9;
+    if (a.turns !== undefined) {
+      rect(ctx, x, chipY, 14, 8, ESPECTRAL_ESCURO);
+      text(ctx, `${a.turns}t`, x + 7, chipY, { align: "center", color: ESPECTRAL, bold: true, shadow: false });
+      x += 16;
+    }
+    if (a.taunt) { rect(ctx, x, chipY, 7, 7, C.blue); this.glyph("shield", x, chipY, C.snow); x += 9; }
+    if (a.thorns > 0) { rect(ctx, x, chipY, 7, 7, C.red); this.glyph("spikes", x, chipY, C.snow); }
+  }
+
+  /** O aliado com arte: sprite no chão do lugar, barra acima, mira de sacrifício e o "!" de quem vai ser atacado. */
+  private aliadoComArte(a: ViewAlly, lugar: AllyPlace, now: number, visado: number, comDica: boolean, indice: number, anim: SpriteAnimado, altura: number): void {
+    const { ctx } = this;
+    const h = (altura * lugar.escala) / UNIT; // altura do corpo, em unidades
+    rect(ctx, Math.round(lugar.cx - 9), Math.round(lugar.feet - 1), 18, 3, "rgba(26,28,44,0.5)"); // sombra
     const golpe = this.impactos.get(`a${a.uid}`);
-    if (comDica && golpe && emFlash(now - golpe.t0)) rect(ctx, r.x + 2, r.y + 3, ALLY_W - 4, 16, "rgba(255,255,255,0.9)");
-    text(ctx, a.name.charAt(0), r.x + ALLY_W / 2, r.y + 6, { bold: true, align: "center", color: C.ink, shadow: false });
+    anim.desenhar(ctx, lugar.cx, lugar.feet, lugar.escala, { pixelsPorUnidade: UNIT, escalaLivre: true, flash: comDica && !!golpe && emFlash(now - golpe.t0) });
+    if (!comDica) return;
+    this.barraDoAliado(a, lugar.cx, lugar.feet - h - 2, visado);
+    if (visado > 0) text(ctx, `!${visado > 1 ? visado : ""}`, lugar.cx + 14, lugar.feet - h / 2 - 4, { bold: true, align: "center", color: C.coral });
+    // Mira de sacrifício (carta do Necromante): destaque no escolhido e o número de cada aliado.
+    if (indice >= 0 && this.game.mirando && this.game.miraEmAliados) {
+      const destacado = this.game.mira === indice;
+      if (destacado) {
+        const pulso = Math.floor(this.game.time / 200) % 2;
+        strokeRect(ctx, lugar.cx - 13 - pulso, lugar.feet - h - 2 - pulso, 26 + pulso * 2, h + 4 + pulso * 2, C.snow);
+        strokeRect(ctx, lugar.cx - 15 - pulso, lugar.feet - h - 4 - pulso, 30 + pulso * 2, h + 8 + pulso * 2, C.gold);
+      }
+      const n = this.game.numeroDoAliado(indice);
+      if (n > 0) {
+        outlined(ctx, lugar.cx - 5, lugar.feet - h / 2 - 6, 10, 11, destacado ? C.gold : C.ink);
+        text(ctx, `${n}`, lugar.cx, lugar.feet - h / 2 - 4, { align: "center", color: destacado ? C.ink : C.snow, shadow: false });
+      }
+    }
+  }
+
+  /** A forma simples (aliados sem arte): corpo na cor do tipo, ícones, pontos de crescimento, ataque e barra de vida. */
+  private aliadoForma(a: ViewAlly, lugar: AllyPlace, now: number, visado: number, comDica: boolean, indice: number): void {
+    const { ctx } = this;
+    const base: Rect = { x: Math.round(lugar.cx - ALLY_FORMA_W / 2), y: Math.round(lugar.feet - ALLY_FORMA_H), w: ALLY_FORMA_W, h: ALLY_FORMA_H };
+    const r = comDica ? this.offset(`a${a.uid}`, base, now, false) : base;
+    const W_ = ALLY_FORMA_W;
+    const cor = this.app.content.allies[a.defId]?.cor ?? C.green;
+    rect(ctx, r.x + 1, r.y + 19, W_ - 2, 3, "rgba(26,28,44,0.5)"); // sombra
+    outlined(ctx, r.x + 2, r.y + 3, W_ - 4, 16, cor);
+    const golpe = this.impactos.get(`a${a.uid}`);
+    if (comDica && golpe && emFlash(now - golpe.t0)) rect(ctx, r.x + 2, r.y + 3, W_ - 4, 16, "rgba(255,255,255,0.9)");
+    text(ctx, a.name.charAt(0), r.x + W_ / 2, r.y + 6, { bold: true, align: "center", color: C.ink, shadow: false });
     // Provocação (escudo azul, canto esquerdo) e Espinhos (pontas vermelhas, canto direito).
     if (a.taunt) { rect(ctx, r.x, r.y, 7, 7, C.blue); this.glyph("shield", r.x, r.y, C.snow); }
-    if (a.thorns > 0) { rect(ctx, r.x + ALLY_W - 7, r.y, 7, 7, C.red); this.glyph("spikes", r.x + ALLY_W - 7, r.y, C.snow); }
-    // Crescimento: três pontos no pé do corpo (cheios = passos já dados; os três cheios = Adulto). Os aliados do Necromante não crescem.
+    if (a.thorns > 0) { rect(ctx, r.x + W_ - 7, r.y, 7, 7, C.red); this.glyph("spikes", r.x + W_ - 7, r.y, C.snow); }
+    // Crescimento: três pontos no pé do corpo (cheios = passos já dados; os três cheios = Adulto).
     if (!a.noGrowth) for (let k = 0; k < 3; k++) rect(ctx, r.x + 4 + k * 3, r.y + 16, 2, 2, k < a.stage ? C.gold : C.slate);
-    // Aliado temporário (Espírito do Véu): relógio com os turnos que restam, no canto de cima à esquerda.
     if (a.turns !== undefined) {
       rect(ctx, r.x, r.y, 9, 8, ESPECTRAL_ESCURO);
       text(ctx, `${a.turns}`, r.x + 4.5, r.y + 0.5, { align: "center", color: ESPECTRAL, bold: true, shadow: false });
     }
-    // Mira de sacrifício (carta do Necromante): destaque no escolhido e o número de cada aliado.
     if (comDica && indice >= 0 && this.game.mirando && this.game.miraEmAliados) {
       const destacado = this.game.mira === indice;
       if (destacado) {
         const pulso = Math.floor(this.game.time / 200) % 2;
-        strokeRect(ctx, r.x - 1 - pulso, r.y + 1 - pulso, ALLY_W + 2 + pulso * 2, 22 + pulso * 2, C.snow);
-        strokeRect(ctx, r.x - 3 - pulso, r.y - 1 - pulso, ALLY_W + 6 + pulso * 2, 26 + pulso * 2, C.gold);
+        strokeRect(ctx, r.x - 1 - pulso, r.y + 1 - pulso, W_ + 2 + pulso * 2, 22 + pulso * 2, C.snow);
+        strokeRect(ctx, r.x - 3 - pulso, r.y - 1 - pulso, W_ + 6 + pulso * 2, 26 + pulso * 2, C.gold);
       }
       const n = this.game.numeroDoAliado(indice);
       if (n > 0) {
-        outlined(ctx, r.x + ALLY_W - 11, r.y + 20, 10, 11, destacado ? C.gold : C.ink);
-        text(ctx, `${n}`, r.x + ALLY_W - 6, r.y + 22, { align: "center", color: destacado ? C.ink : C.snow, shadow: false });
+        outlined(ctx, r.x + W_ - 11, r.y + 20, 10, 11, destacado ? C.gold : C.ink);
+        text(ctx, `${n}`, r.x + W_ - 6, r.y + 22, { align: "center", color: destacado ? C.ink : C.snow, shadow: false });
       }
     }
-    // Ataque: número dourado no canto de baixo do corpo.
-    text(ctx, `${a.attack}`, r.x + ALLY_W - 4, r.y + 10, { align: "right", color: C.gold, bold: true });
-    // Barra de vida e número.
-    const bw = ALLY_W - 4;
+    text(ctx, `${a.attack}`, r.x + W_ - 4, r.y + 10, { align: "right", color: C.gold, bold: true });
+    const bw = W_ - 4;
     rect(ctx, r.x + 1, r.y + 22, bw + 2, 7, visado > 0 ? C.coral : C.ink);
     rect(ctx, r.x + 2, r.y + 23, bw, 5, C.plum);
     rect(ctx, r.x + 2, r.y + 23, Math.round((bw * Math.max(0, a.hp)) / a.maxHp), 5, C.green);
-    text(ctx, `${a.hp}/${a.maxHp}`, r.x + ALLY_W / 2, r.y + 30, { align: "center", color: C.snow });
-    if (visado > 0) text(ctx, `!${visado > 1 ? visado : ""}`, r.x + ALLY_W / 2, r.y - 8, { bold: true, align: "center", color: C.coral });
-    if (comDica) {
-      const def = this.app.content.allies[a.defId];
-      const estagio = a.noGrowth ? "Não cresce" : a.stage >= 3 ? "Adulto" : `crescimento ${a.stage}/3`;
-      const extras = [a.turns !== undefined ? `Some em ${a.turns} turno${a.turns > 1 ? "s" : ""} (sem dar Alma).` : "", a.ignoresBlock ? "O ataque ignora bloqueio." : "", a.taunt ? "Provocação: os ataques inimigos de alvo único vão nele." : "", a.thorns > 0 ? `Espinhos ${a.thorns}: quem o atacar leva ${a.thorns} de dano.` : "", def?.description && !a.taunt && a.thorns === 0 && a.turns === undefined && !a.ignoresBlock && !a.noGrowth ? def.description : ""].filter(Boolean);
-      this.hotspots.push({
-        key: `a:${a.uid}`, rect: { x: base.x, y: base.y, w: base.w, h: base.h }, title: a.name,
-        body: [`Vida ${a.hp}/${a.maxHp}. Ataque ${a.attack}. ${estagio}.`, ...extras, "Ataca o primeiro inimigo no fim do seu turno."].join(" "), color: cor,
-      });
-    }
+    text(ctx, `${a.hp}/${a.maxHp}`, r.x + W_ / 2, r.y + 30, { align: "center", color: C.snow });
+    if (visado > 0) text(ctx, `!${visado > 1 ? visado : ""}`, r.x + W_ / 2, r.y - 8, { bold: true, align: "center", color: C.coral });
   }
 
   /** O herói atual tem rosto de combate para o HUD? */
