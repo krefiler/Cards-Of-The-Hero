@@ -1274,3 +1274,55 @@ Guardião da natureza que caminha entre florestas e fungos, invoca aliados natur
 - **Mago (70 de vida).** Sopro Ardente virou ataque: 4 de dano e 5 Queimar (melhorado: 6 de dano e 7 Queimar). Geada Profunda custa 0; a melhorada, que antes só reduzia o custo, agora também aplica 2 Gelado antes de dobrar.
 
 **Elfa: Marca por carta (rodada de ajuste).** A Marca deixou de ser cobrada por golpe: cada carta de ataque que atinge um alvo marcado gasta 1 Marca dele e todos os golpes dessa carta nele recebem +5 (cartas de vários alvos gastam 1 de cada alvo). Implementação: o dano das cartas leva a marca `card` e o status `mark` tem `damageTakenPerCard`; o contexto guarda os alvos já cobrados da carta em jogo.
+
+
+## Necromante (8ª classe)
+
+Erudito das artes funerárias que domina a vida após a morte: evoca, comanda e vincula espíritos, manipulando restos mortais e pactos do além. Função: controle e invocação. Arma: cajado ritual. Dificuldade média. Usa o Sistema de Aliados, mas ao contrário do Guardião: muitos aliados frágeis e descartáveis, que ele sacrifica.
+
+**Base.** 66 de vida, 3 de energia, 5 cartas por turno. Baralho inicial: 4 Toque Sombrio, 4 Manto de Ossos, 1 Erguer Esqueleto e 1 Sacrifício. Relíquia inicial: **Lanterna Fantasma** (começa cada combate com 1 Esqueleto em campo e 2 Almas).
+
+**Almas e Sacrifício.** O Necromante tem um contador de **Almas**: ganha 1 quando um aliado dele morre ou é sacrificado, e 2 quando um inimigo morre. Cartas com **Almas X:** gastam X Almas para um efeito extra. **Sacrificar** remove um aliado seu (que vira 1 Alma) em troca de um efeito. Algumas cartas cobram vida além da energia (**Sangue**). Campo de até 5 aliados (7 com Senhor dos Mortos). Os aliados do Necromante não crescem.
+
+| Aliado | Vida | Ataque | Especial |
+| --- | --- | --- | --- |
+| Esqueleto | 4 | 2 | Nenhum |
+| Cavaleiro Ossudo | 10 | 4 | Nenhum |
+| Espírito do Véu | 3 | 4 | O ataque ignora bloqueio; some depois de 3 turnos |
+
+| # | Carta | Tipo, raridade e custo | Efeito |
+| --- | --- | --- | --- |
+| 1 | Toque Sombrio | Ataque, inicial, 1 | Cause 6 de dano. |
+| 2 | Manto de Ossos | Habilidade, inicial, 1 | Ganhe 5 de bloqueio. |
+| 3 | Erguer Esqueleto | Habilidade, inicial, 1 | Invoque um Esqueleto. |
+| 4 | Sacrifício | Habilidade, inicial, 0 | Sacrifique um aliado: ganhe 2 de energia. |
+| 5 | Toque Espectral | Ataque, comum, 1 | Cause 6 de dano. Aplique 1 Vulnerável. |
+| 6 | Muralha de Ossos | Habilidade, comum, 2 | Ganhe 12 de bloqueio. |
+| 7 | Horda | Habilidade, comum, 2 | Invoque 2 Esqueletos. |
+| 8 | Dreno de Vida | Ataque, comum, 1 | Cause 6 de dano. Almas 1: cure 4 de vida. |
+| 9 | Explosão de Ossos | Habilidade, comum, 1 | Sacrifique um aliado: cause 8 de dano a todos os inimigos. |
+| 10 | Lâmina de Sangue | Ataque, comum, 1 | Perca 3 de vida. Cause 12 de dano. |
+| 11 | Marcha dos Mortos | Habilidade, comum, 1 | Seus aliados atacam agora. |
+| 12 | Ceifar | Ataque, comum, 2 | Cause 7 de dano a todos os inimigos. Almas 2: cause 11. |
+| 13 | Colher Alma | Ataque, comum, 1 | Cause 5 de dano. Se o alvo morrer, ganhe 2 Almas extras. |
+| 14 | Ritual Proibido | Habilidade, comum, 0 | Perca 4 de vida. Ganhe 2 Almas e compre 1 carta. |
+| 15 | Ossos Afiados | Habilidade, comum, 1 | Seus aliados ganham +2 de ataque neste turno. |
+| 16 | Pacto Funerário | Habilidade, incomum, 2 | Perca 8 de vida. Invoque um Cavaleiro Ossudo. |
+| 17 | Chamar Espírito | Habilidade, incomum, 1 | Almas 2: invoque um Espírito do Véu. |
+| 18 | Pacto de Sangue | Habilidade, incomum, 1 | Perca 6 de vida. Ganhe 2 de energia e compre 2 cartas. |
+| 19 | Ceifador | Ataque, incomum, 2 | Cause 4 de dano por aliado em campo a um inimigo. |
+| 20 | Devorar Alma | Habilidade, incomum, 1 | Gaste todas as Almas: cure 3 de vida por Alma. Exaurir. |
+| 21 | Corrente Sombria | Habilidade, incomum, 2 | Sacrifique todos os aliados: ganhe 6 de bloqueio por aliado. |
+| 22 | Exército Eterno | Poder, incomum, 2 | No fim do turno, se houver espaço, invoque um Esqueleto. |
+| 23 | Coleta de Almas | Poder, incomum, 1 | Sempre que um aliado morrer, ganhe 1 Alma extra. |
+| 24 | Ossos Endurecidos | Poder, incomum, 1 | Seus aliados surgem com +3 de vida. |
+| 25 | Senhor dos Mortos | Poder, rara, 3 | Você pode ter até 7 aliados. Eles ganham +1 de ataque. |
+| 26 | Apocalipse | Ataque, rara, 3 | Gaste todas as Almas: cause 4 de dano a todos os inimigos por Alma. Exaurir. |
+| 27 | Ressurreição | Habilidade, rara, 2 | Invoque um aliado de cada tipo. Exaurir. |
+| 28 | Coroa Ceifadora | Poder, rara, 2 | Sempre que sacrificar um aliado, cause 5 de dano a todos os inimigos. |
+| 29 | Imortalidade | Poder, rara, 3 | Uma vez por combate, ao chegar a 0 de vida, volte com 1 e sacrifique todos os aliados. |
+| 30 | Legião do Véu | Habilidade, rara, 3 | Invoque 3 Espíritos do Véu. |
+
+**Talentos.** Pele Pálida (2 níveis, +3 de vida); Toque Firme (Toque Sombrio inicial causa +1 de dano); Ossos Grossos (Manto de Ossos inicial dá +1 de bloqueio); Lanterna Viva (a Lanterna Fantasma dá +1 Alma); Primeiro Ritual (o primeiro sacrifício de cada combate também compra 1 carta); Herança Sombria (escolhe 1 entre 3 cartas incomuns no início da run).
+
+**Cartas melhoradas.** Regra provisória: +30% nos números (arredondando) e Poderes custando 1 a menos (mínimo 0). Cartas de Sangue melhoradas cobram 1 de vida a menos.
