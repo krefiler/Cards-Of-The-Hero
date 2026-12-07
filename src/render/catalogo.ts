@@ -22,6 +22,8 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
   alquimista_errante: {
     folha: `${PASTA_ALQUIMISTA}alquimista_errante_160_v2.json`,
     efeitos: `${PASTA_ALQUIMISTA}efeitos/alquimista_efeitos.json`,
+    retratos: `${PASTA_ALQUIMISTA}retratos/alquimista_errante_retratos.json`,
+    rostoCombate: `${PASTA_ALQUIMISTA}retratos/alquimista_errante_rosto_expressoes_pixel_48.png`,
   },
   bruxa_astral: {
     folha: `${PASTA_BRUXA}bruxa_astral_160_v4.json`,
