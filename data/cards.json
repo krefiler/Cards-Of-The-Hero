@@ -6603,5 +6603,961 @@
       "cost": 1,
       "description": "No fim do turno, cure 2 de vida de cada aliado e ganhe 1 de bloqueio por aliado."
     }
+  },
+  {
+    "id": "toque-sombrio",
+    "name": "Toque Sombrio",
+    "type": "attack",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 6
+      }
+    ],
+    "character": "necromante",
+    "description": "Cause 6 de dano.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 8
+        }
+      ],
+      "description": "Cause 8 de dano."
+    }
+  },
+  {
+    "id": "manto-de-ossos",
+    "name": "Manto de Ossos",
+    "type": "skill",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 5
+      }
+    ],
+    "character": "necromante",
+    "description": "Ganhe 5 de bloqueio.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 7
+        }
+      ],
+      "description": "Ganhe 7 de bloqueio."
+    }
+  },
+  {
+    "id": "erguer-esqueleto",
+    "name": "Erguer Esqueleto",
+    "type": "skill",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "summonAlly",
+        "ally": "esqueleto"
+      }
+    ],
+    "character": "necromante",
+    "description": "Invoque um Esqueleto.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "summonAlly",
+          "ally": "esqueleto",
+          "hp": 1
+        }
+      ],
+      "description": "Invoque um Esqueleto com +1 de vida."
+    }
+  },
+  {
+    "id": "sacrificio",
+    "name": "Sacrifício",
+    "type": "skill",
+    "rarity": "basic",
+    "cost": 0,
+    "target": "self",
+    "effects": [
+      {
+        "type": "sacrifice"
+      },
+      {
+        "type": "gainEnergy",
+        "amount": 2
+      }
+    ],
+    "character": "necromante",
+    "description": "Sacrifique um aliado: ganhe 2 de energia.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "sacrifice"
+        },
+        {
+          "type": "gainEnergy",
+          "amount": 3
+        }
+      ],
+      "description": "Sacrifique um aliado: ganhe 3 de energia."
+    }
+  },
+  {
+    "id": "toque-espectral",
+    "name": "Toque Espectral",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 6
+      },
+      {
+        "type": "applyStatus",
+        "status": "vulnerable",
+        "amount": 1
+      }
+    ],
+    "character": "necromante",
+    "description": "Cause 6 de dano. Aplique 1 Vulnerável.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 8
+        },
+        {
+          "type": "applyStatus",
+          "status": "vulnerable",
+          "amount": 2
+        }
+      ],
+      "description": "Cause 8 de dano. Aplique 2 Vulnerável."
+    }
+  },
+  {
+    "id": "muralha-de-ossos",
+    "name": "Muralha de Ossos",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 12
+      }
+    ],
+    "character": "necromante",
+    "description": "Ganhe 12 de bloqueio.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 16
+        }
+      ],
+      "description": "Ganhe 16 de bloqueio."
+    }
+  },
+  {
+    "id": "horda",
+    "name": "Horda",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "summonAlly",
+        "ally": "esqueleto",
+        "count": 2
+      }
+    ],
+    "character": "necromante",
+    "description": "Invoque 2 Esqueletos.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "summonAlly",
+          "ally": "esqueleto",
+          "count": 2,
+          "hp": 1
+        }
+      ],
+      "description": "Invoque 2 Esqueletos com +1 de vida."
+    }
+  },
+  {
+    "id": "dreno-de-vida",
+    "name": "Dreno de Vida",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 6
+      },
+      {
+        "type": "spendSouls",
+        "amount": 1,
+        "if": {
+          "type": "souls",
+          "min": 1
+        }
+      },
+      {
+        "type": "heal",
+        "amount": 4,
+        "if": {
+          "type": "souls",
+          "min": 1
+        }
+      }
+    ],
+    "character": "necromante",
+    "description": "Cause 6 de dano. Almas 1: cure 4 de vida.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 8
+        },
+        {
+          "type": "spendSouls",
+          "amount": 1,
+          "if": {
+            "type": "souls",
+            "min": 1
+          }
+        },
+        {
+          "type": "heal",
+          "amount": 5,
+          "if": {
+            "type": "souls",
+            "min": 1
+          }
+        }
+      ],
+      "description": "Cause 8 de dano. Almas 1: cure 5 de vida."
+    }
+  },
+  {
+    "id": "explosao-de-ossos",
+    "name": "Explosão de Ossos",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "sacrifice"
+      },
+      {
+        "type": "damage",
+        "amount": 8
+      }
+    ],
+    "character": "necromante",
+    "description": "Sacrifique um aliado: cause 8 de dano a todos os inimigos.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "sacrifice"
+        },
+        {
+          "type": "damage",
+          "amount": 10
+        }
+      ],
+      "description": "Sacrifique um aliado: cause 10 de dano a todos os inimigos."
+    }
+  },
+  {
+    "id": "lamina-de-sangue",
+    "name": "Lâmina de Sangue",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "loseHp",
+        "amount": 3
+      },
+      {
+        "type": "damage",
+        "amount": 12
+      }
+    ],
+    "character": "necromante",
+    "description": "Perca 3 de vida. Cause 12 de dano.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "loseHp",
+          "amount": 2
+        },
+        {
+          "type": "damage",
+          "amount": 16
+        }
+      ],
+      "description": "Perca 2 de vida. Cause 16 de dano."
+    }
+  },
+  {
+    "id": "marcha-dos-mortos",
+    "name": "Marcha dos Mortos",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "alliesAttack"
+      }
+    ],
+    "character": "necromante",
+    "description": "Seus aliados atacam agora.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Seus aliados atacam agora."
+    }
+  },
+  {
+    "id": "ceifar",
+    "name": "Ceifar",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 2,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 7,
+        "bonus": {
+          "amount": 4,
+          "if": {
+            "type": "souls",
+            "min": 2
+          }
+        }
+      },
+      {
+        "type": "spendSouls",
+        "amount": 2,
+        "if": {
+          "type": "souls",
+          "min": 2
+        }
+      }
+    ],
+    "character": "necromante",
+    "description": "Cause 7 de dano a todos os inimigos. Almas 2: cause 11.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 9,
+          "bonus": {
+            "amount": 5,
+            "if": {
+              "type": "souls",
+              "min": 2
+            }
+          }
+        },
+        {
+          "type": "spendSouls",
+          "amount": 2,
+          "if": {
+            "type": "souls",
+            "min": 2
+          }
+        }
+      ],
+      "description": "Cause 9 de dano a todos os inimigos. Almas 2: cause 14."
+    }
+  },
+  {
+    "id": "colher-alma",
+    "name": "Colher Alma",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 5,
+        "onKillSouls": 2
+      }
+    ],
+    "character": "necromante",
+    "description": "Cause 5 de dano. Se o alvo morrer, ganhe 2 Almas extras.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 7,
+          "onKillSouls": 3
+        }
+      ],
+      "description": "Cause 7 de dano. Se o alvo morrer, ganhe 3 Almas extras."
+    }
+  },
+  {
+    "id": "ritual-proibido",
+    "name": "Ritual Proibido",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 0,
+    "target": "self",
+    "effects": [
+      {
+        "type": "loseHp",
+        "amount": 4
+      },
+      {
+        "type": "gainSouls",
+        "amount": 2
+      },
+      {
+        "type": "draw",
+        "amount": 1
+      }
+    ],
+    "character": "necromante",
+    "description": "Perca 4 de vida. Ganhe 2 Almas e compre 1 carta.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "loseHp",
+          "amount": 3
+        },
+        {
+          "type": "gainSouls",
+          "amount": 3
+        },
+        {
+          "type": "draw",
+          "amount": 1
+        }
+      ],
+      "description": "Perca 3 de vida. Ganhe 3 Almas e compre 1 carta."
+    }
+  },
+  {
+    "id": "ossos-afiados",
+    "name": "Ossos Afiados",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "sharpenedBones",
+        "amount": 2,
+        "to": "self"
+      }
+    ],
+    "character": "necromante",
+    "description": "Seus aliados ganham +2 de ataque neste turno.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "sharpenedBones",
+          "amount": 3,
+          "to": "self"
+        }
+      ],
+      "description": "Seus aliados ganham +3 de ataque neste turno."
+    }
+  },
+  {
+    "id": "pacto-funerario",
+    "name": "Pacto Funerário",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "loseHp",
+        "amount": 8
+      },
+      {
+        "type": "summonAlly",
+        "ally": "cavaleiro-ossudo"
+      }
+    ],
+    "character": "necromante",
+    "description": "Perca 8 de vida. Invoque um Cavaleiro Ossudo.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "loseHp",
+          "amount": 7
+        },
+        {
+          "type": "summonAlly",
+          "ally": "cavaleiro-ossudo",
+          "hp": 3
+        }
+      ],
+      "description": "Perca 7 de vida. Invoque um Cavaleiro Ossudo com +3 de vida."
+    }
+  },
+  {
+    "id": "chamar-espirito",
+    "name": "Chamar Espírito",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "spendSouls",
+        "amount": 2,
+        "if": {
+          "type": "souls",
+          "min": 2
+        }
+      },
+      {
+        "type": "summonAlly",
+        "ally": "espirito-do-veu",
+        "if": {
+          "type": "souls",
+          "min": 2
+        }
+      }
+    ],
+    "character": "necromante",
+    "description": "Almas 2: invoque um Espírito do Véu.",
+    "upgrade": {
+      "cost": 0,
+      "effects": [
+        {
+          "type": "spendSouls",
+          "amount": 2,
+          "if": {
+            "type": "souls",
+            "min": 2
+          }
+        },
+        {
+          "type": "summonAlly",
+          "ally": "espirito-do-veu",
+          "hp": 1,
+          "if": {
+            "type": "souls",
+            "min": 2
+          }
+        }
+      ],
+      "description": "Almas 2: invoque um Espírito do Véu com +1 de vida."
+    }
+  },
+  {
+    "id": "pacto-de-sangue",
+    "name": "Pacto de Sangue",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "loseHp",
+        "amount": 6
+      },
+      {
+        "type": "gainEnergy",
+        "amount": 2
+      },
+      {
+        "type": "draw",
+        "amount": 2
+      }
+    ],
+    "character": "necromante",
+    "description": "Perca 6 de vida. Ganhe 2 de energia e compre 2 cartas.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "loseHp",
+          "amount": 5
+        },
+        {
+          "type": "gainEnergy",
+          "amount": 3
+        },
+        {
+          "type": "draw",
+          "amount": 3
+        }
+      ],
+      "description": "Perca 5 de vida. Ganhe 3 de energia e compre 3 cartas."
+    }
+  },
+  {
+    "id": "ceifador",
+    "name": "Ceifador",
+    "type": "attack",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 0,
+        "perAlly": 4
+      }
+    ],
+    "character": "necromante",
+    "description": "Cause 4 de dano por aliado em campo a um inimigo.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 0,
+          "perAlly": 5
+        }
+      ],
+      "description": "Cause 5 de dano por aliado em campo a um inimigo."
+    }
+  },
+  {
+    "id": "devorar-alma",
+    "name": "Devorar Alma",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "heal",
+        "perSoul": 3
+      },
+      {
+        "type": "spendSouls",
+        "all": true
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "character": "necromante",
+    "description": "Gaste todas as Almas: cure 3 de vida por Alma. Exaurir.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "heal",
+          "perSoul": 4
+        },
+        {
+          "type": "spendSouls",
+          "all": true
+        }
+      ],
+      "description": "Gaste todas as Almas: cure 4 de vida por Alma. Exaurir."
+    }
+  },
+  {
+    "id": "corrente-sombria",
+    "name": "Corrente Sombria",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 6,
+        "per": "ally"
+      },
+      {
+        "type": "sacrifice",
+        "all": true
+      }
+    ],
+    "character": "necromante",
+    "description": "Sacrifique todos os aliados: ganhe 6 de bloqueio por aliado.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 8,
+          "per": "ally"
+        },
+        {
+          "type": "sacrifice",
+          "all": true
+        }
+      ],
+      "description": "Sacrifique todos os aliados: ganhe 8 de bloqueio por aliado."
+    }
+  },
+  {
+    "id": "exercito-eterno",
+    "name": "Exército Eterno",
+    "type": "power",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "eternalArmy",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "necromante",
+    "description": "No fim do turno, se houver espaço, invoque um Esqueleto.",
+    "upgrade": {
+      "cost": 1,
+      "description": "No fim do turno, se houver espaço, invoque um Esqueleto."
+    }
+  },
+  {
+    "id": "coleta-de-almas",
+    "name": "Coleta de Almas",
+    "type": "power",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "soulCollector",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "necromante",
+    "description": "Sempre que um aliado morrer, ganhe 1 Alma extra.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Sempre que um aliado morrer, ganhe 1 Alma extra."
+    }
+  },
+  {
+    "id": "ossos-endurecidos",
+    "name": "Ossos Endurecidos",
+    "type": "power",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "hardenedBones",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "necromante",
+    "description": "Seus aliados surgem com +3 de vida.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Seus aliados surgem com +3 de vida."
+    }
+  },
+  {
+    "id": "senhor-dos-mortos",
+    "name": "Senhor dos Mortos",
+    "type": "power",
+    "rarity": "rare",
+    "cost": 3,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "lordOfDead",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "necromante",
+    "description": "Você pode ter até 7 aliados. Eles ganham +1 de ataque.",
+    "upgrade": {
+      "cost": 2,
+      "description": "Você pode ter até 7 aliados. Eles ganham +1 de ataque."
+    }
+  },
+  {
+    "id": "apocalipse",
+    "name": "Apocalipse",
+    "type": "attack",
+    "rarity": "rare",
+    "cost": 3,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 0,
+        "perSoul": 4
+      },
+      {
+        "type": "spendSouls",
+        "all": true
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "character": "necromante",
+    "description": "Gaste todas as Almas: cause 4 de dano a todos os inimigos por Alma. Exaurir.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 0,
+          "perSoul": 5
+        },
+        {
+          "type": "spendSouls",
+          "all": true
+        }
+      ],
+      "description": "Gaste todas as Almas: cause 5 de dano a todos os inimigos por Alma. Exaurir."
+    }
+  },
+  {
+    "id": "ressurreicao",
+    "name": "Ressurreição",
+    "type": "skill",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "summonAlly",
+        "ally": "esqueleto"
+      },
+      {
+        "type": "summonAlly",
+        "ally": "cavaleiro-ossudo"
+      },
+      {
+        "type": "summonAlly",
+        "ally": "espirito-do-veu"
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "character": "necromante",
+    "description": "Invoque um aliado de cada tipo. Exaurir.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "summonAlly",
+          "ally": "esqueleto",
+          "hp": 1
+        },
+        {
+          "type": "summonAlly",
+          "ally": "cavaleiro-ossudo",
+          "hp": 3
+        },
+        {
+          "type": "summonAlly",
+          "ally": "espirito-do-veu",
+          "hp": 1
+        }
+      ],
+      "description": "Invoque um aliado de cada tipo, com +30% de vida. Exaurir."
+    }
+  },
+  {
+    "id": "coroa-ceifadora",
+    "name": "Coroa Ceifadora",
+    "type": "power",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "reaperCrown",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "necromante",
+    "description": "Sempre que sacrificar um aliado, cause 5 de dano a todos os inimigos.",
+    "upgrade": {
+      "cost": 1,
+      "description": "Sempre que sacrificar um aliado, cause 5 de dano a todos os inimigos."
+    }
+  },
+  {
+    "id": "imortalidade",
+    "name": "Imortalidade",
+    "type": "power",
+    "rarity": "rare",
+    "cost": 3,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "immortality",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "necromante",
+    "description": "Uma vez por combate, ao chegar a 0 de vida, volte com 1 e sacrifique todos os aliados.",
+    "upgrade": {
+      "cost": 2,
+      "description": "Uma vez por combate, ao chegar a 0 de vida, volte com 1 e sacrifique todos os aliados."
+    }
+  },
+  {
+    "id": "legiao-do-veu",
+    "name": "Legião do Véu",
+    "type": "skill",
+    "rarity": "rare",
+    "cost": 3,
+    "target": "self",
+    "effects": [
+      {
+        "type": "summonAlly",
+        "ally": "espirito-do-veu",
+        "count": 3
+      }
+    ],
+    "character": "necromante",
+    "description": "Invoque 3 Espíritos do Véu.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "summonAlly",
+          "ally": "espirito-do-veu",
+          "count": 3,
+          "hp": 1
+        }
+      ],
+      "description": "Invoque 3 Espíritos do Véu com +1 de vida."
+    }
   }
 ]

@@ -32,6 +32,12 @@ export interface ViewAlly {
   stage: number;
   taunt: boolean;
   thorns: number;
+  /** Turnos que restam ao aliado temporário (Espírito do Véu); sem o campo, fica até morrer. */
+  turns?: number;
+  /** Não cresce (aliados do Necromante). */
+  noGrowth?: boolean;
+  /** O ataque ignora o bloqueio. */
+  ignoresBlock?: boolean;
 }
 
 export interface View {
@@ -52,6 +58,8 @@ export interface View {
   fase: number | null;
   /** Instabilidade do herói (Alquimista Errante); null nas classes que não usam. */
   instabilidade: number | null;
+  /** Almas do herói (Necromante); null nas classes que não usam. */
+  almas: number | null;
   /** Poderes já jogados nesta luta. */
   powerCount: number;
   /** As cartas desses Poderes, em ordem (a barra de Poderes ativos). */
@@ -121,6 +129,7 @@ export function initialView(state: CombatState, opening: CombatEvent[] = []): Vi
     combo: 0,
     fase: state.fase === null ? null : 0,
     instabilidade: state.instabilidade === null ? null : 0,
+    almas: state.almas === undefined ? null : 0,
     powerCount: 0,
     powers: [],
     limbo: [],
@@ -148,6 +157,7 @@ export function snapView(view: View, state: CombatState): void {
   view.combo = state.combo;
   view.fase = state.fase;
   view.instabilidade = state.instabilidade;
+  view.almas = state.almas ?? null;
   view.powerCount = state.powerPile.length;
   view.powers = state.powerPile.map((c) => ({ ...c }));
   view.limbo = [];
@@ -155,8 +165,13 @@ export function snapView(view: View, state: CombatState): void {
   view.pendingDiscards = state.pending?.count ?? 0;
 }
 
-export function viewAlly(a: { uid: number; defId: string; name: string; hp: number; maxHp: number; attack: number; stage: number; taunt: boolean; thorns: number }): ViewAlly {
-  return { uid: a.uid, defId: a.defId, name: a.name, hp: a.hp, maxHp: a.maxHp, attack: a.attack, stage: a.stage, taunt: a.taunt, thorns: a.thorns };
+export function viewAlly(a: { uid: number; defId: string; name: string; hp: number; maxHp: number; attack: number; stage: number; taunt: boolean; thorns: number; turns?: number; noGrowth?: boolean; ignoresBlock?: boolean }): ViewAlly {
+  return {
+    uid: a.uid, defId: a.defId, name: a.name, hp: a.hp, maxHp: a.maxHp, attack: a.attack, stage: a.stage, taunt: a.taunt, thorns: a.thorns,
+    ...(a.turns !== undefined ? { turns: a.turns } : {}),
+    ...(a.noGrowth ? { noGrowth: true } : {}),
+    ...(a.ignoresBlock ? { ignoresBlock: true } : {}),
+  };
 }
 
 function entity(view: View, ref: EntityRef): ViewEntity {
@@ -319,6 +334,21 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
     case "instability":
       view.instabilidade = ev.total;
       return { delay: ev.amount > 0 ? 150 : 0, fx: [] };
+
+    case "souls":
+      view.almas = ev.total;
+      return ev.amount > 0
+        ? { delay: 150, fx: [{ type: "float", target: "player", text: `+${ev.amount} Alma${ev.amount > 1 ? "s" : ""}`, color: "buff" }] }
+        : { delay: 0, fx: [] };
+
+    case "sacrifice":
+      return { delay: 120, fx: [{ type: "float", target: { ally: ev.uid }, text: "sacrificado", color: "debuff" }] };
+
+    case "allyTurns": {
+      const a = view.allies.find((x) => x.uid === ev.uid);
+      if (a) a.turns = ev.turns;
+      return none;
+    }
 
     case "detonation":
       return {

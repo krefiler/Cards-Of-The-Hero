@@ -17,6 +17,8 @@ export interface Ctx {
   queue: GameAction[];
   /** Alvos de cada status "por carta" já pagos pela carta em jogo (Marca): os outros golpes da mesma carta só recebem o bônus. */
   cardHits?: string[];
+  /** Aliado que a carta em jogo sacrifica (escolhido pelo jogador ao jogar; sem ele, o único em campo). */
+  sacrificeUid?: number;
 }
 
 export interface Entity {

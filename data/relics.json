@@ -304,5 +304,26 @@
         ]
       }
     ]
+  },
+  {
+    "id": "lanterna-fantasma",
+    "name": "Lanterna Fantasma",
+    "rarity": "starter",
+    "description": "Começa cada combate com 1 Esqueleto em campo e 2 Almas.",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "summonAlly",
+            "ally": "esqueleto"
+          },
+          {
+            "type": "gainSouls",
+            "amount": 2
+          }
+        ]
+      }
+    ]
   }
 ]

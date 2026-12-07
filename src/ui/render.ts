@@ -345,6 +345,7 @@ export class Renderer {
     this.energy();
     this.luas();
     this.frascos();
+    this.almas();
     this.endButton();
     this.info();
     this.hand(dt);
@@ -934,7 +935,7 @@ export class Renderer {
       for (let p = 1; p < passos; p += 2) rect(ctx, Math.round(x0 + ((x1 - x0) * p) / passos), Math.round(y0 + ((y1 - y0) * p) / passos), 1, 1, C.coral);
     }
     ctx.globalAlpha = 1;
-    view.allies.forEach((a, i) => this.aliado(a, allyRect(i), now, visados.get(a.uid) ?? 0));
+    view.allies.forEach((a, i) => this.aliado(a, allyRect(i), now, visados.get(a.uid) ?? 0, true, i));
     if (miraNoHeroi > 0 && view.allies.length > 0) this.hotspots.push({ key: "alvo-heroi", rect: { x: HERO.x, y: HERO.y + HERO.h - 12, w: HERO.w, h: 12 }, title: "Alvo dos ataques", body: `${miraNoHeroi} ataque${miraNoHeroi > 1 ? "s" : ""} inimigo${miraNoHeroi > 1 ? "s" : ""} vai${miraNoHeroi > 1 ? "o" : ""} acertar você.`, color: C.coral });
     // Aliados que acabaram de morrer: somem em 0,5 s.
     this.fantasmas = this.fantasmas.filter((f) => game.time - f.t0 < 500);
@@ -946,7 +947,7 @@ export class Renderer {
   }
 
   /** Um aliado: corpo, ícones, pontos de crescimento, ataque, barra de vida e dica ao passar o mouse. */
-  private aliado(a: ViewAlly, base: Rect, now: number, visado: number, comDica = true): void {
+  private aliado(a: ViewAlly, base: Rect, now: number, visado: number, comDica = true, indice = -1): void {
     const { ctx } = this;
     const r = comDica ? this.offset(`a${a.uid}`, base, now, false) : base;
     const cor = this.app.content.allies[a.defId]?.cor ?? C.green;
@@ -958,8 +959,27 @@ export class Renderer {
     // Provocação (escudo azul, canto esquerdo) e Espinhos (pontas vermelhas, canto direito).
     if (a.taunt) { rect(ctx, r.x, r.y, 7, 7, C.blue); this.glyph("shield", r.x, r.y, C.snow); }
     if (a.thorns > 0) { rect(ctx, r.x + ALLY_W - 7, r.y, 7, 7, C.red); this.glyph("spikes", r.x + ALLY_W - 7, r.y, C.snow); }
-    // Crescimento: três pontos no pé do corpo (cheios = passos já dados; os três cheios = Adulto).
-    for (let k = 0; k < 3; k++) rect(ctx, r.x + 4 + k * 3, r.y + 16, 2, 2, k < a.stage ? C.gold : C.slate);
+    // Crescimento: três pontos no pé do corpo (cheios = passos já dados; os três cheios = Adulto). Os aliados do Necromante não crescem.
+    if (!a.noGrowth) for (let k = 0; k < 3; k++) rect(ctx, r.x + 4 + k * 3, r.y + 16, 2, 2, k < a.stage ? C.gold : C.slate);
+    // Aliado temporário (Espírito do Véu): relógio com os turnos que restam, no canto de cima à esquerda.
+    if (a.turns !== undefined) {
+      rect(ctx, r.x, r.y, 9, 8, ESPECTRAL_ESCURO);
+      text(ctx, `${a.turns}`, r.x + 4.5, r.y + 0.5, { align: "center", color: ESPECTRAL, bold: true, shadow: false });
+    }
+    // Mira de sacrifício (carta do Necromante): destaque no escolhido e o número de cada aliado.
+    if (comDica && indice >= 0 && this.game.mirando && this.game.miraEmAliados) {
+      const destacado = this.game.mira === indice;
+      if (destacado) {
+        const pulso = Math.floor(this.game.time / 200) % 2;
+        strokeRect(ctx, r.x - 1 - pulso, r.y + 1 - pulso, ALLY_W + 2 + pulso * 2, 22 + pulso * 2, C.snow);
+        strokeRect(ctx, r.x - 3 - pulso, r.y - 1 - pulso, ALLY_W + 6 + pulso * 2, 26 + pulso * 2, C.gold);
+      }
+      const n = this.game.numeroDoAliado(indice);
+      if (n > 0) {
+        outlined(ctx, r.x + ALLY_W - 11, r.y + 20, 10, 11, destacado ? C.gold : C.ink);
+        text(ctx, `${n}`, r.x + ALLY_W - 6, r.y + 22, { align: "center", color: destacado ? C.ink : C.snow, shadow: false });
+      }
+    }
     // Ataque: número dourado no canto de baixo do corpo.
     text(ctx, `${a.attack}`, r.x + ALLY_W - 4, r.y + 10, { align: "right", color: C.gold, bold: true });
     // Barra de vida e número.
@@ -971,8 +991,8 @@ export class Renderer {
     if (visado > 0) text(ctx, `!${visado > 1 ? visado : ""}`, r.x + ALLY_W / 2, r.y - 8, { bold: true, align: "center", color: C.coral });
     if (comDica) {
       const def = this.app.content.allies[a.defId];
-      const estagio = a.stage >= 3 ? "Adulto" : `crescimento ${a.stage}/3`;
-      const extras = [a.taunt ? "Provocação: os ataques inimigos de alvo único vão nele." : "", a.thorns > 0 ? `Espinhos ${a.thorns}: quem o atacar leva ${a.thorns} de dano.` : "", def?.description && !a.taunt && a.thorns === 0 ? def.description : ""].filter(Boolean);
+      const estagio = a.noGrowth ? "Não cresce" : a.stage >= 3 ? "Adulto" : `crescimento ${a.stage}/3`;
+      const extras = [a.turns !== undefined ? `Some em ${a.turns} turno${a.turns > 1 ? "s" : ""} (sem dar Alma).` : "", a.ignoresBlock ? "O ataque ignora bloqueio." : "", a.taunt ? "Provocação: os ataques inimigos de alvo único vão nele." : "", a.thorns > 0 ? `Espinhos ${a.thorns}: quem o atacar leva ${a.thorns} de dano.` : "", def?.description && !a.taunt && a.thorns === 0 && a.turns === undefined && !a.ignoresBlock && !a.noGrowth ? def.description : ""].filter(Boolean);
       this.hotspots.push({
         key: `a:${a.uid}`, rect: { x: base.x, y: base.y, w: base.w, h: base.h }, title: a.name,
         body: [`Vida ${a.hp}/${a.maxHp}. Ataque ${a.attack}. ${estagio}.`, ...extras, "Ataca o primeiro inimigo no fim do seu turno."].join(" "), color: cor,
@@ -1231,6 +1251,31 @@ export class Renderer {
       title: `Instabilidade ${inst}/${limite}`,
       body: `Cada Poção jogada soma 1. Ao chegar em ${limite}, Detona: 10 de dano em todos os inimigos (+5 com a Pedra Filosofal) e zera. "Volátil" vale com 3 ou mais.`,
       color: C.gold,
+    });
+  }
+
+  /**
+   * Contador de Almas (Necromante), no lugar das luas e dos frascos: uma chama espectral e o número. Sobe com aliados mortos ou
+   * sacrificados (+1) e inimigos derrotados (+2); a dica explica o gasto ("Almas X:").
+   */
+  private almas(): void {
+    const { ctx, game } = this;
+    const almas = game.view.almas;
+    if (almas === null) return;
+    const x0 = 6, y0 = 166, w = 46, h = 16;
+    outlined(ctx, x0, y0, w, h, ROXO_ESCURO);
+    // Chama espectral em pixels: base larga, ponta fina.
+    const chama = ["...#...", "..##...", "..###..", ".#####.", ".#####.", ".#####.", "..###.."];
+    chama.forEach((linha, py) => {
+      for (let px = 0; px < linha.length; px++) if (linha[px] === "#") rect(ctx, x0 + 3 + px, y0 + 4 + py, 1, 1, py < 3 ? ESPECTRAL : ESPECTRAL_FORTE);
+    });
+    rect(ctx, x0 + 6, y0 + 8, 1, 2, ROXO_ESCURO); // olho
+    text(ctx, `${almas}`, x0 + 14, y0 + 3, { size: 12, bold: true, color: ESPECTRAL });
+    text(ctx, "Almas", x0 + w - 3, y0 + 5, { align: "right", color: C.mist, shadow: false });
+    this.hotspots.push({
+      key: "almas", rect: { x: x0 - 2, y: y0 - 2, w: w + 4, h: h + 4 }, title: `Almas: ${almas}`,
+      body: "Sobem 1 quando um aliado seu morre ou é sacrificado e 2 quando um inimigo morre. Cartas com \"Almas X:\" gastam X Almas para um efeito extra; sem Almas suficientes, fazem só o efeito base.",
+      color: ESPECTRAL,
     });
   }
 
@@ -2601,6 +2646,12 @@ const fontFor = (size: number, bold: boolean) => `${bold ? "bold " : ""}${snapSi
 /** Medidor de largura de texto no tamanho e peso dados. */
 /** Leva uma medida em unidades de tela ao pixel interno inteiro mais próximo (1 unidade = UNIT pixels internos). */
 const pxInterno = (v: number): number => Math.round(v * UNIT) / UNIT;
+
+/** Cores do Necromante: roxo-escuro e verde espectral. */
+const ROXO_ESCURO = "#3a1d5c";
+const ESPECTRAL_ESCURO = "#1f5c46";
+const ESPECTRAL = "#5ef2b0";
+const ESPECTRAL_FORTE = "#2fc98a";
 
 /** Linhas da descrição de um talento na árvore (a linha de cima é o nome, o nível e o custo). */
 export const DESCRICAO_TALENTO_LINHAS = 2;

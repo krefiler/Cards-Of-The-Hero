@@ -458,7 +458,7 @@ describe("seleção de herói e interface", () => {
   it("a tela de escolha tem a grade de retratos, e o Espadachim começa liberado", () => {
     const app = mk();
     app.pressTitle(app.titleButtons.findIndex((b) => b.id === "new"));
-    expect(app.characters.map((c) => c.id)).toEqual(["guerreiro", "mago", "elfa", ESP, "bruxa_astral", "alquimista", "guardiao"]);
+    expect(app.characters.map((c) => c.id)).toEqual(["guerreiro", "mago", "elfa", ESP, "bruxa_astral", "alquimista", "guardiao", "necromante"]);
     const rects = [0, 1, 2, 3, 4, 5].map((i) => characterTileRect(i));
     for (const r of rects) {
       expect(r.x).toBeGreaterThanOrEqual(0);

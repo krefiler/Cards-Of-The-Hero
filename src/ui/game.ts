@@ -1,11 +1,11 @@
 // Controlador da tela: traduz cliques em ações do motor e toca os eventos devolvidos.
 // Não desenha nada e não toca no DOM, então roda (e é testado) em Node.
 import {
-  EngineError, STATUSES, applyAction, cardCost, cardCostFor, createCombat, legalActions, modifiedCard,
+  EngineError, STATUSES, aliadosVivos, applyAction, cardCost, cardCostFor, createCombat, exigeSacrificio, legalActions, modifiedCard, pedeEscolhaDeAliado, vidaSuficiente,
   type Action, type CardDef, type CombatEvent, type CombatOptions, type CombatState, type Content,
 } from "../engine";
 import {
-  DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EXHAUST_PILE, HERO, enemyRect, handIndexAt, inside, insideCircle,
+  DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EXHAUST_PILE, HERO, allyRect, enemyRect, handIndexAt, inside, insideCircle,
   potionSlotAt, relicCombatRect, relicIndexAt,
 } from "./layout";
 import { caminhosDoSprite } from "../render/catalogo";
@@ -34,7 +34,10 @@ export class Game {
   fx: FxEntry[] = [];
   /** Carta escolhida que espera um alvo. */
   selected: number | null = null;
-  /** Inimigo destacado no modo de mirar (teclado e mouse dividem o mesmo destaque); -1 fora do modo. */
+  /**
+   * Alvo destacado no modo de mirar (teclado e mouse dividem o mesmo destaque); -1 fora do modo. É o índice do inimigo, ou, quando a carta
+   * sacrifica um aliado à escolha (Necromante), o índice do aliado em `state.allies`.
+   */
   mira = -1;
   /** Último inimigo mirado neste combate: é o primeiro destacado na próxima mira. */
   private ultimoAlvo = -1;
@@ -284,8 +287,28 @@ export class Game {
 
   /** Entra no modo de mirar: destaca o último inimigo mirado (se vivo) ou o primeiro vivo. */
   private iniciarMira(): void {
+    if (this.miraEmAliados) {
+      this.mira = this.state.allies.length > 0 ? 0 : -1;
+      return;
+    }
     const alive = this.livingEnemies();
     this.mira = alive.includes(this.ultimoAlvo) ? this.ultimoAlvo : alive[0] ?? -1;
+  }
+
+  /** A carta escolhida sacrifica um aliado à escolha (Necromante): a mira é sobre os aliados, não sobre os inimigos. */
+  get miraEmAliados(): boolean {
+    const card = this.selected === null ? undefined : this.state.hand[this.selected];
+    return card !== undefined && pedeEscolhaDeAliado(this.content.cards[card.id]!);
+  }
+
+  /** Índices dos alvos possíveis na mira de agora (aliados ou inimigos vivos). */
+  private alvosDaMira(): number[] {
+    return this.miraEmAliados ? this.state.allies.flatMap((a, i) => (a.hp > 0 ? [i] : [])) : this.livingEnemies();
+  }
+
+  /** Número (1..N, da esquerda para a direita) do aliado no modo de mirar de um sacrifício; 0 se não é o caso. */
+  numeroDoAliado(allyIndex: number): number {
+    return this.mirando && this.miraEmAliados ? this.alvosDaMira().indexOf(allyIndex) + 1 : 0;
   }
 
   private cancelarMira(): void {
@@ -300,18 +323,23 @@ export class Game {
 
   /** Número (1..N, da esquerda para a direita, só vivos) mostrado sobre o inimigo no modo de mirar; 0 se não há. */
   numeroDoAlvo(enemyIndex: number): number {
-    return this.mirando ? this.livingEnemies().indexOf(enemyIndex) + 1 : 0;
+    return this.mirando && !this.miraEmAliados ? this.livingEnemies().indexOf(enemyIndex) + 1 : 0;
   }
 
   /** Joga a carta (ou a poção) escolhida no inimigo `enemyIndex`. */
   private jogarNoAlvo(enemyIndex: number): void {
+    if (this.miraEmAliados) {
+      const aliado = this.state.allies[enemyIndex];
+      if (this.selected !== null && aliado && aliado.hp > 0) this.dispatch({ type: "playCard", handIndex: this.selected, sacrificeUid: aliado.uid });
+      return;
+    }
     if (enemyIndex < 0 || (this.state.enemies[enemyIndex]?.hp ?? 0) <= 0) return;
     if (this.selected !== null) this.dispatch({ type: "playCard", handIndex: this.selected, targetIndex: enemyIndex });
     else if (this.selectedPotion !== null) this.dispatch({ type: "usePotion", slot: this.selectedPotion, targetIndex: enemyIndex });
   }
 
   private moverMira(passo: number): void {
-    const alive = this.livingEnemies();
+    const alive = this.alvosDaMira();
     if (!alive.length) return;
     const pos = alive.indexOf(this.mira);
     this.mira = alive[(pos < 0 ? 0 : pos + passo + alive.length) % alive.length]!;
@@ -333,6 +361,20 @@ export class Game {
     const def = this.content.cards[card.id]!;
     if (def.keywords?.includes("unplayable")) return;
     if (cardCost(this.content, this.state, card) > this.state.player.energy) return;
+    if (!vidaSuficiente(this.content, this.state, def)) return; // Sangue: o herói precisa ficar com pelo menos 1 de vida
+    if (exigeSacrificio(def)) {
+      const vivos = aliadosVivos(this.state);
+      if (vivos.length === 0) return; // sem aliado para sacrificar, a carta não pode ser jogada
+      if (pedeEscolhaDeAliado(def)) {
+        if (vivos.length === 1) this.dispatch({ type: "playCard", handIndex: index, sacrificeUid: vivos[0]!.uid });
+        else if (this.selected === index) this.cancelarMira();
+        else {
+          this.selected = index;
+          this.iniciarMira();
+        }
+        return;
+      }
+    }
     if (def.target !== "enemy") {
       this.dispatch({ type: "playCard", handIndex: index });
       return;
@@ -352,7 +394,7 @@ export class Game {
 
   /** Inimigos que podem ser alvo agora (para destacar na tela). */
   isTargetable(enemyIndex: number): boolean {
-    return (this.selected !== null || this.selectedPotion !== null) && this.state.enemies[enemyIndex]!.hp > 0;
+    return (this.selected !== null || this.selectedPotion !== null) && !this.miraEmAliados && this.state.enemies[enemyIndex]!.hp > 0;
   }
 
   // ---------- Entrada ----------
@@ -361,11 +403,19 @@ export class Game {
     return this.state.enemies.findIndex((e, i) => e.hp > 0 && inside(enemyRect(i), x, y));
   }
 
+  private allyAt(x: number, y: number): number {
+    return this.state.allies.findIndex((a, i) => a.hp > 0 && inside(allyRect(i), x, y));
+  }
+
   pointerMove(x: number, y: number): void {
     this.mouse = { x, y };
     this.hoverCard = this.busy ? -1 : handIndexAt(this.view.hand.length, x, y, this.hoverCard);
     this.hoverEnemy = this.enemyAt(x, y);
-    if (this.mirando && this.hoverEnemy >= 0) this.mira = this.hoverEnemy;
+    if (this.mirando && !this.miraEmAliados && this.hoverEnemy >= 0) this.mira = this.hoverEnemy;
+    if (this.mirando && this.miraEmAliados) {
+      const k = this.allyAt(x, y);
+      if (k >= 0) this.mira = k;
+    }
     this.hoverHero = inside(HERO, x, y);
     this.hoverEnd = inside(END_TURN, x, y);
     this.hoverEnergy = insideCircle(ENERGY_ORB, x, y);
@@ -404,7 +454,7 @@ export class Game {
       this.selectCard(card);
       return;
     }
-    const enemy = this.enemyAt(x, y);
+    const enemy = this.mirando && this.miraEmAliados ? this.allyAt(x, y) : this.enemyAt(x, y);
     if (this.mirando && enemy >= 0) {
       this.jogarNoAlvo(enemy);
       return;
@@ -434,7 +484,7 @@ export class Game {
       const n = key === "0" ? 9 : Number(key) - 1; // posição na mão, como em selectCard
       if (this.selected !== null && n === this.selected) this.jogarNoAlvo(this.mira);
       else {
-        const alvo = this.livingEnemies()[Number(key) - 1];
+        const alvo = this.alvosDaMira()[Number(key) - 1];
         if (alvo !== undefined && key !== "0") this.jogarNoAlvo(alvo);
       }
     } else return false;
@@ -464,6 +514,7 @@ export class Game {
       const def = hovered && content.cards[hovered.id];
       return [`Descarte ${n} carta${n > 1 ? "s" : ""}: clique na que sai da mão`, def ? `${def.name}: ${this.cardText(def.id)}` : ""];
     }
+    if (this.mirando && this.miraEmAliados) return ["Escolha o aliado a sacrificar: teclas 1-" + this.alvosDaMira().length + ", setas e Enter, ou clique", "Esc ou clique direito cancela"];
     if (this.selected !== null || this.selectedPotion !== null) return ["Escolha o alvo: teclas 1-" + this.livingEnemies().length + ", setas e Enter, ou clique", "Esc ou clique direito cancela"];
 
     if (this.hoverPotion >= 0) {

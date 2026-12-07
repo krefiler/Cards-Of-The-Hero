@@ -24,5 +24,34 @@
     "thorns": 2,
     "cor": "#9aa32e",
     "description": "Espinhos 2: quem a atacar leva 2 de dano."
+  },
+  {
+    "id": "esqueleto",
+    "name": "Esqueleto",
+    "maxHp": 4,
+    "attack": 2,
+    "noGrowth": true,
+    "cor": "#c9d6c0",
+    "description": "Frágil e descartável: sem especial."
+  },
+  {
+    "id": "cavaleiro-ossudo",
+    "name": "Cavaleiro Ossudo",
+    "maxHp": 10,
+    "attack": 4,
+    "noGrowth": true,
+    "cor": "#7a4fb0",
+    "description": "Um morto-vivo resistente: sem especial."
+  },
+  {
+    "id": "espirito-do-veu",
+    "name": "Espírito do Véu",
+    "maxHp": 3,
+    "attack": 4,
+    "noGrowth": true,
+    "ignoresBlock": true,
+    "temporary": 3,
+    "cor": "#5ef2b0",
+    "description": "O ataque ignora bloqueio; some depois de 3 turnos (sem dar Alma)."
   }
 ]

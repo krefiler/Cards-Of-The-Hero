@@ -73,7 +73,7 @@ export function relicEffects(relicId: string, effects: Effect[], mods: readonly 
 }
 
 /** Marca como usado e devolve o bônus "uma vez por combate" do tipo dado (soma de `amount`), ou 0 se já foi usado. */
-export function takeOncePerCombat(mods: readonly Modifier[], used: string[], type: "firstAttackCombo" | "firstPhaseDraw" | "firstPotionPoison"): number {
+export function takeOncePerCombat(mods: readonly Modifier[], used: string[], type: "firstAttackCombo" | "firstPhaseDraw" | "firstPotionPoison" | "firstSacrificeDraw"): number {
   let bonus = 0;
   mods.forEach((m, i) => {
     if (m.type !== type) return;

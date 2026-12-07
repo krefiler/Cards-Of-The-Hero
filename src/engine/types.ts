@@ -13,7 +13,9 @@ export type Condition =
   /** A Fase da Lua do herói (Bruxa Astral) é `fase` (ou, com `not`, é outra). Sem Fases da Lua na luta, é falsa. */
   | { type: "fase"; fase: "crescente" | "cheia" | "minguante"; not?: boolean }
   /** A Instabilidade do herói (Alquimista Errante) é `min` ou mais, medida antes da carta que está sendo jogada ("Volátil:"). */
-  | { type: "instability"; min: number };
+  | { type: "instability"; min: number }
+  /** As Almas do herói (Necromante) são `min` ou mais, medidas antes da carta que está sendo jogada ("Almas X:"). */
+  | { type: "souls"; min: number };
 
 interface Conditional {
   /** Se existir e for falsa, o efeito é ignorado. */
@@ -56,6 +58,10 @@ export type Effect = Conditional &
         perAllyAttack?: number;
         /** Só ações de inimigo: o ataque acerta o herói e todos os aliados (sem Provocação). */
         area?: boolean;
+        /** Soma `mult` × as Almas do herói (medidas antes da carta) ao dano. */
+        perSoul?: number;
+        /** Se este golpe matar o alvo, o herói ganha esta quantidade de Almas (Colher Alma). */
+        onKillSouls?: number;
       }
     /** `per`: o ganho é `amount` × (cartas na mão | bloqueio atual), medido na hora. */
     | { type: "block"; amount: number; per?: "hand" | "block" | "retained" | "instability" | "ally" }
@@ -83,6 +89,15 @@ export type Effect = Conditional &
     | { type: "spendInstability" }
     /** "Detone agora": causa `perPoint` de dano a todos os inimigos por ponto de Instabilidade e zera (dispara "ao Detonar"). */
     | { type: "detonate"; perPoint: number }
+    /** Soma `amount` às Almas do herói (Necromante). */
+    | { type: "gainSouls"; amount: number }
+    /** Gasta `amount` Almas (ou todas, com `all`). Costuma vir com a condição "souls" para só gastar quando há Almas suficientes. */
+    | { type: "spendSouls"; amount?: number; all?: boolean }
+    /**
+     * Sacrifica um aliado do herói (o escolhido ao jogar a carta; sem escolha, o único em campo) ou todos, com `all`: o aliado sai do campo,
+     * vira Alma e dispara "ao sacrificar". Uma carta com este efeito (sem condição) só pode ser jogada com aliado em campo.
+     */
+    | { type: "sacrifice"; all?: boolean }
     /** Remove `count` efeitos negativos do herói. */
     | { type: "cleanse"; count: number }
     /** Invoca `count` aliados do tipo `ally` (Sistema de Aliados). `hp` soma vida ao aliado; `ifRoom`: só se houver espaço no campo. */
@@ -100,7 +115,7 @@ export type Effect = Conditional &
     /** Avança a Fase da Lua `times` vezes (padrão 1): Crescente → Cheia → Minguante → Crescente. */
     | { type: "advancePhase"; times?: number }
     /** Cura quem age: `amount` fixo ou `percent` da vida máxima (arredondado para baixo). Nunca passa do máximo. */
-    | { type: "heal"; amount?: number; percent?: number }
+    | { type: "heal"; amount?: number; percent?: number; /** Cura `perSoul` × as Almas (medidas antes da carta). */ perSoul?: number }
     /** Ouro ganho (só relíquias): vai para a run quando a luta termina. */
     | { type: "gainGold"; amount: number }
     /**
@@ -203,6 +218,12 @@ export interface AllyDef {
   thorns?: number;
   /** Cor da forma simples (#rrggbb) enquanto não há arte. */
   cor?: string;
+  /** Some sozinho depois de tantos turnos do jogador (sem dar Alma). */
+  temporary?: number;
+  /** O ataque do aliado ignora o bloqueio do alvo. */
+  ignoresBlock?: boolean;
+  /** Não cresce no início do turno (o crescimento é só do Guardião) nem é fortalecido com o campo cheio. */
+  noGrowth?: boolean;
   description?: string;
 }
 
@@ -220,6 +241,8 @@ export interface CharacterDef {
   fasesDaLua?: boolean;
   /** O herói joga com Instabilidade e Detonação (Alquimista Errante): a luta começa com 0. */
   instabilidade?: boolean;
+  /** O herói joga com Almas e Sacrifício (Necromante): a luta começa com 0 Almas. */
+  almas?: boolean;
   /** Nome do sprite animado no catálogo da tela (`SPRITES`); sem ele, vale `sprite` ou o retângulo com o nome. */
   spriteAnimado?: string;
   /** Texto curto da classe, mostrado abaixo do card na tela de escolha do herói. */
@@ -473,6 +496,8 @@ export type Modifier =
   | { type: "firstPotionPoison"; amount: number }
   /** O primeiro aliado invocado em cada combate cresce `amount` vez(es) na hora. */
   | { type: "firstAllyGrowth"; amount: number }
+  /** O primeiro sacrifício de cada combate também compra `amount` carta(s) (Primeiro Ritual). */
+  | { type: "firstSacrificeDraw"; amount: number }
   /** Começa cada combate com este bloqueio. */
   | { type: "combatBlock"; amount: number }
   /** A primeira aplicação do status (ou de qualquer status elemental) em cada combate soma `amount`. */
@@ -626,6 +651,12 @@ export interface CombatAlly {
   taunt: boolean;
   thorns: number;
   statuses: Statuses;
+  /** Turnos do jogador que ainda restam (aliado temporário, como o Espírito do Véu); sem o campo, fica até morrer. */
+  turns?: number;
+  /** O ataque ignora o bloqueio do alvo. */
+  ignoresBlock?: boolean;
+  /** Não cresce (aliados do Necromante). */
+  noGrowth?: boolean;
 }
 
 export interface CombatState {
@@ -678,6 +709,8 @@ export interface CombatState {
   fase: number | null;
   /** Instabilidade do herói (Alquimista Errante): de 0 até o limite; null nas classes que não a usam. */
   instabilidade: number | null;
+  /** Almas do herói (Necromante); sem o campo nas outras classes. */
+  almas?: number;
   /** Gatilhos "uma vez por turno" já usados neste turno (zeram no início do turno). */
   turnUsed: string[];
   /** Status gastos por um golpe (Choque) que saem do alvo quando a ação termina, se nenhuma reação os consumiu antes. */
@@ -751,7 +784,13 @@ export type CombatEvent =
   | { type: "allyAttack"; uid: number; target: number }
   /** Um inimigo (`source`) feriu o aliado (`hpLost` de vida perdida). */
   | { type: "allyDamage"; uid: number; source: EntityRef; amount: number; hpLost: number; hp: number }
-  | { type: "allyDeath"; uid: number }
+  | { type: "allyDeath"; uid: number; /** Como saiu do campo (sem o campo: morreu em combate). */ cause?: "sacrifice" | "expire" }
+  /** As Almas do herói mudaram em `amount` e agora valem `total`. */
+  | { type: "souls"; amount: number; total: number }
+  /** O herói sacrificou o aliado `uid` (o evento `allyDeath` vem junto). */
+  | { type: "sacrifice"; uid: number }
+  /** O aliado temporário `uid` perdeu um turno (restam `turns`). */
+  | { type: "allyTurns"; uid: number; turns: number }
   /** O jogador bateu o limite de cartas por turno (trava contra loops): o turno dele é encerrado em seguida. */
   | { type: "turnLimit"; limit: number }
   /** Um inimigo entrou na luta, no espaço `index` (novo ou no lugar de um invocado morto). */
@@ -788,6 +827,7 @@ export type GameAction =
       area?: boolean;
       /** Enraizamento: o golpe causa metade do dano. */
       half?: boolean;
+      onKillSouls?: number;
       /** Golpe de alvo único sorteado no anúncio: se o aliado alvo (`allyUid`) já morreu, o golpe cai no herói (ou no aliado com Provocação). */
       escolhido?: boolean;
     }
@@ -806,6 +846,12 @@ export type GameAction =
   | { type: "growAllies"; all: boolean }
   | { type: "healAllies"; amount: number }
   | { type: "alliesAttack" }
+  | { type: "gainSouls"; amount: number }
+  | { type: "spendSouls"; amount: number; all: boolean }
+  /** `uid`: o aliado sacrificado; sem ele, todos (`all`). */
+  | { type: "sacrifice"; uid?: number; all?: boolean }
+  /** Fim do turno do jogador, depois do ataque dos aliados: os temporários perdem um turno e os que acabaram saem. */
+  | { type: "allyTurnEnd" }
   | {
       type: "applyStatus"; target: EntityRef; status: string; amount: number;
       /** Quem aplicou (para bônus do aplicador e para a reação). */
@@ -833,7 +879,7 @@ export type GameAction =
   | { type: "endEnemyTurn"; enemy: number; semEscolher?: boolean };
 
 export type Action =
-  | { type: "playCard"; handIndex: number; targetIndex?: number }
+  | { type: "playCard"; handIndex: number; targetIndex?: number; /** Aliado a sacrificar (cartas de Sacrifício; sem ele vale o único em campo). */ sacrificeUid?: number }
   | { type: "usePotion"; slot: number; targetIndex?: number }
   /** Escolhe a carta da mão (`handIndex`) a descartar, quando o jogo pede um descarte. */
   | { type: "discard"; handIndex: number }

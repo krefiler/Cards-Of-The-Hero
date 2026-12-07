@@ -5,7 +5,7 @@ import {
   openChest, removalPrice, restCampfire, claimPotion, buyCard, skipCard, upgradeCard, upgradedId, type EventEffect, type RunOptions, type RunState,
   applyAction, cardCost, createCombat, evalCondition, getIntent, legalActions,
   CHEIA, CRESCENTE, DANO_DA_CHEIA, FASE_POR_NOME, MINGUANTE, faseAtiva, proximaFase,
-  aliadosVivos, ataqueDosAliados, limiteDeAliados,
+  aliadosVivos, ataqueDosAliados, limiteDeAliados, almasDe, temAlmas,
   type Action, type CardDef, type CombatEvent, type CombatOptions, type CombatState, type Content,
 } from "../engine";
 
@@ -85,6 +85,36 @@ function valorDeAliados(content: Content, state: CombatState, def: CardDef, alvo
       v += (e.perAlly ?? 0) * tem.length * (e.hits ?? 1) * (def.target === "allEnemies" ? alive : 1);
       v += (e.perAllyAttack ?? 0) * ataqueDosAliados(state) * (def.target === "allEnemies" ? alive : 1);
     }
+  }
+  return v;
+}
+
+// ---- Necromante: Almas, Sacrifício e Sangue ----
+//
+// Alma vale ~1,2 ponto (é o que paga os efeitos "Almas X:" e os "por Alma"). Sacrificar custa o que o aliado ainda renderia (o
+// ataque dele nos turnos que restam + a vida que ele absorve) e rende a Alma; só compensa quando a carta devolve mais do que isso,
+// e como cada aliado é uma jogada diferente, o robô escolhe sozinho o mais barato de perder (o Espírito do Véu perto de expirar, o Esqueleto).
+// Sangue (loseHp) pesa 1,5 por ponto, e mais quando a vida do herói já está baixa.
+const VALOR_DA_ALMA = 1.2;
+
+function valorDoNecromante(content: Content, state: CombatState, def: CardDef, sacrificeUid: number | undefined, alvoRef: number | undefined, alive: number): number {
+  if (!temAlmas(state)) return 0;
+  const almas = almasDe(state);
+  let v = 0;
+  const turnos = turnosRestantes(state);
+  for (const e of def.effects) {
+    if (e.if && !evalCondition(content, state, e.if, "player", alvoRef)) continue;
+    if (e.type === "gainSouls") v += e.amount * VALOR_DA_ALMA;
+    else if (e.type === "spendSouls") v -= (e.all ? almas : Math.min(e.amount ?? 0, almas)) * VALOR_DA_ALMA;
+    else if (e.type === "sacrifice") {
+      const alvos = e.all ? aliadosVivos(state) : aliadosVivos(state).filter((a) => a.uid === sacrificeUid);
+      for (const a of alvos) {
+        const restam = a.turns !== undefined ? Math.min(a.turns, turnos) : turnos;
+        v += VALOR_DA_ALMA - (a.attack * restam + a.hp * 0.25);
+      }
+    } else if (e.type === "damage" && e.perSoul) v += e.perSoul * almas * (e.hits ?? 1) * (def.target === "allEnemies" ? alive : 1);
+    else if (e.type === "heal" && e.perSoul) v += Math.min(e.perSoul * almas, state.player.maxHp - state.player.hp) * 0.7;
+    else if (e.type === "loseHp" && state.player.hp - e.amount < state.player.maxHp * 0.3) v -= e.amount * 1.5;
   }
   return v;
 }
@@ -407,6 +437,7 @@ function cardValue(content: Content, state: CombatState, action: Action): number
   }
   score += valorAlquimista(content, state, def, alvoRef, alive);
   score += valorDeAliados(content, state, def, alvoRef, alive);
+  score += valorDoNecromante(content, state, def, (action as { sacrificeUid?: number }).sacrificeUid, alvoRef, alive);
   // Poderes rendem a luta toda: valem mais quanto mais cedo na luta.
   if (def.type === "power") score += 4 + 2 * Math.max(0, 5 - state.turn);
   return score / (cardCost(content, state, state.hand[action.handIndex]!) + 1);

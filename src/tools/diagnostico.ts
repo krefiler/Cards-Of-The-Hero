@@ -140,7 +140,7 @@ function main(): void {
     hp: parse(arg("--hp")), fogueira: arg("--fogueira") ? Number(arg("--fogueira")) : undefined,
     entreAtos: arg("--entre-atos") ? Number(arg("--entre-atos")) : undefined, inimigos: parse(arg("--inimigos")),
   });
-  const herois = (arg("--herois") ?? "guerreiro,mago,elfa,espadachim,bruxa_astral,alquimista,guardiao").split(",");
+  const herois = (arg("--herois") ?? "guerreiro,mago,elfa,espadachim,bruxa_astral,alquimista,guardiao,necromante").split(",");
   const passo = arg("--politica") === "antiga" ? botStepAntigo : botStep;
   if (process.argv.includes("--resumo")) {
     const linhas = herois.map((h) => {

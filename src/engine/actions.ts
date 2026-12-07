@@ -6,6 +6,7 @@ import {
 import { nextFloat, nextInt, shuffle } from "./rng";
 import { enemyAscension } from "./ascension";
 import { changeInstability, detonateNow, spendInstability } from "./alquimia";
+import { ALMAS_POR_INIMIGO, almasDe, aoMorrerAliado, gastarAlmas, imortalidade, mudarAlmas, passarTurnoDosTemporarios, sacrificar } from "./necromante";
 import { alvoDoAtaque, aliadoProvocador, aliadosVivos, ataqueDosAliados, crescerTodos, crescerUm, curarAliados, fortalecerAliados, invocarAliados } from "./aliados";
 import { BLOQUEIO_DA_MINGUANTE, CARTAS_DA_CRESCENTE, CHEIA, CRESCENTE, DANO_DA_CHEIA, MINGUANTE, faseAtiva, proximaFase } from "./lua";
 import { relicEffects, takeFirstStatusBonus, takeOncePerCombat } from "./modifiers";
@@ -46,7 +47,8 @@ export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, 
           // Dano por Combo (o de antes desta carta) e por cartas jogadas no turno (esta inclusive): medidos aqui, no começo.
           const porCartas = (e.perCombo ?? 0) * state.combo + (e.perCardPlayed ?? 0) * Math.min(state.stats.cardsThisTurn, e.perCardPlayedMax ?? Infinity)
             + (e.perInstability ?? 0) * (state.instabilidade ?? 0)
-            + (e.perAlly ?? 0) * aliadosVivos(state).length + (e.perAllyAttack ?? 0) * ataqueDosAliados(state);
+            + (e.perAlly ?? 0) * aliadosVivos(state).length + (e.perAllyAttack ?? 0) * ataqueDosAliados(state)
+            + (e.perSoul ?? 0) * almasDe(state);
           const scale = actor === "player" ? 1 : state.enemies[actor]!.dmgScale;
           out.push({
             type: "damage", source: actor, target, amount: scaleDown(e.amount + bonus + porCartas, scale),
@@ -57,6 +59,7 @@ export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, 
             ...(e.raw ? { raw: true } : {}),
             ...(e.onKillOthers ? { onKillOthers: e.onKillOthers } : {}),
             ...(e.area ? { area: true } : {}),
+            ...(e.onKillSouls ? { onKillSouls: e.onKillSouls } : {}),
           });
           if (e.area && typeof actor === "number") {
             // Ataque "a todos": além do herói, cada aliado vivo leva o mesmo golpe (a Provocação não desvia).
@@ -147,9 +150,20 @@ export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, 
       case "alliesAttack":
         out.push({ type: "alliesAttack" });
         break;
+      case "gainSouls":
+        out.push({ type: "gainSouls", amount: e.amount });
+        break;
+      case "spendSouls":
+        out.push({ type: "spendSouls", amount: e.amount ?? 0, all: e.all === true });
+        break;
+      case "sacrifice":
+        if (e.all) out.push({ type: "sacrifice", all: true });
+        else out.push({ type: "sacrifice", uid: ctx.sacrificeUid ?? aliadosVivos(state)[0]?.uid });
+        break;
       case "heal":
         out.push({
           type: "heal", target: actor,
+          ...(e.perSoul !== undefined ? { amount: e.perSoul * almasDe(state) } : {}),
           ...(e.amount !== undefined ? { amount: e.amount } : {}),
           ...(e.percent !== undefined ? { percent: e.percent } : {}),
         });
@@ -276,6 +290,14 @@ function startBlock(ctx: Ctx): GameAction[] {
 export function checkEnd(ctx: Ctx): void {
   const { state } = ctx;
   if (state.phase !== "player") return;
+  if (state.player.hp <= 0) {
+    // Imortalidade (Necromante): uma vez por combate volta com 1 de vida e sacrifica todos os aliados.
+    const salvo = imortalidade(ctx);
+    if (salvo) {
+      runNow(ctx, salvo);
+      return;
+    }
+  }
   if (state.player.hp <= 0 && state.revive !== null) {
     // Segunda chance: uma vez por run, volta com uma fração da vida máxima.
     const hp = Math.max(1, Math.floor(state.player.maxHp * state.revive + 1e-9));
@@ -320,6 +342,7 @@ function execute(ctx: Ctx, a: GameAction): void {
           ...(a.half ? { half: true } : {}),
           ...(a.card ? { card: true } : {}),
           ...(a.escolhido ? { escolhido: true } : {}),
+          ...(a.onKillSouls ? { onKillSouls: a.onKillSouls } : {}),
         };
         enqueue(ctx, Array.from({ length: a.hits! }, () => single));
         return;
@@ -368,6 +391,7 @@ function execute(ctx: Ctx, a: GameAction): void {
       target.hp = Math.max(0, target.hp - hpLost);
       ctx.events.push({ type: "damage", target: targetRef, amount, blocked, hpLost, hp: target.hp });
       if (target.hp === 0) onDeath(ctx, targetRef);
+      if (target.hp === 0 && a.onKillSouls && a.source === "player") mudarAlmas(ctx, a.onKillSouls);
       checkPhase(ctx, targetRef);
       // Reação em Cadeia: se o golpe matou o alvo, os outros inimigos vivos recebem o dano extra.
       const cadeia: GameAction[] = target.hp === 0 && a.onKillOthers && a.source === "player" && typeof targetRef === "number"
@@ -482,6 +506,18 @@ function execute(ctx: Ctx, a: GameAction): void {
       return;
     case "alliesAttack":
       alliesAttack(ctx);
+      return;
+    case "gainSouls":
+      mudarAlmas(ctx, a.amount);
+      return;
+    case "spendSouls":
+      gastarAlmas(ctx, a.amount, a.all);
+      return;
+    case "sacrifice":
+      enqueue(ctx, sacrificar(ctx, a.uid, a.all === true));
+      return;
+    case "allyTurnEnd":
+      passarTurnoDosTemporarios(ctx);
       return;
     case "gainEnergy":
       state.player.energy += a.amount;
@@ -705,6 +741,7 @@ function hitAlly(ctx: Ctx, a: Extract<GameAction, { type: "damage" }>): void {
   if (ally.hp === 0) {
     state.allies = state.allies.filter((x) => x.uid !== ally.uid);
     ctx.events.push({ type: "allyDeath", uid: ally.uid });
+    extra.push(...aoMorrerAliado(ctx, false)); // Necromante: o aliado morto vira Alma
   }
   enqueue(ctx, extra);
 }
@@ -718,8 +755,8 @@ function alliesAttack(ctx: Ctx): void {
     if (index < 0) return;
     const target = state.enemies[index]!;
     ctx.events.push({ type: "allyAttack", uid: ally.uid, target: index });
-    const amount = calcDamage(ally.attack, ally.statuses, target.statuses);
-    const blocked = Math.min(target.block, amount);
+    const amount = calcDamage(ally.attack + (state.player.statuses["sharpenedBones"] ?? 0), ally.statuses, target.statuses);
+    const blocked = ally.ignoresBlock ? 0 : Math.min(target.block, amount); // o Espírito do Véu ignora o bloqueio
     const hpLost = amount - blocked;
     target.block -= blocked;
     target.hp = Math.max(0, target.hp - hpLost);
@@ -792,7 +829,10 @@ function runReaction(ctx: Ctx, target: EntityRef, elements: [string, string], so
 /** Morte: o evento, e para inimigos o gancho "ao derrotar um inimigo" (vale mesmo se for o último). */
 function onDeath(ctx: Ctx, ref: EntityRef): void {
   ctx.events.push({ type: "death", target: ref });
-  if (ref !== "player") runNow(ctx, relicHooks(ctx, "enemyDefeated"));
+  if (ref !== "player") {
+    mudarAlmas(ctx, ALMAS_POR_INIMIGO); // Necromante: o inimigo derrotado vira 2 Almas
+    runNow(ctx, relicHooks(ctx, "enemyDefeated"));
+  }
 }
 
 export function findEnemyAction(ctx: Ctx, index: number): EnemyActionDef {

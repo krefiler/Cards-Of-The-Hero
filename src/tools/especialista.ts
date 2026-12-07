@@ -47,7 +47,9 @@ function danoPorAliado(content: Content, s: CombatState): Map<number, number> {
 
 /** O que um aliado vale: o ataque que ainda dá (~2,4 fins de turno), a vida, Espinhos, Provocação e o crescimento que falta. */
 function valorDoAliado(a: CombatState["allies"][number]): number {
-  return a.attack * 2.4 + a.hp * 0.35 + a.thorns * 2 + (a.taunt ? 5 : 0) + (3 - a.stage) * 1.2;
+  const turnos = a.turns !== undefined ? Math.min(a.turns, 2.4) : 2.4; // o temporário só ataca nos turnos que lhe restam
+  const crescer = a.noGrowth ? 0 : (3 - a.stage) * 1.2;
+  return a.attack * turnos + a.hp * 0.35 + a.thorns * 2 + (a.taunt ? 5 : 0) + crescer;
 }
 
 /** O que o estado vale, sem contar o dano que o herói ainda vai levar: inimigos, status, recursos da classe e da mão. */
@@ -86,6 +88,11 @@ function avaliarBase(content: Content, s: CombatState): number {
   v += (s.combo ?? 0) * 0.8 * (ataques > 0 ? 1 : 0.3);
   const marcas = vivos.reduce((t, e) => t + (e.statuses["mark"] ?? 0), 0);
   if (marcas > 0) v += Math.min(marcas, 6) * (ataques > 0 ? 1.2 : 0);
+  // Almas: valem o que as cartas da mão ainda podem gastar ("Almas X:", "por Alma"); sem cartas que as usem, valem pouco.
+  if (s.almas !== undefined) {
+    const usam = mao.filter((d) => d.effects.some((e) => e.type === "spendSouls" || e.if?.type === "souls" || (e.type === "damage" && e.perSoul) || (e.type === "heal" && e.perSoul))).length;
+    v += Math.min(s.almas, 10) * (usam > 0 ? 1.6 : 0.5);
+  }
   v += Math.min(s.hand.length, 8) * 0.3;
   return v;
 }
@@ -127,7 +134,7 @@ interface No { s: CombatState; acoes: Action[]; h: number; pocoes: number }
 
 function chave(s: CombatState): string {
   const e = s.enemies.map((x) => `${x.hp}:${x.block}:${JSON.stringify(x.statuses)}:${x.alvoAliado ?? ""}`).join("|");
-  return `${s.player.energy}|${s.player.block}|${s.player.hp}|${JSON.stringify(s.player.statuses)}|${s.hand.map((c) => c.uid).sort((a, b) => a - b).join(",")}|${e}|${s.fase}|${s.instabilidade}|${s.combo}|${(s.allies ?? []).map((a) => `${a.uid}.${a.hp}.${a.attack}.${a.stage}`).join(",")}|${s.potions.length}|${s.pending ? 1 : 0}`;
+  return `${s.player.energy}|${s.player.block}|${s.player.hp}|${JSON.stringify(s.player.statuses)}|${s.hand.map((c) => c.uid).sort((a, b) => a - b).join(",")}|${e}|${s.fase}|${s.instabilidade}|${s.combo}|${s.almas ?? ""}|${(s.allies ?? []).map((a) => `${a.uid}.${a.hp}.${a.attack}.${a.stage}.${a.turns ?? ""}`).join(",")}|${s.potions.length}|${s.pending ? 1 : 0}`;
 }
 
 export interface ParametrosDaBusca { largura: number; finalistas: number; profundidade: number }
@@ -229,6 +236,7 @@ export function etiquetas(def: CardDef): Set<string> {
       case "advancePhase": t.add("phase"); break;
       case "gainInstability": case "spendInstability": case "detonate": t.add("instab"); break;
       case "summonAlly": case "buffAllies": case "growAllies": case "healAllies": case "alliesAttack": t.add("ally"); break;
+      case "gainSouls": case "spendSouls": case "sacrifice": t.add("souls"); break;
       case "applyStatus": case "doubleStatus": {
         const st = e.status;
         if (["poison", "mark", "burn", "chill", "shock", "vulnerable", "weak", "strength", "arcaneCharge", "rooted"].includes(st)) t.add(st === "arcaneCharge" ? "charge" : st);
@@ -251,6 +259,7 @@ const ARQUETIPO: Record<string, Record<string, number>> = {
   espadachim: { combo: 3, charge: 3, dmg: 1, draw: 1.5 },
   bruxa_astral: { phase: 3, aoe: 1.2, block: 1, draw: 1 },
   alquimista: { poison: 3, instab: 3, potion: 2.5, aoe: 2 },
+  necromante: { ally: 3, souls: 2.5, block: 1, dmg: 0.8, draw: 0.8 },
   guardiao: { ally: 3.5, block: 1.2, rooted: 1.5, dmg: 0.8, draw: 0.8 },
 };
 

@@ -15,9 +15,10 @@ const isInt = (n: unknown): n is number => Number.isInteger(n);
 const RELIC_HOOKS = ["combatStart", "combatEnd", "turnStart", "cardPlayed", "enemyDefeated", "shuffle", "rest", "reaction", "attackHit", "fullMoon"];
 
 function validateCondition(c: Condition, where: string): void {
-  check(["hpBelowHalf", "hasStatus", "intendsAttack", "combo", "fase", "instability"].includes(c.type), `${where}: condição desconhecida "${c.type}"`);
+  check(["hpBelowHalf", "hasStatus", "intendsAttack", "combo", "fase", "instability", "souls"].includes(c.type), `${where}: condição desconhecida "${c.type}"`);
   if (c.type === "combo") check(isInt(c.min) && c.min > 0, `${where}: combo.min deve ser inteiro > 0`);
   if (c.type === "instability") check(isInt(c.min) && c.min > 0, `${where}: instability.min deve ser inteiro > 0`);
+  if (c.type === "souls") check(isInt(c.min) && c.min > 0, `${where}: souls.min deve ser inteiro > 0`);
   if (c.type === "fase") check(["crescente", "cheia", "minguante"].includes(c.fase), `${where}: fase inválida "${c.fase}"`);
   if (c.type === "hasStatus") {
     check(c.status in STATUSES, `${where}: status "${c.status}" não existe`);
@@ -60,8 +61,9 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
   }
   if (e.type === "heal") {
     check(side === "card", `${where}: inimigos não curam`);
-    const hasAmount = e.amount !== undefined, hasPercent = e.percent !== undefined;
-    check(hasAmount !== hasPercent, `${where}: heal precisa de amount ou de percent (só um)`);
+    const hasAmount = e.amount !== undefined, hasPercent = e.percent !== undefined, hasSoul = e.perSoul !== undefined;
+    check([hasAmount, hasPercent, hasSoul].filter(Boolean).length === 1, `${where}: heal precisa de amount ou de percent (só um; ou perSoul)`);
+    check(!hasSoul || (isInt(e.perSoul) && e.perSoul! > 0), `${where}: heal.perSoul deve ser inteiro > 0`);
     check(!hasAmount || (isInt(e.amount) && e.amount > 0), `${where}: heal.amount deve ser inteiro > 0`);
     check(!hasPercent || (isInt(e.percent) && e.percent! > 0 && e.percent! <= 100), `${where}: heal.percent deve ser inteiro de 1 a 100`);
     if (e.if) validateCondition(e.if, where);
@@ -81,6 +83,13 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
   if (e.type === "detonate") {
     check(side === "card", `${where}: inimigos não Detonam`);
     check(isInt(e.perPoint) && e.perPoint > 0, `${where}: detonate.perPoint deve ser inteiro > 0`);
+    if (e.if) validateCondition(e.if, where);
+    return;
+  }
+  if (e.type === "gainSouls" || e.type === "spendSouls" || e.type === "sacrifice") {
+    check(side === "card", `${where}: inimigos não usam ${e.type}`);
+    if (e.type === "gainSouls") check(isInt(e.amount) && e.amount > 0, `${where}: gainSouls.amount deve ser inteiro > 0`);
+    if (e.type === "spendSouls") check((e.all === true) !== (e.amount !== undefined) && (e.amount === undefined || (isInt(e.amount) && e.amount > 0)), `${where}: spendSouls precisa de amount inteiro > 0 ou de all`);
     if (e.if) validateCondition(e.if, where);
     return;
   }
@@ -117,7 +126,7 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
     return;
   }
   const scaled = e.type === "damage" && ((e.scaleBlock ?? 0) > 0 || e.scaleTargetStatus !== undefined || (e.perCombo ?? 0) > 0
-    || (e.perCardPlayed ?? 0) > 0 || e.scaleSelfStatus !== undefined || (e.perInstability ?? 0) > 0 || (e.perAllyAttack ?? 0) > 0);
+    || (e.perCardPlayed ?? 0) > 0 || e.scaleSelfStatus !== undefined || (e.perInstability ?? 0) > 0 || (e.perAllyAttack ?? 0) > 0 || (e.perAlly ?? 0) > 0 || (e.perSoul ?? 0) > 0);
   check(isInt(e.amount) && (e.amount > 0 || (scaled && e.amount === 0)), `${where}: amount deve ser inteiro > 0`);
   if (e.if) validateCondition(e.if, where);
   if (e.type === "damage") {
@@ -131,7 +140,7 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
     if (e.perCardPlayedMax !== undefined) check(isInt(e.perCardPlayedMax) && e.perCardPlayedMax > 0 && (e.perCardPlayed ?? 0) > 0, `${where}: perCardPlayedMax deve ser inteiro > 0 e usado com perCardPlayed`);
     if (e.onKillOthers !== undefined) check(side === "card" && isInt(e.onKillOthers) && e.onKillOthers > 0, `${where}: onKillOthers deve ser inteiro > 0 (só cartas)`);
     if (e.area !== undefined) check(side === "enemy" && e.area === true, `${where}: area só vale em ataques de inimigo`);
-    for (const k of ["perCombo", "perCardPlayed", "perInstability", "perAlly", "perAllyAttack"] as const) {
+    for (const k of ["perCombo", "perCardPlayed", "perInstability", "perAlly", "perAllyAttack", "perSoul", "onKillSouls"] as const) {
       if (e[k] !== undefined) check(side === "card" && e[k]! > 0, `${where}: ${k} deve ser > 0 (só cartas)`);
     }
     if (e.scaleSelfStatus) {
@@ -269,6 +278,7 @@ export function buildContent(raw: RawContent): Content {
   for (const al of Object.values(content.allies)) {
     check(isInt(al.maxHp) && al.maxHp > 0, `aliado ${al.id}: maxHp inválido`);
     check(isInt(al.attack) && al.attack >= 0, `aliado ${al.id}: attack inválido`);
+    check(al.temporary === undefined || (isInt(al.temporary) && al.temporary > 0), `aliado ${al.id}: temporary inválido`);
     check(al.thorns === undefined || (isInt(al.thorns) && al.thorns > 0), `aliado ${al.id}: thorns inválido`);
     check(al.cor === undefined || /^#[0-9a-fA-F]{6}$/.test(al.cor), `aliado ${al.id}: cor deve ser #rrggbb`);
   }
@@ -599,7 +609,7 @@ function validateUnlocks(content: Content): void {
 
 const MODIFIER_TYPES = [
   "maxHp", "gold", "potionSlots", "campfireHeal", "shopDiscount", "rareChance", "revive", "cardDamage", "cardBlock", "cardStatus",
-  "relicAmount", "relicDraw", "firstAttackCombo", "firstPhaseDraw", "firstPotionPoison", "firstAllyGrowth", "combatBlock", "firstStatusBonus", "startCard", "heritage",
+  "relicAmount", "relicDraw", "firstAttackCombo", "firstPhaseDraw", "firstPotionPoison", "firstAllyGrowth", "firstSacrificeDraw", "combatBlock", "firstStatusBonus", "startCard", "heritage",
 ];
 
 function validateModifier(content: Content, m: Modifier, where: string): void {
@@ -619,7 +629,7 @@ function validateModifier(content: Content, m: Modifier, where: string): void {
       check(isInt(m.amount), `${where}: amount deve ser inteiro`);
       if (m.type === "relicAmount" && m.effect !== undefined) check(typeof m.effect === "string", `${where}: effect inválido`);
       break;
-    case "firstAttackCombo": case "firstPhaseDraw": case "firstPotionPoison": case "firstAllyGrowth": check(isInt(m.amount), `${where}: amount deve ser inteiro`); break;
+    case "firstAttackCombo": case "firstPhaseDraw": case "firstPotionPoison": case "firstAllyGrowth": case "firstSacrificeDraw": check(isInt(m.amount), `${where}: amount deve ser inteiro`); break;
     case "firstStatusBonus":
       check(isInt(m.amount), `${where}: amount deve ser inteiro`);
       check((m.status === undefined) !== (m.element === undefined), `${where}: use status OU element`);

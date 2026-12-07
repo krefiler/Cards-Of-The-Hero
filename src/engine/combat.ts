@@ -6,7 +6,8 @@ import { enemyAscension } from "./ascension";
 import { modifiedCard, takeOncePerCombat } from "./modifiers";
 import { scaleDown, spawnEnemy } from "./scaling";
 import { calcDamage } from "./statuses";
-import { alvoDoAtaque } from "./aliados";
+import { alvoDoAtaque, aliadosVivos } from "./aliados";
+import { exigeSacrificio, pedeEscolhaDeAliado, vidaSuficiente } from "./necromante";
 import type {
   Action, CardInstance, CombatState, Content, EncounterKind, EntityRef, GameAction, Modifier, StepResult,
 } from "./types";
@@ -61,6 +62,7 @@ export function createCombat(content: Content, opts: CombatOptions): StepResult 
     stats: { cardsThisTurn: 0, maxCardsInTurn: 0, reactions: 0, attacksThisTurn: 0 },
     modifiers: [...(opts.modifiers ?? [])], modsUsed: [], revive: opts.revive ?? null, reviveUsed: false,
     potionSlots: opts.potionSlots ?? content.run.potionSlots, spent: [], combo: 0, fase: character.fasesDaLua ? 0 : null, instabilidade: character.instabilidade ? 0 : null, turnUsed: [],
+    ...(character.almas ? { almas: 0 } : {}),
   };
   for (const id of state.relics) if (!content.relics[id]) throw new EngineError(`Relíquia desconhecida: ${id}`);
   for (const id of state.potions) if (!content.potions[id]) throw new EngineError(`Poção desconhecida: ${id}`);
@@ -96,7 +98,7 @@ export function cardCost(content: Content, state: CombatState, card: CardInstanc
 
 /** Joga a carta na posição `handIndex`. Não altera o estado recebido. */
 export function playCard(
-  content: Content, state: CombatState, handIndex: number, targetIndex?: number,
+  content: Content, state: CombatState, handIndex: number, targetIndex?: number, sacrificeUid?: number,
 ): StepResult {
   assertPlayerTurn(state);
   assertNoPending(state);
@@ -114,7 +116,19 @@ export function playCard(
     if (t.hp <= 0) throw new EngineError(`O alvo ${t.name} já está morto`);
   }
 
+  // Necromante: Sangue (a vida que sobra tem de ser pelo menos 1) e Sacrifício (precisa de aliado em campo; com mais de um, o jogador escolhe).
+  if (!vidaSuficiente(content, state, def)) throw new EngineError(`Vida insuficiente para ${def.name}`);
+  if (exigeSacrificio(def)) {
+    const vivos = aliadosVivos(state);
+    if (vivos.length === 0) throw new EngineError(`${def.name} exige um aliado para sacrificar`);
+    if (pedeEscolhaDeAliado(def)) {
+      if (sacrificeUid === undefined && vivos.length > 1) throw new EngineError(`Escolha o aliado a sacrificar com ${def.name}`);
+      if (sacrificeUid !== undefined && !vivos.some((a) => a.uid === sacrificeUid)) throw new EngineError("O aliado escolhido não está em campo");
+    }
+  }
+
   const ctx = cloneCtx(content, state);
+  if (sacrificeUid !== undefined) ctx.sacrificeUid = sacrificeUid;
   const s = ctx.state;
   // "Sua próxima carta custa 0": o status paga esta carta e perde 1 (o evento vem depois da carta jogada).
   const gratis = freePlayStatus(s.player.statuses);
@@ -211,6 +225,7 @@ export function endTurn(content: Content, state: CombatState): StepResult {
   enqueue(ctx, [
     { type: "endPlayerTurn" },
     { type: "alliesAttack" }, // os aliados atacam no fim do turno do jogador, antes dos inimigos
+    { type: "allyTurnEnd" }, // os aliados temporários (Espírito do Véu) perdem um turno
     ...ctx.state.enemies.map((_, enemy) => ({ type: "startEnemyTurn" as const, enemy })),
     { type: "startPlayerTurn" },
   ]);
@@ -259,7 +274,7 @@ export function applyAction(content: Content, state: CombatState, action: Action
   if (action.type === "discard") return applyCardLimit(content, chooseDiscard(content, state, action.handIndex));
   if (action.type === "endTurn") return endTurn(content, state);
   if (action.type === "usePotion") return usePotion(content, state, action.slot, action.targetIndex);
-  return applyCardLimit(content, playCard(content, state, action.handIndex, action.targetIndex));
+  return applyCardLimit(content, playCard(content, state, action.handIndex, action.targetIndex, action.sacrificeUid));
 }
 
 /** Todas as ações válidas agora (cada carta e cada poção × cada alvo possível, mais encerrar o turno). */
@@ -272,12 +287,20 @@ export function legalActions(content: Content, state: CombatState): Action[] {
     const def = content.cards[card.id]!;
     if (def.keywords?.includes("unplayable")) return;
     if ((card.gratis ? 0 : cardCostFor(def, state.player)) > state.player.energy) return;
-    if (def.target === "enemy") {
-      state.enemies.forEach((e, targetIndex) => {
-        if (e.hp > 0) actions.push({ type: "playCard", handIndex, targetIndex });
-      });
-    } else {
-      actions.push({ type: "playCard", handIndex });
+    if (!vidaSuficiente(content, state, def)) return;
+    // Cartas de Sacrifício: sem aliado em campo não são jogáveis; com escolha, uma jogada para cada aliado que pode ser sacrificado.
+    const vivos = aliadosVivos(state);
+    if (exigeSacrificio(def) && vivos.length === 0) return;
+    const escolhas: (number | undefined)[] = pedeEscolhaDeAliado(def) ? vivos.map((x) => x.uid) : [undefined];
+    for (const sacrificeUid of escolhas) {
+      const extra = sacrificeUid === undefined ? {} : { sacrificeUid };
+      if (def.target === "enemy") {
+        state.enemies.forEach((e, targetIndex) => {
+          if (e.hp > 0) actions.push({ type: "playCard", handIndex, targetIndex, ...extra });
+        });
+      } else {
+        actions.push({ type: "playCard", handIndex, ...extra });
+      }
     }
   });
   state.potions.forEach((id, slot) => {

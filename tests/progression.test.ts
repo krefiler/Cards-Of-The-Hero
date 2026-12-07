@@ -704,7 +704,7 @@ describe("telas: resumo, árvore de talentos, Santuário do Herói e personagem"
     const app = mkApp(profile({ unlocked: ["chefe-do-ato-1"], xp: { guerreiro: 130, mago: 0 } }));
     press(app, "characters");
     expect(app.screen).toBe("character");
-    expect(app.viewable.map((c) => c.id)).toEqual(["guerreiro", "mago", "espadachim", "bruxa_astral", "alquimista", "guardiao"]); // a Elfa está bloqueada
+    expect(app.viewable.map((c) => c.id)).toEqual(["guerreiro", "mago", "espadachim", "bruxa_astral", "alquimista", "guardiao", "necromante"]); // a Elfa está bloqueada
     expect(app.infoLines()[0]).toMatch(/Guerreiro: nível 2, 1 Ponto de Talento livre/);
     app.keyDown("ArrowRight");
     expect(app.viewed.id).toBe("mago");

@@ -15,11 +15,11 @@ import { unlockRewardText } from "../src/ui/text";
 
 afterEach(() => { liberacao.personagens = true; });
 
-/** Conteúdo com 9 personagens (os 7 de verdade e 2 inventados só aqui), cada um com 6 talentos. */
+/** Conteúdo com 9 personagens (os 8 de verdade e 1 inventado só aqui), cada um com 6 talentos. */
 function conteudoCom9(): Content {
   const chars = { ...C0.characters };
   const talents = [...C0.progression.talents];
-  for (const id of ["extra_um", "extra_dois"]) {
+  for (const id of ["extra_um"]) {
     chars[id] = { ...structuredClone(C0.characters["guerreiro"]!), id, name: id === "extra_um" ? "Extra Um" : "Extra Dois" };
     for (const t of C0.progression.talents.filter((x) => x.character === "guerreiro")) talents.push({ ...structuredClone(t), id: `${t.id}-${id}`, character: id });
   }

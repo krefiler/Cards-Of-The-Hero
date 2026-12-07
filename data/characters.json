@@ -171,5 +171,30 @@
     "funcao": "Defesa, suporte e invocação",
     "dificuldade": 2,
     "cor": "#e8863a"
+  },
+  {
+    "id": "necromante",
+    "name": "Necromante",
+    "maxHp": 66,
+    "maxEnergy": 3,
+    "handSize": 5,
+    "starterDeck": [
+      "toque-sombrio",
+      "toque-sombrio",
+      "toque-sombrio",
+      "toque-sombrio",
+      "manto-de-ossos",
+      "manto-de-ossos",
+      "manto-de-ossos",
+      "manto-de-ossos",
+      "erguer-esqueleto",
+      "sacrificio"
+    ],
+    "startingRelic": "lanterna-fantasma",
+    "almas": true,
+    "description": "Almas e Sacrifício: invoque muitos mortos-vivos frágeis, sacrifique-os por efeitos e gaste Almas em cartas mais fortes.",
+    "funcao": "Controle e invocação",
+    "dificuldade": 2,
+    "cor": "#6b3fa0"
   }
 ]

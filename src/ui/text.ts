@@ -14,7 +14,7 @@ export function statusAbbr(id: string): string {
 }
 
 /** Nome curto do aliado nas linhas da carta. */
-const ALIADO_CURTO: Record<string, string> = { "cogumelo-aliado": "Cogumelo", "guardiao-de-musgo": "Musgo", "raiz-espinhosa": "Raiz" };
+const ALIADO_CURTO: Record<string, string> = { "cogumelo-aliado": "Cogumelo", "guardiao-de-musgo": "Musgo", "raiz-espinhosa": "Raiz", esqueleto: "Esqueleto", "cavaleiro-ossudo": "Cavaleiro", "espirito-do-veu": "Espírito" };
 
 const ROTULO_CURTO = { crescente: "Cresc", cheia: "Cheia", minguante: "Ming" } as const;
 
@@ -36,6 +36,7 @@ export function cardSummary(def: CardDef): string[] {
       else if (e.perCardPlayed) lines.push(`${e.perCardPlayed} dano/carta`);
       else if (e.perInstability) lines.push(`${e.amount}+${e.perInstability}/Instab. dano`);
       else if (e.perAlly) lines.push(`${e.amount}+${e.perAlly}/aliado dano`);
+      else if (e.perSoul) lines.push(`${e.perSoul} dano/Alma`);
       else if (e.perAllyAttack) lines.push(`${e.perAllyAttack}x atq aliados`);
       else if (e.scaleSelfStatus) lines.push(`${e.amount}+${e.scaleSelfStatus.mult}/${statusName(e.scaleSelfStatus.status).split(" ").pop()} dano`);
       else if (e.scaleBlock) lines.push(`dano=bloq${e.scaleBlock > 1 ? ` x${e.scaleBlock}` : ""}${mark}`);
@@ -53,7 +54,7 @@ export function cardSummary(def: CardDef): string[] {
     else if (e.type === "gainEnergy") lines.push(`+${e.amount} energia${mark}`);
     else if (e.type === "loseHp") lines.push(`-${e.amount} vida${mark}`);
     else if (e.type === "addCard") lines.push(`+${e.count} ${cardNameOf(e.card)}`);
-    else if (e.type === "heal") lines.push(e.percent !== undefined ? `cura ${e.percent}%${mark}` : `cura ${e.amount}${mark}`);
+    else if (e.type === "heal") lines.push(e.percent !== undefined ? `cura ${e.percent}%${mark}` : e.perSoul !== undefined ? `cura ${e.perSoul}/Alma` : `cura ${e.amount}${mark}`);
     else if (e.type === "gainGold") lines.push(`+${e.amount} ouro`);
     else if (e.type === "applyStatus") lines.push(`${statusName(e.status)} ${e.amount}${e.to === "allEnemies" ? " em todos" : e.to === "otherEnemies" ? " nos outros" : e.to === "randomEnemy" ? " aleat." : ""}${mark}`);
     else if (e.type === "removeStatus") lines.push(`limpa ${e.statuses.map(statusName).join("/")}`);
@@ -65,6 +66,9 @@ export function cardSummary(def: CardDef): string[] {
     else if (e.type === "growAllies") lines.push(e.all ? "todos crescem" : "um aliado cresce");
     else if (e.type === "healAllies") lines.push(`cura ${e.amount} aliados`);
     else if (e.type === "alliesAttack") lines.push("aliados atacam");
+    else if (e.type === "gainSouls") lines.push(`+${e.amount} Alma${e.amount > 1 ? "s" : ""}`);
+    else if (e.type === "spendSouls") lines.push(e.all ? "gasta as Almas" : `gasta ${e.amount} Alma${(e.amount ?? 0) > 1 ? "s" : ""}`);
+    else if (e.type === "sacrifice") lines.push(e.all ? "sacrifica todos" : "sacrifica 1 aliado");
     if (bonusDeFase && e.type === "damage") {
       lines.push(`${ROTULO_CURTO[bonusDeFase.if.type === "fase" ? bonusDeFase.if.fase : "cheia"]}: ${e.amount + bonusDeFase.amount}${(e.hits ?? 1) > 1 ? ` x${e.hits}` : ""}`);
     }

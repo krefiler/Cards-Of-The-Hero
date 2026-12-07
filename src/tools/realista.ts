@@ -15,7 +15,7 @@ export type Robo = "generico" | "especialista";
 export type PerfilDeProgressao = "novo" | "medio" | "maximo";
 
 /** O quanto cada tipo de talento vale para o robô (por ponto gasto): vida pesa mais, depois bloqueio/dano e o resto. */
-const VALOR_DO_TALENTO: Record<string, number> = { maxHp: 4, heritage: 3, combatBlock: 2.5, cardBlock: 2, cardDamage: 2, relicAmount: 1.8, startCard: 2, firstPotionPoison: 1.8, firstAllyGrowth: 1.8 };
+const VALOR_DO_TALENTO: Record<string, number> = { maxHp: 4, heritage: 3, combatBlock: 2.5, cardBlock: 2, cardDamage: 2, relicAmount: 1.8, startCard: 2, firstPotionPoison: 1.8, firstAllyGrowth: 1.8, firstSacrificeDraw: 1.8 };
 
 /** Monta o perfil: "novo" (nada), "médio" (nível 5, talentos escolhidos, metade dos níveis do Santuário) ou "máximo" (nível 10, tudo). */
 export function perfilDeProgressao(content: Content, character: string, perfil: PerfilDeProgressao): Profile {
@@ -112,7 +112,7 @@ const pc = (k: number, n: number) => `${((100 * k) / n).toFixed(0)}%`.padStart(4
 
 function tabelas(dir: string): string[] {
   const todos = readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(`${dir}/${f}`, "utf8")) as Contagens);
-  const ordemH = ["guerreiro", "mago", "elfa", "espadachim", "bruxa_astral", "alquimista", "guardiao"];
+  const ordemH = ["guerreiro", "mago", "elfa", "espadachim", "bruxa_astral", "alquimista", "guardiao", "necromante"];
   const ordemP: PerfilDeProgressao[] = ["novo", "medio", "maximo"];
   const out: string[] = [];
   out.push("Vitória por ato (A1 | A2 | run) e vida: % das runs. Linha: herói, robô; colunas: perfil novo / médio / máximo");

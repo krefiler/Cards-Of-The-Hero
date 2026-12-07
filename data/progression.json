@@ -709,6 +709,102 @@
           "choices": 3
         }
       ]
+    },
+    {
+      "id": "pele-palida",
+      "character": "necromante",
+      "name": "Pele Pálida",
+      "description": "+3 de vida máxima por nível.",
+      "costs": [
+        1,
+        1
+      ],
+      "effects": [
+        {
+          "type": "maxHp",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "toque-firme",
+      "character": "necromante",
+      "name": "Toque Firme",
+      "description": "Toque Sombrio inicial causa +1 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "toque-sombrio",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "ossos-grossos",
+      "character": "necromante",
+      "name": "Ossos Grossos",
+      "description": "Manto de Ossos inicial dá +1 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "manto-de-ossos",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "lanterna-viva",
+      "character": "necromante",
+      "name": "Lanterna Viva",
+      "description": "A Lanterna Fantasma dá +1 Alma.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "relicAmount",
+          "relic": "lanterna-fantasma",
+          "effect": "gainSouls",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "primeiro-ritual",
+      "character": "necromante",
+      "name": "Primeiro Ritual",
+      "description": "O primeiro sacrifício de cada combate também compra 1 carta.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "firstSacrificeDraw",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "heranca-sombria",
+      "character": "necromante",
+      "name": "Herança Sombria",
+      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "heritage",
+          "rarity": "uncommon",
+          "choices": 3
+        }
+      ]
     }
   ],
   "workshop": [

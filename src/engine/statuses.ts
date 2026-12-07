@@ -432,6 +432,52 @@ registerStatus({
   },
 });
 
+// ---------- Almas e Sacrifício (Necromante) ----------
+
+// As Almas não são um status (são o `almas` do combate); este registro só dá o nome e o texto da dica.
+registerStatus({
+  id: "souls", name: "Almas", debuff: false,
+  description: "Sobem 1 quando um aliado seu morre ou é sacrificado e 2 quando um inimigo morre. Cartas com Almas X: gastam X para um efeito extra.",
+});
+
+registerStatus({
+  id: "soulCollector", name: "Coleta de Almas", debuff: false,
+  description: "Sempre que um aliado morrer, ganhe 1 Alma extra.",
+});
+
+registerStatus({
+  id: "hardenedBones", name: "Ossos Endurecidos", debuff: false,
+  description: "Seus aliados surgem com +3 de vida.",
+});
+
+registerStatus({
+  id: "lordOfDead", name: "Senhor dos Mortos", debuff: false,
+  description: "Você pode ter até 7 aliados em campo. Eles ganham +1 de ataque.",
+  onApplied: ({ amount }) => [{ type: "buffAllies", hp: 0, attack: amount }],
+});
+
+registerStatus({
+  id: "reaperCrown", name: "Coroa Ceifadora", debuff: false,
+  description: "Sempre que sacrificar um aliado, cause 5 de dano a todos os inimigos.",
+});
+
+registerStatus({
+  id: "immortality", name: "Imortalidade", debuff: false,
+  description: "Uma vez por combate, ao chegar a 0 de vida, volte com 1 e sacrifique todos os aliados.",
+});
+
+registerStatus({
+  id: "eternalArmy", name: "Exército Eterno", debuff: false,
+  description: "No fim do turno, se houver espaço, invoque um Esqueleto.",
+  onTurnEnd: ({ stacks }) => [{ type: "summonAlly", ally: "esqueleto", count: stacks, ifRoom: true }],
+});
+
+registerStatus({
+  id: "sharpenedBones", name: "Ossos Afiados", debuff: false,
+  description: "Seus aliados ganham ataque neste turno (some no início do próximo).",
+  onTurnStart: ({ owner, stacks }) => [{ type: "applyStatus", target: owner, status: "sharpenedBones", amount: -stacks }],
+});
+
 registerStatus({
   id: "stunned", name: "Atordoado", debuff: true,
   description: "Não age no próximo turno. Chefes são imunes.",

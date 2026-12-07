@@ -3,6 +3,7 @@
 // passam pela fila de ações (`actions.ts`), porque dependem de mortes, fases e ganchos.
 import type { Ctx } from "./context";
 import { EngineError } from "./context";
+import { LIMITE_COM_SENHOR, LIMITE_DO_NECROMANTE } from "./necromante";
 import type { CombatAlly, CombatState, Modifier } from "./types";
 
 /** Aliados em campo ao mesmo tempo (4 com a Floresta Antiga). */
@@ -17,7 +18,11 @@ export const FORTALECER_VIDA = 3;
 export const FORTALECER_ATAQUE = 1;
 
 /** Quantos aliados cabem no campo agora. */
-export const limiteDeAliados = (state: CombatState): number => ((state.player.statuses["ancientForest"] ?? 0) > 0 ? LIMITE_COM_FLORESTA : LIMITE_DE_ALIADOS);
+export const limiteDeAliados = (state: CombatState): number => {
+  // O Necromante tem o campo maior (5; 7 com o Senhor dos Mortos); o Guardião, 3 (4 com a Floresta Antiga).
+  if (state.almas !== undefined) return (state.player.statuses["lordOfDead"] ?? 0) > 0 ? LIMITE_COM_SENHOR : LIMITE_DO_NECROMANTE;
+  return (state.player.statuses["ancientForest"] ?? 0) > 0 ? LIMITE_COM_FLORESTA : LIMITE_DE_ALIADOS;
+};
 
 /** Os aliados vivos, em ordem de campo (quem morre sai da lista, então é a própria lista). */
 export const aliadosVivos = (state: CombatState): CombatAlly[] => (state.allies ?? []).filter((a) => a.hp > 0);
@@ -50,7 +55,7 @@ function maisFraco(state: CombatState): CombatAlly | undefined {
 
 /** Cresce o aliado um passo (+2 de vida e +1 de ataque). Devolve false se ele já é Adulto. */
 export function crescerAliado(ctx: Ctx, ally: CombatAlly): boolean {
-  if (ally.stage >= CRESCIMENTO_MAXIMO) return false;
+  if (ally.noGrowth || ally.stage >= CRESCIMENTO_MAXIMO) return false;
   ally.stage += 1;
   ally.maxHp += VIDA_POR_CRESCIMENTO;
   ally.hp += VIDA_POR_CRESCIMENTO;
@@ -67,7 +72,7 @@ export function crescerTodos(ctx: Ctx): void {
 /** "Um aliado cresce agora": o que ainda tem mais passos a crescer (em empate, o primeiro). */
 export function crescerUm(ctx: Ctx): void {
   let alvo: CombatAlly | undefined;
-  for (const a of aliadosVivos(ctx.state)) if (a.stage < CRESCIMENTO_MAXIMO && (!alvo || a.stage < alvo.stage)) alvo = a;
+  for (const a of aliadosVivos(ctx.state)) if (!a.noGrowth && a.stage < CRESCIMENTO_MAXIMO && (!alvo || a.stage < alvo.stage)) alvo = a;
   if (alvo) crescerAliado(ctx, alvo);
 }
 
@@ -114,7 +119,7 @@ export function invocarAliados(ctx: Ctx, ally: string, count: number, extraHp = 
   if (!def) throw new EngineError(`Aliado desconhecido: ${ally}`);
   for (let i = 0; i < count; i++) {
     if (aliadosVivos(state).length >= limiteDeAliados(state)) {
-      if (ifRoom) return;
+      if (ifRoom || def.noGrowth) return; // campo cheio: o aliado do Necromante simplesmente não entra
       const fraco = maisFraco(state);
       if (fraco) {
         fraco.maxHp += FORTALECER_VIDA;
@@ -124,14 +129,20 @@ export function invocarAliados(ctx: Ctx, ally: string, count: number, extraHp = 
       }
       continue;
     }
-    const raiva = state.player.statuses["forestRage"] ?? 0;
+    const raiva = (state.player.statuses["forestRage"] ?? 0) + (state.player.statuses["lordOfDead"] ?? 0);
+    const ossos = 3 * (state.player.statuses["hardenedBones"] ?? 0); // Ossos Endurecidos: os novos aliados surgem com mais vida
+    const vida = def.maxHp + extraHp + ossos;
     const novo: CombatAlly = {
-      uid: state.nextUid++, defId: def.id, name: def.name, hp: def.maxHp + extraHp, maxHp: def.maxHp + extraHp,
+      uid: state.nextUid++, defId: def.id, name: def.name, hp: vida, maxHp: vida,
       attack: def.attack + raiva, stage: 0, taunt: def.taunt === true, thorns: def.thorns ?? 0, statuses: {},
+      ...(def.temporary !== undefined ? { turns: def.temporary } : {}),
+      ...(def.ignoresBlock ? { ignoresBlock: true } : {}),
+      ...(def.noGrowth ? { noGrowth: true } : {}),
     };
     state.allies.push(novo);
     ctx.events.push({ type: "allySummon", ally: copia(novo) });
     // Árvore-Mãe: já surge Adulto. Primeiro Broto: o primeiro aliado do combate cresce na hora.
+    if (def.noGrowth) continue; // os aliados do Necromante não crescem
     const passos = (state.player.statuses["motherTree"] ?? 0) > 0 ? CRESCIMENTO_MAXIMO : crescimentoDoPrimeiro(state);
     for (let p = 0; p < passos; p++) crescerAliado(ctx, novo);
     if ((state.player.statuses["motherTree"] ?? 0) > 0) crescimentoDoPrimeiro(state); // consome o "primeiro aliado" mesmo assim

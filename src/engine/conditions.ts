@@ -26,6 +26,9 @@ export function evalCondition(
     case "instability":
       // A Instabilidade é a de antes da carta que está sendo jogada (o +1 da Poção só entra depois dos efeitos).
       return state.instabilidade !== null && state.instabilidade >= cond.min;
+    case "souls":
+      // As Almas são as de antes da carta que está sendo jogada (gastar e ganhar só valem depois dos efeitos virarem ações).
+      return state.almas !== undefined && state.almas >= cond.min;
     case "intendsAttack": {
       if (target === undefined || target === "player") return false;
       const enemy = state.enemies[target]!;
