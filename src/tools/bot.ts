@@ -2,7 +2,7 @@
 import {
   availableRooms, claimHeritage, potionSlotsOf, buyPotion, buyRelic, buyRemoval, chooseEventOption, claimCard, combatOptions, createRun, enterRoom,
   eventOptionBlocked, eventPickCard, eventRemoveCard, eventUpgradeCard, finishCombat, leaveEvent, leaveShop, leaveTreasure,
-  openChest, removalPrice, restCampfire, claimPotion, buyCard, skipCard, upgradeCard, upgradedId, type EventEffect, type RunOptions, type RunState,
+  openChest, removalPrice, restCampfire, claimPotion, claimRelic, relicPending, type RelicDef, buyCard, skipCard, upgradeCard, upgradedId, type EventEffect, type RunOptions, type RunState,
   applyAction, cardCost, createCombat, evalCondition, getIntent, legalActions,
   CHEIA, CRESCENTE, DANO_DA_CHEIA, FASE_POR_NOME, MINGUANTE, faseAtiva, proximaFase,
   aliadosVivos, ataqueDosAliados, limiteDeAliados, almasDe, temAlmas,
@@ -681,7 +681,7 @@ export function botStepAntigo(content: Content, start: RunState): RunState {
         break;
       }
       case "treasure":
-        run = run.treasure!.opened ? leaveTreasure(run) : openChest(content, run);
+        run = !run.treasure!.opened ? openChest(content, run) : pegaRelicaGenerico(content, run) ? claimRelic(run) : leaveTreasure(run);
         break;
       case "shop": {
         // Relíquias primeiro (as mais caras que couberem), depois poções em espaço livre, depois uma remoção.
@@ -742,6 +742,17 @@ function cartaParaRemover(content: Content, run: RunState): number | null {
   return candidatas.reduce((a, b) => (valorNoBaralho(content, b.id, run) < valorNoBaralho(content, a.id, run) ? b : a)).uid;
 }
 
+/** A relíquia tem um ponto negativo (põe carta ruim no baralho ou cobra vida)? */
+export function relicTemPontoNegativo(def: RelicDef): boolean {
+  return def.triggers.some((t) => t.effects.some((e) => e.type === "addCard" || e.type === "loseHp"));
+}
+
+/** O genérico pega a relíquia da recompensa ou do baú sempre que ela não tem ponto negativo. */
+function pegaRelicaGenerico(content: Content, run: RunState): boolean {
+  const o = run.phase === "treasure" ? run.treasure : run.reward;
+  return relicPending(o) && !relicTemPontoNegativo(content.relics[o!.relic!]!);
+}
+
 export function botStep(content: Content, start: RunState): RunState {
   const run = start;
   switch (run.phase) {
@@ -761,6 +772,7 @@ export function botStep(content: Content, start: RunState): RunState {
     }
     case "reward": {
       const r = run.reward!;
+      if (pegaRelicaGenerico(content, run)) return claimRelic(run);
       if (r.potion && !r.potionTaken && run.potions.length < potionSlotsOf(content, run)) return claimPotion(content, run);
       const limite = 22;
       const pick = run.deck.length < limite ? chooseRewardCard(content, r.cards, run.position?.floor ?? 6, run.deck.map((c) => c.id), run.act) : null;

@@ -7,14 +7,14 @@
 import { personagemLiberado } from "./liberacao";
 import { CORES_DA_LUA, LUA_PX, destacarFases, dicaDaLua, faseBate, faseDaLinha, pixelsDaLua, trechosDaLinha, volatilAtivo } from "./lua";
 import {
-  STATUSES, availableRooms, levelFromXp, levelProgress, talentLevel, talentPoints, talentsOf, workshopCost, workshopLevel, potionSlotsOf,  unlockProgress, campfireHealAmount, cardCostFor, currentRoom, eventOptionBlocked, removalPrice, upgradedId,
+  STATUSES, availableRooms, levelFromXp, levelProgress, talentLevel, talentPoints, talentsOf, workshopCost, workshopLevel, potionSlotsOf,  unlockProgress, campfireHealAmount, cardCostFor, currentRoom, relicPending, eventOptionBlocked, removalPrice, upgradedId,
   type CardDef, type CardInstance, type CharacterDef, type MapNode, type PotionDef, type RelicDef, type RoomType,
 } from "../engine";
 import { ROOM_NAMES, type App } from "./app";
 import { POTION_KEYS, type Game } from "./game";
 import {
   CARD_H, CARD_W, CAMP_REST, CAMP_UPGRADE, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EVENT_CONTINUE, EXHAUST_PILE, GRID,
-  H, HERO, MAP_POTION, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, RESET_BUTTON, REWARD_DECK,
+  H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, RESET_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
   ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, characterTileRect, LIST_VIEW, TALENT_VIEW, TALENT_ROW_H, talentRowRect, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
   shopPotionRect, shopRelicRect, intentRect, allyRect, ALLY_W, ALLY_H, placeTooltip, powerRect, previewRect, POWER_ICON, type Rect,
@@ -2319,13 +2319,18 @@ export class Renderer {
     });
     this.button(REWARD_DECK, "Ver baralho (D)", app.hoverButton === "deck" ? "hover" : "normal");
     this.button(REWARD_SKIP, "Pular (S)", app.hoverButton === "skip" ? "hover" : "normal");
-    if (reward.relic) {
+    if (reward.relic && relicPending(reward)) {
+      // A relíquia é um item a pegar, como a poção: ícone, nome, descrição inteira (com o ponto negativo) e o botão Pegar.
       const def = app.content.relics[reward.relic]!;
       const cx = REWARD_RELIC.x + REWARD_RELIC.w / 2;
+      const hover = app.hoverButton === "relic";
       text(ctx, "RELÍQUIA!", cx, REWARD_RELIC.y, { bold: true, align: "center", color: C.gold });
-      this.relicChip({ x: cx - 8, y: REWARD_RELIC.y + 12, w: 16, h: 16 }, def, app.hoverButton === "relic");
-      wrapLines(measurer(ctx, 8, false), def.name, REWARD_RELIC.w, 3).forEach((l, i) =>
-        text(ctx, l, cx, REWARD_RELIC.y + 34 + i * 9, { align: "center", color: C.snow }));
+      this.relicChip({ x: cx - 8, y: REWARD_RELIC.y + 12, w: 16, h: 16 }, def, hover);
+      const nome = wrapLines(measurer(ctx, 8, false), def.name, REWARD_RELIC.w, 2);
+      nome.forEach((l, i) => text(ctx, l, cx, REWARD_RELIC.y + 32 + i * 9, { align: "center", color: C.snow, bold: true }));
+      const desc = wrapLines(measurer(ctx, 8, false), def.description ?? "", REWARD_RELIC.w, 8);
+      desc.forEach((l, i) => text(ctx, l, cx, REWARD_RELIC.y + 34 + nome.length * 9 + i * 9, { align: "center", color: C.mist }));
+      this.button(REWARD_RELIC_TAKE, "Pegar (R)", hover ? "hover" : "normal");
     }
     this.potionUi("reward");
     this.infoAt(232, W / 2);
@@ -2376,6 +2381,7 @@ export class Renderer {
       text(ctx, ROOM_NAMES[t], 22, y + 1, { color: C.snow });
     });
     if (app.potionOffered) this.button(MAP_POTION, "Pegar poção (P)", app.hoverButton === "potion" ? "hover" : "normal");
+    if (app.relicOffered) this.button(MAP_RELIC, "Pegar relíquia (R)", app.hoverButton === "relic" ? "hover" : "normal");
     // Painel de informação: coluna à direita, fora do alcance das salas
     const measure = measurer(ctx, 8, false);
     let y = 22;
@@ -2610,10 +2616,14 @@ export class Renderer {
     if (!t.opened) {
       this.button(TREASURE_BUTTON, "Abrir (Enter)", app.hoverButton === "skip" ? "hover" : "normal");
     } else {
-      const msg = t.relic ? `Relíquia: ${content.relics[t.relic]!.name}!` : `+${t.gold} de ouro!`;
+      const msg = t.relic ? `Relíquia: ${content.relics[t.relic]!.name}${app.relicOffered ? "" : "!"}` : `+${t.gold} de ouro!`;
       text(ctx, msg, W / 2, 132, { size: 12, bold: true, align: "center", color: C.gold });
       if (t.relic) this.paragraph(content.relics[t.relic]!.description ?? "", W / 2, 150, 420, C.snow);
-      this.button(TREASURE_BUTTON, "Continuar (Enter)", app.hoverButton === "skip" ? "hover" : "normal");
+      if (app.relicOffered) {
+        // Ela só entra na run se for pega: seguir sem pegar a deixa no baú.
+        this.button(TREASURE_TAKE, "Pegar relíquia (R)", app.hoverButton === "relic" ? "hover" : "normal");
+        this.button(TREASURE_BUTTON, "Seguir sem a relíquia (Enter)", app.hoverButton === "skip" ? "hover" : "normal");
+      } else this.button(TREASURE_BUTTON, "Continuar (Enter)", app.hoverButton === "skip" ? "hover" : "normal");
     }
     this.infoAt(248, W / 2);
   }

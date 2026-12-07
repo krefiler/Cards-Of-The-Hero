@@ -3,7 +3,7 @@
 // turno usa só o que o jogador já vê: as intenções dos inimigos) e a de maior nota vence. Sem sorteio: a mesma semente dá o mesmo jogo.
 // O robô "genérico" (bot.ts) continua como era. Aqui também ficam as escolhas da run (mapa, cartas, melhorias, loja, poções).
 import {
-  STATUSES, applyAction, availableRooms, buyCard, buyPotion, buyRelic, buyRemoval, claimCard, claimPotion, createCombat, enterRoom, getIntent, legalActions,
+  STATUSES, applyAction, availableRooms, buyCard, buyPotion, buyRelic, buyRemoval, claimCard, claimPotion, claimRelic, relicPending, leaveTreasure, openChest, type RelicDef, createCombat, enterRoom, getIntent, legalActions,
   leaveShop, potionSlotsOf, removalPrice, restCampfire, skipCard, upgradeCard, upgradedId,
   type Action, type CardDef, type CombatEvent, type CombatOptions, type CombatState, type Content, type RunState,
 } from "../engine";
@@ -302,6 +302,27 @@ function caminho(run: RunState, andar: number, indice: number, fundo: number, hp
   return s;
 }
 
+/**
+ * O especialista pega a relíquia pelo que ela rende contra o que custa neste baralho. Sem ponto negativo, sempre. Com carta ruim
+ * na pilha de compra (o Núcleo Instável): a energia extra vale mais quanto mais carta cara há no baralho (5 pontos mais 12 por
+ * fração de cartas de custo 2 ou mais); a carta ruim custa 3 pontos mais até 8, quanto menor o baralho (ela aparece mais cedo).
+ */
+export function querRelicaEspecialista(content: Content, run: RunState, def: RelicDef): boolean {
+  const negativos = def.triggers.flatMap((t) => t.effects).filter((e) => e.type === "addCard" || e.type === "loseHp");
+  if (negativos.length === 0) return true;
+  const cartas = run.deck.map((c) => content.cards[c.id]!).filter(Boolean);
+  const caras = cartas.filter((c) => c.cost >= 2).length / Math.max(1, cartas.length);
+  const ganhaEnergia = def.triggers.some((t) => t.effects.some((e) => e.type === "gainEnergy"));
+  const beneficio = (ganhaEnergia ? 5 + 4 * caras * 3 : 4);
+  const custo = negativos.reduce((t, e) => t + (e.type === "addCard" ? 3 + 8 * Math.min(1, 5 / Math.max(1, cartas.length)) : 4), 0);
+  return beneficio > custo;
+}
+
+function pegaRelica(content: Content, run: RunState): boolean {
+  const o = run.phase === "treasure" ? run.treasure : run.reward;
+  return relicPending(o) && querRelicaEspecialista(content, run, content.relics[o!.relic!]!);
+}
+
 export function botStepEspecialista(content: Content, run: RunState): RunState {
   const hp = run.hp / run.maxHp;
   switch (run.phase) {
@@ -314,8 +335,11 @@ export function botStepEspecialista(content: Content, run: RunState): RunState {
       }
       return enterRoom(content, run, melhor.index);
     }
+    case "treasure":
+      return !run.treasure!.opened ? openChest(content, run) : pegaRelica(content, run) ? claimRelic(run) : leaveTreasure(run);
     case "reward": {
       const r = run.reward!;
+      if (pegaRelica(content, run)) return claimRelic(run);
       if (r.potion && !r.potionTaken && run.potions.length < potionSlotsOf(content, run)) return claimPotion(content, run);
       const limiar = 3 + Math.max(0, run.deck.length - 12) * 0.4;
       let pick: number | null = null, melhor = run.deck.length >= 28 ? Infinity : limiar;

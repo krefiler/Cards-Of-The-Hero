@@ -4,7 +4,7 @@ import { content } from "../src/data";
 import { chooseAction } from "../src/tools/bot";
 import { App } from "../src/ui/app";
 import {
-  CAMP_REST, CAMP_UPGRADE, DECK_CLOSE, REWARD_DECK, EVENT_CONTINUE, GRID, MAP_POTION, TREASURE_BUTTON, TREASURE_CHEST, eventOptionRect, REWARD_POTION, REWARD_RELIC, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, gridRect,
+  CAMP_REST, CAMP_UPGRADE, DECK_CLOSE, REWARD_DECK, EVENT_CONTINUE, GRID, MAP_POTION, MAP_RELIC, REWARD_RELIC_TAKE, TREASURE_TAKE, TREASURE_BUTTON, TREASURE_CHEST, eventOptionRect, REWARD_POTION, REWARD_RELIC, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, gridRect,
   maxScrollRows, mapNodeAt, nodeCenter, nodeRect, potionChipRect, relicBarRect, rewardCardRect, shopCardRect, shopPotionRect,
   shopRelicRect,
 } from "../src/ui/layout";
@@ -669,13 +669,54 @@ describe("recompensa de elite na tela", () => {
     expect(app.screen).toBe("reward");
     const id = app.run.reward!.relic!;
     expect(id).toBeTruthy();
-    expect(app.run.relics).toContain(id);
+    expect(app.run.relics).not.toContain(id); // ela só entra na run se for pega
+    expect(app.relicOffered).toBe(true);
     app.pointerMove(...at(REWARD_RELIC));
     expect(app.hoverButton).toBe("relic");
-    expect(app.infoLines()[0]).toBe(`Relíquia nova: ${content.relics[id]!.name}`);
+    expect(app.infoLines()).toEqual([`Relíquia: ${content.relics[id]!.name}`, content.relics[id]!.description ?? ""]);
+    app.pointerDown(...at(REWARD_RELIC_TAKE)); // o botão Pegar
+    expect(app.run.relics).toContain(id);
+    expect(app.relicOffered).toBe(false);
     app.keyDown("s");
     expect(app.screen).toBe("map");
     expect(app.run.relics).toContain(id);
+  });
+
+  /** Vence a primeira elite do mapa e chega à recompensa; devolve o id da relíquia oferecida. */
+  function eliteVencida() {
+    const app = newApp(3);
+    const elite = app.run.map.floors.flat().find((n) => n.type === "elite")!;
+    const parent = app.run.map.floors[elite.floor - 2]!.find((p) => p.next.includes(elite.index))!;
+    const pos = { floor: parent.floor, index: parent.index };
+    app.run = { ...app.run, position: pos, path: [pos] };
+    clickRoom(app, elite.floor, elite.index);
+    winFight(app);
+    app.pointerDown(5, 5);
+    return { app, id: app.run.reward!.relic! };
+  }
+
+  it("pelo teclado: R pega na recompensa e também no mapa, depois de pular a carta", () => {
+    const a = eliteVencida();
+    a.app.keyDown("r");
+    expect(a.app.run.relics).toContain(a.id);
+    const b = eliteVencida();
+    b.app.keyDown("s"); // pulou a carta: já no mapa, a relíquia continua oferecida
+    expect(b.app.screen).toBe("map");
+    expect(b.app.relicOffered).toBe(true);
+    b.app.pointerMove(...at(MAP_RELIC));
+    expect(b.app.hoverButton).toBe("relic");
+    b.app.keyDown("r");
+    expect(b.app.run.relics).toContain(b.id);
+    expect(b.app.relicOffered).toBe(false);
+  });
+
+  it("seguir para a próxima sala sem pegar deixa a relíquia para trás", () => {
+    const { app, id } = eliteVencida();
+    app.keyDown("s");
+    const sala = availableRooms(app.run)[0]!;
+    clickRoom(app, sala.floor, sala.index);
+    expect(app.run.relics).not.toContain(id);
+    expect(app.relicOffered).toBe(false);
   });
 });
 
@@ -848,6 +889,30 @@ describe("tela de tesouro", () => {
     app.pointerDown(...at(TREASURE_BUTTON));
     expect(app.screen).toBe("map");
     expect(app.run.treasure).toBeNull();
+  });
+
+  it("baú com relíquia: Pegar (R ou botão) a leva; Enter sem pegar diz 'Seguir sem a relíquia' e a deixa no baú", () => {
+    const novo = () => {
+      const app = newApp(2);
+      toRoom(app, "treasure");
+      app.run = { ...app.run, treasure: { opened: true, gold: 0, relic: "ampulheta", relicTaken: false } };
+      return app;
+    };
+    const a = novo();
+    expect(a.relicOffered).toBe(true);
+    a.pointerMove(...at(TREASURE_TAKE));
+    expect(a.hoverButton).toBe("relic");
+    expect(a.infoLines()[0]).toContain("Ampulheta");
+    a.pointerDown(...at(TREASURE_TAKE));
+    expect(a.run.relics).toContain("ampulheta");
+    expect(a.relicOffered).toBe(false);
+    const b = novo();
+    b.keyDown("r");
+    expect(b.run.relics).toContain("ampulheta");
+    const c = novo();
+    c.keyDown("Enter"); // sai sem pegar, sem confirmação
+    expect(c.screen).toBe("map");
+    expect(c.run.relics).not.toContain("ampulheta");
   });
 
   it("Enter abre e Enter sai", () => {

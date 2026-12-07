@@ -1,8 +1,8 @@
 // Loja (estoque sorteado com a semente, compras, remoção), relíquia de elite e lojas no mapa.
 import { describe, expect, it } from "vitest";
 import {
-  EngineError, buyCard, buyPotion, buyRelic, buyRemoval, claimPotion, createCombat, createRun, enterRoom, finishCombat,
-  generateMap, leaveShop, removalPrice, skipCard, type CombatState, type RunState,
+  EngineError, buyCard, buyPotion, buyRelic, buyRemoval, claimPotion, claimRelic, relicPending, serializeRun, restoreRun, estadoHash, createCombat, createRun, enterRoom, finishCombat,
+  availableRooms, generateMap, leaveShop, removalPrice, skipCard, type CombatState, type RunState,
 } from "../src/engine";
 import { content, rawContent } from "../src/data";
 import { buildContent } from "../src/engine";
@@ -356,11 +356,13 @@ describe("relíquia de elite", () => {
     return { before, after: finishCombat(content, before, won) };
   }
 
-  it("a elite dá 1 relíquia, já guardada na run e mostrada na recompensa", () => {
+  it("a elite oferece 1 relíquia para pegar: ela não entra na run sozinha", () => {
     for (let seed = 1; seed <= 40; seed++) {
       const { before, after } = winElite(seed);
       expect(after.reward!.relic).not.toBeNull();
-      expect(after.relics).toEqual([...before.relics, after.reward!.relic]);
+      expect(after.reward!.relicTaken).toBe(false);
+      expect(relicPending(after.reward)).toBe(true);
+      expect(after.relics).toEqual(before.relics);
       expect(content.relics[after.reward!.relic!]!.rarity).not.toBe("starter");
     }
   });
@@ -401,12 +403,63 @@ describe("relíquia de elite", () => {
     expect(other.reward!.potion).toBe(after.reward!.potion);
   });
 
-  it("a relíquia aparece na recompensa mesmo se a carta for pulada, e a poção ainda pode ser pega", () => {
+  it("pegar: a relíquia entra na run (na recompensa ou no mapa, depois da carta) e não pode ser pega duas vezes", () => {
+    const { before, after } = winElite(5);
+    const pegou = claimRelic(after);
+    expect(pegou.relics).toEqual([...before.relics, after.reward!.relic]);
+    expect(pegou.reward!.relicTaken).toBe(true);
+    expect(relicPending(pegou.reward)).toBe(false);
+    expect(() => claimRelic(pegou)).toThrow(/já foi pega/);
+    // Depois de escolher a carta (já no mapa) ainda dá para pegá-la, como a poção.
+    const noMapa = skipCard(after);
+    expect(noMapa.phase).toBe("map");
+    expect(noMapa.reward!.relic).toBe(after.reward!.relic);
+    expect(noMapa.relics).toEqual(before.relics);
+    expect(claimRelic(noMapa).relics).toContain(after.reward!.relic);
+    if (after.reward!.potion) expect(claimPotion(content, claimRelic(noMapa)).potions).toHaveLength(1);
+  });
+
+  it("deixar para trás: seguir para a próxima sala sem pegar perde a relíquia", () => {
+    const { before, after } = winElite(5);
+    const noMapa = skipCard(after);
+    const sala = availableRooms(noMapa)[0]!;
+    const seguiu = enterRoom(content, noMapa, sala.index);
+    expect(seguiu.reward).toBeNull();
+    expect(seguiu.relics).toEqual(before.relics);
+    expect(() => claimRelic(seguiu)).toThrow(EngineError);
+  });
+
+  it("a recompensa e o sorteio não mudam por pegar ou não a relíquia", () => {
+    const { after } = winElite(9);
+    const a = skipCard(after), b = skipCard(claimRelic(after));
+    expect(b.rng).toEqual(a.rng);
+    expect(b.reward!.cards).toEqual(a.reward!.cards);
+  });
+
+  it("save/carregar com a relíquia pendente, e save antigo (relíquia já levada) continua valendo", () => {
     const { after } = winElite(5);
-    const next = skipCard(after);
-    expect(next.reward!.relic).toBe(after.reward!.relic);
-    expect(next.relics).toContain(after.reward!.relic);
-    if (after.reward!.potion) expect(claimPotion(content, next).potions).toHaveLength(1);
+    const lido = restoreRun(content, serializeRun(after));
+    expect(lido.ok).toBe(true);
+    if (!lido.ok) return;
+    expect(lido.run.reward!.relic).toBe(after.reward!.relic);
+    expect(relicPending(lido.run.reward)).toBe(true);
+    expect(claimRelic(lido.run).relics).toContain(after.reward!.relic);
+    // Save antigo: a relíquia já estava na run e o campo `relicTaken` não existia.
+    const { relicTaken: _, ...semCampo } = after.reward!;
+    const antigo: RunState = { ...after, relics: [...after.relics, after.reward!.relic!], reward: semCampo };
+    expect(relicPending(antigo.reward)).toBe(false);
+    expect(() => claimRelic(antigo)).toThrow(/já foi pega/);
+    const antigoLido = restoreRun(content, serializeRun(antigo));
+    expect(antigoLido.ok).toBe(true);
+  });
+
+  it("hash: sem relíquia pega o combate seguinte começa igual; com ela, o hash muda", () => {
+    const { after } = winElite(5);
+    const base = { seed: 1, character: "guerreiro", encounter: "slime-verde" } as const;
+    const sem = createCombat(content, { ...base, relics: after.relics }).state;
+    const com = createCombat(content, { ...base, relics: claimRelic(after).relics }).state;
+    expect(estadoHash(sem)).toBe(estadoHash(createCombat(content, { ...base, relics: after.relics }).state));
+    expect(estadoHash(sem)).not.toBe(estadoHash(com));
   });
 });
 

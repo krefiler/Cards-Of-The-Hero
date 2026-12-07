@@ -37,6 +37,8 @@ export interface TreasureState {
   /** O que o baú deu: ouro (0 se deu relíquia) e/ou a relíquia. */
   gold: number;
   relic: string | null;
+  /** A relíquia do baú já foi pega (ela fica no baú até `claimRelic`; saves antigos, sem o campo, já a levaram). */
+  relicTaken?: boolean;
 }
 
 const EVENT_SALT = 0x3e0000;
@@ -299,7 +301,7 @@ export function leaveEvent(run: RunState): RunState {
 
 // ---------- Tesouro ----------
 
-/** Abre o baú: 60% ouro (40 a 60), 40% uma relíquia comum (ouro, se não sobrou nenhuma). */
+/** Abre o baú: 60% ouro (40 a 60), 40% uma relíquia comum para pegar (ouro, se não sobrou nenhuma). */
 export function openChest(content: Content, run: RunState): RunState {
   assertPhase(run, "treasure");
   if (run.treasure!.opened) throw new EngineError("O baú já foi aberto");
@@ -313,8 +315,7 @@ export function openChest(content: Content, run: RunState): RunState {
     r.treasure = { opened: true, gold, relic: null };
   } else {
     const relic = relics[nextInt(r.rng, relics.length)]!;
-    r.relics.push(relic.id);
-    r.treasure = { opened: true, gold: 0, relic: relic.id };
+    r.treasure = { opened: true, gold: 0, relic: relic.id, relicTaken: false };
   }
   return r;
 }

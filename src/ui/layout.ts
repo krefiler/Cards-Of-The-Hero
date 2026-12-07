@@ -336,7 +336,13 @@ export function potionSlotAt(slots: number, held: number, x: number, y: number):
 }
 
 /** Relíquia que a elite deu, na tela de recompensa. */
-export const REWARD_RELIC: Rect = { x: 396, y: 62, w: 78, h: 70 };
+export const REWARD_RELIC: Rect = { x: 386, y: 58, w: 92, h: 144 };
+/** Botão "Pegar" da relíquia da recompensa (dentro do painel dela). */
+export const REWARD_RELIC_TAKE: Rect = { x: 390, y: 186, w: 84, h: 16 };
+/** Botão para pegar a relíquia que sobrou da recompensa, já no mapa (acima do da poção). */
+export const MAP_RELIC: Rect = { x: 376, y: 216, w: 98, h: 20 };
+/** Botão para pegar a relíquia do baú aberto. */
+export const TREASURE_TAKE: Rect = { x: 150, y: 200, w: 180, h: 20 };
 
 // ---------- Loja ----------
 
@@ -384,7 +390,7 @@ export function eventOptionAt(count: number, x: number, y: number): number {
 
 export const EVENT_CONTINUE: Rect = { x: 170, y: 222, w: 140, h: 20 };
 export const TREASURE_CHEST: Rect = { x: 200, y: 60, w: 80, h: 56 };
-export const TREASURE_BUTTON: Rect = { x: 170, y: 176, w: 140, h: 20 };
+export const TREASURE_BUTTON: Rect = { x: 150, y: 176, w: 180, h: 20 };
 
 // ---------- Escolha de personagem ----------
 

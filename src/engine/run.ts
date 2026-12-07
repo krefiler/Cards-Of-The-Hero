@@ -27,8 +27,15 @@ export interface RewardState {
   /** Poção que a luta soltou (null se não soltou). */
   potion: string | null;
   potionTaken: boolean;
-  /** Relíquia dada pela luta (só elites); já está na run. */
+  /** Relíquia que a luta oferece (só elites): fica na recompensa até ser pega (`claimRelic`), como a poção. */
   relic: string | null;
+  /** A relíquia já foi pega. Ausente em saves antigos, em que a relíquia já entrava na run sozinha: conta como pega. */
+  relicTaken?: boolean;
+}
+
+/** A relíquia da recompensa ou do baú ainda está lá para pegar? (Saves antigos, sem `relicTaken`, já a levaram.) */
+export function relicPending(o: { relic: string | null; relicTaken?: boolean } | null | undefined): boolean {
+  return !!o?.relic && o.relicTaken === false;
 }
 
 export interface ShopItem {
@@ -333,10 +340,9 @@ export function finishCombat(content: Content, run: RunState, combat: CombatStat
   // Ordem fixa de sorteios (ouro, cartas, poção): a mesma semente dá sempre a mesma recompensa.
   const cards = rollCards(content, r, kind, content.run.choices + (fight?.extraCards ?? 0));
   const potion = rollPotion(content, r, kind);
-  // Elite: 1 relíquia, já levada para a run (o sorteio vem por último, então não muda as outras recompensas).
+  // Elite: 1 relíquia para pegar (o sorteio vem por último, então não muda as outras recompensas; pegar ou não não mexe no sorteio).
   const relic = kind === "elite" ? pickWeighted(r.rng, relicPool(content, r), content.run.relicRarityWeights.elite)?.id ?? null : null;
-  if (relic) r.relics.push(relic);
-  r.reward = { gold, cards, resolved: false, picked: null, potion, potionTaken: false, relic };
+  r.reward = { gold, cards, resolved: false, picked: null, potion, potionTaken: false, relic, ...(relic ? { relicTaken: false } : {}) };
   r.phase = "reward";
   return r;
 }
@@ -447,6 +453,21 @@ export function claimPotion(content: Content, run: RunState): RunState {
   const r = clone(run);
   r.potions.push(reward.potion);
   r.reward!.potionTaken = true;
+  return r;
+}
+
+/**
+ * Leva a relíquia que está na mesa: a da recompensa do elite (vale até entrar na próxima sala, como a poção) ou a do baú aberto
+ * (vale até sair da sala do tesouro). Quem segue sem pegar a deixa para trás.
+ */
+export function claimRelic(run: RunState): RunState {
+  const alvo = run.phase === "treasure" ? run.treasure : run.phase === "reward" || run.phase === "map" || run.phase === "won" ? run.reward : null;
+  if (!alvo) throw new EngineError(`Ação inválida na fase "${run.phase}"`);
+  if (!alvo.relic) throw new EngineError("Não há relíquia para pegar");
+  if (alvo.relicTaken !== false) throw new EngineError("A relíquia já foi pega");
+  const r = clone(run);
+  r.relics.push(alvo.relic);
+  (run.phase === "treasure" ? r.treasure! : r.reward!).relicTaken = true;
   return r;
 }
 

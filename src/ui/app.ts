@@ -6,7 +6,7 @@ import {
   lockedIds, maxAscension, restoreRun, seedFromText, serializeRun, unlockProgress,
   type Profile, type RunSummary, type UnlockDef, activeModifiers, buyTalent, buyWorkshop, resetTalents, resetWorkshop, workshopSpent, claimHeritage, levelProgress, talentPoints, talentsOf, talentLevel,
   workshopCost, workshopLevel, buyCard, buyPotion, buyRelic, buyRemoval, campfireHealAmount, campfireHealRate, chooseEventOption, claimCard,
-  claimPotion, createRun, discardPotion, enterRoom, eventOptionBlocked, eventPickCard, eventRemoveCard, eventUpgradeCard,
+  claimPotion, claimRelic, relicPending, createRun, discardPotion, enterRoom, eventOptionBlocked, eventPickCard, eventRemoveCard, eventUpgradeCard,
   finishCombat, leaveEvent, leaveShop, leaveTreasure, openChest, removalPrice, restCampfire, skipCard, upgradeCard,
   upgradedId, combatOptions, currentRoom,
   type Content, type RunState, encerrarTurnoAuto, comEncerrarTurnoAuto, comUltimoPersonagem,
@@ -15,7 +15,7 @@ import { Game } from "./game";
 import { ControladorDeConta, type TelaDeConta } from "./conta";
 import type { RepositorioDeSaves, ServicoDeConta } from "../nuvem/tipos";
 import {
-  CAMP_REST, CAMP_UPGRADE, EVENT_CONTINUE, MAP_POTION, REWARD_POTION, REWARD_RELIC, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
+  CAMP_REST, CAMP_UPGRADE, EVENT_CONTINUE, MAP_POTION, MAP_RELIC, REWARD_POTION, REWARD_RELIC, REWARD_RELIC_TAKE, TREASURE_TAKE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
   ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_LINHAS, DECK_CLOSE, REWARD_DECK, RESET_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, SELECT_PLAY_BUTTON, listRowIndexAt, talentRowIndexAt, TALENT_ROW_H, TALENT_VIEW, LIST_VIEW, LIST_ROW_H, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
   inside, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
@@ -796,7 +796,7 @@ export class App {
       case "won": {
         const hit = mapNodeAt(this.run.map.floors.map((f) => f.length), x, y);
         this.hoverRoom = hit;
-        this.hoverButton = inside(MAP_POTION, x, y) && this.potionOffered ? "potion" : null;
+        this.hoverButton = inside(MAP_POTION, x, y) && this.potionOffered ? "potion" : inside(MAP_RELIC, x, y) && this.relicOffered ? "relic" : null;
         break;
       }
       case "heritage":
@@ -819,7 +819,7 @@ export class App {
         this.hoverButton = inside(REWARD_SKIP, x, y) ? "skip"
           : inside(REWARD_DECK, x, y) ? "deck"
           : inside(REWARD_POTION, x, y) && this.potionOffered ? "potion"
-          : inside(REWARD_RELIC, x, y) && this.run.reward!.relic ? "relic" : null;
+          : inside(REWARD_RELIC, x, y) && this.relicOffered ? "relic" : null;
         break;
       case "event": {
         const ev = this.run.event!;
@@ -831,7 +831,7 @@ export class App {
         break;
       }
       case "treasure":
-        this.hoverButton = inside(TREASURE_CHEST, x, y) || inside(TREASURE_BUTTON, x, y) ? "skip" : null;
+        this.hoverButton = inside(TREASURE_CHEST, x, y) || inside(TREASURE_BUTTON, x, y) ? "skip" : inside(TREASURE_TAKE, x, y) && this.relicOffered ? "relic" : null;
         break;
       case "shop": {
         const shop = this.run.shop!;
@@ -930,11 +930,16 @@ export class App {
         return;
       case "won":
         if (inside(MAP_POTION, x, y) && this.potionOffered) this.takePotion();
+        else if (inside(MAP_RELIC, x, y) && this.relicOffered) this.takeRelic();
         else this.afterRunEnded();
         return;
       case "map": {
         if (inside(MAP_POTION, x, y) && this.potionOffered) {
           this.takePotion();
+          return;
+        }
+        if (inside(MAP_RELIC, x, y) && this.relicOffered) {
+          this.takeRelic();
           return;
         }
         const hit = mapNodeAt(this.run.map.floors.map((f) => f.length), x, y);
@@ -956,6 +961,7 @@ export class App {
         if (i >= 0) this.attempt(() => claimCard(this.run, i));
         else if (inside(REWARD_SKIP, x, y)) this.attempt(() => skipCard(this.run));
         else if (inside(REWARD_POTION, x, y)) this.takePotion();
+        else if (inside(REWARD_RELIC_TAKE, x, y)) this.takeRelic();
         else if (chip >= 0) this.dropPotion(chip);
         return;
       }
@@ -963,7 +969,8 @@ export class App {
         if (button === 0) this.eventClick(x, y);
         return;
       case "treasure":
-        if (button === 0 && (inside(TREASURE_CHEST, x, y) || inside(TREASURE_BUTTON, x, y))) this.treasureAction();
+        if (button === 0 && inside(TREASURE_TAKE, x, y) && this.relicOffered) this.takeRelic();
+        else if (button === 0 && (inside(TREASURE_CHEST, x, y) || inside(TREASURE_BUTTON, x, y))) this.treasureAction();
         return;
       case "shop": {
         if (button !== 0) {
@@ -1105,11 +1112,13 @@ export class App {
         return;
       case "won":
         if (k === "p") this.takePotion();
+        else if (k === "r") this.takeRelic();
         else if (key === "Enter" || key === " ") this.afterRunEnded();
         return;
       case "map": {
         if (key === "Escape") this.openMenu();
         else if (k === "p") this.takePotion();
+        else if (k === "r") this.takeRelic();
         else if (/^[1-9]$/.test(key)) {
           const room = availableRooms(this.run)[Number(key) - 1];
           if (room) this.visit(room.floor, room.index);
@@ -1125,12 +1134,14 @@ export class App {
         if (/^[1-9]$/.test(key) && Number(key) <= this.run.reward!.cards.length) this.attempt(() => claimCard(this.run, Number(key) - 1));
         else if (k === "s" || key === "Escape") this.attempt(() => skipCard(this.run));
         else if (k === "p") this.takePotion();
+        else if (k === "r") this.takeRelic();
         return;
       case "event":
         this.eventKey(key);
         return;
       case "treasure":
-        if (key === "Enter" || key === " ") this.treasureAction();
+        if (k === "r") this.takeRelic();
+        else if (key === "Enter" || key === " ") this.treasureAction();
         return;
       case "shop":
         this.shopKey(key);
@@ -1292,6 +1303,16 @@ export class App {
     return !!r?.potion && !r.potionTaken;
   }
 
+  /** Há uma relíquia para pegar na recompensa, no mapa logo depois dela ou no baú aberto? */
+  get relicOffered(): boolean {
+    const run = this.run;
+    return relicPending(run.phase === "treasure" ? run.treasure : run.reward);
+  }
+
+  private takeRelic(): void {
+    if (this.relicOffered) this.attempt(() => claimRelic(this.run));
+  }
+
   private takePotion(): void {
     if (this.potionOffered) this.attempt(() => claimPotion(this.content, this.run));
   }
@@ -1332,6 +1353,10 @@ export class App {
     }
     if (this.screen === "shop") return this.shopInfo();
     if (this.screen === "event") return this.eventInfo();
+    if (this.screen === "treasure" && this.hoverButton === "relic" && run.treasure?.relic) {
+      const r = content.relics[run.treasure.relic]!;
+      return [`Relíquia: ${r.name}`, r.description ?? ""];
+    }
     if (this.screen === "treasure") {
       return run.treasure!.opened ? ["Clique ou Enter para continuar"] : ["Um baú fechado. Clique ou Enter para abrir"];
     }
@@ -1340,9 +1365,9 @@ export class App {
       const p = content.potions[held]!;
       return [`${p.name}: ${p.description ?? ""}`, "Clique para descartar"];
     }
-    if (this.hoverButton === "relic" && run.reward?.relic) {
-      const r = content.relics[run.reward.relic]!;
-      return [`Relíquia nova: ${r.name}`, r.description ?? ""];
+    if (this.hoverButton === "relic") {
+      const id = (run.phase === "treasure" ? run.treasure?.relic : run.reward?.relic) ?? null;
+      if (id) return [`Relíquia: ${content.relics[id]!.name}`, content.relics[id]!.description ?? ""];
     }
     if (this.hoverButton === "potion" && run.reward?.potion) {
       const p = content.potions[run.reward.potion]!;

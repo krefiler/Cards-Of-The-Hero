@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   EngineError, buildContent, chooseEventOption, combatOptions, createCombat, createRun, enterRoom, eventOptionBlocked,
-  eventPickCard, eventRemoveCard, eventUpgradeCard, finishCombat, generateMap, leaveEvent, leaveTreasure, openChest,
+  eventPickCard, eventRemoveCard, eventUpgradeCard, finishCombat, generateMap, leaveEvent, leaveTreasure, openChest, claimRelic,
   removalPrice, startEvent, upgradedId, type RunState,
 } from "../src/engine";
 import { content, rawContent } from "../src/data";
@@ -444,7 +444,11 @@ describe("sala de tesouro", () => {
       expect(next.treasure!.opened).toBe(true);
       if (next.treasure!.relic) {
         relic++;
-        expect(next.relics).toEqual(["medalha-de-ferro", next.treasure!.relic]);
+        expect(next.relics).toEqual(["medalha-de-ferro"]); // a relíquia fica no baú até ser pega
+        expect(next.treasure!.relicTaken).toBe(false);
+        expect(claimRelic(next).relics).toEqual(["medalha-de-ferro", next.treasure!.relic]);
+        expect(() => claimRelic(claimRelic(next))).toThrow(/já foi pega/);
+        expect(leaveTreasure(next).relics).toEqual(["medalha-de-ferro"]); // seguir sem pegar a deixa para trás
         expect(content.relics[next.treasure!.relic]!.rarity).toBe("common");
         expect(next.gold).toBe(99);
       } else {
