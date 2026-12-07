@@ -24,7 +24,7 @@ export const POTION_KEYS = ["z", "x", "c"];
 export type PileName = "draw" | "discard" | "exhaust";
 
 /** Quanto tempo (ms) sem nenhuma carta jogável até o turno terminar sozinho (opção "Encerrar turno automaticamente"). */
-export const AUTO_FIM_MS = 1000;
+export const AUTO_FIM_MS = 500;
 
 export class Game {
   state!: CombatState;
@@ -74,7 +74,7 @@ export class Game {
   /** O jogador cancelou a contagem: ela só volta depois de uma ação dele (jogar carta, usar poção, encerrar...). */
   private autoFimCancelado = false;
 
-  /** Qualquer clique, tecla ou uso de poção durante a contagem a cancela, até a próxima ação do jogador. */
+  /** Só um clique no botão "Encerrar turno" durante a contagem a cancela (até a próxima carta jogada); poções e teclas não mexem nela. */
   cancelarAutoFim(): void {
     if (this.autoFimMs <= 0) return;
     this.autoFimMs = 0;
@@ -83,13 +83,14 @@ export class Game {
 
   private atualizarAutoFim(dtMs: number): void {
     const s = this.state;
-    const livre = this.autoEncerrar && !this.autoFimCancelado && this.result === null && s.phase === "player" && !s.pending
-      && !this.playing && this.pending.length === 0 && this.wait <= 0
-      && this.selected === null && this.selectedPotion === null && !(this.telaOcupada?.() ?? false);
-    if (!livre || this.temCartaJogavel) {
+    // Poções não entram na regra: só as cartas decidem. Com animação, escolha de alvo ou tela por cima, a contagem fica parada (sem zerar).
+    if (!this.autoEncerrar || this.autoFimCancelado || this.result !== null || s.phase !== "player" || s.pending || this.temCartaJogavel) {
       this.autoFimMs = 0;
       return;
     }
+    const parado = this.playing || this.pending.length > 0 || this.wait > 0
+      || this.selected !== null || this.selectedPotion !== null || (this.telaOcupada?.() ?? false);
+    if (parado) return;
     this.autoFimMs += dtMs;
     if (this.autoFimMs >= AUTO_FIM_MS) {
       this.autoFimMs = 0;
@@ -246,8 +247,10 @@ export class Game {
       this.selected = null;
       this.selectedPotion = null;
       this.mira = -1;
-      this.autoFimMs = 0;
-      this.autoFimCancelado = false; // uma ação do jogador: a contagem pode voltar
+      if (action.type !== "usePotion") { // usar poção não cancela nem reinicia a contagem
+        this.autoFimMs = 0;
+        this.autoFimCancelado = false; // uma ação do jogador: a contagem pode voltar
+      }
       this.wait = 0;
       this.enqueue(result.events);
     } catch (e) {
@@ -262,7 +265,6 @@ export class Game {
 
   /** Usa a poção do espaço `slot`: sem custo; se precisa de um alvo e há mais de um inimigo, espera a escolha. */
   usePotionSlot(slot: number): void {
-    this.cancelarAutoFim();
     if (this.busy || this.state.phase !== "player" || this.state.pending) return;
     const id = this.state.potions[slot];
     if (!id) return;
@@ -375,7 +377,10 @@ export class Game {
   }
 
   pointerDown(x: number, y: number, button = 0): void {
-    this.cancelarAutoFim();
+    if (this.contandoAutoFim && button === 0 && inside(END_TURN, x, y)) {
+      this.cancelarAutoFim(); // o clique no botão só cancela; o próximo encerra
+      return;
+    }
     if (this.result && !this.busy) {
       this.restart();
       return;
@@ -408,7 +413,6 @@ export class Game {
   }
 
   keyDown(key: string): void {
-    this.cancelarAutoFim();
     if (this.result && !this.busy) {
       if (key === "Enter" || key === " " || key.toLowerCase() === "r") this.restart();
       return;

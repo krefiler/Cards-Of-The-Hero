@@ -1259,7 +1259,7 @@ export class Renderer {
     text(ctx, "OPÇÕES", 16, 6, { size: 12, bold: true, color: C.gold });
     this.button(BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
     const linhas = [
-      { nome: "Encerrar turno automaticamente", ligado: app.encerrarTurnoAuto, ajuda: "Sem carta jogável, termina o turno em ~1 s (clique ou tecla cancela)" },
+      { nome: "Encerrar turno automaticamente", ligado: app.encerrarTurnoAuto, ajuda: "Sem carta jogável, termina o turno em ~0,5 s (clique no botão cancela)" },
       { nome: "Reduzir movimento", ligado: app.opcoes.reduzirMovimento, ajuda: "Sem tremor de tela, recuo dos golpes e barra suave (tecla M)" },
     ];
     linhas.forEach((l, i) => {

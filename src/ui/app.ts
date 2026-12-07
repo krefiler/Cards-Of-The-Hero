@@ -285,7 +285,7 @@ export class App {
   abrirOpcoes(): void {
     if (this.mode === "opcoes") return;
     if (this.mode === "title") this.opcoesVoltaPara = "title";
-    else if (this.mode === null && this.screen === "combat" && !this.combatEnded) { this.opcoesVoltaPara = null; this.game.cancelarAutoFim(); }
+    else if (this.mode === null && this.screen === "combat" && !this.combatEnded) { this.opcoesVoltaPara = null; }
     else return;
     this.mode = "opcoes";
     this.notice = "";
@@ -849,7 +849,6 @@ export class App {
   }
 
   pointerDown(x: number, y: number, button = 0): void {
-    if (this.mode === null && this.screen === "combat") this.game.cancelarAutoFim(); // qualquer clique cancela a contagem
     const from = this.mode;
     this.handlePointerDown(x, y, button);
     // Sair de uma tela de menu leva o aviso dela embora (ex.: "Essência insuficiente").
@@ -1006,7 +1005,6 @@ export class App {
   }
 
   keyDown(key: string): void {
-    if (this.mode === null && this.screen === "combat") this.game.cancelarAutoFim(); // qualquer tecla cancela a contagem
     const from = this.mode;
     this.handleKeyDown(key);
     if (from !== null && from !== "title" && this.mode !== from) this.notice = "";

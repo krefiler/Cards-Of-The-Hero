@@ -308,6 +308,6 @@ describe("outras telas com listas", () => {
       expect(larg(u.name), u.id).toBeLessThanOrEqual(290);
       expect(larg(`Recompensa: ${unlockRewardText(C0, u.reward)}`), u.id).toBeLessThanOrEqual(448 - 12);
     }
-    for (const l of ["Sem carta jogável, termina o turno em ~1 s (clique ou tecla cancela)", "Sem tremor de tela, recuo dos golpes e barra suave (tecla M)"]) expect(larg(l)).toBeLessThanOrEqual(448 - 12);
+    for (const l of ["Sem carta jogável, termina o turno em ~0,5 s (clique no botão cancela)", "Sem tremor de tela, recuo dos golpes e barra suave (tecla M)"]) expect(larg(l)).toBeLessThanOrEqual(448 - 12);
   });
 });

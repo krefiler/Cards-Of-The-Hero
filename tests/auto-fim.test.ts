@@ -5,13 +5,13 @@ import { createProfile, encerrarTurnoAuto, fullProfile, makeProfileFile, restore
 import { content as C } from "../src/data";
 import { App } from "../src/ui/app";
 import { AUTO_FIM_MS } from "../src/ui/game";
-import { OPCOES_COMBAT_BUTTON, OPCOES_TITLE_BUTTON } from "../src/ui/layout";
+import { END_TURN, OPCOES_COMBAT_BUTTON, OPCOES_TITLE_BUTTON } from "../src/ui/layout";
 import { Renderer } from "../src/ui/render";
 import { MemoryStore, PROFILE_KEY } from "../src/ui/storage";
 
 type G = {
   state: CombatState; view: { hand: unknown[]; potions: string[] }; result: string | null; busy: boolean;
-  telaOcupada: (() => boolean) | null; contandoAutoFim: boolean; autoFimProgresso: number;
+  telaOcupada: (() => boolean) | null; contandoAutoFim: boolean; autoFimProgresso: number; autoFimMs: number;
   dispatch(a: unknown): void; usePotionSlot(i: number): void;
 };
 
@@ -46,11 +46,11 @@ describe("encerrar turno automaticamente: quando acontece", () => {
     expect(g.contandoAutoFim).toBe(false);
   });
 
-  it("a contagem leva ~1 s (AUTO_FIM_MS = 1000)", () => {
-    expect(AUTO_FIM_MS).toBe(1000);
+  it("a contagem leva ~0,5 s (AUTO_FIM_MS = 500)", () => {
+    expect(AUTO_FIM_MS).toBe(500);
     const { g, mao, passa } = setup();
     mao(["golpe"], 0);
-    passa(900);
+    passa(400);
     expect(g.state.turn).toBe(1);
     passa(200);
     expect(g.state.turn).toBe(2);
@@ -139,46 +139,65 @@ describe("encerrar turno automaticamente: quando acontece", () => {
 });
 
 describe("encerrar turno automaticamente: cancelar", () => {
-  it("um clique durante a contagem cancela, e o turno não termina até o jogador agir", () => {
+  it("um clique no botão Encerrar turno durante a contagem cancela, e o turno não termina até o jogador agir", () => {
     const { app, g, mao, passa } = setup();
     mao(["golpe"], 0);
-    passa(500);
+    passa(200);
     expect(g.contandoAutoFim).toBe(true);
-    app.pointerDown(100, 100);
+    app.pointerDown(END_TURN.x + 5, END_TURN.y + 5);
     expect(g.contandoAutoFim).toBe(false);
     expect(g.autoFimProgresso).toBe(0);
+    expect(g.state.turn).toBe(1);
     passa(AUTO_FIM_MS * 5);
     expect(g.state.turn).toBe(1);
+    app.pointerDown(END_TURN.x + 5, END_TURN.y + 5); // fora da contagem, o botão encerra normalmente
+    expect(g.state.turn).toBe(2);
   });
 
-  it("uma tecla também cancela", () => {
+  it("clique fora do botão e teclas não cancelam a contagem", () => {
     const { app, g, mao, passa } = setup();
     mao(["golpe"], 0);
-    passa(500);
+    passa(150);
+    app.pointerDown(100, 100);
     app.keyDown("Shift");
-    expect(g.contandoAutoFim).toBe(false);
-    passa(AUTO_FIM_MS * 5);
-    expect(g.state.turn).toBe(1);
+    expect(g.contandoAutoFim).toBe(true);
+    passa(AUTO_FIM_MS + 100);
+    expect(g.state.turn).toBe(2);
   });
 
-  it("usar uma poção cancela; a ação do jogador libera a contagem de novo, e poção não impede de encerrar", () => {
+  it("poções não entram na regra: com poções e sem cartas jogáveis, encerra", () => {
     const { g, mao, passa } = setup();
     mao(["golpe"], 0);
     g.state.potions = ["pocao-de-cura", "pocao-de-escudo"];
     g.view.potions = ["pocao-de-cura", "pocao-de-escudo"];
-    passa(AUTO_FIM_MS + 200); // tem poções, mas nenhuma carta: encerra
+    passa(AUTO_FIM_MS + 200);
     expect(g.state.turn).toBe(2);
-    const t = setup();
-    t.mao(["golpe"], 0);
-    t.g.state.potions = ["pocao-de-cura"];
-    t.g.view.potions = ["pocao-de-cura"];
-    t.passa(500);
-    expect(t.g.contandoAutoFim).toBe(true);
-    t.g.usePotionSlot(0); // cancela e, por ser uma ação, libera a contagem de novo
-    expect(t.g.contandoAutoFim).toBe(false);
-    t.passa(300);
-    t.passa(AUTO_FIM_MS + 300);
-    expect(t.g.state.turn).toBe(2);
+  });
+
+  it("usar uma poção durante a contagem não cancela nem reinicia: o turno ainda termina no tempo", () => {
+    const { g, mao, passa } = setup();
+    mao(["golpe"], 0);
+    g.state.potions = ["pocao-de-cura"];
+    g.view.potions = ["pocao-de-cura"];
+    passa(300);
+    const antes = g.autoFimMs;
+    expect(antes).toBeGreaterThan(0);
+    g.usePotionSlot(0);
+    expect(g.autoFimMs).toBe(antes);
+    passa(2000);
+    expect(g.state.turn).toBe(2);
+  });
+
+  it("usar uma poção depois de cancelar não religa a contagem", () => {
+    const { app, g, mao, passa } = setup();
+    mao(["golpe"], 0);
+    g.state.potions = ["pocao-de-cura"];
+    g.view.potions = ["pocao-de-cura"];
+    passa(200);
+    app.pointerDown(END_TURN.x + 5, END_TURN.y + 5);
+    g.usePotionSlot(0);
+    passa(AUTO_FIM_MS * 5);
+    expect(g.state.turn).toBe(1);
   });
 
   it("depois do cancelamento, jogar uma carta libera a contagem: no fim ela encerra", () => {
@@ -187,7 +206,7 @@ describe("encerrar turno automaticamente: cancelar", () => {
     // sem carta jogável só depois da jogada: mão de 2, energia 1
     app.keyDown("1");
     passa(100);
-    app.pointerDown(100, 100); // clique no meio da animação não conta (ainda não contava)
+    app.pointerDown(100, 100); // clique no meio da animação não conta
     passa(AUTO_FIM_MS * 4);
     expect(g.state.turn).toBe(2);
   });
@@ -267,7 +286,6 @@ describe("tela de Opções", () => {
     expect(g.contandoAutoFim).toBe(true);
     app.keyDown("o");
     expect(app.screen).toBe("opcoes");
-    expect(g.contandoAutoFim).toBe(false); // abrir cancela a contagem
     passa(AUTO_FIM_MS * 4);
     expect(g.state.turn).toBe(1); // o combate está parado
     app.keyDown("Escape");
@@ -328,7 +346,7 @@ describe("o botão durante a contagem", () => {
     const { g, passa, r, textos } = renderizar(false);
     r.frame();
     expect(textos).toContain("Encerrar turno");
-    passa(500);
+    passa(200);
     textos.length = 0;
     r.frame();
     expect(g.contandoAutoFim).toBe(true);
