@@ -362,7 +362,7 @@ describe("HUD de combate: o rosto no canto superior esquerdo", () => {
 });
 
 describe("ícone do herói em listas e menus", () => {
-  it("a tela de personagem mostra o ícone de 32 px na aba do Espadachim", async () => {
+  it("a tela de personagem mostra o retrato do Espadachim na grade", async () => {
     const app = new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: new MemoryStore(), profile: fullProfile(C) }, () => 9);
     app.pressTitle(app.titleButtons.findIndex((b) => b.id === "characters"));
     const { ctx, calls } = tela();
@@ -371,9 +371,8 @@ describe("ícone do herói em listas e menus", () => {
     await new Promise((r) => setTimeout(r, 20));
     calls.length = 0;
     renderer.frame();
-    const icones = draws(calls).filter((c) => imagemDe(c) === "espadachim_arcano_icone_pixel_32.png");
-    expect(icones).toHaveLength(1);
-    expect((icones[0]!.args as number[]).slice(7)).toEqual([16, 16]);
+    const retratos = draws(calls).filter((c) => (imagemDe(c) ?? "").startsWith("espadachim_arcano"));
+    expect(retratos.length).toBeGreaterThanOrEqual(1);
   });
 
   it("o resumo da run mostra o ícone de 48 px do herói", async () => {

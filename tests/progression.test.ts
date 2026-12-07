@@ -650,7 +650,7 @@ describe("save e perfil restauram igual", () => {
     expect(saved.ok && saved.run).toEqual(app.run);
     const again = new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: store }, () => 9);
     expect(again.run).toEqual(app.run);
-    expect(again.profile).toEqual(full);
+    expect(again.profile).toEqual({ ...full, preferencias: { ultimoPersonagem: "guerreiro" } }); // a run guarda o último personagem jogado
   });
 });
 
@@ -719,10 +719,11 @@ describe("telas: resumo, árvore de talentos, Santuário do Herói e personagem"
     press(app, "characters");
     app.keyDown("t");
     expect(app.screen).toBe("talents");
-    app.keyDown("1");
+    app.keyDown("Enter"); // o foco começa no 1º talento
     expect(app.profile.talents.guerreiro).toEqual({ "pele-grossa": 1 });
     expect(JSON.parse(store.getItem(PROFILE_KEY)!).profile.talents.guerreiro).toEqual({ "pele-grossa": 1 });
-    app.keyDown("2");
+    app.keyDown("Tab");
+    app.keyDown("Enter");
     expect(app.notice).toMatch(/Pontos de Talento insuficientes/);
     expect(app.profile.talents.guerreiro).toEqual({ "pele-grossa": 1 });
     app.keyDown("Escape");
@@ -1013,14 +1014,14 @@ describe("talentos do Espadachim Arcano e da Bruxa Astral", () => {
     }
   });
 
-  it("a árvore de talentos mostra e vende os 6 de cada um (teclas 1 a 6)", () => {
+  it("a árvore de talentos mostra e vende os 6 de cada um", () => {
     const app = new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: new MemoryStore(), profile: profile({ unlocked: [], xp: { espadachim: 5000, bruxa_astral: 5000 } }) }, () => 9);
     app.pressTitle(app.titleButtons.findIndex((b) => b.id === "characters"));
     for (const ch of ["espadachim", "bruxa_astral"]) {
       while (app.viewed.id !== ch) app.keyDown("ArrowRight");
       app.keyDown("t");
       expect(app.screen).toBe("talents");
-      for (const k of ["1", "2", "3", "4", "5", "6"]) app.keyDown(k);
+      for (let i = 0; i < 6; i++) app.buyTalentAt(i);
       expect(Object.keys(app.profile.talents[ch]!)).toEqual(talentsOf(C, ch).map((t) => t.id));
       app.keyDown("Escape");
     }

@@ -403,6 +403,12 @@ export const SELECT_DETAIL: Rect = { x: 192, y: 44, w: 280, h: 196 };
 /** Botão "Jogar" no canto de baixo do painel. */
 export const SELECT_PLAY_BUTTON: Rect = { x: 372, y: 218, w: 96, h: 18 };
 
+/** Botão "Opções" no canto de cima da tela inicial e logo abaixo do "Encerrar turno" no combate. */
+export const OPCOES_TITLE_BUTTON: Rect = { x: 4, y: 4, w: 84, h: 14 };
+export const OPCOES_COMBAT_BUTTON: Rect = { x: 384, y: 190, w: 90, h: 14 };
+/** Linhas da tela de Opções (as mesmas das listas de desbloqueios e do Santuário do Herói). */
+export const OPCOES_LINHAS = 2;
+
 /** Botão "Voltar" no canto de cima (escolha de personagem e desbloqueios). */
 export const BACK_BUTTON: Rect = { x: 404, y: 4, w: 72, h: 14 };
 /** Ascensão na escolha: "-" valor "+". */
@@ -424,31 +430,55 @@ export function titleButtonAt(count: number, x: number, y: number): number {
   return -1;
 }
 
-/** Aba do personagem `index` na tela de personagem. */
-export function charTabRect(index: number): Rect {
-  return { x: 16 + index * 104, y: 22, w: 100, h: 16 };
-}
-
-export function charTabAt(count: number, x: number, y: number): number {
-  for (let i = 0; i < count; i++) if (inside(charTabRect(i), x, y)) return i;
-  return -1;
-}
-
-/** Botão "Talentos" da tela de personagem. */
-export const CHAR_TALENTS_BUTTON: Rect = { x: 140, y: 218, w: 200, h: 18 };
+/** Botão "Árvore de talentos" da tela de personagem (embaixo do painel da direita). */
+export const CHAR_TALENTS_BUTTON: Rect = { x: 200, y: 216, w: 180, h: 18 };
 
 /** Botão de resetar, no alto das telas de talentos e do Santuário do Herói. */
 export const RESET_BUTTON: Rect = { x: 296, y: 4, w: 104, h: 14 };
 
-/** Linha `index` das telas de desbloqueios, de talentos e do Santuário do Herói (todas usam a mesma lista). */
-export function listRowIndexAt(count: number, x: number, y: number): number {
-  for (let i = 0; i < count; i++) if (inside(unlockRowRect(i), x, y)) return i;
+/** Linha `index` das listas de desbloqueios e do Santuário do Herói, com a rolagem `scroll` (em pixels) já descontada. */
+export function listRowIndexAt(count: number, x: number, y: number, scroll = 0): number {
+  if (!inside(LIST_VIEW, x, y)) return -1;
+  for (let i = 0; i < count; i++) if (inside(unlockRowRect(i, scroll), x, y)) return i;
   return -1;
 }
 
-/** Linha do marco `index` na tela de desbloqueios. */
-export function unlockRowRect(index: number): Rect {
-  return { x: 16, y: 24 + index * 27, w: 448, h: 25 };
+/** Área das listas de linhas (desbloqueios e Santuário): da faixa do título até a linha de informação. */
+export const LIST_VIEW: Rect = { x: 16, y: 24, w: 448, h: 216 };
+export const LIST_ROW_H = 27;
+
+/** Linha do marco `index` nas listas de desbloqueios e do Santuário, deslocada pela rolagem em pixels. */
+export function unlockRowRect(index: number, scroll = 0): Rect {
+  return { x: 16, y: 24 + index * LIST_ROW_H - scroll, w: 448, h: 25 };
+}
+
+/** Rolagem máxima (px) de uma lista de `count` linhas de `rowH` px numa área de `viewH` px (0 se cabe tudo). */
+export function maxScrollPx(count: number, rowH: number, viewH: number): number {
+  return Math.max(0, count * rowH - 2 - viewH);
+}
+
+// ---------- Árvore de talentos (grade de retratos à esquerda, a árvore do escolhido à direita) ----------
+
+export const TALENT_ROW_H = 31;
+/** Área rolável com os talentos, dentro do painel da direita (abaixo do cabeçalho de nível, XP e pontos). */
+export const TALENT_VIEW: Rect = { x: 196, y: 88, w: 262, h: 148 };
+export function talentRowRect(index: number, scroll = 0): Rect {
+  return { x: TALENT_VIEW.x, y: TALENT_VIEW.y + index * TALENT_ROW_H - scroll, w: TALENT_VIEW.w, h: TALENT_ROW_H - 2 };
+}
+export function talentRowIndexAt(count: number, x: number, y: number, scroll = 0): number {
+  if (!inside(TALENT_VIEW, x, y)) return -1;
+  for (let i = 0; i < count; i++) if (inside(talentRowRect(i, scroll), x, y)) return i;
+  return -1;
+}
+
+/** Barra de rolagem de uma área: a trilha (6 px, à direita da área) e o polegar; null quando tudo cabe. */
+export function barraDeRolagem(view: Rect, contentH: number, scroll: number): { trilha: Rect; polegar: Rect } | null {
+  if (contentH <= view.h) return null;
+  const trilha = { x: view.x + view.w + 2, y: view.y, w: 4, h: view.h };
+  const h = Math.max(8, Math.round(view.h * view.h / contentH));
+  const max = contentH - view.h;
+  const y = trilha.y + Math.round((trilha.h - h) * Math.min(1, Math.max(0, scroll / max)));
+  return { trilha, polegar: { x: trilha.x, y, w: trilha.w, h } };
 }
 
 export function characterPanelAt(count: number, x: number, y: number): number {

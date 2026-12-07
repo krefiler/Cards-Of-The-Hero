@@ -1,7 +1,7 @@
 // Controlador da tela: traduz cliques em ações do motor e toca os eventos devolvidos.
 // Não desenha nada e não toca no DOM, então roda (e é testado) em Node.
 import {
-  EngineError, STATUSES, applyAction, cardCost, cardCostFor, createCombat, modifiedCard,
+  EngineError, STATUSES, applyAction, cardCost, cardCostFor, createCombat, legalActions, modifiedCard,
   type Action, type CardDef, type CombatEvent, type CombatOptions, type CombatState, type Content,
 } from "../engine";
 import {
@@ -23,6 +23,9 @@ export const POTION_KEYS = ["z", "x", "c"];
 
 export type PileName = "draw" | "discard" | "exhaust";
 
+/** Quanto tempo (ms) sem nenhuma carta jogável até o turno terminar sozinho (opção "Encerrar turno automaticamente"). */
+export const AUTO_FIM_MS = 1000;
+
 export class Game {
   state!: CombatState;
   view!: View;
@@ -31,6 +34,10 @@ export class Game {
   fx: FxEntry[] = [];
   /** Carta escolhida que espera um alvo. */
   selected: number | null = null;
+  /** Inimigo destacado no modo de mirar (teclado e mouse dividem o mesmo destaque); -1 fora do modo. */
+  mira = -1;
+  /** Último inimigo mirado neste combate: é o primeiro destacado na próxima mira. */
+  private ultimoAlvo = -1;
   hoverCard = -1;
   hoverEnemy = -1;
   hoverHero = false;
@@ -47,6 +54,48 @@ export class Game {
   result: "won" | "lost" | null = null;
   /** Muda a cada combate novo; a tela usa para descartar efeitos do combate anterior. */
   epoch = 0;
+  /** Encerrar o turno sozinho quando não há carta jogável (a tela liga pela opção do perfil; os robôs não usam o `Game`). */
+  autoEncerrar = false;
+  /** A tela diz se ainda há animação ou efeito rolando (carta voando, herói animando, efeito tocando): a contagem espera. */
+  telaOcupada: (() => boolean) | null = null;
+  /** Há alguma carta que o jogador possa jogar agora (energia, alvo válido, injogável; custos grátis e reduzidos já contam). */
+  get temCartaJogavel(): boolean {
+    return legalActions(this.content, this.state).some((a) => a.type === "playCard");
+  }
+  /** Tempo (ms) da contagem para encerrar o turno; 0 quando não está contando. */
+  autoFimMs = 0;
+  /** Progresso da contagem, de 0 a 1 (a barra do botão). */
+  get autoFimProgresso(): number {
+    return Math.min(1, this.autoFimMs / AUTO_FIM_MS);
+  }
+  get contandoAutoFim(): boolean {
+    return this.autoFimMs > 0;
+  }
+  /** O jogador cancelou a contagem: ela só volta depois de uma ação dele (jogar carta, usar poção, encerrar...). */
+  private autoFimCancelado = false;
+
+  /** Qualquer clique, tecla ou uso de poção durante a contagem a cancela, até a próxima ação do jogador. */
+  cancelarAutoFim(): void {
+    if (this.autoFimMs <= 0) return;
+    this.autoFimMs = 0;
+    this.autoFimCancelado = true;
+  }
+
+  private atualizarAutoFim(dtMs: number): void {
+    const s = this.state;
+    const livre = this.autoEncerrar && !this.autoFimCancelado && this.result === null && s.phase === "player" && !s.pending
+      && !this.playing && this.pending.length === 0 && this.wait <= 0
+      && this.selected === null && this.selectedPotion === null && !(this.telaOcupada?.() ?? false);
+    if (!livre || this.temCartaJogavel) {
+      this.autoFimMs = 0;
+      return;
+    }
+    this.autoFimMs += dtMs;
+    if (this.autoFimMs >= AUTO_FIM_MS) {
+      this.autoFimMs = 0;
+      this.endTurn();
+    }
+  }
 
   private pending: Pending[] = [];
   private wait = 0;
@@ -126,8 +175,12 @@ export class Game {
     this.fx = [];
     this.selected = null;
     this.selectedPotion = null;
+    this.mira = -1;
+    this.ultimoAlvo = -1;
     this.result = null;
     this.wait = 0;
+    this.autoFimMs = 0;
+    this.autoFimCancelado = false;
     this.enqueue(first.events);
   }
 
@@ -172,6 +225,7 @@ export class Game {
       snapView(this.view, this.state); // a tela termina idêntica ao motor
       if (this.state.phase !== "player") this.result = this.state.phase;
     }
+    this.atualizarAutoFim(dtMs);
     if (this.fx.length > 200) this.fx = this.fx.slice(-100);
   }
 
@@ -188,8 +242,12 @@ export class Game {
     try {
       const result = applyAction(this.content, this.state, action);
       this.state = result.state;
+      if ((action.type === "playCard" || action.type === "usePotion") && action.targetIndex !== undefined) this.ultimoAlvo = action.targetIndex;
       this.selected = null;
       this.selectedPotion = null;
+      this.mira = -1;
+      this.autoFimMs = 0;
+      this.autoFimCancelado = false; // uma ação do jogador: a contagem pode voltar
       this.wait = 0;
       this.enqueue(result.events);
     } catch (e) {
@@ -204,6 +262,7 @@ export class Game {
 
   /** Usa a poção do espaço `slot`: sem custo; se precisa de um alvo e há mais de um inimigo, espera a escolha. */
   usePotionSlot(slot: number): void {
+    this.cancelarAutoFim();
     if (this.busy || this.state.phase !== "player" || this.state.pending) return;
     const id = this.state.potions[slot];
     if (!id) return;
@@ -214,7 +273,46 @@ export class Game {
     }
     const alive = this.livingEnemies();
     if (alive.length === 1) this.dispatch({ type: "usePotion", slot, targetIndex: alive[0]! });
-    else this.selectedPotion = this.selectedPotion === slot ? null : slot;
+    else if (this.selectedPotion === slot) this.cancelarMira();
+    else {
+      this.selectedPotion = slot;
+      this.iniciarMira();
+    }
+  }
+
+  /** Entra no modo de mirar: destaca o último inimigo mirado (se vivo) ou o primeiro vivo. */
+  private iniciarMira(): void {
+    const alive = this.livingEnemies();
+    this.mira = alive.includes(this.ultimoAlvo) ? this.ultimoAlvo : alive[0] ?? -1;
+  }
+
+  private cancelarMira(): void {
+    this.selected = null;
+    this.selectedPotion = null;
+    this.mira = -1;
+  }
+
+  get mirando(): boolean {
+    return this.selected !== null || this.selectedPotion !== null;
+  }
+
+  /** Número (1..N, da esquerda para a direita, só vivos) mostrado sobre o inimigo no modo de mirar; 0 se não há. */
+  numeroDoAlvo(enemyIndex: number): number {
+    return this.mirando ? this.livingEnemies().indexOf(enemyIndex) + 1 : 0;
+  }
+
+  /** Joga a carta (ou a poção) escolhida no inimigo `enemyIndex`. */
+  private jogarNoAlvo(enemyIndex: number): void {
+    if (enemyIndex < 0 || (this.state.enemies[enemyIndex]?.hp ?? 0) <= 0) return;
+    if (this.selected !== null) this.dispatch({ type: "playCard", handIndex: this.selected, targetIndex: enemyIndex });
+    else if (this.selectedPotion !== null) this.dispatch({ type: "usePotion", slot: this.selectedPotion, targetIndex: enemyIndex });
+  }
+
+  private moverMira(passo: number): void {
+    const alive = this.livingEnemies();
+    if (!alive.length) return;
+    const pos = alive.indexOf(this.mira);
+    this.mira = alive[(pos < 0 ? 0 : pos + passo + alive.length) % alive.length]!;
   }
 
   /** O jogo pediu um descarte: clicar numa carta da mão a descarta. */
@@ -239,7 +337,11 @@ export class Game {
     }
     const alive = this.livingEnemies();
     if (alive.length === 1) this.dispatch({ type: "playCard", handIndex: index, targetIndex: alive[0]! });
-    else this.selected = this.selected === index ? null : index;
+    else if (this.selected === index) this.cancelarMira();
+    else {
+      this.selected = index;
+      this.iniciarMira();
+    }
   }
 
   private livingEnemies(): number[] {
@@ -261,6 +363,7 @@ export class Game {
     this.mouse = { x, y };
     this.hoverCard = this.busy ? -1 : handIndexAt(this.view.hand.length, x, y, this.hoverCard);
     this.hoverEnemy = this.enemyAt(x, y);
+    if (this.mirando && this.hoverEnemy >= 0) this.mira = this.hoverEnemy;
     this.hoverHero = inside(HERO, x, y);
     this.hoverEnd = inside(END_TURN, x, y);
     this.hoverEnergy = insideCircle(ENERGY_ORB, x, y);
@@ -272,14 +375,14 @@ export class Game {
   }
 
   pointerDown(x: number, y: number, button = 0): void {
+    this.cancelarAutoFim();
     if (this.result && !this.busy) {
       this.restart();
       return;
     }
     if (this.busy) return;
     if (button !== 0) {
-      this.selected = null;
-      this.selectedPotion = null;
+      this.cancelarMira();
       return;
     }
     if (inside(END_TURN, x, y)) {
@@ -297,30 +400,41 @@ export class Game {
       return;
     }
     const enemy = this.enemyAt(x, y);
-    if (this.selected !== null && enemy >= 0) {
-      this.dispatch({ type: "playCard", handIndex: this.selected, targetIndex: enemy });
+    if (this.mirando && enemy >= 0) {
+      this.jogarNoAlvo(enemy);
       return;
     }
-    if (this.selectedPotion !== null && enemy >= 0) {
-      this.dispatch({ type: "usePotion", slot: this.selectedPotion, targetIndex: enemy });
-      return;
-    }
-    this.selected = null;
-    this.selectedPotion = null;
+    this.cancelarMira();
   }
 
   keyDown(key: string): void {
+    this.cancelarAutoFim();
     if (this.result && !this.busy) {
       if (key === "Enter" || key === " " || key.toLowerCase() === "r") this.restart();
       return;
     }
     if (this.busy) return;
-    if (key === "Escape") {
-      this.selected = null;
-      this.selectedPotion = null;
-    } else if (key === "Enter" || key.toLowerCase() === "e") this.endTurn();
+    if (this.mirando && this.teclaDeMira(key)) return;
+    if (key === "Escape") this.cancelarMira();
+    else if (key === "Enter" || key.toLowerCase() === "e") this.endTurn();
     else if (POTION_KEYS.includes(key.toLowerCase())) this.usePotionSlot(POTION_KEYS.indexOf(key.toLowerCase()));
     else if (/^[0-9]$/.test(key)) this.selectCard(key === "0" ? 9 : Number(key) - 1);
+  }
+
+  /** Teclas do modo de mirar; devolve true se a tecla foi tratada (as outras seguem o fluxo normal, como as poções). */
+  private teclaDeMira(key: string): boolean {
+    if (key === "ArrowLeft" || key === "ArrowUp") this.moverMira(-1);
+    else if (key === "ArrowRight" || key === "ArrowDown" || key === "Tab") this.moverMira(1);
+    else if (key === "Enter") this.jogarNoAlvo(this.mira);
+    else if (/^[0-9]$/.test(key)) {
+      const n = key === "0" ? 9 : Number(key) - 1; // posição na mão, como em selectCard
+      if (this.selected !== null && n === this.selected) this.jogarNoAlvo(this.mira);
+      else {
+        const alvo = this.livingEnemies()[Number(key) - 1];
+        if (alvo !== undefined && key !== "0") this.jogarNoAlvo(alvo);
+      }
+    } else return false;
+    return true;
   }
 
   /** A carta como ela age agora, com as melhorias entre runs (dano, bloqueio e status a mais) já somadas. */
@@ -346,7 +460,7 @@ export class Game {
       const def = hovered && content.cards[hovered.id];
       return [`Descarte ${n} carta${n > 1 ? "s" : ""}: clique na que sai da mão`, def ? `${def.name}: ${this.cardText(def.id)}` : ""];
     }
-    if (this.selected !== null || this.selectedPotion !== null) return ["Escolha um alvo (clique direito ou Esc cancela)"];
+    if (this.selected !== null || this.selectedPotion !== null) return ["Escolha o alvo: teclas 1-" + this.livingEnemies().length + ", setas e Enter, ou clique", "Esc ou clique direito cancela"];
 
     if (this.hoverPotion >= 0) {
       const p = content.potions[this.view.potions[this.hoverPotion]!];

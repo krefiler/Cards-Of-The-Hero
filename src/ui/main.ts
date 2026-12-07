@@ -183,6 +183,7 @@ window.addEventListener("keydown", guarded((e: KeyboardEvent) => {
       return;
     }
   }
+  if (e.key === "Tab" && (app.screen === "combat" || app.screen === "talents")) e.preventDefault(); // Tab troca o alvo na mira
   app.keyDown(e.key);
 }));
 // Texto colado nos campos de e-mail e senha, e volta da rede: sincroniza o que ficou pendente.

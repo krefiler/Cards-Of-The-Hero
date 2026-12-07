@@ -9,21 +9,21 @@ import {
   claimPotion, createRun, discardPotion, enterRoom, eventOptionBlocked, eventPickCard, eventRemoveCard, eventUpgradeCard,
   finishCombat, leaveEvent, leaveShop, leaveTreasure, openChest, removalPrice, restCampfire, skipCard, upgradeCard,
   upgradedId, combatOptions, currentRoom,
-  type Content, type RunState,
+  type Content, type RunState, encerrarTurnoAuto, comEncerrarTurnoAuto, comUltimoPersonagem,
 } from "../engine";
 import { Game } from "./game";
 import { ControladorDeConta, type TelaDeConta } from "./conta";
 import type { RepositorioDeSaves, ServicoDeConta } from "../nuvem/tipos";
 import {
   CAMP_REST, CAMP_UPGRADE, EVENT_CONTINUE, MAP_POTION, REWARD_POTION, REWARD_RELIC, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
-  ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, DECK_CLOSE, REWARD_DECK, RESET_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, SELECT_PLAY_BUTTON, charTabAt, listRowIndexAt, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
+  ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_LINHAS, DECK_CLOSE, REWARD_DECK, RESET_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, SELECT_PLAY_BUTTON, listRowIndexAt, talentRowIndexAt, TALENT_ROW_H, TALENT_VIEW, LIST_VIEW, LIST_ROW_H, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
   inside, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
 import { carregarOpcoes, guardarOpcoes, type Opcoes } from "./opcoes";
 import { Persistence, type KeyValueStore } from "./storage";
 import { cardSummary, unlockRewardText } from "./text";
 
-export type Screen = "title" | "unlocks" | "summary" | "character" | "talents" | "workshop" | "conta" | "select" | "heritage" | "map" | "combat" | "reward" | "campfire" | "shop" | "event" | "treasure" | "won";
+export type Screen = "title" | "unlocks" | "summary" | "character" | "talents" | "workshop" | "conta" | "opcoes" | "select" | "heritage" | "map" | "combat" | "reward" | "campfire" | "shop" | "event" | "treasure" | "won";
 export type Button = "skip" | "rest" | "upgrade" | "potion" | "relic" | "deck" | null;
 
 export const ROOM_NAMES = {
@@ -62,7 +62,12 @@ export class App {
    * Tela de fora da run: `title` (Continuar / Nova run / Abandonar run...), `unlocks` ou `select` (escolha do herói,
    * da Ascensão e da semente). null: jogando a run.
    */
-  mode: "title" | "unlocks" | "summary" | "character" | "talents" | "workshop" | "conta" | "select" | null;
+  mode: "title" | "unlocks" | "summary" | "character" | "talents" | "workshop" | "conta" | "opcoes" | "select" | null;
+  /** De onde a tela de Opções foi aberta (e para onde "Voltar" leva): a tela inicial ou o combate. */
+  private opcoesVoltaPara: "title" | null = null;
+  /** Linha da tela de Opções sob o mouse (-1 se nenhuma) e o botão "Opções" (tela inicial e combate) sob o mouse. */
+  hoverOpcao = -1;
+  hoverBotaoOpcoes = false;
   /** Há uma run em andamento (que "Continuar" retoma). */
   active = true;
   /** Perfil: o que persiste entre runs. */
@@ -97,8 +102,13 @@ export class App {
   balancedMode = false;
   /** Resumo da última run terminada (Essência, XP e nível). */
   lastSummary: RunSummary | null = null;
-  /** Personagem aberto nas telas de personagem e de talentos (índice entre os liberados). */
+  /** Personagem aberto nas telas de personagem e de talentos (índice entre TODOS os personagens, como na grade; os bloqueados mostram o requisito). */
   viewIndex = 0;
+  /** Rolagem (px) da árvore de talentos e das listas de desbloqueios e do Santuário. */
+  talentScroll = 0;
+  listScroll = 0;
+  /** Talento com o foco do teclado na árvore (Tab muda, Enter compra), ou o sob o mouse. */
+  talentFocus = 0;
   /** Linha sob o mouse nas telas de talentos e do Santuário do Herói, ou -1. */
   hoverRow = -1;
   /** Botão sob o mouse nas telas de personagem (0 = talentos, 1 = voltar), ou -1. */
@@ -258,7 +268,42 @@ export class App {
 
   update(dtMs: number): void {
     this.time += dtMs;
-    if (this.screen === "combat") this.game.update(dtMs);
+    if (this.screen === "combat") {
+      this.game.autoEncerrar = encerrarTurnoAuto(this.profile); // só a interface encerra sozinha; os robôs não passam por aqui
+      this.game.update(dtMs);
+    }
+  }
+
+  // ---------- Opções ----------
+
+  /** "Encerrar turno automaticamente" (ligado por padrão, também para perfis antigos). */
+  get encerrarTurnoAuto(): boolean {
+    return encerrarTurnoAuto(this.profile);
+  }
+
+  /** Abre a tela de Opções, da tela inicial ou do combate (o combate fica parado até voltar). */
+  abrirOpcoes(): void {
+    if (this.mode === "opcoes") return;
+    if (this.mode === "title") this.opcoesVoltaPara = "title";
+    else if (this.mode === null && this.screen === "combat" && !this.combatEnded) { this.opcoesVoltaPara = null; this.game.cancelarAutoFim(); }
+    else return;
+    this.mode = "opcoes";
+    this.notice = "";
+  }
+
+  fecharOpcoes(): void {
+    if (this.mode !== "opcoes") return;
+    this.mode = this.opcoesVoltaPara;
+    this.hoverOpcao = -1;
+    this.notice = "";
+  }
+
+  /** Liga ou desliga uma linha da tela de Opções (1: encerrar turno automaticamente; 2: reduzir movimento). */
+  alternarOpcao(index: number): void {
+    if (index === 0) {
+      this.profile = comEncerrarTurnoAuto(this.profile, !this.encerrarTurnoAuto);
+      this.savePlayerProfile();
+    } else if (index === 1) this.alternarReduzirMovimento();
   }
 
   // ---------- Começo e fim da run ----------
@@ -274,6 +319,8 @@ export class App {
       seed, character, ascension: this.ascensionChoice, locked: this.lockedNow(), modifiers, balanced: this.balancedMode,
     });
     this.active = true;
+    this.profile = comUltimoPersonagem(this.profile, character);
+    this.savePlayerProfile();
     this.lastUnlocked = [];
     this.lastSummary = null;
     this.hoverRoom = null;
@@ -431,13 +478,17 @@ export class App {
         break;
       case "characters":
         this.mode = "character";
-        this.viewIndex = Math.min(this.viewIndex, this.viewable.length - 1);
+        this.viewIndex = this.indiceDoUltimoJogado();
+        this.talentScroll = 0;
+        this.talentFocus = 0;
         break;
       case "workshop":
         this.mode = "workshop";
+        this.listScroll = 0;
         break;
       case "unlocks":
         this.mode = "unlocks";
+        this.listScroll = 0;
         break;
       case "export":
         this.exportSave();
@@ -454,13 +505,72 @@ export class App {
     return this.characters.filter((c) => personagemLiberado(this.content, this.profile, c.id));
   }
 
+  /** O personagem aberto (pode estar bloqueado: aí a tela só mostra o requisito). */
   get viewed() {
-    return this.viewable[this.viewIndex] ?? this.viewable[0]!;
+    return this.characters[this.viewIndex] ?? this.characters[0]!;
   }
 
+  get viewedLiberado(): boolean {
+    return personagemLiberado(this.content, this.profile, this.viewed.id);
+  }
+
+  /** Posição, na grade, do último personagem com que uma run foi começada (ou o da run atual; 0 se nenhum). */
+  private indiceDoUltimoJogado(): number {
+    const id = this.profile.preferencias?.ultimoPersonagem ?? (this.active ? this.run.character : this.opts.character);
+    return Math.max(0, this.characters.findIndex((c) => c.id === id));
+  }
+
+  /** Abre o personagem `index` da grade: a árvore volta ao topo. */
+  verPersonagem(index: number): void {
+    if (index < 0 || index >= Math.min(this.characters.length, 9)) return;
+    if (index !== this.viewIndex) {
+      this.viewIndex = index;
+      this.talentScroll = 0;
+      this.talentFocus = 0;
+      this.confirmReset = false;
+      this.notice = "";
+    }
+  }
+
+  /** Anterior/seguinte (Q/E, PageUp/PageDown), dando a volta. */
   private cycleViewed(step: number): void {
-    const n = this.viewable.length;
-    this.viewIndex = (this.viewIndex + step + n) % n;
+    const n = Math.min(this.characters.length, 9);
+    this.verPersonagem((this.viewIndex + step + n) % n);
+  }
+
+  /** Setas na grade 3x3: esquerda/direita andam de um em um, cima/baixo de linha em linha; param nas bordas. */
+  private moveViewed(dx: number, dy: number): void {
+    const n = Math.min(this.characters.length, 9);
+    this.verPersonagem(Math.min(n - 1, Math.max(0, this.viewIndex + dx + dy * 3)));
+  }
+
+  private get talentCount(): number {
+    return talentsOf(this.content, this.viewed.id).length;
+  }
+
+  private maxTalentScroll(): number {
+    return maxScrollPx(this.talentCount, TALENT_ROW_H, TALENT_VIEW.h);
+  }
+
+  /** Rola a árvore de talentos (px). */
+  private rolarTalentos(px: number): void {
+    this.talentScroll = Math.min(this.maxTalentScroll(), Math.max(0, this.talentScroll + px));
+  }
+
+  /** Foco do teclado no talento `index`, rolando a árvore até ele aparecer inteiro. */
+  focarTalento(index: number): void {
+    const n = this.talentCount;
+    if (n === 0) return;
+    this.talentFocus = ((index % n) + n) % n;
+    const topo = this.talentFocus * TALENT_ROW_H, base = topo + TALENT_ROW_H - 2;
+    if (topo < this.talentScroll) this.talentScroll = topo;
+    else if (base > this.talentScroll + TALENT_VIEW.h) this.talentScroll = base - TALENT_VIEW.h;
+    this.rolarTalentos(0);
+  }
+
+  private maxListScroll(): number {
+    const n = this.mode === "unlocks" ? this.content.unlocks.length : this.content.progression.workshop.length;
+    return maxScrollPx(n, LIST_ROW_H, LIST_VIEW.h);
   }
 
   /** Compra o talento `index` do personagem aberto (a árvore dele, na ordem dos dados). */
@@ -468,6 +578,10 @@ export class App {
     this.confirmReset = false;
     const talent = talentsOf(this.content, this.viewed.id)[index];
     if (!talent) return;
+    if (!this.viewedLiberado) {
+      this.notice = `${this.viewed.name} está bloqueado: ${this.unlockFor(this.viewed.id)?.description ?? ""}`;
+      return;
+    }
     this.tryProfile(() => buyTalent(this.content, this.profile, this.viewed.id, talent.id));
   }
 
@@ -481,6 +595,7 @@ export class App {
 
   /** Resetar talentos do personagem aberto ou o Santuário do Herói: pede confirmação antes (a devolução é total, mas é um clique a mais). */
   pressReset(): void {
+    if (this.mode === "talents" && !this.viewedLiberado) return;
     if (!this.confirmReset) {
       this.confirmReset = true;
       this.notice = this.mode === "talents"
@@ -638,20 +753,30 @@ export class App {
     if (this.mode === "conta") { this.conta?.mover(x, y); return; }
     if (this.mode === "title") {
       this.hoverTitle = titleButtonAt(this.titleButtons.length, x, y);
+      this.hoverBotaoOpcoes = inside(OPCOES_TITLE_BUTTON, x, y);
       this.hoverConta = !!this.conta && inside(CONTA_BUTTON, x, y);
+      return;
+    }
+    if (this.mode === "opcoes") {
+      this.hoverBack = inside(BACK_BUTTON, x, y);
+      this.hoverOpcao = listRowIndexAt(OPCOES_LINHAS, x, y);
       return;
     }
     if (this.mode === "unlocks") {
       this.hoverBack = inside(BACK_BUTTON, x, y);
-      this.hoverUnlock = this.content.unlocks.findIndex((_, i) => inside(unlockRowRect(i), x, y));
+      this.hoverUnlock = listRowIndexAt(this.content.unlocks.length, x, y, this.listScroll);
       return;
     }
     if (this.mode === "character" || this.mode === "talents" || this.mode === "workshop") {
       this.hoverBack = inside(BACK_BUTTON, x, y);
       this.hoverAction = this.mode === "character" && inside(CHAR_TALENTS_BUTTON, x, y) ? 0 : inside(RESET_BUTTON, x, y) ? 1 : -1;
-      const rows = this.mode === "talents" ? talentsOf(this.content, this.viewed.id).length
-        : this.mode === "workshop" ? this.content.progression.workshop.length : 0;
-      this.hoverRow = listRowIndexAt(rows, x, y);
+      if (this.mode === "workshop") {
+        this.hoverRow = listRowIndexAt(this.content.progression.workshop.length, x, y, this.listScroll);
+        return;
+      }
+      this.hoverCharacter = characterPanelAt(this.characters.length, x, y);
+      this.hoverRow = this.mode === "talents" ? talentRowIndexAt(this.talentCount, x, y, this.talentScroll) : -1;
+      if (this.hoverRow >= 0) this.talentFocus = this.hoverRow;
       return;
     }
     if (this.mode === "summary") return;
@@ -664,6 +789,7 @@ export class App {
     this.hoverRelic = this.screen === "combat" ? -1 : relicIndexAt(this.run.relics.length, relicBarRect, x, y);
     switch (this.screen) {
       case "combat":
+        this.hoverBotaoOpcoes = inside(OPCOES_COMBAT_BUTTON, x, y);
         this.game.pointerMove(x, y);
         break;
       case "map":
@@ -723,6 +849,7 @@ export class App {
   }
 
   pointerDown(x: number, y: number, button = 0): void {
+    if (this.mode === null && this.screen === "combat") this.game.cancelarAutoFim(); // qualquer clique cancela a contagem
     const from = this.mode;
     this.handlePointerDown(x, y, button);
     // Sair de uma tela de menu leva o aviso dela embora (ex.: "Essência insuficiente").
@@ -735,7 +862,13 @@ export class App {
       this.conta?.clicar(x, y);
       return;
     }
+    if (button === 0 && this.mode === "opcoes") {
+      if (inside(BACK_BUTTON, x, y)) this.fecharOpcoes();
+      else this.alternarOpcao(listRowIndexAt(OPCOES_LINHAS, x, y));
+      return;
+    }
     if (button === 0 && this.mode === "title") {
+      if (inside(OPCOES_TITLE_BUTTON, x, y)) { this.abrirOpcoes(); return; }
       if (this.conta && inside(CONTA_BUTTON, x, y)) { this.openConta(); return; }
       const i = titleButtonAt(this.titleButtons.length, x, y);
       if (i >= 0) this.pressTitle(i);
@@ -750,22 +883,26 @@ export class App {
       return;
     }
     if (button === 0 && this.mode === "character") {
-      const tab = charTabAt(this.viewable.length, x, y);
+      const tile = characterPanelAt(this.characters.length, x, y);
       if (inside(BACK_BUTTON, x, y)) this.mode = "title";
       else if (inside(CHAR_TALENTS_BUTTON, x, y)) this.mode = "talents";
-      else if (tab >= 0) this.viewIndex = tab;
+      else if (tile >= 0) this.verPersonagem(tile);
       return;
     }
     if (button === 0 && this.mode === "talents") {
       if (inside(BACK_BUTTON, x, y)) this.mode = "character";
       else if (inside(RESET_BUTTON, x, y)) this.pressReset();
-      else this.buyTalentAt(listRowIndexAt(talentsOf(this.content, this.viewed.id).length, x, y));
+      else {
+        const tile = characterPanelAt(this.characters.length, x, y);
+        if (tile >= 0) this.verPersonagem(tile);
+        else this.buyTalentAt(talentRowIndexAt(this.talentCount, x, y, this.talentScroll));
+      }
       return;
     }
     if (button === 0 && this.mode === "workshop") {
       if (inside(BACK_BUTTON, x, y)) this.mode = "title";
       else if (inside(RESET_BUTTON, x, y)) this.pressReset();
-      else this.buyWorkshopAt(listRowIndexAt(this.content.progression.workshop.length, x, y));
+      else this.buyWorkshopAt(listRowIndexAt(this.content.progression.workshop.length, x, y, this.listScroll));
       return;
     }
     if (this.mode === "select") {
@@ -789,6 +926,7 @@ export class App {
     }
     switch (this.screen) {
       case "combat":
+        if (button === 0 && !this.game.busy && inside(OPCOES_COMBAT_BUTTON, x, y)) { this.abrirOpcoes(); return; }
         this.game.pointerDown(x, y, button);
         return;
       case "won":
@@ -868,6 +1006,7 @@ export class App {
   }
 
   keyDown(key: string): void {
+    if (this.mode === null && this.screen === "combat") this.game.cancelarAutoFim(); // qualquer tecla cancela a contagem
     const from = this.mode;
     this.handleKeyDown(key);
     if (from !== null && from !== "title" && this.mode !== from) this.notice = "";
@@ -884,6 +1023,16 @@ export class App {
   private handleKeyDown(key: string): void {
     if (this.mode === "conta") { this.conta?.tecla(key); return; }
     if (this.mode === "title" && key.toLowerCase() === "c" && this.conta) { this.openConta(); return; }
+    if (this.mode === "opcoes") {
+      if (key === "Escape" || key === "Enter") this.fecharOpcoes();
+      else if (/^[1-9]$/.test(key)) this.alternarOpcao(Number(key) - 1);
+      else if (key.toLowerCase() === "m") this.alternarReduzirMovimento();
+      return;
+    }
+    if (key.toLowerCase() === "o" && !this.seedFocus && (this.mode === "title" || (this.mode === null && this.screen === "combat" && !this.game.busy))) {
+      this.abrirOpcoes();
+      return;
+    }
     if (key.toLowerCase() === "m" && !this.seedFocus && (this.mode === "title" || this.screen === "combat")) {
       this.alternarReduzirMovimento();
       return;
@@ -895,6 +1044,8 @@ export class App {
     }
     if (this.mode === "unlocks") {
       if (key === "Escape" || key === "Enter") this.mode = "title";
+      else if (key === "ArrowDown" || key === "PageDown") this.wheel(1);
+      else if (key === "ArrowUp" || key === "PageUp") this.wheel(-1);
       return;
     }
     if (this.mode === "summary") {
@@ -902,16 +1053,25 @@ export class App {
       return;
     }
     if (this.mode === "character" || this.mode === "talents") {
-      if (key === "ArrowLeft") this.cycleViewed(-1);
-      else if (key === "ArrowRight") this.cycleViewed(1);
-      else if (this.mode === "character" && (key === "Enter" || key.toLowerCase() === "t")) this.mode = "talents";
-      else if (this.mode === "talents" && /^[1-9]$/.test(key)) this.buyTalentAt(Number(key) - 1);
-      else if (this.mode === "talents" && key.toLowerCase() === "r") this.pressReset();
+      const k = key.toLowerCase();
+      if (key === "ArrowLeft") this.moveViewed(-1, 0);
+      else if (key === "ArrowRight") this.moveViewed(1, 0);
+      else if (key === "ArrowUp") this.moveViewed(0, -1);
+      else if (key === "ArrowDown") this.moveViewed(0, 1);
+      else if (k === "q" || key === "PageUp") this.cycleViewed(-1);
+      else if (k === "e" || key === "PageDown") this.cycleViewed(1);
+      else if (/^[1-9]$/.test(key)) this.verPersonagem(Number(key) - 1);
+      else if (this.mode === "character" && (key === "Enter" || k === "t")) this.mode = "talents";
+      else if (this.mode === "talents" && key === "Tab") this.focarTalento(this.talentFocus + 1);
+      else if (this.mode === "talents" && (key === "Enter" || key === " ")) this.buyTalentAt(this.talentFocus);
+      else if (this.mode === "talents" && k === "r") this.pressReset();
       else if (key === "Escape") this.mode = this.mode === "talents" ? "character" : "title";
       return;
     }
     if (this.mode === "workshop") {
-      if (/^[1-9]$/.test(key)) this.buyWorkshopAt(Number(key) - 1);
+      if (key === "ArrowDown" || key === "PageDown") this.wheel(1);
+      else if (key === "ArrowUp" || key === "PageUp") this.wheel(-1);
+      else if (/^[1-9]$/.test(key)) this.buyWorkshopAt(Number(key) - 1);
       else if (key.toLowerCase() === "r") this.pressReset();
       else if (key === "Escape") this.mode = "title";
       return;
@@ -989,6 +1149,12 @@ export class App {
 
   /** Rola o baralho (em linhas) na fogueira. */
   wheel(rows: number): void {
+    const passo = Math.sign(rows);
+    if (this.mode === "talents") { this.rolarTalentos(passo * 20); return; }
+    if (this.mode === "unlocks" || this.mode === "workshop") {
+      this.listScroll = Math.min(this.maxListScroll(), Math.max(0, this.listScroll + passo * LIST_ROW_H));
+      return;
+    }
     const eventGrid = this.screen === "event" && (this.run.event!.prompt?.type === "removeCard" || this.run.event!.prompt?.type === "upgradeCard");
     if (this.screen !== "campfire" && !(this.screen === "shop" && this.removing) && !eventGrid && !(this.deckPicker && this.viewingDeck)) return;
     this.scroll = Math.min(maxScrollRows(this.run.deck.length), Math.max(0, this.scroll + Math.sign(rows)));
@@ -1251,18 +1417,20 @@ export class App {
   private characterInfo(): string[] {
     if (this.notice) return [this.notice];
     const ch = this.viewed;
+    if (!this.viewedLiberado) return [`${ch.name}: bloqueado`, this.unlockFor(ch.id)?.description ?? ""];
     const p = levelProgress(this.content, this.profile.xp[ch.id] ?? 0);
     const pts = talentPoints(this.content, this.profile, ch.id);
     return [`${ch.name}: nível ${p.level}, ${pts.free} Ponto${pts.free === 1 ? "" : "s"} de Talento livre${pts.free === 1 ? "" : "s"}`,
-      "Setas trocam de personagem; T abre a árvore de talentos"];
+      "Clique, 1-9, setas ou Q/E trocam de personagem; T abre a árvore"];
   }
 
   private talentsInfo(): string[] {
     if (this.notice) return [this.notice];
     const ch = this.viewed;
+    if (!this.viewedLiberado) return [`${ch.name}: bloqueado`, this.unlockFor(ch.id)?.description ?? ""];
     const t = talentsOf(this.content, ch.id)[this.hoverRow];
     const pts = talentPoints(this.content, this.profile, ch.id);
-    if (!t) return [`${ch.name}: ${pts.free} Ponto${pts.free === 1 ? "" : "s"} de Talento livre${pts.free === 1 ? "" : "s"}`, "Clique num talento (ou tecla 1-6) para comprar o próximo nível; R reseta"];
+    if (!t) return [`${ch.name}: ${pts.free} Ponto${pts.free === 1 ? "" : "s"} de Talento livre${pts.free === 1 ? "" : "s"}`, "Clique ou Tab+Enter compram; roda rola; 1-9 e Q/E trocam de herói; R reseta"];
     const lv = talentLevel(this.profile, ch.id, t.id);
     return [`${t.name} (nível ${lv}/${t.costs.length})`, t.description];
   }

@@ -36,6 +36,30 @@ export interface Profile {
   talents: Record<string, Record<string, number>>;
   /** Níveis comprados no Santuário do Herói (vale para todos os personagens). */
   workshop: Record<string, number>;
+  /** Preferências da interface (Opções). Perfis antigos não têm: valem os padrões. */
+  preferencias?: Preferencias;
+}
+
+export interface Preferencias {
+  /** Encerra o turno sozinho quando não há mais nenhuma carta jogável (padrão: ligado). */
+  encerrarTurnoAuto?: boolean;
+  /** O último personagem com que uma run foi começada (as telas de personagem e talentos abrem nele). */
+  ultimoPersonagem?: string;
+}
+
+/** O perfil guardando o último personagem jogado (não altera o original). */
+export function comUltimoPersonagem(profile: Profile, id: string): Profile {
+  return { ...profile, preferencias: { ...profile.preferencias, ultimoPersonagem: id } };
+}
+
+/** "Encerrar turno automaticamente" do perfil (ligado quando o perfil nunca mexeu nisso). */
+export function encerrarTurnoAuto(profile: Profile): boolean {
+  return profile.preferencias?.encerrarTurnoAuto !== false;
+}
+
+/** O perfil com a preferência trocada (não altera o original). */
+export function comEncerrarTurnoAuto(profile: Profile, ligado: boolean): Profile {
+  return { ...profile, preferencias: { ...profile.preferencias, encerrarTurnoAuto: ligado } };
 }
 
 export function createProfile(): Profile {
@@ -211,7 +235,9 @@ export function restoreProfile(text: string, content?: Content): ProfileRestore 
   const talentsOk = isObj(p.talents) && Object.values(p.talents).every(isNumMap);
   if (!Number.isInteger(p.runs) || !isNumMap(p.wins) || !isNumMap(p.ascension) || !Array.isArray(p.unlocked)
     || !(p.unlocked as unknown[]).every((x) => typeof x === "string") || !isObj(p.best)
-    || !Number.isInteger(p.essence) || !isNumMap(p.xp) || !talentsOk || !isNumMap(p.workshop)) {
+    || !Number.isInteger(p.essence) || !isNumMap(p.xp) || !talentsOk || !isNumMap(p.workshop)
+    || (p.preferencias !== undefined && !(isObj(p.preferencias) && (p.preferencias["encerrarTurnoAuto"] === undefined || typeof p.preferencias["encerrarTurnoAuto"] === "boolean")
+      && (p.preferencias["ultimoPersonagem"] === undefined || typeof p.preferencias["ultimoPersonagem"] === "string")))) {
     return { ok: false, reason: "invalid", message: "O perfil salvo está corrompido" };
   }
   const profile = JSON.parse(JSON.stringify(p)) as Profile;
