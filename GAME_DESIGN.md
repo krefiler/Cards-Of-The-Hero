@@ -1280,13 +1280,13 @@ Guardião da natureza que caminha entre florestas e fungos, invoca aliados natur
 
 Erudito das artes funerárias que domina a vida após a morte: evoca, comanda e vincula espíritos, manipulando restos mortais e pactos do além. Função: controle e invocação. Arma: cajado ritual. Dificuldade média. Usa o Sistema de Aliados, mas ao contrário do Guardião: muitos aliados frágeis e descartáveis, que ele sacrifica.
 
-**Base.** 66 de vida, 3 de energia, 5 cartas por turno. Baralho inicial: 4 Toque Sombrio, 4 Manto de Ossos, 1 Erguer Esqueleto e 1 Sacrifício. Relíquia inicial: **Lanterna Fantasma** (começa cada combate com 1 Esqueleto em campo e 2 Almas).
+**Base.** 72 de vida, 3 de energia, 5 cartas por turno. Baralho inicial: 3 Toque Sombrio, 4 Manto de Ossos, 2 Erguer Esqueleto e 1 Sacrifício. Relíquia inicial: **Lanterna Fantasma** (começa cada combate com 1 Esqueleto em campo e 2 Almas).
 
 **Almas e Sacrifício.** O Necromante tem um contador de **Almas**: ganha 1 quando um aliado dele morre ou é sacrificado, e 2 quando um inimigo morre. Cartas com **Almas X:** gastam X Almas para um efeito extra. **Sacrificar** remove um aliado seu (que vira 1 Alma) em troca de um efeito. Algumas cartas cobram vida além da energia (**Sangue**). Campo de até 5 aliados (7 com Senhor dos Mortos). Os aliados do Necromante não crescem.
 
 | Aliado | Vida | Ataque | Especial |
 | --- | --- | --- | --- |
-| Esqueleto | 4 | 2 | Nenhum |
+| Esqueleto | 5 | 3 | Nenhum |
 | Cavaleiro Ossudo | 10 | 4 | Nenhum |
 | Espírito do Véu | 3 | 4 | O ataque ignora bloqueio; some depois de 3 turnos |
 
@@ -1335,3 +1335,5 @@ Erudito das artes funerárias que domina a vida após a morte: evoca, comanda e 
 - **Espírito do Véu** é temporário (3 turnos, perde 1 no fim de cada turno do herói), não dá Alma ao expirar e o ataque ignora bloqueio. Os aliados do Necromante não crescem. Campo: 5 (7 com Senhor dos Mortos). Imortalidade: uma vez por combate, volta com 1 de vida e sacrifica todos.
 - **Melhorias escolhidas** (regra do documento: +30% arredondado, Poderes −1 de custo, Sangue −1): Toque Sombrio 8; Manto de Ossos 7; Muralha 16; Dreno 8/cura 5; Explosão 10; Lâmina de Sangue perde 2 e causa 16; Ceifar 9/14; Colher Alma 7 e 3 Almas; Ritual Proibido perde 3, 3 Almas; Pacto Funerário perde 7 e o Cavaleiro nasce com +3 de vida; Pacto de Sangue perde 5, +3 energia, compra 3; Ceifador 5 por aliado; Devorar Alma cura 4 por Alma; Corrente Sombria 8 por aliado; Apocalipse 5 por Alma; Ossos Afiados +3; Ossos Endurecidos e Ressurreição (+30% de vida) e os Poderes com custo −1 quando possível; aliados invocados por carta ganham +1 de vida quando a carta ensina "com +1 de vida".
 - **Robôs:** o genérico dá 1,2 ponto por Alma, desconta do Sacrifício o que o aliado ainda renderia (escolhe sozinho o mais barato de perder) e pesa o Sangue mais quando a vida está baixa; o especialista soma Almas à nota do estado quando há cartas que as gastam e olha os turnos que restam ao Espírito.
+- **Ajuste 1 de balanceamento** (a 1ª rodada deu 41% no chefe do Ato 1 com o genérico no perfil novo): Esqueleto de 4/2 para 5/3; baralho inicial troca 1 Toque Sombrio por 1 Erguer Esqueleto (3 Toque Sombrio, 4 Manto de Ossos, 2 Erguer Esqueleto, 1 Sacrifício).
+- **Ajuste 2 de balanceamento:** vida inicial de 66 para 72 (genérico no perfil novo: 73% no chefe do Ato 1, contra 61% com 66). A variante de 2 Esqueletos na Lanterna foi testada e descartada (67%).

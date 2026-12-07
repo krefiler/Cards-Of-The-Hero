@@ -28,11 +28,11 @@ const play = (s: CombatState, ids: string[], energy = 10, target?: number, sacri
 const esq = (uid: number) => ally(uid, "esqueleto");
 
 describe("dados do Necromante", () => {
-  it("66 PV, 3 de energia, 5 cartas, baralho inicial, Lanterna Fantasma, função e dificuldade", () => {
-    expect(C.characters[NC]).toMatchObject({ maxHp: 66, maxEnergy: 3, handSize: 5, startingRelic: "lanterna-fantasma", funcao: "Controle e invocação", dificuldade: 2, almas: true });
+  it("72 PV, 3 de energia, 5 cartas, baralho inicial, Lanterna Fantasma, função e dificuldade", () => {
+    expect(C.characters[NC]).toMatchObject({ maxHp: 72, maxEnergy: 3, handSize: 5, startingRelic: "lanterna-fantasma", funcao: "Controle e invocação", dificuldade: 2, almas: true });
     const deck = C.characters[NC]!.starterDeck;
     const n = (id: string) => deck.filter((c) => c === id).length;
-    expect([deck.length, n("toque-sombrio"), n("manto-de-ossos"), n("erguer-esqueleto"), n("sacrificio")]).toEqual([10, 4, 4, 1, 1]);
+    expect([deck.length, n("toque-sombrio"), n("manto-de-ossos"), n("erguer-esqueleto"), n("sacrificio")]).toEqual([10, 3, 4, 2, 1]);
   });
 
   it("está liberado como os outros (nenhum marco o bloqueia)", () => {
@@ -49,8 +49,8 @@ describe("dados do Necromante", () => {
     }
   });
 
-  it("os aliados: Esqueleto 4/2, Cavaleiro Ossudo 10/4, Espírito do Véu 3/4 temporário que ignora bloqueio; nenhum cresce", () => {
-    expect(C.allies["esqueleto"]).toMatchObject({ maxHp: 4, attack: 2, noGrowth: true });
+  it("os aliados: Esqueleto 5/3, Cavaleiro Ossudo 10/4, Espírito do Véu 3/4 temporário que ignora bloqueio; nenhum cresce", () => {
+    expect(C.allies["esqueleto"]).toMatchObject({ maxHp: 5, attack: 3, noGrowth: true });
     expect(C.allies["cavaleiro-ossudo"]).toMatchObject({ maxHp: 10, attack: 4, noGrowth: true });
     expect(C.allies["espirito-do-veu"]).toMatchObject({ maxHp: 3, attack: 4, temporary: 3, ignoresBlock: true, noGrowth: true });
   });
@@ -269,21 +269,21 @@ describe("aliados do Necromante", () => {
 
   it("Senhor dos Mortos: +1 de ataque nos aliados em campo e nos novos", () => {
     const r = play(fresh({ allies: [esq(50)] }), ["senhor-dos-mortos"], 3).state;
-    expect(r.allies[0]!.attack).toBe(3);
+    expect(r.allies[0]!.attack).toBe(4);
     const novo = play(withStatus(fresh(), "player", "lordOfDead", 1), ["erguer-esqueleto"], 3).state;
-    expect(novo.allies.at(-1)!.attack).toBe(3);
+    expect(novo.allies.at(-1)!.attack).toBe(4);
   });
 
   it("Ossos Endurecidos: os novos aliados surgem com +3 de vida", () => {
     const r = play(withStatus(fresh(), "player", "hardenedBones", 1), ["erguer-esqueleto"], 3).state;
-    expect(r.allies.at(-1)!.maxHp).toBe(7);
+    expect(r.allies.at(-1)!.maxHp).toBe(8);
   });
 
   it("não crescem no início do turno", () => {
     const s = fresh({ allies: [esq(50)] });
     const r = endTurn(C, s).state;
     const a = r.allies.find((x) => x.uid === 50)!;
-    expect([a.maxHp, a.attack, a.stage]).toEqual([4, 2, 0]);
+    expect([a.maxHp, a.attack, a.stage]).toEqual([5, 3, 0]);
   });
 
   it("Espírito do Véu: ataca ignorando o bloqueio e some depois de 3 turnos (sem dar Alma)", () => {
@@ -317,7 +317,7 @@ describe("aliados do Necromante", () => {
     expect(s.player.statuses["sharpenedBones"]).toBe(2);
     s.enemies[1]!.hp = 0;
     const r = endTurn(C, s).state;
-    expect(r.enemies[0]!.hp).toBe(999 - 4);
+    expect(r.enemies[0]!.hp).toBe(999 - 5);
     expect(r.player.statuses["sharpenedBones"]).toBeUndefined();
   });
 

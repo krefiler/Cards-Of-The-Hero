@@ -175,18 +175,18 @@
   {
     "id": "necromante",
     "name": "Necromante",
-    "maxHp": 66,
+    "maxHp": 72,
     "maxEnergy": 3,
     "handSize": 5,
     "starterDeck": [
       "toque-sombrio",
       "toque-sombrio",
       "toque-sombrio",
-      "toque-sombrio",
       "manto-de-ossos",
       "manto-de-ossos",
       "manto-de-ossos",
       "manto-de-ossos",
+      "erguer-esqueleto",
       "erguer-esqueleto",
       "sacrificio"
     ],
