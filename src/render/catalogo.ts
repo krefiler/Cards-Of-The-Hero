@@ -33,9 +33,10 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
     retratos: `${PASTA_BRUXA}retratos/bruxa_astral_retratos.json`,
     rostoCombate: `${PASTA_BRUXA}retratos/bruxa_astral_rosto_expressoes_pixel_48.png`,
   },
-  // Sem efeitos, retratos nem rostoCombate por enquanto (os campos são opcionais e a interface usa os mesmos fallbacks de antes da arte).
+  // Sem retratos nem rostoCombate por enquanto (os campos são opcionais e a interface usa os mesmos fallbacks de antes da arte).
   necromante: {
     folha: `${PASTA_NECROMANTE}necromante_160_v1.json`,
+    efeitos: `${PASTA_NECROMANTE}efeitos/necromante_efeitos.json`,
   },
   espadachim_arcano: {
     folha: `${PASTA_ESPADACHIM}espadachim_arcano_160_v8.json`,

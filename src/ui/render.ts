@@ -181,6 +181,9 @@ export const ESCUDO_ARCANO_PX = { x: 74, y: -66 };
  *   esquerda ficar além do rosto dela (~28 px) e a direita (~142 px) antes do primeiro inimigo.
  */
 export const ESCUDO_PX_POR_EFEITO: Record<string, { x: number; y: number }> = {
+  // Costelas de ~77 px de largura e 111 de altura (a base fica 62 px abaixo do centro do quadro): o centro cai 30 px à frente e 62 px
+  // acima do chão, para a base ficar nos pés e a borda esquerda (41 px à frente) livre do corpo.
+  escudo_ossos: { x: 30, y: -62 },
   escudo_arcano: ESCUDO_ARCANO_PX,
   cristal_astral: { x: 84, y: -66 },
   // Círculo alquímico de ~115 px (raio ~58): a mão estendida da defesa chega a ~50 px à frente e ~52 px acima do chão; o centro fica
@@ -193,6 +196,14 @@ export const CORPO_DO_HEROI_PX = 70;
 export const MAO_DO_ARREMESSO_PX = { x: 52, y: -78 };
 /** Efeitos que caem sobre os inimigos mesmo quando a carta é de bloqueio, de habilidade ou de "si mesmo" (o veneno, a explosão, o frasco). */
 const EFEITOS_SOBRE_INIMIGOS: ReadonlySet<string> = new Set(["nuvem_toxica", "detonacao", "impacto_pocao", "pocao_arremessada"]);
+/** Efeitos de carta que ficam no herói mesmo quando a carta atinge inimigos (Ceifar e Apocalipse trazem a Legião do Véu). */
+const EFEITOS_NO_HEROI: ReadonlySet<string> = new Set(["pacto_funerario", "legiao_do_veu"]);
+/** Efeitos de carta que voam da mão do herói até o alvo e, ao chegar, tocam o impacto (nome do projétil → nome do impacto). */
+const IMPACTO_DO_PROJETIL: Record<string, string> = { pocao_arremessada: "impacto_pocao", toque_espectral: "impacto_espectral" };
+/** Lápide do Pacto Funerário: quanto o ponto da base (o meio) fica à direita dos pés do herói, em pixels internos num sprite de 160 (a borda esquerda cai a ~21 px dele, fora do corpo). */
+export const PACTO_DESLOCAMENTO_PX = 74;
+/** Legião do Véu (desenhada atrás do herói): o centro do quadro, um pouco acima do meio do corpo e à direita do herói, em pixels internos num sprite de 160. */
+export const LEGIAO_PX = { x: 24, y: -72 };
 /**
  * Centro do vórtice (aura_atras e aura_frente), em pixels internos acima do chão num sprite de 160: o quadro de 192x192 tem o
  * centro do corpo em (96, 96) e os pés em y = 152, ou seja, 56 px acima dos pés (o meio do corpo de 114 px de altura).
@@ -234,6 +245,10 @@ export class Renderer {
   private lunges = new Map<string, number>();
   /** Aliados que acabaram de morrer: somem em fade no lugar em que estavam. */
   private fantasmas: { ally: ViewAlly; index: number; t0: number }[] = [];
+  /** Efeitos que esperam a hora de tocar (os ossos que se erguem depois do pacto): quando e o que fazer. */
+  private agendados: { ate: number; fn: () => void }[] = [];
+  /** Os ossos de uma invocação só se erguem depois deste instante (o Pacto Funerário vem antes). */
+  private erguerDepoisDe = 0;
   private banner: { text: string; t0: number } | null = null;
   private lastSeq = 0;
   private lastTime = 0;
@@ -327,8 +342,9 @@ export class Renderer {
     const dt = Math.min(50, g.time - this.lastTime);
     this.lastTime = g.time;
     this.consumeFx();
+    this.rodarAgendados(g.time);
     // A contagem para encerrar o turno sozinho espera as cartas voarem, o herói parar de animar e os efeitos acabarem.
-    g.telaOcupada = () => this.flying.length > 0 || (this.heroAnim !== null && this.heroAnim.nome !== "parado") || (this.bib?.ativos.length ?? 0) > 0;
+    g.telaOcupada = () => this.flying.length > 0 || (this.heroAnim !== null && this.heroAnim.nome !== "parado") || (this.bib?.ativos.length ?? 0) > 0 || this.agendados.length > 0;
     this.heroAnim?.atualizar(dt);
     this.bib?.atualizar(dt);
     this.forgetCardsOutsideHand();
@@ -456,6 +472,8 @@ export class Renderer {
     this.shakes.clear();
     this.lunges.clear();
     this.fantasmas = [];
+    this.agendados = [];
+    this.erguerDepoisDe = 0;
     this.banner = null;
   }
 
@@ -495,7 +513,7 @@ export class Renderer {
           // Dano que passou (o golpe acertou): impacto no alvo, com parada, flash, tremor de tela e recuo.
           if (fx.target === "player") this.rostoDanoT0 = g.time;
           this.impactoEm(this.key(fx.target), true);
-          if (fx.target === "player" && this.heroAnim) this.iniciarDano();
+          if (fx.target === "player" && this.heroAnim && !(fx.propria && this.heroAnim.nome === "habilidade")) this.iniciarDano();
           break;
         case "lunge": this.lunges.set(this.key(fx.enemy), entry.t); break;
         case "allyLunge": this.lunges.set(`a${fx.uid}`, entry.t); break;
@@ -529,6 +547,10 @@ export class Renderer {
           }
           // O Detonador já ganha a explosão do evento "Detonação!": a da carta não repete.
           if (efeito === "detonacao" && jogada?.effects.some((e) => e.type === "detonate")) this.detonacaoDaCartaAte = g.time + 1500;
+          // Pacto Funerário que invoca: os ossos só se erguem depois da lápide (que sai no auge do gesto e dura uma volta).
+          if (efeito === "pacto_funerario" && this.heroAnim && this.bib?.nomes.includes(efeito) && jogada?.effects.some((e) => e.type === "summonAlly")) {
+            this.erguerDepoisDe = g.time + this.heroAnim.duracaoMs("habilidade", this.heroAnim.quadroDe("habilidade", QUADRO_GOLPE_HABILIDADE)) + this.bib.duracaoMs(efeito) - passou;
+          }
           if (this.heroAnim && tipo) {
             if (tipo === "ataque" || tipo === "estocada" || tipo === "investida" || tipo === "dimensional") {
               this.iniciarAtaque(tipo, alvos, passou, efeito);
@@ -552,6 +574,7 @@ export class Renderer {
           if (fx.nome === "detonacao" && g.time < this.detonacaoDaCartaAte) break; // a carta (Detonador) já tocou a dela
           this.efeitoSobreAlvos(fx.alvos, fx.nome);
           break;
+        case "efeitoNoAliado": this.efeitoNoAliado(fx.nome, fx.index); break;
         case "cardGone": {
           const from = this.cardPos.get(fx.card.uid) ?? { x: HAND_FALLBACK.x, y: HAND_FALLBACK.y };
           this.cardPos.delete(fx.card.uid);
@@ -598,6 +621,29 @@ export class Renderer {
     };
   }
 
+  /**
+   * Efeito no lugar `index` da fila de aliados: os ossos se erguem no chão do aliado que surge (depois do Pacto Funerário, se foi ele
+   * quem invocou) e a explosão cobre o aliado sacrificado. O herói sem esses efeitos não mostra nada.
+   */
+  private efeitoNoAliado(nome: "erguer_ossos" | "explosao_ossos", index: number): void {
+    const bib = this.bib;
+    if (!bib?.nomes.includes(nome)) return;
+    const tocar = () => {
+      const r = allyRect(index);
+      bib.tocarEfeito(nome, r.x + r.w / 2, nome === "erguer_ossos" ? r.y + r.h : r.y + r.h / 2);
+    };
+    const agora = this.game.time;
+    if (nome === "erguer_ossos" && this.erguerDepoisDe > agora) this.agendados.push({ ate: this.erguerDepoisDe, fn: tocar });
+    else tocar();
+  }
+
+  private rodarAgendados(agora: number): void {
+    if (this.agendados.length === 0) return;
+    const prontos = this.agendados.filter((a) => a.ate <= agora);
+    this.agendados = this.agendados.filter((a) => a.ate > agora);
+    for (const a of prontos) a.fn();
+  }
+
   /** Um efeito (corte_arcano, impacto, corte_dimensional...) com o centro sobre cada inimigo alvo (o herói que não o tem não mostra nada). */
   private efeitoSobreAlvos(alvos: number[], nome: string): void {
     if (!this.bib?.nomes.includes(nome)) return;
@@ -615,7 +661,8 @@ export class Renderer {
   private efeitoDaCarta(alvos: number[], nome: string): void {
     if (!this.bib) return;
     const frasco = nome === "pocao_arremessada";
-    if ((nome !== "projetil_estelar" && !frasco) || !this.bib.nomes.includes(nome)) return this.efeitoSobreAlvos(alvos, nome);
+    const impacto = IMPACTO_DO_PROJETIL[nome];
+    if ((nome !== "projetil_estelar" && impacto === undefined) || !this.bib.nomes.includes(nome)) return this.efeitoSobreAlvos(alvos, nome);
     const bib = this.bib;
     const mao = frasco ? this.maoDoArremesso() : this.pontosDoHeroi().mao;
     for (const i of alvos) {
@@ -623,9 +670,9 @@ export class Renderer {
       const alvo = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
       bib.tocarEfeito(nome, mao.x, mao.y, {
         ate: alvo,
-        ...(frasco ? {
-          duracaoMs: bib.duracaoMs(nome), // o frasco gira em loop: uma volta é a viagem
-          aoTerminar: () => { if (bib.nomes.includes("impacto_pocao")) bib.tocarEfeito("impacto_pocao", alvo.x, alvo.y); },
+        ...(impacto !== undefined ? {
+          duracaoMs: bib.duracaoMs(nome), // o frasco e o toque espectral rodam em loop: uma volta é a viagem
+          aoTerminar: () => { if (bib.nomes.includes(impacto)) bib.tocarEfeito(impacto, alvo.x, alvo.y); },
         } : {}),
       });
     }
@@ -652,6 +699,7 @@ export class Renderer {
       impactoMs: s.duracaoMs("atacar", s.quadroDe("atacar", frasco ? QUADRO_LANCAMENTO : QUADRO_IMPACTO)),
       morteMs: s.duracaoMs("morrer"),
       ...(frasco ? { voosMs: { pocao_arremessada: this.bib!.duracaoMs("pocao_arremessada") } } : {}),
+      ...(this.bib?.nomes.includes("toque_espectral") ? { voosMs: { toque_espectral: this.bib.duracaoMs("toque_espectral") } } : {}),
     };
   }
 
@@ -664,7 +712,12 @@ export class Renderer {
       if (!tem("constelacao")) return;
       nome = "constelacao";
     }
-    const corpo = this.pontosDoHeroi().corpo;
+    const { chao, corpo } = this.pontosDoHeroi();
+    const k = (this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX;
+    const px = (v: number) => Math.round(v * k) / UNIT;
+    // A lápide pisa o chão, à direita do herói; a Legião do Véu fica atrás dele, um pouco acima e à direita.
+    if (nome === "pacto_funerario") { this.bib!.tocarEfeito(nome, chao.x + px(PACTO_DESLOCAMENTO_PX), chao.y); return; }
+    if (nome === "legiao_do_veu") { this.bib!.tocarEfeito(nome, chao.x + px(LEGIAO_PX.x), chao.y + px(LEGIAO_PX.y)); return; }
     this.bib!.tocarEfeito(nome, corpo.x, corpo.y, this.bib!.def(nome).loop ? { duracaoMs: duracaoMs ?? DURACAO_LOOP_MS } : {});
   }
 
@@ -727,7 +780,7 @@ export class Renderer {
     if (!s || s.nome === "morrer") return;
     // Carta com efeito próprio: sobre os inimigos (debuffs) ou em volta do herói; reforço sem efeito próprio: a aura.
     const disparar = () => {
-      if (efeito && alvos && alvos.length > 0) this.efeitoSobreAlvos(alvos, efeito);
+      if (efeito && alvos && alvos.length > 0 && !EFEITOS_NO_HEROI.has(efeito)) this.efeitoSobreAlvos(alvos, efeito);
       else if (efeito || buff) this.efeitoNoCorpo(efeito, DURACAO_BUFF_MS);
     };
     // O efeito próprio de uma carta (a constelação, a singularidade) sai no auge do gesto (QUADRO_GOLPE_HABILIDADE); o reforço

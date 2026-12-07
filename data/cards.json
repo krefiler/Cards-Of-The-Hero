@@ -6627,7 +6627,8 @@
         }
       ],
       "description": "Cause 8 de dano."
-    }
+    },
+    "efeito": "toque_espectral"
   },
   {
     "id": "manto-de-ossos",
@@ -6678,7 +6679,8 @@
         }
       ],
       "description": "Invoque um Esqueleto com +1 de vida."
-    }
+    },
+    "animacao": "habilidade"
   },
   {
     "id": "sacrificio",
@@ -6744,7 +6746,8 @@
         }
       ],
       "description": "Cause 8 de dano. Aplique 2 Vulnerável."
-    }
+    },
+    "efeito": "toque_espectral"
   },
   {
     "id": "muralha-de-ossos",
@@ -6797,7 +6800,8 @@
         }
       ],
       "description": "Invoque 2 Esqueletos com +1 de vida."
-    }
+    },
+    "animacao": "habilidade"
   },
   {
     "id": "dreno-de-vida",
@@ -6854,7 +6858,8 @@
         }
       ],
       "description": "Cause 8 de dano. Almas 1: cure 5 de vida."
-    }
+    },
+    "efeito": "toque_espectral"
   },
   {
     "id": "explosao-de-ossos",
@@ -6918,7 +6923,8 @@
         }
       ],
       "description": "Perca 2 de vida. Cause 16 de dano."
-    }
+    },
+    "efeito": "toque_espectral"
   },
   {
     "id": "marcha-dos-mortos",
@@ -6992,7 +6998,9 @@
         }
       ],
       "description": "Cause 9 de dano a todos os inimigos. Almas 2: cause 14."
-    }
+    },
+    "efeito": "legiao_do_veu",
+    "animacao": "habilidade"
   },
   {
     "id": "colher-alma",
@@ -7019,7 +7027,8 @@
         }
       ],
       "description": "Cause 7 de dano. Se o alvo morrer, ganhe 3 Almas extras."
-    }
+    },
+    "efeito": "toque_espectral"
   },
   {
     "id": "ritual-proibido",
@@ -7060,7 +7069,9 @@
         }
       ],
       "description": "Perca 3 de vida. Ganhe 3 Almas e compre 1 carta."
-    }
+    },
+    "efeito": "pacto_funerario",
+    "animacao": "habilidade"
   },
   {
     "id": "ossos-afiados",
@@ -7123,7 +7134,9 @@
         }
       ],
       "description": "Perca 7 de vida. Invoque um Cavaleiro Ossudo com +3 de vida."
-    }
+    },
+    "efeito": "pacto_funerario",
+    "animacao": "habilidade"
   },
   {
     "id": "chamar-espirito",
@@ -7174,7 +7187,8 @@
         }
       ],
       "description": "Almas 2: invoque um Espírito do Véu com +1 de vida."
-    }
+    },
+    "animacao": "habilidade"
   },
   {
     "id": "pacto-de-sangue",
@@ -7215,7 +7229,9 @@
         }
       ],
       "description": "Perca 5 de vida. Ganhe 3 de energia e compre 3 cartas."
-    }
+    },
+    "efeito": "pacto_funerario",
+    "animacao": "habilidade"
   },
   {
     "id": "ceifador",
@@ -7242,7 +7258,8 @@
         }
       ],
       "description": "Cause 5 de dano por aliado em campo a um inimigo."
-    }
+    },
+    "efeito": "toque_espectral"
   },
   {
     "id": "devorar-alma",
@@ -7335,7 +7352,8 @@
     "upgrade": {
       "cost": 1,
       "description": "No fim do turno, se houver espaço, invoque um Esqueleto."
-    }
+    },
+    "efeito": "pacto_funerario"
   },
   {
     "id": "coleta-de-almas",
@@ -7357,7 +7375,8 @@
     "upgrade": {
       "cost": 0,
       "description": "Sempre que um aliado morrer, ganhe 1 Alma extra."
-    }
+    },
+    "efeito": "pacto_funerario"
   },
   {
     "id": "ossos-endurecidos",
@@ -7379,7 +7398,8 @@
     "upgrade": {
       "cost": 0,
       "description": "Seus aliados surgem com +3 de vida."
-    }
+    },
+    "efeito": "pacto_funerario"
   },
   {
     "id": "senhor-dos-mortos",
@@ -7401,7 +7421,8 @@
     "upgrade": {
       "cost": 2,
       "description": "Você pode ter até 7 aliados. Eles ganham +1 de ataque."
-    }
+    },
+    "efeito": "pacto_funerario"
   },
   {
     "id": "apocalipse",
@@ -7439,7 +7460,9 @@
         }
       ],
       "description": "Gaste todas as Almas: cause 5 de dano a todos os inimigos por Alma. Exaurir."
-    }
+    },
+    "efeito": "legiao_do_veu",
+    "animacao": "habilidade"
   },
   {
     "id": "ressurreicao",
@@ -7486,7 +7509,8 @@
         }
       ],
       "description": "Invoque um aliado de cada tipo, com +30% de vida. Exaurir."
-    }
+    },
+    "animacao": "habilidade"
   },
   {
     "id": "coroa-ceifadora",
@@ -7508,7 +7532,8 @@
     "upgrade": {
       "cost": 1,
       "description": "Sempre que sacrificar um aliado, cause 5 de dano a todos os inimigos."
-    }
+    },
+    "efeito": "pacto_funerario"
   },
   {
     "id": "imortalidade",
@@ -7530,7 +7555,8 @@
     "upgrade": {
       "cost": 2,
       "description": "Uma vez por combate, ao chegar a 0 de vida, volte com 1 e sacrifique todos os aliados."
-    }
+    },
+    "efeito": "pacto_funerario"
   },
   {
     "id": "legiao-do-veu",
@@ -7558,6 +7584,8 @@
         }
       ],
       "description": "Invoque 3 Espíritos do Véu com +1 de vida."
-    }
+    },
+    "efeito": "legiao_do_veu",
+    "animacao": "habilidade"
   }
 ]

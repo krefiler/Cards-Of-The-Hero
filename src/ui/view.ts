@@ -79,7 +79,8 @@ export type FxTarget = EntityRef | { ally: number };
 
 export type Fx =
   | { type: "float"; target: FxTarget; text: string; color: FxColor }
-  | { type: "shake"; target: FxTarget }
+  /** `propria`: perda de vida que a carta cobra (Sangue, veneno): não interrompe o gesto de habilidade do herói com a animação de dano. */
+  | { type: "shake"; target: FxTarget; propria?: true }
   | { type: "lunge"; enemy: number }
   /** O aliado `uid` avança sobre os inimigos para atacar. */
   | { type: "allyLunge"; uid: number }
@@ -88,6 +89,8 @@ export type Fx =
   | { type: "cardPlay"; card: CardInstance; /** Inimigo alvo (se a carta tem um só). */ target?: number; /** O Volátil estava ativo na hora da jogada. */ volatil?: true }
   /** Um efeito visual do herói sobre os inimigos vivos (a Detonação). */
   | { type: "efeitoSobreInimigos"; nome: string; alvos: number[] }
+  /** Um efeito visual do herói no lugar `index` da fila de aliados (os ossos que se erguem, a explosão do sacrifício). */
+  | { type: "efeitoNoAliado"; nome: "erguer_ossos" | "explosao_ossos"; index: number }
   | { type: "death"; target: EntityRef }
   | { type: "victory" }
   | { type: "cardGone"; card: CardInstance; to: "discard" | "exhaust" }
@@ -263,7 +266,7 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
         delay: 230,
         fx: [
           { type: "float", target: ev.target, text: `-${ev.amount}`, color: "poison" },
-          { type: "shake", target: ev.target },
+          { type: "shake", target: ev.target, propria: true },
         ],
       };
     }
@@ -341,8 +344,17 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
         ? { delay: 150, fx: [{ type: "float", target: "player", text: `+${ev.amount} Alma${ev.amount > 1 ? "s" : ""}`, color: "buff" }] }
         : { delay: 0, fx: [] };
 
-    case "sacrifice":
-      return { delay: 120, fx: [{ type: "float", target: { ally: ev.uid }, text: "sacrificado", color: "debuff" }] };
+    case "sacrifice": {
+      // O aliado ainda está na fila (o allyDeath que o tira vem depois): a explosão cai no lugar dele.
+      const index = view.allies.findIndex((a) => a.uid === ev.uid);
+      return {
+        delay: 120,
+        fx: [
+          ...(index >= 0 ? [{ type: "efeitoNoAliado" as const, nome: "explosao_ossos" as const, index }] : []),
+          { type: "float", target: { ally: ev.uid }, text: "sacrificado", color: "debuff" },
+        ],
+      };
+    }
 
     case "allyTurns": {
       const a = view.allies.find((x) => x.uid === ev.uid);
@@ -377,7 +389,13 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
 
     case "allySummon":
       view.allies.push(viewAlly(ev.ally));
-      return { delay: 380, fx: [{ type: "float", target: { ally: ev.ally.uid }, text: `+${ev.ally.name}`, color: "buff" }] };
+      return {
+        delay: 380,
+        fx: [
+          { type: "efeitoNoAliado", nome: "erguer_ossos", index: view.allies.length - 1 },
+          { type: "float", target: { ally: ev.ally.uid }, text: `+${ev.ally.name}`, color: "buff" },
+        ],
+      };
 
     case "allyChange": {
       const i = view.allies.findIndex((a) => a.uid === ev.ally.uid);

@@ -1,0 +1,115 @@
+{
+  "frame": {
+    "largura": 192,
+    "altura": 192
+  },
+  "efeitos": {
+    "toque_espectral": {
+      "arquivo": "necromante_toque_espectral.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 14,
+      "loop": true
+    },
+    "impacto_espectral": {
+      "arquivo": "necromante_impacto_espectral.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "erguer_ossos": {
+      "arquivo": "necromante_erguer_ossos.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "pacto_funerario": {
+      "arquivo": "necromante_pacto_funerario.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "legiao_do_veu": {
+      "arquivo": "necromante_legiao_do_veu_atras.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "explosao_ossos": {
+      "arquivo": "necromante_explosao_ossos.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "escudo_ossos": {
+      "arquivo": "necromante_escudo_ossos.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 12,
+      "loop": false
+    }
+  }
+}

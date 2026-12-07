@@ -22,10 +22,14 @@ export interface DefBibliotecaDeEfeitos {
 /** Ponto do quadro que cai em (x, y), quando não é o centro. A estocada começa em x = 20: nasce na mão do herói. */
 export const ORIGEM_POR_EFEITO: Record<string, { x: number; y: number }> = {
   estocada: { x: 20, y: 96 },
+  // Necromante: o desenho não fica no meio do quadro. O ponto é onde cada efeito "pisa" ou se centra.
+  erguer_ossos: { x: 103, y: 180 }, // meio da base dos ossos: o ponto é o chão do aliado
+  pacto_funerario: { x: 130, y: 180 }, // meio da base da lápide: o ponto é o chão do herói (deslocado para a direita)
+  explosao_ossos: { x: 102, y: 112 }, // meio da explosão: o ponto é o centro do aliado sacrificado
 };
 
 /** Efeitos desenhados ANTES (por trás) do sprite do herói; todos os outros são desenhados depois (na frente). */
-export const EFEITOS_POR_TRAS: ReadonlySet<string> = new Set(["aura_atras"]);
+export const EFEITOS_POR_TRAS: ReadonlySet<string> = new Set(["aura_atras", "legiao_do_veu"]);
 /** Camada de desenho: `"tras"` (antes do sprite do herói) ou `"frente"` (depois dele). */
 export type Camada = "tras" | "frente";
 
