@@ -6,7 +6,7 @@ import { enemyAscension } from "./ascension";
 import { modifiedCard, takeOncePerCombat } from "./modifiers";
 import { scaleDown, spawnEnemy } from "./scaling";
 import { calcDamage } from "./statuses";
-import { aliadoProvocador } from "./aliados";
+import { alvoDoAtaque } from "./aliados";
 import type {
   Action, CardInstance, CombatState, Content, EncounterKind, EntityRef, GameAction, Modifier, StepResult,
 } from "./types";
@@ -305,7 +305,7 @@ export interface Intent {
   damage: number;
   hits: number;
   block: number;
-  /** Quem leva o ataque: o herói, o aliado com Provocação (`allyUid`) ou todos (`area`: herói e aliados). */
+  /** Quem leva o ataque: o herói, um aliado (`allyUid`: o da Provocação ou o sorteado no anúncio) ou todos (`area`: herói e aliados). */
   alvo: "heroi" | "aliado" | "todos";
   allyUid: number | null;
 }
@@ -324,7 +324,7 @@ export function getIntent(content: Content, state: CombatState, enemyIndex: numb
   }
   // Enraizamento: o próximo ataque causa metade do dano.
   if (hits > 0 && (state.enemies[enemyIndex]!.statuses["rooted"] ?? 0) > 0) damage = Math.floor(damage / 2);
-  const provocador = hits > 0 && !area ? aliadoProvocador(state) : null;
+  const provocador = hits > 0 && !area ? alvoDoAtaque(state, enemyIndex) : null;
   return {
     action: action.id, kind: action.intent, damage, hits, block,
     alvo: hits === 0 ? "heroi" : area ? "todos" : provocador ? "aliado" : "heroi", allyUid: provocador?.uid ?? null,

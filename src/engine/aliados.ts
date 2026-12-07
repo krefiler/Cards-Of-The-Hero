@@ -23,6 +23,17 @@ export const limiteDeAliados = (state: CombatState): number => ((state.player.st
 export const aliadosVivos = (state: CombatState): CombatAlly[] => (state.allies ?? []).filter((a) => a.hp > 0);
 
 /** Primeiro aliado vivo com Provocação (o que recebe os ataques de alvo único), ou null. */
+/**
+ * Quem leva o ataque de alvo único que o inimigo anunciou: o aliado com Provocação, senão o aliado sorteado no anúncio (se ainda vive),
+ * senão o herói (`null`).
+ */
+export function alvoDoAtaque(state: CombatState, enemyIndex: number): CombatAlly | null {
+  const provocador = aliadoProvocador(state);
+  if (provocador) return provocador;
+  const uid = state.enemies[enemyIndex]?.alvoAliado;
+  return uid === undefined ? null : aliadosVivos(state).find((a) => a.uid === uid) ?? null;
+}
+
 export const aliadoProvocador = (state: CombatState): CombatAlly | null => aliadosVivos(state).find((a) => a.taunt) ?? null;
 
 /** Soma do ataque dos aliados vivos (a Ira do Guardião). */

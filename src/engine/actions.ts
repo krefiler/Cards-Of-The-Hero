@@ -6,7 +6,7 @@ import {
 import { nextFloat, nextInt, shuffle } from "./rng";
 import { enemyAscension } from "./ascension";
 import { changeInstability, detonateNow, spendInstability } from "./alquimia";
-import { aliadoProvocador, aliadosVivos, ataqueDosAliados, crescerTodos, crescerUm, curarAliados, fortalecerAliados, invocarAliados } from "./aliados";
+import { alvoDoAtaque, aliadoProvocador, aliadosVivos, ataqueDosAliados, crescerTodos, crescerUm, curarAliados, fortalecerAliados, invocarAliados } from "./aliados";
 import { BLOQUEIO_DA_MINGUANTE, CARTAS_DA_CRESCENTE, CHEIA, CRESCENTE, DANO_DA_CHEIA, MINGUANTE, faseAtiva, proximaFase } from "./lua";
 import { relicEffects, takeFirstStatusBonus, takeOncePerCombat } from "./modifiers";
 import { scaleDown, spawnEnemy } from "./scaling";
@@ -296,6 +296,11 @@ export function checkEnd(ctx: Ctx): void {
   }
 }
 
+/** Devolve uma ação à frente da fila (executa já em seguida). */
+function enqueueFront(ctx: Ctx, a: GameAction): void {
+  enqueue(ctx, [a]);
+}
+
 function execute(ctx: Ctx, a: GameAction): void {
   const { state } = ctx;
   switch (a.type) {
@@ -314,8 +319,15 @@ function execute(ctx: Ctx, a: GameAction): void {
           ...(a.area ? { area: true } : {}),
           ...(a.half ? { half: true } : {}),
           ...(a.card ? { card: true } : {}),
+          ...(a.escolhido ? { escolhido: true } : {}),
         };
         enqueue(ctx, Array.from({ length: a.hits! }, () => single));
+        return;
+      }
+      if (a.allyUid !== undefined && a.escolhido && !state.allies.some((x) => x.uid === a.allyUid && x.hp > 0)) {
+        // O aliado sorteado morreu antes deste golpe: ele cai no herói (ou no aliado com Provocação, logo abaixo).
+        const { allyUid: _morto, escolhido: _e, ...resto } = a;
+        enqueueFront(ctx, resto);
         return;
       }
       if (a.allyUid !== undefined) {
@@ -409,6 +421,7 @@ function execute(ctx: Ctx, a: GameAction): void {
           enemy: { uid: enemy.uid, defId: enemy.defId, name: enemy.name, hp: enemy.hp, maxHp: enemy.maxHp },
         });
         chooseNextAction(ctx, index);
+        sortearAlvo(ctx, index);
       }
       return;
     }
@@ -579,6 +592,7 @@ function execute(ctx: Ctx, a: GameAction): void {
         { type: "draw", amount: count },
         ...turnStartHooks(ctx, "player"),
         ...relicHooks(ctx, "turnStart"),
+        { type: "escolherAlvos" }, // por último: os aliados que entraram agora (relíquia, ganchos) já contam
       ]);
       return;
     }
@@ -650,7 +664,19 @@ function execute(ctx: Ctx, a: GameAction): void {
         else enemy.statuses["rooted"] = resta;
         ctx.events.push({ type: "status", target: a.enemy, status: "rooted", amount: -1, total: Math.max(0, resta) });
       }
+      // Ataque de alvo único: vai no aliado com Provocação, senão no aliado sorteado no anúncio (se vive), senão no herói.
+      const alvoAliado = alvoDoAtaque(state, a.enemy);
+      if (alvoAliado) {
+        acoes = acoes.map((x): GameAction => (
+          x.type === "damage" && x.target === "player" && !x.raw && !x.area && x.allyUid === undefined
+            ? { ...x, allyUid: alvoAliado.uid, escolhido: true }
+            : x));
+      }
       enqueue(ctx, acoes);
+      return;
+    }
+    case "escolherAlvos": {
+      state.enemies.forEach((e, i) => { if (e.hp > 0) sortearAlvo(ctx, i); });
       return;
     }
     case "endEnemyTurn": {
@@ -816,11 +842,31 @@ function checkPhase(ctx: Ctx, ref: EntityRef): void {
   enemy.phaseStart = enemy.history.length;
   ctx.events.push({ type: "phase", enemy: ref, phase: enemy.phase });
   chooseNextAction(ctx, ref); // anuncia já a nova intenção
+  sortearAlvo(ctx, ref);
+}
+
+/**
+ * Sistema de Aliados: no anúncio da intenção, o ataque de alvo único sorteia o alvo (50% o herói; os outros 50% divididos
+ * entre os aliados vivos). Sem aliados não sorteia nada (o gerador não é gasto) e o alvo é o herói. Ataques a todos
+ * (`area`), de defesa ou de buff não têm alvo sorteado.
+ */
+export function sortearAlvo(ctx: Ctx, index: number): void {
+  const { state } = ctx;
+  const enemy = state.enemies[index]!;
+  delete enemy.alvoAliado;
+  const vivos = aliadosVivos(state);
+  if (vivos.length === 0) return;
+  const ataque = findEnemyAction(ctx, index).effects.some((e) => e.type === "damage" && !e.area && (e.hits ?? 1) > 0);
+  if (!ataque) return;
+  const r = nextFloat(state.rng);
+  if (r < 0.5) return; // o herói
+  enemy.alvoAliado = vivos[Math.min(vivos.length - 1, Math.floor((r - 0.5) * 2 * vivos.length))]!.uid;
 }
 
 export function chooseNextAction(ctx: Ctx, index: number): void {
   const { state } = ctx;
   const enemy = state.enemies[index]!;
+  delete enemy.alvoAliado; // a intenção nova ainda não sorteou o alvo (o início do turno do jogador sorteia)
   const b = activeBehavior(ctx, enemy);
   const done = enemy.history.length - enemy.phaseStart;
 

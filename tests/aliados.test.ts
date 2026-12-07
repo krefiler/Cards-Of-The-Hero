@@ -5,6 +5,8 @@ import {
   applyAction, createCombat, endTurn, estadoHash, getIntent, jsonCanonico, legalActions, playCard, type CombatEvent, type CombatState,
 } from "../src/engine";
 import { content as C } from "../src/data";
+import { cloneCtx, enqueue } from "../src/engine/context";
+import { drain } from "../src/engine/actions";
 import { withHand, withStatus } from "./helpers";
 
 const GD = "guardiao";
@@ -212,11 +214,12 @@ describe("intenção anunciada", () => {
 describe("crescimento e campo", () => {
   it("no início de cada turno cada aliado ganha +2 de vida (máxima e atual) e +1 de ataque, até 3 vezes", () => {
     let s = fresh([cog(50)]);
+    const calmo = (x: CombatState): CombatState => { x.enemies.forEach((e) => { e.nextAction = "defender"; }); return x; };
     for (let n = 1; n <= 3; n++) {
-      s = endTurn(C, s).state;
+      s = endTurn(C, calmo(s)).state;
       expect(s.allies[0]).toMatchObject({ stage: n, hp: 8 + 2 * n, maxHp: 8 + 2 * n, attack: 3 + n });
     }
-    s = endTurn(C, s).state; // Adulto: não cresce mais
+    s = endTurn(C, calmo(s)).state; // Adulto: não cresce mais
     expect(s.allies[0]).toMatchObject({ stage: 3, hp: 14, maxHp: 14, attack: 6 });
   });
 
@@ -338,5 +341,145 @@ describe("determinismo, hash e ações legais", () => {
   it("as ações legais com aliados continuam todas aplicáveis", () => {
     const s = fresh([cog(50)]);
     for (const a of legalActions(C, s)) expect(() => applyAction(C, s, a)).not.toThrow();
+  });
+});
+
+// ---------------------------------------------------------------- Alvo sorteado no anúncio
+
+describe("alvo do ataque de alvo único: sorteado no anúncio da intenção", () => {
+  /** Roda o sorteio do início do turno em `s`. */
+  const sortear = (s: CombatState): CombatState => {
+    const ctx = cloneCtx(C, s);
+    enqueue(ctx, [{ type: "escolherAlvos" }]);
+    drain(ctx);
+    return ctx.state;
+  };
+  const golpe = (allies: CombatState["allies"], seed: number): CombatState => {
+    const s = fresh(allies, "goblin", seed);
+    s.enemies[0]!.nextAction = "golpe";
+    s.rng = { state: seed };
+    return s;
+  };
+
+  it("sem aliados o alvo é sempre o herói e o gerador não é gasto", () => {
+    const s = golpe([], 5);
+    const depois = sortear(s);
+    expect(depois.enemies[0]!.alvoAliado).toBeUndefined();
+    expect(depois.rng).toEqual(s.rng);
+    expect(getIntent(C, depois, 0).alvo).toBe("heroi");
+  });
+
+  it("com aliados: 50% o herói e 50% divididos igualmente entre os vivos", () => {
+    const n = 4000;
+    const conta = new Map<number | string, number>();
+    for (let seed = 1; seed <= n; seed++) {
+      const alvo = sortear(golpe([cog(50), cog(51)], seed)).enemies[0]!.alvoAliado ?? "heroi";
+      conta.set(alvo, (conta.get(alvo) ?? 0) + 1);
+    }
+    expect((conta.get("heroi") ?? 0) / n).toBeGreaterThan(0.46);
+    expect((conta.get("heroi") ?? 0) / n).toBeLessThan(0.54);
+    expect((conta.get(50) ?? 0) / n).toBeGreaterThan(0.21);
+    expect((conta.get(50) ?? 0) / n).toBeLessThan(0.29);
+    expect((conta.get(51) ?? 0) / n).toBeGreaterThan(0.21);
+    expect((conta.get(51) ?? 0) / n).toBeLessThan(0.29);
+    // Um aliado só: 50% / 50%.
+    const um = Array.from({ length: n }, (_, i) => sortear(golpe([cog(50)], i + 1)).enemies[0]!.alvoAliado === 50).filter(Boolean).length / n;
+    expect(um).toBeGreaterThan(0.46);
+    expect(um).toBeLessThan(0.54);
+  });
+
+  it("é determinístico: a mesma semente sorteia o mesmo alvo, e o alvo entra no hash do estado", () => {
+    const a = sortear(golpe([cog(50), cog(51)], 11));
+    const b = sortear(golpe([cog(50), cog(51)], 11));
+    expect(a.enemies[0]!.alvoAliado).toBe(b.enemies[0]!.alvoAliado);
+    expect(estadoHash(a)).toBe(estadoHash(b));
+    const outro = JSON.parse(JSON.stringify(a)) as CombatState;
+    outro.enemies[0]!.alvoAliado = a.enemies[0]!.alvoAliado === 50 ? 51 : 50;
+    expect(estadoHash(outro)).not.toBe(estadoHash(a));
+  });
+
+  it("só ataques de alvo único sorteiam: defesa e ataque a todos (area) não", () => {
+    for (const [acao, id] of [["defender", "goblin"], ["esmagar", "golem-de-pedra"]] as const) {
+      for (let seed = 1; seed <= 30; seed++) {
+        const s = fresh([cog(50)], id, seed);
+        s.enemies[0]!.nextAction = acao;
+        expect(sortear(s).enemies[0]!.alvoAliado, `${acao} ${seed}`).toBeUndefined();
+      }
+    }
+  });
+
+  it("a intenção mostra o alvo sorteado desde o anúncio; a Provocação tem prioridade", () => {
+    const s = golpe([cog(50), cog(51)], 1);
+    s.enemies[0]!.alvoAliado = 51;
+    const i = getIntent(C, s, 0);
+    expect([i.alvo, i.allyUid]).toEqual(["aliado", 51]);
+    s.allies.push(musgo(52));
+    const j = getIntent(C, s, 0);
+    expect([j.alvo, j.allyUid]).toEqual(["aliado", 52]);
+  });
+
+  it("o golpe vai inteiro no aliado sorteado; o herói não perde vida", () => {
+    const s = hit(fresh([cog(50, { hp: 20, maxHp: 20 }), cog(51, { hp: 20, maxHp: 20 })]), 0, "golpe");
+    s.enemies[0]!.alvoAliado = 51;
+    const r = endTurn(C, s);
+    expect(perdeu(r.events, 51)).toBe(6);
+    expect(perdeu(r.events, 50)).toBe(0);
+    expect(r.state.player.hp).toBe(72);
+  });
+
+  it("se o aliado sorteado morreu antes do ataque, o golpe cai no herói", () => {
+    const s = hit(fresh([cog(50, { hp: 20 })]), 0, "golpe");
+    s.enemies[0]!.alvoAliado = 99; // já morreu
+    const r = endTurn(C, s);
+    expect(r.state.player.hp).toBe(72 - 6);
+    expect(kinds(r.events, "allyDamage")).toHaveLength(0);
+  });
+
+  it("se o aliado sorteado morre antes do ataque e há Provocação, o golpe vai no aliado com Provocação", () => {
+    const s = hit(fresh([musgo(52)]), 0, "golpe");
+    s.enemies[0]!.alvoAliado = 99;
+    const r = endTurn(C, s);
+    expect(perdeu(r.events, 52)).toBe(6);
+    expect(r.state.player.hp).toBe(72);
+  });
+
+  it("vários golpes: todos no sorteado enquanto vive; ao morrer no meio, o resto vai no herói", () => {
+    const base = createCombat(C, { seed: 2, character: GD, encounter: "morcegos", relics: [] }).state;
+    const monta = (hpAliado: number) => {
+      const s = JSON.parse(JSON.stringify(base)) as CombatState;
+      s.enemies.forEach((e) => { e.hp = e.maxHp = 999; e.nextAction = "mordida"; }); // mordida: 3 x 2
+      s.enemies[1]!.hp = 0; // só o primeiro morcego ataca
+      s.allies = [cog(50, { hp: hpAliado, maxHp: 30 })];
+      s.enemies[0]!.alvoAliado = 50;
+      return endTurn(C, s);
+    };
+    const vivo = monta(30);
+    expect(perdeu(vivo.events, 50)).toBe(6);
+    expect(vivo.state.player.hp).toBe(72);
+    const morre = monta(3);
+    expect(perdeu(morre.events, 50)).toBe(3);
+    expect(morre.state.player.hp).toBe(72 - 3);
+  });
+
+  it("ataque a todos continua acertando o herói e todos os aliados, e o sorteio não o desvia", () => {
+    const s = createCombat(C, { seed: 2, character: GD, encounter: "golem-de-pedra", relics: [] }).state;
+    s.enemies[0]!.hp = s.enemies[0]!.maxHp = 9999;
+    s.enemies[0]!.nextAction = "esmagar";
+    s.allies = [cog(50, { hp: 50, maxHp: 50 }), cog(51, { hp: 50, maxHp: 50 })];
+    const r = endTurn(C, sortear(s));
+    expect([r.state.player.hp, perdeu(r.events, 50), perdeu(r.events, 51)]).toEqual([72 - 30, 30, 30]);
+  });
+
+  it("no jogo: o início do turno sorteia o alvo de quem vai atacar (aliados que entram no turno contam)", () => {
+    let achou = false;
+    for (let seed = 1; seed <= 40 && !achou; seed++) {
+      let s = createCombat(C, { seed, character: GD, encounter: "goblin", relics: [] }).state;
+      s = withHand(s, ["esporos-aliados", "esporos-aliados"], 10);
+      s = playCard(C, s, 0).state;
+      s.enemies[0]!.nextAction = "golpe";
+      s = endTurn(C, s).state; // vira o turno: a nova intenção sorteia entre o herói e o aliado
+      if (s.allies.length > 0 && s.enemies[0]!.alvoAliado !== undefined) achou = true;
+    }
+    expect(achou).toBe(true);
   });
 });

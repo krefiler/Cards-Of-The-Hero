@@ -109,7 +109,8 @@ export function intentInfo(content: Content, state: CombatState, index: number):
   if (intent.hits > 0) {
     parts.push(intent.hits > 1 ? `${intent.damage}x${intent.hits}` : `${intent.damage}`);
     const quem = intent.alvo === "aliado" ? ` ${state.allies.find((a) => a.uid === intent.allyUid)?.name ?? "um aliado"}`
-      : intent.alvo === "todos" && state.allies.length > 0 ? " todos" : "";
+      : intent.alvo === "todos" && state.allies.length > 0 ? " todos"
+      : intent.alvo === "heroi" && state.allies.length > 0 ? " você" : "";
     long.push(`ataca${quem} por ${intent.damage}${intent.hits > 1 ? ` (${intent.hits} vezes)` : ""}`);
   }
   if (intent.block > 0) {

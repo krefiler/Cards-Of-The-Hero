@@ -28,17 +28,21 @@ function intencoes(content: Content, s: CombatState): number {
   return total;
 }
 
-/** Dano que as intenções causariam nos aliados: o golpe de alvo único no que provoca e os "a todos" em cada um. */
-function danoNosAliados(content: Content, s: CombatState): number {
-  if (!s.allies || s.allies.length === 0) return 0;
-  let total = 0;
+/**
+ * Dano que as intenções causariam em cada aliado (por uid): o golpe de alvo único no aliado que o inimigo anunciou como alvo (o da
+ * Provocação ou o sorteado) e os "a todos" em cada um.
+ */
+function danoPorAliado(content: Content, s: CombatState): Map<number, number> {
+  const por = new Map<number, number>();
+  if (!s.allies || s.allies.length === 0) return por;
   s.enemies.forEach((e, i) => {
     if (e.hp <= 0 || (e.statuses["stunned"] ?? 0) > 0) return;
     const it = getIntent(content, s, i);
-    if (it.alvo === "aliado") total += it.damage * it.hits;
-    else if (it.alvo === "todos") total += it.damage * it.hits * s.allies.length;
+    const dano = it.damage * it.hits;
+    if (it.alvo === "aliado" && it.allyUid !== null) por.set(it.allyUid, (por.get(it.allyUid) ?? 0) + dano);
+    else if (it.alvo === "todos") for (const a of s.allies) por.set(a.uid, (por.get(a.uid) ?? 0) + dano);
   });
-  return total;
+  return por;
 }
 
 /** O que um aliado vale: o ataque que ainda dá (~2,4 fins de turno), a vida, Espinhos, Provocação e o crescimento que falta. */
@@ -99,9 +103,11 @@ function avaliarParcial(content: Content, s: CombatState): number {
   // Aliados: o golpe que eles vão levar tira vida deles (e os que morrem perdem todo o valor).
   let perdaDosAliados = 0;
   if (s.allies && s.allies.length > 0) {
-    const tomam = danoNosAliados(content, s);
-    const alvo = s.allies.find((a) => a.taunt);
-    perdaDosAliados = tomam * 0.35 + (alvo && tomam >= alvo.hp ? valorDoAliado(alvo) : 0);
+    const levam = danoPorAliado(content, s);
+    for (const a of s.allies) {
+      const tomou = levam.get(a.uid) ?? 0;
+      perdaDosAliados += tomou * 0.35 + (tomou >= a.hp ? valorDoAliado(a) : 0); // o que morre perde todo o valor
+    }
   }
   return avaliarBase(content, s) - dano * peso - desperdicio * 0.35 + s.player.block * 0.4 * (incoming > 0 ? 1 : 0.2) - perdaDosAliados;
 }
@@ -120,7 +126,7 @@ function avaliarFinal(content: Content, antes: CombatState, depois: CombatState)
 interface No { s: CombatState; acoes: Action[]; h: number; pocoes: number }
 
 function chave(s: CombatState): string {
-  const e = s.enemies.map((x) => `${x.hp}:${x.block}:${JSON.stringify(x.statuses)}`).join("|");
+  const e = s.enemies.map((x) => `${x.hp}:${x.block}:${JSON.stringify(x.statuses)}:${x.alvoAliado ?? ""}`).join("|");
   return `${s.player.energy}|${s.player.block}|${s.player.hp}|${JSON.stringify(s.player.statuses)}|${s.hand.map((c) => c.uid).sort((a, b) => a - b).join(",")}|${e}|${s.fase}|${s.instabilidade}|${s.combo}|${(s.allies ?? []).map((a) => `${a.uid}.${a.hp}.${a.attack}.${a.stage}`).join(",")}|${s.potions.length}|${s.pending ? 1 : 0}`;
 }
 

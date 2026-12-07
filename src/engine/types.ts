@@ -597,6 +597,8 @@ export interface CombatEnemy {
   dmgScale: number;
   /** Ação anunciada para o próximo turno do inimigo. */
   nextAction: string;
+  /** Ataque de alvo único anunciado: uid do aliado sorteado como alvo (sem o campo, o alvo é o herói). Vale a Provocação por cima. */
+  alvoAliado?: number;
   /** Ações já executadas, em ordem. */
   history: string[];
 }
@@ -786,6 +788,8 @@ export type GameAction =
       area?: boolean;
       /** Enraizamento: o golpe causa metade do dano. */
       half?: boolean;
+      /** Golpe de alvo único sorteado no anúncio: se o aliado alvo (`allyUid`) já morreu, o golpe cai no herói (ou no aliado com Provocação). */
+      escolhido?: boolean;
     }
   | { type: "loseHp"; target: EntityRef; amount: number }
   | { type: "gainBlock"; target: EntityRef; amount: number; per?: "hand" | "block" | "retained" | "instability" | "ally" }
@@ -820,6 +824,8 @@ export type GameAction =
   | { type: "summon"; enemy: string; count: number; max: number }
   | { type: "cardResolved"; card: CardInstance }
   | { type: "startPlayerTurn" }
+  /** Sorteia o alvo (herói ou aliado) do ataque de alvo único anunciado por cada inimigo. */
+  | { type: "escolherAlvos" }
   | { type: "endPlayerTurn" }
   | { type: "startEnemyTurn"; enemy: number }
   | { type: "enemyAct"; enemy: number }
