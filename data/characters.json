@@ -175,6 +175,7 @@
   {
     "id": "necromante",
     "name": "Necromante",
+    "spriteAnimado": "necromante",
     "maxHp": 72,
     "maxEnergy": 3,
     "handSize": 5,

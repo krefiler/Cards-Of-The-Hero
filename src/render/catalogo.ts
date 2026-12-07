@@ -18,6 +18,8 @@ const PASTA_BRUXA = "/assets/sprites/herois/bruxa_astral/";
 
 const PASTA_ALQUIMISTA = "/assets/sprites/herois/alquimista_errante/";
 
+const PASTA_NECROMANTE = "/assets/sprites/herois/necromante/";
+
 export const SPRITES: Record<string, CaminhosDoSprite> = {
   alquimista_errante: {
     folha: `${PASTA_ALQUIMISTA}alquimista_errante_160_v2.json`,
@@ -30,6 +32,10 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
     efeitos: `${PASTA_BRUXA}efeitos/bruxa_astral_efeitos.json`,
     retratos: `${PASTA_BRUXA}retratos/bruxa_astral_retratos.json`,
     rostoCombate: `${PASTA_BRUXA}retratos/bruxa_astral_rosto_expressoes_pixel_48.png`,
+  },
+  // Sem efeitos, retratos nem rostoCombate por enquanto (os campos são opcionais e a interface usa os mesmos fallbacks de antes da arte).
+  necromante: {
+    folha: `${PASTA_NECROMANTE}necromante_160_v1.json`,
   },
   espadachim_arcano: {
     folha: `${PASTA_ESPADACHIM}espadachim_arcano_160_v8.json`,
