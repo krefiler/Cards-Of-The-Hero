@@ -25,10 +25,13 @@ export function modifiedCard(def: CardDef, mods: readonly Modifier[]): CardDef {
   const base = def.upgradeOf ?? def.id;
   type CardMod = Extract<Modifier, { type: "cardDamage" | "cardBlock" | "cardStatus" }>;
   const own = mods.filter((m): m is CardMod => (m.type === "cardDamage" || m.type === "cardBlock" || m.type === "cardStatus") && m.card === base);
-  if (own.length === 0) return def;
-  const effects = def.effects.map((e): Effect => {
+  const anexos = mods.flatMap((m) => (m.type === "cardAppend" && m.card === base ? [m.effect] : []));
+  const desconto = sumModifiers(mods, "bloodDiscount"); // Sangue Frio: as cartas de Sangue cobram menos vida
+  if (own.length === 0 && anexos.length === 0 && !(desconto > 0 && def.effects.some((e) => e.type === "loseHp"))) return def;
+  const efeitos = def.effects.map((e): Effect => {
     const start = (e as { amount?: number }).amount;
     if (start === undefined) return e;
+    if (e.type === "loseHp" && desconto > 0) return start - desconto === start ? e : { ...e, amount: Math.max(0, start - desconto) };
     let amount = start;
     for (const m of own) {
       if (e.type === "damage" && m.type === "cardDamage") amount += m.amount;
@@ -37,7 +40,8 @@ export function modifiedCard(def: CardDef, mods: readonly Modifier[]): CardDef {
     }
     return amount === start ? e : ({ ...e, amount } as Effect);
   });
-  return effects.every((e, i) => e === def.effects[i]) ? def : { ...def, effects };
+  const effects = [...efeitos, ...anexos];
+  return effects.length === def.effects.length && effects.every((e, i) => e === def.effects[i]) ? def : { ...def, effects };
 }
 
 /** Quanto a "primeira vez" do status soma agora, e marca os bônus usados. `used` é a lista guardada no combate. */
@@ -58,8 +62,10 @@ export function takeFirstStatusBonus(mods: readonly Modifier[], used: string[], 
 export function relicEffects(relicId: string, effects: Effect[], mods: readonly Modifier[]): Effect[] {
   const own = mods.filter((m): m is Extract<Modifier, { type: "relicAmount" }> => m.type === "relicAmount" && m.relic === relicId);
   const compras = mods.reduce((sum, m) => (m.type === "relicDraw" && m.relic === relicId ? sum + m.amount : sum), 0);
-  if (own.length === 0 && compras === 0) return effects;
-  const base = own.length === 0 ? effects : effects.map((e): Effect => {
+  const invocar = mods.reduce((sum, m) => (m.type === "relicSummon" && m.relic === relicId ? sum + m.amount : sum), 0);
+  if (own.length === 0 && compras === 0 && invocar === 0) return effects;
+  const comInvocacao = invocar === 0 ? effects : effects.map((e): Effect => (e.type === "summonAlly" ? { ...e, count: (e.count ?? 1) + invocar } : e));
+  const base = own.length === 0 ? comInvocacao : comInvocacao.map((e): Effect => {
     // Sem `effect`, vale para cura, compra, bloqueio e energia; com `effect`, só para esse tipo de efeito.
     const extra = own.reduce((sum, m) => (m.effect === undefined
       ? (e.type === "heal" && e.amount !== undefined) || e.type === "draw" || e.type === "block" || e.type === "gainEnergy"

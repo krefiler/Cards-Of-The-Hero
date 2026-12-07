@@ -815,6 +815,28 @@ describe("tela de evento", () => {
     expect(app.run.event!.done).toBe(true);
   });
 
+  it("melhorar carta: passar o mouse ou selecionar pelo teclado mostra a prévia (antes → depois), e Enter melhora", () => {
+    const app = newApp(4);
+    toRoom(app, "event", "forja-abandonada");
+    app.run = { ...app.run, deck: app.run.deck.map((c, i) => (i === 0 ? { ...c, id: "golpe+" } : c)) };
+    app.keyDown("1");
+    app.pointerMove(...at(gridRect(1)));
+    const antes = content.cards[app.run.deck[1]!.id]!;
+    const depois = content.cards[`${antes.id}+`]!;
+    expect(app.infoLines()[0]).toBe(`${antes.name} → ${depois.name}`);
+    expect(app.infoLines()[1]).toBe(depois.description ?? expect.any(String));
+    app.keyDown("ArrowLeft"); // teclado: seleciona a anterior (já melhorada)
+    expect(app.hoverCard).toBe(0);
+    expect(app.infoLines()[0]).toMatch(/não pode ser melhorada/);
+    app.keyDown("Enter");
+    expect(app.run.event!.done).toBe(false);
+    app.keyDown("ArrowRight");
+    expect(app.infoLines()[0]).toBe(`${antes.name} → ${depois.name}`);
+    app.keyDown("Enter");
+    expect(app.run.deck[1]!.id).toBe(depois.id);
+    expect(app.run.event!.done).toBe(true);
+  });
+
   it("melhorar carta: só as que têm melhoria; clicar numa já melhorada é recusado", () => {
     const app = newApp(4);
     toRoom(app, "event", "forja-abandonada");

@@ -4,6 +4,7 @@
 import type { Ctx } from "./context";
 import { EngineError } from "./context";
 import { LIMITE_COM_SENHOR, LIMITE_DO_NECROMANTE } from "./necromante";
+import { somarContador, talento, umaVezPorCombate } from "./talentos";
 import type { CombatAlly, CombatState, Modifier } from "./types";
 
 /** Aliados em campo ao mesmo tempo (4 com a Floresta Antiga). */
@@ -20,7 +21,8 @@ export const FORTALECER_ATAQUE = 1;
 /** Quantos aliados cabem no campo agora. */
 export const limiteDeAliados = (state: CombatState): number => {
   // O Necromante tem o campo maior (5; 7 com o Senhor dos Mortos); o Guardião, 3 (4 com a Floresta Antiga).
-  if (state.almas !== undefined) return (state.player.statuses["lordOfDead"] ?? 0) > 0 ? LIMITE_COM_SENHOR : LIMITE_DO_NECROMANTE;
+  // Rei dos Ossos (talento final): o campo ganha 1 lugar.
+  if (state.almas !== undefined) return ((state.player.statuses["lordOfDead"] ?? 0) > 0 ? LIMITE_COM_SENHOR : LIMITE_DO_NECROMANTE) + talento(state, "rei-dos-ossos");
   return (state.player.statuses["ancientForest"] ?? 0) > 0 ? LIMITE_COM_FLORESTA : LIMITE_DE_ALIADOS;
 };
 
@@ -131,16 +133,30 @@ export function invocarAliados(ctx: Ctx, ally: string, count: number, extraHp = 
     }
     const raiva = (state.player.statuses["forestRage"] ?? 0) + (state.player.statuses["lordOfDead"] ?? 0);
     const ossos = 3 * (state.player.statuses["hardenedBones"] ?? 0); // Ossos Endurecidos: os novos aliados surgem com mais vida
-    const vida = def.maxHp + extraHp + ossos;
+    // Talentos do Necromante: Medula Densa (Esqueletos +1 de vida), Ossada Reforçada (todos +2), Esqueleto Afiado (+1 de ataque).
+    const esqueleto = def.id === "esqueleto";
+    const vidaTalento = (esqueleto ? talento(state, "medula-densa") : 0) + talento(state, "ossada-reforcada");
+    const vida = def.maxHp + extraHp + ossos + vidaTalento;
     const novo: CombatAlly = {
       uid: state.nextUid++, defId: def.id, name: def.name, hp: vida, maxHp: vida,
-      attack: def.attack + raiva, stage: 0, taunt: def.taunt === true, thorns: def.thorns ?? 0, statuses: {},
+      attack: def.attack + raiva + (esqueleto ? talento(state, "esqueleto-afiado") : 0), stage: 0,
+      // Cavaleiro Jurado: o primeiro Cavaleiro Ossudo de cada combate surge com Provocação.
+      taunt: def.taunt === true || (def.id === "cavaleiro-ossudo" && umaVezPorCombate(state, "cavaleiro-jurado")), thorns: def.thorns ?? 0, statuses: {},
       ...(def.temporary !== undefined ? { turns: def.temporary } : {}),
       ...(def.ignoresBlock ? { ignoresBlock: true } : {}),
       ...(def.noGrowth ? { noGrowth: true } : {}),
     };
     state.allies.push(novo);
     ctx.events.push({ type: "allySummon", ally: copia(novo) });
+    // Rei dos Ossos: invocar um Esqueleto dá 2 de bloqueio. Exército em Fúria: o 4º aliado invocado do combate dá 1 de energia.
+    if (esqueleto && talento(state, "rei-dos-ossos") > 0) {
+      state.player.block += 2;
+      ctx.events.push({ type: "block", target: "player", amount: 2, total: state.player.block });
+    }
+    if (somarContador(state, "invocados", 1) === 4 && talento(state, "exercito-em-furia") > 0) {
+      state.player.energy += 1;
+      ctx.events.push({ type: "energy", amount: 1, total: state.player.energy });
+    }
     // Árvore-Mãe: já surge Adulto. Primeiro Broto: o primeiro aliado do combate cresce na hora.
     if (def.noGrowth) continue; // os aliados do Necromante não crescem
     const passos = (state.player.statuses["motherTree"] ?? 0) > 0 ? CRESCIMENTO_MAXIMO : crescimentoDoPrimeiro(state);

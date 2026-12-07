@@ -465,16 +465,90 @@ export function maxScrollPx(count: number, rowH: number, viewH: number): number 
 
 // ---------- Árvore de talentos (grade de retratos à esquerda, a árvore do escolhido à direita) ----------
 
-export const TALENT_ROW_H = 31;
-/** Área rolável com os talentos, dentro do painel da direita (abaixo do cabeçalho de nível, XP e pontos). */
-export const TALENT_VIEW: Rect = { x: 196, y: 88, w: 262, h: 148 };
-export function talentRowRect(index: number, scroll = 0): Rect {
-  return { x: TALENT_VIEW.x, y: TALENT_VIEW.y + index * TALENT_ROW_H - scroll, w: TALENT_VIEW.w, h: TALENT_ROW_H - 2 };
+/** Altura da linha da lista simples (personagens sem árvore nova). */
+export const TALENT_ROW_H = 29;
+/** Área rolável dos talentos (a árvore ou a lista), abaixo da faixa de personagens e do cabeçalho. */
+export const TALENT_VIEW: Rect = { x: 8, y: 58, w: 458, h: 184 };
+/** Altura de um andar da árvore e do nó dentro dele. */
+export const TREE_ROW_H = 23;
+export const TREE_NODE_H = 21;
+const TREE_GAP = 6;
+/** Largura de cada coluna (um ramo) da árvore. */
+export const TREE_COL_W = Math.floor((TALENT_VIEW.w - 2 * TREE_GAP) / 3);
+export const TREE_FLOORS = 7;
+
+/** Faixa de personagens no alto da tela de talentos: `count` botões lado a lado. */
+export function talentChipRect(index: number, count: number): Rect {
+  const n = Math.max(1, count);
+  const gap = 3;
+  const w = Math.floor((W - 16 - (n - 1) * gap) / n);
+  return { x: 8 + index * (w + gap), y: 20, w, h: 16 };
 }
-export function talentRowIndexAt(count: number, x: number, y: number, scroll = 0): number {
-  if (!inside(TALENT_VIEW, x, y)) return -1;
-  for (let i = 0; i < count; i++) if (inside(talentRowRect(i, scroll), x, y)) return i;
+export function talentChipAt(count: number, x: number, y: number): number {
+  for (let i = 0; i < count; i++) if (inside(talentChipRect(i, count), x, y)) return i;
   return -1;
+}
+
+/** Entrada mínima do desenho da árvore: o ramo, o andar e a posição (0 ou 1) do talento. */
+export interface TalentSlot { branch?: string; floor?: number; slot?: number }
+export interface TalentLayout { nodes: Rect[]; height: number; columns: number[] }
+
+/**
+ * Posição de cada talento (na ordem dada) com a rolagem em 0. Com `branches` (ids dos 3 ramos) é a árvore: 3 colunas, o tronco no andar de baixo,
+ * os andares de baixo para cima, e as duas opções lado a lado nos andares com escolha. Sem `branches` é uma lista simples de linhas.
+ */
+export function talentLayout(talents: readonly TalentSlot[], branches: readonly string[] | null): TalentLayout {
+  const V = TALENT_VIEW;
+  if (!branches) {
+    return { nodes: talents.map((_, i) => ({ x: V.x, y: V.y + i * TALENT_ROW_H, w: V.w, h: TALENT_ROW_H - 2 })), height: talents.length * TALENT_ROW_H, columns: [] };
+  }
+  const colX = (c: number) => V.x + c * (TREE_COL_W + TREE_GAP);
+  const columns = branches.map((_, c) => colX(c) + Math.floor(TREE_COL_W / 2));
+  const tronco = talents.filter((t) => t.branch === "tronco");
+  const nodes = talents.map((t): Rect => {
+    const row = TREE_FLOORS - (t.floor ?? 0);
+    const y = V.y + row * TREE_ROW_H;
+    if (t.branch === "tronco") {
+      const n = tronco.length, total = n * TREE_COL_W + (n - 1) * TREE_GAP;
+      const i = tronco.indexOf(t);
+      return { x: V.x + Math.floor((V.w - total) / 2) + i * (TREE_COL_W + TREE_GAP), y, w: TREE_COL_W, h: TREE_NODE_H };
+    }
+    const c = Math.max(0, branches.indexOf(t.branch ?? ""));
+    if (t.floor === 1 || t.floor === TREE_FLOORS) return { x: colX(c), y, w: TREE_COL_W, h: TREE_NODE_H };
+    const half = Math.floor((TREE_COL_W - 4) / 2);
+    return { x: colX(c) + (t.slot === 1 ? TREE_COL_W - half : 0), y, w: half, h: TREE_NODE_H };
+  });
+  return { nodes, height: (TREE_FLOORS + 1) * TREE_ROW_H, columns };
+}
+
+/** Nó sob o ponto (x, y), com a rolagem `scroll` descontada; -1 se nenhum (ou fora da área). */
+export function talentNodeAt(layout: TalentLayout, x: number, y: number, scroll = 0): number {
+  if (!inside(TALENT_VIEW, x, y)) return -1;
+  return layout.nodes.findIndex((r) => inside({ ...r, y: r.y - scroll }, x, y));
+}
+
+/** Rolagem máxima (px) de um desenho de altura `height` na área dos talentos. */
+export function talentMaxScroll(layout: TalentLayout): number {
+  return Math.max(0, layout.height - 2 - TALENT_VIEW.h);
+}
+
+/** Vizinho do nó `from` na direção (dx, dy) — o mais próximo daquele lado —, ou -1. */
+export function talentNeighbor(layout: TalentLayout, from: number, dx: number, dy: number): number {
+  const a = layout.nodes[from];
+  if (!a) return -1;
+  const ax = a.x + a.w / 2, ay = a.y + a.h / 2;
+  let best = -1, bestScore = Infinity;
+  layout.nodes.forEach((r, i) => {
+    if (i === from) return;
+    const ddx = r.x + r.w / 2 - ax, ddy = r.y + r.h / 2 - ay;
+    const along = dx !== 0 ? ddx * dx : ddy * dy;
+    const across = dx !== 0 ? Math.abs(ddy) : Math.abs(ddx);
+    if (along <= 0.5) return;
+    if (dx !== 0 && across > TREE_ROW_H / 2) return;
+    const score = dx !== 0 ? along + across * 4 : along * 4 + across;
+    if (score < bestScore) { bestScore = score; best = i; }
+  });
+  return best;
 }
 
 /** Barra de rolagem de uma área: a trilha (6 px, à direita da área) e o polegar; null quando tudo cabe. */

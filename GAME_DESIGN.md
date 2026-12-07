@@ -1337,3 +1337,38 @@ Erudito das artes funerárias que domina a vida após a morte: evoca, comanda e 
 - **Robôs:** o genérico dá 1,2 ponto por Alma, desconta do Sacrifício o que o aliado ainda renderia (escolhe sozinho o mais barato de perder) e pesa o Sangue mais quando a vida está baixa; o especialista soma Almas à nota do estado quando há cartas que as gastam e olha os turnos que restam ao Espírito.
 - **Ajuste 1 de balanceamento** (a 1ª rodada deu 41% no chefe do Ato 1 com o genérico no perfil novo): Esqueleto de 4/2 para 5/3; baralho inicial troca 1 Toque Sombrio por 1 Erguer Esqueleto (3 Toque Sombrio, 4 Manto de Ossos, 2 Erguer Esqueleto, 1 Sacrifício).
 - **Ajuste 2 de balanceamento:** vida inicial de 66 para 72 (genérico no perfil novo: 73% no chefe do Ato 1, contra 61% com 66). A variante de 2 Esqueletos na Lanterna foi testada e descartada (67%).
+
+
+## Árvores de talentos (sistema novo)
+
+**Regras.** Nível máximo 30 (29 Pontos de Talento, 1 por nível acima do 1º). Curva de XP: primeiros níveis rápidos, nível 30 em cerca de 50 a 60 runs do personagem. Depois do 30 os pontos param e a XP extra vira Essência. Cada personagem tem um **tronco** e **3 ramos** de **7 andares**. Custos por andar: 1 a 3 custam 1 ponto, 4 a 6 custam 2, o andar 7 (talento final) custa 3; 12 por ramo. O andar 1 é fixo; do 2 ao 6 o jogador escolhe 1 entre 2 (pegar um bloqueia o outro); para comprar um andar é preciso ter o anterior do mesmo ramo. **Só 1 talento final pode ser comprado** entre os 3 ramos. A árvore inteira custa 40 pontos (tronco 4 + 3×12), então no nível 30 o jogador fecha 1 ramo, quase todo o segundo e a parte barata do terceiro. Refazer a árvore é grátis no Santuário. Números provisórios: os talentos devem ser mais escolhas e variações que força bruta; a força no nível 30 fica pouco acima da antiga no nível 10. Personagens ainda sem árvore nova mantêm os 6 talentos antigos até receberem a sua.
+
+### Necromante
+
+**Tronco (4 pontos):** Pele Pálida (+3 de vida máxima por nível, 3 níveis) e Herança Sombria (escolhe 1 entre 3 cartas incomuns no início da run).
+
+| Andar (custo) | Ossário (exército) | Ceifador (Almas e sacrifício) | Sangue (vida como recurso) |
+| --- | --- | --- | --- |
+| 1 (1), fixo | Medula Densa: Esqueletos surgem com +1 de vida | Primeiro Ritual: o 1º sacrifício de cada combate compra 1 carta | Sangue Frio: cartas de Sangue custam 1 de vida a menos |
+| 2 (1) | Lanterna Cheia: a Lanterna Fantasma invoca +1 Esqueleto **ou** Ossos Afiados: Esqueletos com +1 de ataque | Colheita: inimigo morto dá +1 Alma **ou** Pacto Leve: o 1º sacrifício de cada turno dá 3 de bloqueio | Sanguessuga: Toque Sombrio e Dreno de Vida curam 1 **ou** Pele de Cera: 4 de bloqueio no início do turno se a vida estiver abaixo da metade |
+| 3 (1) | Vanguarda: no 1º turno, os aliados também atacam no início do turno **ou** Medula Firme: o 1º aliado que morreria em cada combate fica com 1 de vida | Almas Famintas: começa o combate com +1 Alma **ou** Eco do Sacrifício: sacrificar causa 3 de dano a um inimigo aleatório | Toque Firme: Toque Sombrio com +1 de dano **ou** Manto Grosso: Manto de Ossos com +1 de bloqueio |
+| 4 (2) | Cavaleiro Jurado: o 1º Cavaleiro Ossudo de cada combate surge com Provocação **ou** Ossada Barata: o 1º Erguer Esqueleto de cada combate custa 0 | Lanterna Viva: a Lanterna Fantasma dá +1 Alma **ou** Faca Ritual: a carta Sacrifício dá +1 Alma | Pacto Antigo: Pacto Funerário e Pacto de Sangue compram +1 carta **ou** Vigor Profano: cura 5 de vida no fim de cada combate |
+| 5 (2) | Marcha Incessante: Marcha dos Mortos compra 1 carta **ou** Ossada Reforçada: aliados surgem com +2 de vida | Fome do Véu: 1 vez por turno, uma carta "Almas X" custa 1 Alma a menos **ou** Reserva de Almas: Almas que sobram no fim do combate curam 1 de vida cada (até 5) | Lâmina Faminta: Lâmina de Sangue com +3 de dano **ou** Transfusão: perder vida por Sangue dá +2 de ataque a um aliado aleatório neste turno |
+| 6 (2) | Exército em Fúria: ao invocar o 4º aliado de um combate, ganha 1 de energia **ou** Ossos Protetores: um Esqueleto que morre dá 2 de bloqueio ao herói | Sacrifício Digno: sacrificar um Cavaleiro Ossudo dá +1 de energia **ou** Colheita Farta: Colher Alma e Ceifar com +2 de dano | Limiar: abaixo da metade da vida, seus ataques causam +2 de dano **ou** Primeiro Corte: a 1ª carta de Sangue de cada combate não custa vida |
+| 7 (3), final | **Rei dos Ossos:** campo +1 aliado (6, ou 8 com Senhor dos Mortos) e invocar um Esqueleto dá 2 de bloqueio | **Ceifa Eterna:** a cada 4 Almas gastas, ganha 1 de energia | **Coração Negro:** a vida perdida por Sangue vira bloqueio, até 10 por turno |
+
+### Guardião Silvestre
+
+Aprovado por enquanto. Como o Guardião já é a classe mais forte nas simulações, a árvore dele prioriza escolhas e variações, com talentos finais de força moderada.
+
+**Tronco (4 pontos):** Pele de Casca (+3 de vida máxima por nível, 3 níveis) e Herança Silvestre (escolhe 1 entre 3 cartas incomuns no início da run).
+
+| Andar (custo) | Bosque (crescimento dos aliados) | Casca (bloqueio e Espinhos) | Raízes (controle e fúria) |
+| --- | --- | --- | --- |
+| 1 (1), fixo | Semente Forte: o Cogumelo da Semente Ancestral surge com +4 de vida | Casca Grossa: Casca inicial dá +1 de bloqueio | Cajado Firme: Golpe de Cajado causa +1 de dano |
+| 2 (1) | Primeiro Broto: o 1º aliado invocado em cada combate cresce na hora **ou** Raiz Funda: Raiz Espinhosa surge com +1 Espinho | Musgo Denso: Pele de Musgo dá +2 de bloqueio **ou** Espinhos Afiados: Escudo de Espinhos dá +1 Espinho | Lanças Profundas: Lanças de Raiz aplica +1 Enraizamento **ou** Chicote Longo: Chicote de Vinha causa +1 de dano por aliado |
+| 3 (1) | Adubo Rico: Adubo compra +1 carta **ou** Seiva Doce: Seiva Fortalecedora dá +2 de vida a mais | Casca Antiga: começa cada combate com 4 de bloqueio **ou** Seiva Protetora: aliados com Provocação recebem 1 de dano a menos por golpe | Terra Viva: a 1ª carta que aplica Enraizamento em cada combate compra 1 carta **ou** Chuva Densa: Chuva de Folhas causa +2 de dano |
+| 4 (2) | Musgo Leal: Guardião de Musgo surge com +4 de vida **ou** Esporos Rápidos: o 1º Esporos Aliados de cada combate custa 1 a menos | Barreira Firme: a 1ª Barreira Viva de cada combate custa 1 a menos **ou** Espinheiro: Raiz Espinhosa surge com +2 Espinhos | Esporos Densos: Esporos Paralisantes aplica +1 Fraco **ou** Ordem Feroz: na Ordem da Floresta, os aliados atacam com +2 de ataque |
+| 5 (2) | Raízes Compartilhadas: quando um aliado vira Adulto, ganhe 3 de bloqueio **ou** Polinização: quando um aliado cresce, cure 1 de vida (até 3 por turno) | Raízes Seguras: Raízes Profundas dá no mínimo 9 de bloqueio **ou** Simbiose Forte: Simbiose dá +1 de bloqueio | Raízes Famintas: inimigos enraizados recebem +2 de dano dos aliados **ou** Vinha Cortante: Fúria da Floresta causa +2 de dano por aliado |
+| 6 (2) | Bosque Denso: com o campo cheio, invocar fortalece o aliado mais fraco em +5 de vida (em vez de +3) **ou** Renovo: o 1º aliado que morre em cada combate volta como Cogumelo Aliado no turno seguinte | Tronco Firme: o bloqueio do 1º turno não some no turno seguinte **ou** Retribuição: sempre que Espinhos causar dano, ganhe 1 de bloqueio | Prisão Verde: o inimigo com mais vida começa cada combate com 1 Enraizamento **ou** Grito da Mata: quando um inimigo morre, seus aliados ganham +1 de ataque até o fim do combate |
+| 7 (3), final | **Floresta Plena:** campo +1 aliado (4, ou 5 com Floresta Antiga) | **Coração de Carvalho:** no fim do turno, até 5 de bloqueio passa para o turno seguinte | **Raiz do Mundo:** no início de cada turno, aplica 1 Enraizamento ao inimigo com mais vida |

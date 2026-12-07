@@ -4,7 +4,7 @@ import { EngineError } from "./context";
 import { scaleModifier } from "./modifiers";
 import type { Profile } from "./profile";
 import type { RunState } from "./run";
-import type { Content, Modifier, TalentDef, WorkshopDef } from "./types";
+import type { Content, Modifier, TalentDef, TalentTreeDef, WorkshopDef } from "./types";
 
 // ---------- Essência e XP de uma run ----------
 
@@ -99,18 +99,89 @@ export function talentsOf(content: Content, character: string): TalentDef[] {
   return content.progression.talents.filter((t) => t.character === character);
 }
 
-/** Compra o próximo nível do talento com Pontos de Talento. Falha sem pontos ou no nível máximo. */
+// ---------- Árvore nova (tronco + 3 ramos de 7 andares) ----------
+
+/** A árvore nova do personagem, ou undefined se ele ainda usa os talentos soltos. */
+export function treeOf(content: Content, character: string): TalentTreeDef | undefined {
+  return content.progression.trees?.find((t) => t.character === character);
+}
+
+export type TalentState = "owned" | "available" | "locked" | "rejected";
+
+/** O talento da árvore tem comprados em `floor` deste ramo? */
+const ownedAt = (content: Content, profile: Profile, character: string, branch: string, floor: number): TalentDef[] =>
+  talentsOf(content, character).filter((t) => t.branch === branch && t.floor === floor && talentLevel(profile, character, t.id) > 0);
+
+/**
+ * Por que o talento não pode ser comprado agora pelas regras da árvore (sem contar os pontos), ou null se pode:
+ * andar anterior do mesmo ramo, a outra opção do andar, e só 1 talento final entre os 3 ramos. O tronco e os personagens sem árvore não têm regra.
+ */
+export function treeBlock(content: Content, profile: Profile, character: string, talent: TalentDef): string | null {
+  const tree = treeOf(content, character);
+  if (!tree || talent.branch === undefined || talent.branch === "tronco") return null;
+  const floor = talent.floor!;
+  if (floor > 1 && ownedAt(content, profile, character, talent.branch, floor - 1).length === 0) return `Compre antes um talento do andar ${floor - 1} deste ramo`;
+  if (floor === 7) {
+    const outro = talentsOf(content, character).find((t) => t.floor === 7 && t.id !== talent.id && talentLevel(profile, character, t.id) > 0);
+    if (outro) return `Só 1 talento final pode ser comprado (você já tem ${outro.name})`;
+  } else if (floor >= 2) {
+    const irmao = ownedAt(content, profile, character, talent.branch, floor).find((t) => t.id !== talent.id);
+    if (irmao) return `Você já escolheu ${irmao.name} neste andar`;
+  }
+  return null;
+}
+
+/** Estado de um nó da árvore para a tela: comprado, disponível (regras e pontos ok), rejeitado (a outra opção, ou outro final, foi escolhida) ou bloqueado. */
+export function talentState(content: Content, profile: Profile, character: string, talent: TalentDef): TalentState {
+  if (talentLevel(profile, character, talent.id) >= talent.costs.length) return "owned";
+  const motivo = treeBlock(content, profile, character, talent);
+  if (motivo === null) return "available";
+  const rejeitado = motivo.startsWith("Você já escolheu") || motivo.startsWith("Só 1 talento final");
+  return rejeitado ? "rejected" : "locked";
+}
+
+/** Compra o próximo nível do talento com Pontos de Talento. Falha sem pontos, no nível máximo ou contra as regras da árvore. */
 export function buyTalent(content: Content, profile: Profile, character: string, id: string): Profile {
   const talent = content.progression.talents.find((t) => t.id === id && t.character === character);
   if (!talent) throw new EngineError(`Talento desconhecido: ${id}`);
   const level = talentLevel(profile, character, id);
   if (level >= talent.costs.length) throw new EngineError(`${talent.name} já está no nível máximo`);
+  const motivo = treeBlock(content, profile, character, talent);
+  if (motivo) throw new EngineError(motivo);
   const cost = talent.costs[level]!;
   const points = talentPoints(content, profile, character);
   if (points.free < cost) throw new EngineError(`Pontos de Talento insuficientes (custa ${cost}, você tem ${points.free})`);
   const p = JSON.parse(JSON.stringify(profile)) as Profile;
   p.talents[character] = { ...(p.talents[character] ?? {}), [id]: level + 1 };
+  if (treeOf(content, character) && !p.arvores?.includes(character)) p.arvores = [...(p.arvores ?? []), character];
   return p;
+}
+
+/**
+ * Perfis antigos: quem passou a ter árvore nova perde os talentos soltos que tinha comprado no personagem (os pontos voltam, porque
+ * saem do nível, que não muda) e a árvore fica marcada como adotada. Nível e XP não mudam; rodar de novo não faz nada.
+ */
+export function adotarArvores(content: Content, profile: Profile): Profile {
+  const novas = (content.progression.trees ?? []).map((t) => t.character)
+    .filter((c) => !profile.arvores?.includes(c) && Object.keys(profile.talents[c] ?? {}).length > 0);
+  if (novas.length === 0) return profile;
+  const p = JSON.parse(JSON.stringify(profile)) as Profile;
+  for (const c of novas) delete p.talents[c];
+  p.arvores = [...(p.arvores ?? []), ...novas];
+  return p;
+}
+
+/** Confere se o que o perfil tem comprado numa árvore obedece às regras (andar anterior, 1 opção por andar, 1 final). Devolve o problema, ou null. */
+export function treeViolation(content: Content, profile: Profile, character: string): string | null {
+  if (!treeOf(content, character)) return null;
+  let finais = 0;
+  for (const t of talentsOf(content, character)) {
+    if (talentLevel(profile, character, t.id) === 0 || t.branch === undefined || t.branch === "tronco") continue;
+    if (t.floor! > 1 && ownedAt(content, profile, character, t.branch, t.floor! - 1).length === 0) return `${t.name} sem o andar anterior`;
+    if (t.floor === 7) finais++;
+    else if (ownedAt(content, profile, character, t.branch, t.floor!).length > 1) return `duas opções do mesmo andar (${t.name})`;
+  }
+  return finais > 1 ? "mais de um talento final" : null;
 }
 
 /** Tira todos os talentos do personagem e devolve os pontos (eles vêm do nível, que não muda). Falha se não há nenhum. */
@@ -201,6 +272,8 @@ export interface RunSummary {
   levelAfter: number;
   /** Pontos de Talento novos (níveis subidos). */
   pointsGained: number;
+  /** Essência a mais que a XP acima do nível máximo virou (0 antes de chegar lá). */
+  essenceFromXp: number;
 }
 
 /**
@@ -217,11 +290,16 @@ export function settleRun(content: Content, profile: Profile, run: RunState, won
   p.essence += essence.total;
   p.xp[run.character] = characterXp(p, run.character) + xp;
   const after = levelFromXp(content, p.xp[run.character]!);
+  // Depois do nível máximo a XP não rende mais pontos: a parte que passou do total do último nível vira Essência (na mesma proporção em que nasceu).
+  const totalAteOMaximo = content.progression.levelXp.reduce((a, b) => a + b, 0);
+  const sobra = Math.max(0, p.xp[run.character]! - Math.max(characterXp(profile, run.character), totalAteOMaximo));
+  const essenceFromXp = content.progression.xpPerEssence > 0 ? Math.floor(sobra / content.progression.xpPerEssence) : 0;
+  p.essence += essenceFromXp;
   return {
     profile: p,
     summary: {
       character: run.character, won, balanced: run.balanced, ascension: run.ascension, floors: floorsCleared(content, run),
-      elites: run.stats.elites, bosses: run.stats.bosses, essence, xp, levelBefore: before, levelAfter: after, pointsGained: after - before,
+      elites: run.stats.elites, bosses: run.stats.bosses, essence, xp, levelBefore: before, levelAfter: after, pointsGained: after - before, essenceFromXp,
     },
   };
 }

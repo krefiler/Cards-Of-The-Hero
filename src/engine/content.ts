@@ -610,6 +610,7 @@ function validateUnlocks(content: Content): void {
 const MODIFIER_TYPES = [
   "maxHp", "gold", "potionSlots", "campfireHeal", "shopDiscount", "rareChance", "revive", "cardDamage", "cardBlock", "cardStatus",
   "relicAmount", "relicDraw", "firstAttackCombo", "firstPhaseDraw", "firstPotionPoison", "firstAllyGrowth", "firstSacrificeDraw", "combatBlock", "firstStatusBonus", "startCard", "heritage",
+  "talent", "cardAppend", "relicSummon", "bloodDiscount",
 ];
 
 function validateModifier(content: Content, m: Modifier, where: string): void {
@@ -643,7 +644,50 @@ function validateModifier(content: Content, m: Modifier, where: string): void {
       check(["common", "uncommon", "rare"].includes(m.rarity), `${where}: raridade inválida`);
       check(isInt(m.choices) && m.choices > 0, `${where}: choices deve ser inteiro > 0`);
       break;
+    case "talent":
+      check(typeof m.id === "string" && m.id.length > 0, `${where}: talent precisa de id`);
+      check(isInt(m.amount), `${where}: amount deve ser inteiro`);
+      break;
+    case "cardAppend":
+      check(m.card in content.cards, `${where}: carta "${m.card}" não existe`);
+      validateEffect(m.effect, `${where} (efeito anexado)`, "card");
+      break;
+    case "relicSummon":
+      check(m.relic in content.relics, `${where}: relíquia "${m.relic}" não existe`);
+      check(isInt(m.amount), `${where}: amount deve ser inteiro`);
+      break;
+    case "bloodDiscount": check(isInt(m.amount), `${where}: amount deve ser inteiro`); break;
   }
+}
+
+/** Árvores novas: cada talento com ramo cita um ramo que existe; o tronco tem talentos; cada ramo tem 1 talento no andar 1, 2 nos andares 2 a 6 e 1 no 7; os custos seguem o andar. */
+function validateTrees(content: Content): void {
+  const p = content.progression;
+  for (const tree of p.trees ?? []) {
+    const where = `árvore de ${tree.character}`;
+    check(tree.character in content.characters, `${where}: personagem não existe`);
+    check(tree.floorCosts.length === 7 && tree.floorCosts.every((c) => isInt(c) && c > 0), `${where}: floorCosts deve ter 7 custos inteiros > 0`);
+    check(tree.branches.length === 3, `${where}: precisa de 3 ramos`);
+    const mine = p.talents.filter((t) => t.character === tree.character);
+    check(mine.every((t) => t.branch !== undefined && t.floor !== undefined && t.slot !== undefined), `${where}: todo talento precisa de branch, floor e slot`);
+    check(mine.some((t) => t.branch === "tronco"), `${where}: o tronco não tem talentos`);
+    for (const t of mine) {
+      if (t.branch === "tronco") { check(t.floor === 0, `${where}: talento do tronco "${t.id}" deve ter floor 0`); continue; }
+      check(tree.branches.some((b) => b.id === t.branch), `${where}: talento "${t.id}" cita o ramo "${t.branch}", que não existe`);
+      check(isInt(t.floor) && t.floor! >= 1 && t.floor! <= 7, `${where}: talento "${t.id}" com andar inválido`);
+      check(t.costs.length === 1 && t.costs[0] === tree.floorCosts[t.floor! - 1], `${where}: talento "${t.id}" deve custar ${tree.floorCosts[t.floor! - 1]} (o custo do andar ${t.floor})`);
+    }
+    for (const b of tree.branches) {
+      for (let floor = 1; floor <= 7; floor++) {
+        const nodes = mine.filter((t) => t.branch === b.id && t.floor === floor);
+        const want = floor === 1 || floor === 7 ? 1 : 2;
+        check(nodes.length === want, `${where}: o ramo "${b.id}" precisa de ${want} talento(s) no andar ${floor} (tem ${nodes.length})`);
+        check(new Set(nodes.map((n) => n.slot)).size === nodes.length, `${where}: andar ${floor} do ramo "${b.id}" repete a posição`);
+      }
+    }
+  }
+  const comArvore = new Set((p.trees ?? []).map((t) => t.character));
+  for (const t of p.talents) check(t.branch === undefined || comArvore.has(t.character), `talento ${t.id}: tem ramo, mas ${t.character} não tem árvore`);
 }
 
 function validateProgression(content: Content): void {
@@ -668,4 +712,5 @@ function validateProgression(content: Content): void {
     entry("talento", t);
   }
   for (const w of p.workshop) entry("santuário", w);
+  validateTrees(content);
 }

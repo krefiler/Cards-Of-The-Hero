@@ -28,7 +28,7 @@ export function evalCondition(
       return state.instabilidade !== null && state.instabilidade >= cond.min;
     case "souls":
       // As Almas são as de antes da carta que está sendo jogada (gastar e ganhar só valem depois dos efeitos virarem ações).
-      return state.almas !== undefined && state.almas >= cond.min;
+      return state.almas !== undefined && state.almas >= cond.min - (state.almasDesconto ?? 0);
     case "intendsAttack": {
       if (target === undefined || target === "player") return false;
       const enemy = state.enemies[target]!;

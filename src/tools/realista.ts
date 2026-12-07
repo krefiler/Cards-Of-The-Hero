@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { content as realContent } from "../data";
 import {
-  activeModifiers, buyTalent, combatOptions, createProfile, createRun, finishCombat, levelFromXp, talentPoints, talentsOf,
+  activeModifiers, buyTalent, essenceFor, combatOptions, createProfile, createRun, finishCombat, levelFromXp, talentPoints, talentsOf, treeBlock, treeOf,
   type Content, type Profile, type RunState,
 } from "../engine";
 import { botStep, runBotCombat } from "./bot";
@@ -17,15 +17,48 @@ export type PerfilDeProgressao = "novo" | "medio" | "maximo";
 /** O quanto cada tipo de talento vale para o robô (por ponto gasto): vida pesa mais, depois bloqueio/dano e o resto. */
 const VALOR_DO_TALENTO: Record<string, number> = { maxHp: 4, heritage: 3, combatBlock: 2.5, cardBlock: 2, cardDamage: 2, relicAmount: 1.8, startCard: 2, firstPotionPoison: 1.8, firstAllyGrowth: 1.8, firstSacrificeDraw: 1.8 };
 
-/** Monta o perfil: "novo" (nada), "médio" (nível 5, talentos escolhidos, metade dos níveis do Santuário) ou "máximo" (nível 10, tudo). */
-export function perfilDeProgressao(content: Content, character: string, perfil: PerfilDeProgressao): Profile {
+/**
+ * Ramo principal de quem tem árvore nova: o especialista escolhe pelo arquétipo do herói (o mesmo que pesa nas cartas dele: o Necromante do
+ * especialista joga de exército, então o Ossário); o genérico usa sempre o ramo do meio.
+ */
+const RAMO_DO_ESPECIALISTA: Record<string, string> = { necromante: "ossario" };
+
+function ramoPrincipal(content: Content, character: string, robo: Robo): string {
+  const ramos = treeOf(content, character)!.branches.map((b) => b.id);
+  const preferido = robo === "especialista" ? RAMO_DO_ESPECIALISTA[character] : undefined;
+  return preferido && ramos.includes(preferido) ? preferido : ramos[Math.floor(ramos.length / 2)]!;
+}
+
+/** Compra, por ordem de prioridade, tudo o que as regras da árvore e os pontos permitem: tronco, ramo principal inteiro, depois os outros ramos. */
+function gastarNaArvore(content: Content, p: Profile, character: string, robo: Robo): Profile {
+  const arvore = treeOf(content, character)!;
+  const principal = ramoPrincipal(content, character, robo);
+  const ordemDeRamos = ["tronco", principal, ...arvore.branches.map((b) => b.id).filter((id) => id !== principal)];
+  const prioridade = talentsOf(content, character).slice().sort((a, b) =>
+    ordemDeRamos.indexOf(a.branch ?? "") - ordemDeRamos.indexOf(b.branch ?? "") || (a.floor ?? 0) - (b.floor ?? 0) || (a.slot ?? 0) - (b.slot ?? 0));
+  let atual = p;
+  for (;;) {
+    const livres = talentPoints(content, atual, character).free;
+    const proximo = prioridade.find((t) => {
+      const nivel = atual.talents[character]?.[t.id] ?? 0;
+      return nivel < t.costs.length && t.costs[nivel]! <= livres && treeBlock(content, atual, character, t) === null;
+    });
+    if (!proximo) return atual;
+    atual = buyTalent(content, atual, character, proximo.id);
+  }
+}
+
+/** Monta o perfil: "novo" (nada), "médio" (nível 5, ou 12 com árvore nova; metade dos níveis do Santuário) ou "máximo" (nível máximo, 29 pontos gastos). */
+export function perfilDeProgressao(content: Content, character: string, perfil: PerfilDeProgressao, robo: Robo = "generico"): Profile {
   const p = createProfile();
   if (perfil === "novo") return p;
-  const nivel = perfil === "medio" ? 5 : content.progression.levelXp.length + 1;
+  const comArvore = treeOf(content, character) !== undefined;
+  const nivel = perfil === "medio" ? (comArvore ? 12 : 5) : content.progression.levelXp.length + 1;
   p.xp[character] = content.progression.levelXp.slice(0, nivel - 1).reduce((a, b) => a + b, 0);
-  // Talentos: do que mais rende por ponto ao que menos rende, até acabarem os pontos.
   let guardado = p;
-  for (;;) {
+  if (comArvore) guardado = gastarNaArvore(content, p, character, robo);
+  else for (;;) {
+    // Sem árvore nova: do que mais rende por ponto ao que menos rende, até acabarem os pontos.
     const livres = talentPoints(content, guardado, character).free;
     const opcoes = talentsOf(content, character)
       .map((t) => ({ t, nivel: guardado.talents[character]?.[t.id] ?? 0 }))
@@ -51,6 +84,8 @@ export interface Contagens {
   pocoesPegas: number; pocoesUsadas: Record<string, number>; pocoesSobraram: number;
   ouroGasto: number; melhoradas: number; baralho: number; reliquias: number;
   nivelMedioNoFim: number; ms: number;
+  /** Essência total das runs (a média por run sai daqui: ela calibra a curva de XP). */
+  essencia?: number;
   /** Por ato (2 e 3): dano do herói nos inimigos do chefe, turnos e lutas contra o chefe. */
   chefe?: Record<string, { dano: number; turnos: number; lutas: number }>;
 }
@@ -61,7 +96,7 @@ export function simular(content: Content, heroi: string, robo: Robo, perfil: Per
     ouroGasto: 0, melhoradas: 0, baralho: 0, reliquias: 0, nivelMedioNoFim: levelFromXp(content, 0), ms: 0,
     chefe: { "2": { dano: 0, turnos: 0, lutas: 0 }, "3": { dano: 0, turnos: 0, lutas: 0 } },
   };
-  const modificadores = activeModifiers(content, perfilDeProgressao(content, heroi, perfil), heroi);
+  const modificadores = activeModifiers(content, perfilDeProgressao(content, heroi, perfil, robo), heroi);
   const passo = robo === "generico" ? botStep : botStepEspecialista;
   const t0 = performance.now();
   for (let seed = 1; seed <= n; seed++) {
@@ -97,6 +132,7 @@ export function simular(content: Content, heroi: string, robo: Robo, perfil: Per
       const k = ultimaLuta ? `${ultimaLuta.ato}:${ultimaLuta.tipo}` : "0:?";
       c.mortes[k] = (c.mortes[k] ?? 0) + 1;
     }
+    c.essencia = (c.essencia ?? 0) + essenceFor(content, run, run.phase === "won").total;
     c.pocoesSobraram += run.potions.length;
     c.melhoradas += run.deck.filter((x) => x.id.endsWith("+")).length;
     c.baralho += run.deck.length;

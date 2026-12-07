@@ -55,10 +55,13 @@ describe("dados do Necromante", () => {
     expect(C.allies["espirito-do-veu"]).toMatchObject({ maxHp: 3, attack: 4, temporary: 3, ignoresBlock: true, noGrowth: true });
   });
 
-  it("os 6 talentos", () => {
-    const t = C.progression.talents.filter((x) => x.character === NC).map((x) => x.id);
-    expect(t).toEqual(["pele-palida", "toque-firme", "ossos-grossos", "lanterna-viva", "primeiro-ritual", "heranca-sombria"]);
-    expect(C.progression.talents.find((x) => x.id === "pele-palida")!.costs).toEqual([1, 1]);
+  it("tem árvore nova: tronco com 2 talentos e 3 ramos de 7 andares", () => {
+    const t = C.progression.talents.filter((x) => x.character === NC);
+    expect(t.filter((x) => x.branch === "tronco").map((x) => x.id)).toEqual(["pele-palida", "heranca-sombria"]);
+    expect(C.progression.talents.find((x) => x.id === "pele-palida")!.costs).toEqual([1, 1, 1]);
+    for (const b of ["ossario", "ceifador", "sangue"]) {
+      for (let f = 1; f <= 7; f++) expect(t.filter((x) => x.branch === b && x.floor === f).length, `${b} ${f}`).toBe(f === 1 || f === 7 ? 1 : 2);
+    }
   });
 
   it("começa o combate com 1 Esqueleto e 2 Almas (Lanterna Fantasma)", () => {

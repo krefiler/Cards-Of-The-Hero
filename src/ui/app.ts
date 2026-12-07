@@ -4,7 +4,7 @@ import { personagemLiberado } from "./liberacao";
 import {
   EngineError, availableRooms, potionSlotsOf, ascensionLevels, evaluateCombatEnd, evaluateRunEnd, fullProfile, 
   lockedIds, maxAscension, restoreRun, seedFromText, serializeRun, unlockProgress,
-  type Profile, type RunSummary, type UnlockDef, activeModifiers, buyTalent, buyWorkshop, resetTalents, resetWorkshop, workshopSpent, claimHeritage, levelProgress, talentPoints, talentsOf, talentLevel,
+  type Profile, type RunSummary, type UnlockDef, activeModifiers, buyTalent, buyWorkshop, resetTalents, resetWorkshop, workshopSpent, claimHeritage, levelProgress, talentPoints, talentsOf, talentLevel, treeOf, treeBlock, talentState,
   workshopCost, workshopLevel, buyCard, buyPotion, buyRelic, buyRemoval, campfireHealAmount, campfireHealRate, chooseEventOption, claimCard,
   claimPotion, claimRelic, relicPending, createRun, discardPotion, enterRoom, eventOptionBlocked, eventPickCard, eventRemoveCard, eventUpgradeCard,
   finishCombat, leaveEvent, leaveShop, leaveTreasure, openChest, removalPrice, restCampfire, skipCard, upgradeCard,
@@ -16,7 +16,7 @@ import { ControladorDeConta, type TelaDeConta } from "./conta";
 import type { RepositorioDeSaves, ServicoDeConta } from "../nuvem/tipos";
 import {
   CAMP_REST, CAMP_UPGRADE, EVENT_CONTINUE, MAP_POTION, MAP_RELIC, REWARD_POTION, REWARD_RELIC, REWARD_RELIC_TAKE, TREASURE_TAKE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
-  ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_LINHAS, DECK_CLOSE, REWARD_DECK, RESET_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, SELECT_PLAY_BUTTON, listRowIndexAt, talentRowIndexAt, TALENT_ROW_H, TALENT_VIEW, LIST_VIEW, LIST_ROW_H, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
+  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_LINHAS, DECK_CLOSE, REWARD_DECK, RESET_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, SELECT_PLAY_BUTTON, listRowIndexAt, talentChipAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
   inside, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
 import { carregarOpcoes, guardarOpcoes, type Opcoes } from "./opcoes";
@@ -525,10 +525,11 @@ export class App {
     if (index < 0 || index >= Math.min(this.characters.length, 9)) return;
     if (index !== this.viewIndex) {
       this.viewIndex = index;
-      this.talentScroll = 0;
       this.talentFocus = 0;
+      this.talentScroll = 0;
       this.confirmReset = false;
       this.notice = "";
+      this.focarTalento(0);
     }
   }
 
@@ -544,12 +545,22 @@ export class App {
     this.verPersonagem(Math.min(n - 1, Math.max(0, this.viewIndex + dx + dy * 3)));
   }
 
+  /** Os ramos da árvore nova do personagem aberto (null: ele usa a lista simples de talentos). */
+  private get ramos(): string[] | null {
+    return treeOf(this.content, this.viewed.id)?.branches.map((b) => b.id) ?? null;
+  }
+
+  /** Onde cada talento do personagem aberto está na tela (a mesma ordem de `talentsOf`). */
+  get talentLayout(): TalentLayout {
+    return talentLayout(talentsOf(this.content, this.viewed.id), this.ramos);
+  }
+
   private get talentCount(): number {
     return talentsOf(this.content, this.viewed.id).length;
   }
 
   private maxTalentScroll(): number {
-    return maxScrollPx(this.talentCount, TALENT_ROW_H, TALENT_VIEW.h);
+    return talentMaxScroll(this.talentLayout);
   }
 
   /** Rola a árvore de talentos (px). */
@@ -557,15 +568,26 @@ export class App {
     this.talentScroll = Math.min(this.maxTalentScroll(), Math.max(0, this.talentScroll + px));
   }
 
-  /** Foco do teclado no talento `index`, rolando a árvore até ele aparecer inteiro. */
+  /** Foco do teclado no talento `index`, rolando a tela até ele aparecer inteiro. */
   focarTalento(index: number): void {
     const n = this.talentCount;
     if (n === 0) return;
     this.talentFocus = ((index % n) + n) % n;
-    const topo = this.talentFocus * TALENT_ROW_H, base = topo + TALENT_ROW_H - 2;
-    if (topo < this.talentScroll) this.talentScroll = topo;
-    else if (base > this.talentScroll + TALENT_VIEW.h) this.talentScroll = base - TALENT_VIEW.h;
+    const r = this.talentLayout.nodes[this.talentFocus]!;
+    if (r.y - this.talentScroll < TALENT_VIEW.y) this.talentScroll = r.y - TALENT_VIEW.y;
+    else if (r.y + r.h - this.talentScroll > TALENT_VIEW.y + TALENT_VIEW.h) this.talentScroll = r.y + r.h - TALENT_VIEW.y - TALENT_VIEW.h;
     this.rolarTalentos(0);
+  }
+
+  /** Setas da tela de talentos: passa o foco ao nó vizinho naquela direção. */
+  private moverFoco(dx: number, dy: number): void {
+    const to = talentNeighbor(this.talentLayout, this.talentFocus, dx, dy);
+    if (to >= 0) this.focarTalento(to);
+  }
+
+  /** O nó de talento sob o ponto, na rolagem atual (-1 se nenhum). */
+  talentAt(x: number, y: number): number {
+    return talentNodeAt(this.talentLayout, x, y, this.talentScroll);
   }
 
   private maxListScroll(): number {
@@ -774,8 +796,8 @@ export class App {
         this.hoverRow = listRowIndexAt(this.content.progression.workshop.length, x, y, this.listScroll);
         return;
       }
-      this.hoverCharacter = characterPanelAt(this.characters.length, x, y);
-      this.hoverRow = this.mode === "talents" ? talentRowIndexAt(this.talentCount, x, y, this.talentScroll) : -1;
+      this.hoverCharacter = this.mode === "talents" ? talentChipAt(Math.min(this.characters.length, 9), x, y) : characterPanelAt(this.characters.length, x, y);
+      this.hoverRow = this.mode === "talents" ? this.talentAt(x, y) : -1;
       if (this.hoverRow >= 0) this.talentFocus = this.hoverRow;
       return;
     }
@@ -892,9 +914,12 @@ export class App {
       if (inside(BACK_BUTTON, x, y)) this.mode = "character";
       else if (inside(RESET_BUTTON, x, y)) this.pressReset();
       else {
-        const tile = characterPanelAt(this.characters.length, x, y);
-        if (tile >= 0) this.verPersonagem(tile);
-        else this.buyTalentAt(talentRowIndexAt(this.talentCount, x, y, this.talentScroll));
+        const chip = talentChipAt(Math.min(this.characters.length, 9), x, y);
+        if (chip >= 0) this.verPersonagem(chip);
+        else {
+          const node = this.talentAt(x, y);
+          if (node >= 0) { this.talentFocus = node; this.buyTalentAt(node); }
+        }
       }
       return;
     }
@@ -1059,7 +1084,9 @@ export class App {
     }
     if (this.mode === "character" || this.mode === "talents") {
       const k = key.toLowerCase();
-      if (key === "ArrowLeft") this.moveViewed(-1, 0);
+      if (this.mode === "talents" && key.startsWith("Arrow")) {
+        this.moverFoco(key === "ArrowLeft" ? -1 : key === "ArrowRight" ? 1 : 0, key === "ArrowUp" ? -1 : key === "ArrowDown" ? 1 : 0);
+      } else if (key === "ArrowLeft") this.moveViewed(-1, 0);
       else if (key === "ArrowRight") this.moveViewed(1, 0);
       else if (key === "ArrowUp") this.moveViewed(0, -1);
       else if (key === "ArrowDown") this.moveViewed(0, 1);
@@ -1249,8 +1276,22 @@ export class App {
       const i = Number(key) - 1;
       if (/^[1-9]$/.test(key) && i < ev.prompt.cards.length) this.attempt(() => eventPickCard(this.content, this.run, i));
     } else if (ev.prompt) {
-      if (key === "ArrowDown" || key === "PageDown") this.wheel(1);
-      else if (key === "ArrowUp" || key === "PageUp") this.wheel(-1);
+      const n = this.run.deck.length;
+      const passo = key === "ArrowLeft" ? -1 : key === "ArrowRight" ? 1 : key === "ArrowUp" ? -GRID.cols : key === "ArrowDown" ? GRID.cols : 0;
+      if (Math.abs(passo) === GRID.cols && this.hoverCard < 0) this.wheel(passo > 0 ? 1 : -1); // sem seleção, cima/baixo só rolam a grade
+      else if (passo !== 0) {
+        this.notice = "";
+        // Seleção por teclado: a mesma que o mouse (hoverCard), com a grade rolando até ela.
+        this.hoverCard = this.hoverCard < 0 || this.hoverCard >= n ? 0 : Math.min(n - 1, Math.max(0, this.hoverCard + passo));
+        const linha = Math.floor(this.hoverCard / GRID.cols);
+        if (linha < this.scroll) this.scroll = linha;
+        else if (linha >= this.scroll + GRID.rows) this.scroll = linha - GRID.rows + 1;
+      } else if (key === "PageDown") this.wheel(1);
+      else if (key === "PageUp") this.wheel(-1);
+      else if ((key === "Enter" || key === " ") && this.hoverCard >= 0 && this.hoverCard < n) {
+        const uid = this.run.deck[this.hoverCard]!.uid;
+        this.attempt(() => (ev.prompt!.type === "removeCard" ? eventRemoveCard(this.content, this.run, uid) : eventUpgradeCard(this.content, this.run, uid)));
+      }
     } else if (ev.done && (key === "Enter" || key === " ")) this.attempt(() => leaveEvent(this.run));
   }
 
@@ -1383,18 +1424,21 @@ export class App {
     // fogueira
     const card = run.deck[this.hoverCard];
     const def = card ? content.cards[card.id] : undefined;
-    if (def && this.upgrading) {
-      const up = upgradedId(content, def.id);
-      if (!up) return [`${def.name}: não pode ser melhorada`];
-      const to = content.cards[up]!;
-      return [`${def.name} → ${to.name}`, to.description ?? cardSummary(to).join(", ")];
-    }
+    if (def && this.upgrading) return this.upgradePreview(def);
     if (def) return [`${def.name} (custo ${def.cost})`, def.description ?? cardSummary(def).join(", ")];
     if (this.hoverButton === "rest") {
       return [`Descansar: recupera ${campfireHealAmount(content, run)} de vida (${Math.round(campfireHealRate(content, run) * 100)}% do máximo)`];
     }
     if (this.upgrading) return ["Escolha a carta a melhorar (Esc cancela)"];
     return ["Fogueira: descanse OU melhore uma carta"];
+  }
+
+  /** Prévia de melhoria (fogueira e eventos): de que carta para qual, e o que a carta nova faz. */
+  private upgradePreview(def: NonNullable<Content["cards"][string]>): string[] {
+    const up = upgradedId(this.content, def.id);
+    if (!up) return [`${def.name}: não pode ser melhorada`];
+    const to = this.content.cards[up]!;
+    return [`${def.name} → ${to.name}`, to.description ?? cardSummary(to).join(", ")];
   }
 
   private titleInfo(): string[] {
@@ -1451,11 +1495,13 @@ export class App {
     if (this.notice) return [this.notice];
     const ch = this.viewed;
     if (!this.viewedLiberado) return [`${ch.name}: bloqueado`, this.unlockFor(ch.id)?.description ?? ""];
-    const t = talentsOf(this.content, ch.id)[this.hoverRow];
+    const t = talentsOf(this.content, ch.id)[this.talentFocus];
     const pts = talentPoints(this.content, this.profile, ch.id);
-    if (!t) return [`${ch.name}: ${pts.free} Ponto${pts.free === 1 ? "" : "s"} de Talento livre${pts.free === 1 ? "" : "s"}`, "Clique ou Tab+Enter compram; roda rola; 1-9 e Q/E trocam de herói; R reseta"];
+    if (!t) return [`${ch.name}: ${pts.free} Ponto${pts.free === 1 ? "" : "s"} de Talento livre${pts.free === 1 ? "" : "s"}`, "Clique ou Enter compram; setas navegam; Q/E e 1-9 trocam de herói; R reseta"];
     const lv = talentLevel(this.profile, ch.id, t.id);
-    return [`${t.name} (nível ${lv}/${t.costs.length})`, t.description];
+    const estado = talentState(this.content, this.profile, ch.id, t);
+    const motivo = estado === "owned" ? "" : treeBlock(this.content, this.profile, ch.id, t);
+    return [`${t.name} (nível ${lv}/${t.costs.length})`, motivo ? `${t.description} [${motivo}]` : t.description];
   }
 
   private workshopInfo(): string[] {
@@ -1501,6 +1547,7 @@ export class App {
     if (prompt) {
       const verb = prompt.type === "removeCard" ? "remover" : "melhorar";
       const card = run.deck[this.hoverCard] ? content.cards[run.deck[this.hoverCard]!.id] : undefined;
+      if (card && prompt.type === "upgradeCard") return this.upgradePreview(card);
       return card ? [`${card.name}: clique para ${verb}`, card.description ?? cardSummary(card).join(", ")] : [`Escolha a carta a ${verb}`];
     }
     return ["Clique em Continuar (Enter)"];

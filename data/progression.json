@@ -8,15 +8,35 @@
   },
   "xpPerEssence": 2,
   "levelXp": [
-    100,
+    80,
+    95,
+    110,
+    125,
+    140,
     160,
+    180,
+    200,
     220,
+    240,
+    260,
     280,
-    340,
-    400,
+    305,
+    330,
+    355,
+    380,
+    405,
+    435,
     460,
+    490,
     520,
-    580
+    550,
+    580,
+    615,
+    645,
+    680,
+    715,
+    750,
+    785
   ],
   "hpBonusCap": 0.2,
   "talents": [
@@ -714,8 +734,9 @@
       "id": "pele-palida",
       "character": "necromante",
       "name": "Pele Pálida",
-      "description": "+3 de vida máxima por nível.",
+      "description": "+3 de vida máxima por nível (3 níveis).",
       "costs": [
+        1,
         1,
         1
       ],
@@ -724,71 +745,10 @@
           "type": "maxHp",
           "amount": 3
         }
-      ]
-    },
-    {
-      "id": "toque-firme",
-      "character": "necromante",
-      "name": "Toque Firme",
-      "description": "Toque Sombrio inicial causa +1 de dano.",
-      "costs": [
-        1
       ],
-      "effects": [
-        {
-          "type": "cardDamage",
-          "card": "toque-sombrio",
-          "amount": 1
-        }
-      ]
-    },
-    {
-      "id": "ossos-grossos",
-      "character": "necromante",
-      "name": "Ossos Grossos",
-      "description": "Manto de Ossos inicial dá +1 de bloqueio.",
-      "costs": [
-        1
-      ],
-      "effects": [
-        {
-          "type": "cardBlock",
-          "card": "manto-de-ossos",
-          "amount": 1
-        }
-      ]
-    },
-    {
-      "id": "lanterna-viva",
-      "character": "necromante",
-      "name": "Lanterna Viva",
-      "description": "A Lanterna Fantasma dá +1 Alma.",
-      "costs": [
-        1
-      ],
-      "effects": [
-        {
-          "type": "relicAmount",
-          "relic": "lanterna-fantasma",
-          "effect": "gainSouls",
-          "amount": 1
-        }
-      ]
-    },
-    {
-      "id": "primeiro-ritual",
-      "character": "necromante",
-      "name": "Primeiro Ritual",
-      "description": "O primeiro sacrifício de cada combate também compra 1 carta.",
-      "costs": [
-        1
-      ],
-      "effects": [
-        {
-          "type": "firstSacrificeDraw",
-          "amount": 1
-        }
-      ]
+      "branch": "tronco",
+      "floor": 0,
+      "slot": 0
     },
     {
       "id": "heranca-sombria",
@@ -804,7 +764,726 @@
           "rarity": "uncommon",
           "choices": 3
         }
-      ]
+      ],
+      "branch": "tronco",
+      "floor": 0,
+      "slot": 1
+    },
+    {
+      "id": "medula-densa",
+      "character": "necromante",
+      "name": "Medula Densa",
+      "description": "Esqueletos surgem com +1 de vida.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "medula-densa",
+          "amount": 1
+        }
+      ],
+      "branch": "ossario",
+      "floor": 1,
+      "slot": 0
+    },
+    {
+      "id": "lanterna-cheia",
+      "character": "necromante",
+      "name": "Lanterna Cheia",
+      "description": "A Lanterna Fantasma invoca +1 Esqueleto.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "relicSummon",
+          "relic": "lanterna-fantasma",
+          "amount": 1
+        }
+      ],
+      "branch": "ossario",
+      "floor": 2,
+      "slot": 0
+    },
+    {
+      "id": "esqueleto-afiado",
+      "character": "necromante",
+      "name": "Ossos Afiados",
+      "description": "Esqueletos surgem com +1 de ataque.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "esqueleto-afiado",
+          "amount": 1
+        }
+      ],
+      "branch": "ossario",
+      "floor": 2,
+      "slot": 1
+    },
+    {
+      "id": "vanguarda",
+      "character": "necromante",
+      "name": "Vanguarda",
+      "description": "No 1º turno, os aliados também atacam no início do turno.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "vanguarda",
+          "amount": 1
+        }
+      ],
+      "branch": "ossario",
+      "floor": 3,
+      "slot": 0
+    },
+    {
+      "id": "medula-firme",
+      "character": "necromante",
+      "name": "Medula Firme",
+      "description": "O 1º aliado que morreria em cada combate fica com 1 de vida.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "medula-firme",
+          "amount": 1
+        }
+      ],
+      "branch": "ossario",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "cavaleiro-jurado",
+      "character": "necromante",
+      "name": "Cavaleiro Jurado",
+      "description": "O 1º Cavaleiro Ossudo de cada combate surge com Provocação.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "cavaleiro-jurado",
+          "amount": 1
+        }
+      ],
+      "branch": "ossario",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "ossada-barata",
+      "character": "necromante",
+      "name": "Ossada Barata",
+      "description": "O 1º Erguer Esqueleto de cada combate custa 0.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "ossada-barata",
+          "amount": 1
+        }
+      ],
+      "branch": "ossario",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "marcha-incessante",
+      "character": "necromante",
+      "name": "Marcha Incessante",
+      "description": "Marcha dos Mortos compra 1 carta.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardAppend",
+          "card": "marcha-dos-mortos",
+          "effect": {
+            "type": "draw",
+            "amount": 1
+          }
+        }
+      ],
+      "branch": "ossario",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "ossada-reforcada",
+      "character": "necromante",
+      "name": "Ossada Reforçada",
+      "description": "Aliados surgem com +2 de vida.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "ossada-reforcada",
+          "amount": 2
+        }
+      ],
+      "branch": "ossario",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "exercito-em-furia",
+      "character": "necromante",
+      "name": "Exército em Fúria",
+      "description": "Ao invocar o 4º aliado de um combate, ganha 1 de energia.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "exercito-em-furia",
+          "amount": 1
+        }
+      ],
+      "branch": "ossario",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "ossos-protetores",
+      "character": "necromante",
+      "name": "Ossos Protetores",
+      "description": "Um Esqueleto que morre dá 2 de bloqueio ao herói.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "ossos-protetores",
+          "amount": 1
+        }
+      ],
+      "branch": "ossario",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "rei-dos-ossos",
+      "character": "necromante",
+      "name": "Rei dos Ossos",
+      "description": "Campo +1 aliado (6, ou 8 com Senhor dos Mortos) e invocar um Esqueleto dá 2 de bloqueio.",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "rei-dos-ossos",
+          "amount": 1
+        }
+      ],
+      "branch": "ossario",
+      "floor": 7,
+      "slot": 0
+    },
+    {
+      "id": "primeiro-ritual",
+      "character": "necromante",
+      "name": "Primeiro Ritual",
+      "description": "O 1º sacrifício de cada combate compra 1 carta.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "firstSacrificeDraw",
+          "amount": 1
+        }
+      ],
+      "branch": "ceifador",
+      "floor": 1,
+      "slot": 0
+    },
+    {
+      "id": "colheita",
+      "character": "necromante",
+      "name": "Colheita",
+      "description": "Inimigo morto dá +1 Alma.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "colheita",
+          "amount": 1
+        }
+      ],
+      "branch": "ceifador",
+      "floor": 2,
+      "slot": 0
+    },
+    {
+      "id": "pacto-leve",
+      "character": "necromante",
+      "name": "Pacto Leve",
+      "description": "O 1º sacrifício de cada turno dá 3 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "pacto-leve",
+          "amount": 1
+        }
+      ],
+      "branch": "ceifador",
+      "floor": 2,
+      "slot": 1
+    },
+    {
+      "id": "almas-famintas",
+      "character": "necromante",
+      "name": "Almas Famintas",
+      "description": "Começa o combate com +1 Alma.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "almas-famintas",
+          "amount": 1
+        }
+      ],
+      "branch": "ceifador",
+      "floor": 3,
+      "slot": 0
+    },
+    {
+      "id": "eco-do-sacrificio",
+      "character": "necromante",
+      "name": "Eco do Sacrifício",
+      "description": "Sacrificar causa 3 de dano a um inimigo aleatório.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "eco-do-sacrificio",
+          "amount": 1
+        }
+      ],
+      "branch": "ceifador",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "lanterna-viva",
+      "character": "necromante",
+      "name": "Lanterna Viva",
+      "description": "A Lanterna Fantasma dá +1 Alma.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "relicAmount",
+          "relic": "lanterna-fantasma",
+          "effect": "gainSouls",
+          "amount": 1
+        }
+      ],
+      "branch": "ceifador",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "faca-ritual",
+      "character": "necromante",
+      "name": "Faca Ritual",
+      "description": "A carta Sacrifício dá +1 Alma.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardAppend",
+          "card": "sacrificio",
+          "effect": {
+            "type": "gainSouls",
+            "amount": 1
+          }
+        }
+      ],
+      "branch": "ceifador",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "fome-do-veu",
+      "character": "necromante",
+      "name": "Fome do Véu",
+      "description": "1 vez por turno, uma carta \"Almas X\" custa 1 Alma a menos.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "fome-do-veu",
+          "amount": 1
+        }
+      ],
+      "branch": "ceifador",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "reserva-de-almas",
+      "character": "necromante",
+      "name": "Reserva de Almas",
+      "description": "As Almas que sobram no fim do combate curam 1 de vida cada (até 5).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "reserva-de-almas",
+          "amount": 1
+        }
+      ],
+      "branch": "ceifador",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "sacrificio-digno",
+      "character": "necromante",
+      "name": "Sacrifício Digno",
+      "description": "Sacrificar um Cavaleiro Ossudo dá +1 de energia.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "sacrificio-digno",
+          "amount": 1
+        }
+      ],
+      "branch": "ceifador",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "colheita-farta",
+      "character": "necromante",
+      "name": "Colheita Farta",
+      "description": "Colher Alma e Ceifar causam +2 de dano.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "colher-alma",
+          "amount": 2
+        },
+        {
+          "type": "cardDamage",
+          "card": "ceifar",
+          "amount": 2
+        }
+      ],
+      "branch": "ceifador",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "ceifa-eterna",
+      "character": "necromante",
+      "name": "Ceifa Eterna",
+      "description": "A cada 4 Almas gastas, ganha 1 de energia.",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "ceifa-eterna",
+          "amount": 1
+        }
+      ],
+      "branch": "ceifador",
+      "floor": 7,
+      "slot": 0
+    },
+    {
+      "id": "sangue-frio",
+      "character": "necromante",
+      "name": "Sangue Frio",
+      "description": "Cartas de Sangue custam 1 de vida a menos.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "bloodDiscount",
+          "amount": 1
+        }
+      ],
+      "branch": "sangue",
+      "floor": 1,
+      "slot": 0
+    },
+    {
+      "id": "sanguessuga",
+      "character": "necromante",
+      "name": "Sanguessuga",
+      "description": "Toque Sombrio e Dreno de Vida curam 1.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardAppend",
+          "card": "toque-sombrio",
+          "effect": {
+            "type": "heal",
+            "amount": 1
+          }
+        },
+        {
+          "type": "cardAppend",
+          "card": "dreno-de-vida",
+          "effect": {
+            "type": "heal",
+            "amount": 1
+          }
+        }
+      ],
+      "branch": "sangue",
+      "floor": 2,
+      "slot": 0
+    },
+    {
+      "id": "pele-de-cera",
+      "character": "necromante",
+      "name": "Pele de Cera",
+      "description": "4 de bloqueio no início do turno se a vida estiver abaixo da metade.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "pele-de-cera",
+          "amount": 1
+        }
+      ],
+      "branch": "sangue",
+      "floor": 2,
+      "slot": 1
+    },
+    {
+      "id": "toque-firme",
+      "character": "necromante",
+      "name": "Toque Firme",
+      "description": "Toque Sombrio causa +1 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "toque-sombrio",
+          "amount": 1
+        }
+      ],
+      "branch": "sangue",
+      "floor": 3,
+      "slot": 0
+    },
+    {
+      "id": "manto-grosso",
+      "character": "necromante",
+      "name": "Manto Grosso",
+      "description": "Manto de Ossos dá +1 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "manto-de-ossos",
+          "amount": 1
+        }
+      ],
+      "branch": "sangue",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "pacto-antigo",
+      "character": "necromante",
+      "name": "Pacto Antigo",
+      "description": "Pacto Funerário e Pacto de Sangue compram +1 carta.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardAppend",
+          "card": "pacto-funerario",
+          "effect": {
+            "type": "draw",
+            "amount": 1
+          }
+        },
+        {
+          "type": "cardAppend",
+          "card": "pacto-de-sangue",
+          "effect": {
+            "type": "draw",
+            "amount": 1
+          }
+        }
+      ],
+      "branch": "sangue",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "vigor-profano",
+      "character": "necromante",
+      "name": "Vigor Profano",
+      "description": "Cura 5 de vida no fim de cada combate.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "vigor-profano",
+          "amount": 1
+        }
+      ],
+      "branch": "sangue",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "lamina-faminta",
+      "character": "necromante",
+      "name": "Lâmina Faminta",
+      "description": "Lâmina de Sangue causa +3 de dano.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "lamina-de-sangue",
+          "amount": 3
+        }
+      ],
+      "branch": "sangue",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "transfusao",
+      "character": "necromante",
+      "name": "Transfusão",
+      "description": "Perder vida por Sangue dá +2 de ataque a um aliado aleatório neste turno.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "transfusao",
+          "amount": 1
+        }
+      ],
+      "branch": "sangue",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "limiar",
+      "character": "necromante",
+      "name": "Limiar",
+      "description": "Abaixo da metade da vida, seus ataques causam +2 de dano.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "limiar",
+          "amount": 1
+        }
+      ],
+      "branch": "sangue",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "primeiro-corte",
+      "character": "necromante",
+      "name": "Primeiro Corte",
+      "description": "A 1ª carta de Sangue de cada combate não custa vida.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "primeiro-corte",
+          "amount": 1
+        }
+      ],
+      "branch": "sangue",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "coracao-negro",
+      "character": "necromante",
+      "name": "Coração Negro",
+      "description": "A vida perdida por Sangue vira bloqueio, até 10 por turno.",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "coracao-negro",
+          "amount": 1
+        }
+      ],
+      "branch": "sangue",
+      "floor": 7,
+      "slot": 0
     }
   ],
   "workshop": [
@@ -911,6 +1590,37 @@
         {
           "type": "revive",
           "amount": 0.1
+        }
+      ]
+    }
+  ],
+  "trees": [
+    {
+      "character": "necromante",
+      "floorCosts": [
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        3
+      ],
+      "branches": [
+        {
+          "id": "ossario",
+          "name": "Ossário",
+          "description": "Exército: mais aliados, mais fortes e mais resistentes."
+        },
+        {
+          "id": "ceifador",
+          "name": "Ceifador",
+          "description": "Almas e sacrifício: gastar Almas e sacrificar aliados rende mais."
+        },
+        {
+          "id": "sangue",
+          "name": "Sangue",
+          "description": "Vida como recurso: perder vida para ganhar poder."
         }
       ]
     }

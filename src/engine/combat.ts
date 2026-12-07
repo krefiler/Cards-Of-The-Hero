@@ -7,7 +7,8 @@ import { modifiedCard, takeOncePerCombat } from "./modifiers";
 import { scaleDown, spawnEnemy } from "./scaling";
 import { calcDamage } from "./statuses";
 import { alvoDoAtaque, aliadosVivos } from "./aliados";
-import { exigeSacrificio, pedeEscolhaDeAliado, vidaSuficiente } from "./necromante";
+import { cartaEfetiva, custoDoNecromante, exigeSacrificio, gastarOssadaBarata, gastarPrimeiroCorte, pedeEscolhaDeAliado, vidaSuficiente } from "./necromante";
+import { custoEmAlmas, talento } from "./talentos";
 import type {
   Action, CardInstance, CombatState, Content, EncounterKind, EntityRef, GameAction, Modifier, StepResult,
 } from "./types";
@@ -64,6 +65,8 @@ export function createCombat(content: Content, opts: CombatOptions): StepResult 
     potionSlots: opts.potionSlots ?? content.run.potionSlots, spent: [], combo: 0, fase: character.fasesDaLua ? 0 : null, instabilidade: character.instabilidade ? 0 : null, turnUsed: [],
     ...(character.almas ? { almas: 0 } : {}),
   };
+  // Almas Famintas (talento): o combate começa com Almas a mais.
+  if (state.almas !== undefined) state.almas += talento(state, "almas-famintas");
   for (const id of state.relics) if (!content.relics[id]) throw new EngineError(`Relíquia desconhecida: ${id}`);
   for (const id of state.potions) if (!content.potions[id]) throw new EngineError(`Poção desconhecida: ${id}`);
   const ctx: Ctx = {
@@ -93,7 +96,7 @@ export function createCombat(content: Content, opts: CombatOptions): StepResult 
 
 /** Custo em energia da carta agora (considera `costIf`). */
 export function cardCost(content: Content, state: CombatState, card: CardInstance): number {
-  return card.gratis ? 0 : cardCostFor(content.cards[card.id]!, state.player);
+  return card.gratis ? 0 : custoDoNecromante(state, content.cards[card.id]!, cardCostFor(content.cards[card.id]!, state.player));
 }
 
 /** Joga a carta na posição `handIndex`. Não altera o estado recebido. */
@@ -106,7 +109,7 @@ export function playCard(
   if (!card) throw new EngineError(`Não há carta na posição ${handIndex} da mão`);
   const def = content.cards[card.id]!;
   if (hasKeyword({ content, state } as Ctx, card, "unplayable")) throw new EngineError(`${def.name} é injogável`);
-  const cost = card.gratis ? 0 : cardCostFor(def, state.player);
+  const cost = card.gratis ? 0 : custoDoNecromante(state, def, cardCostFor(def, state.player));
   if (cost > state.player.energy) {
     throw new EngineError(`Energia insuficiente para ${def.name} (custo ${cost}, tem ${state.player.energy})`);
   }
@@ -130,6 +133,16 @@ export function playCard(
   const ctx = cloneCtx(content, state);
   if (sacrificeUid !== undefined) ctx.sacrificeUid = sacrificeUid;
   const s = ctx.state;
+  // Talentos do Necromante que olham a carta jogada: a carta efetiva (Sangue Frio, Primeiro Corte) e os usos de "uma vez por combate".
+  const jogada = cartaEfetiva(s, def);
+  gastarPrimeiroCorte(s, def);
+  gastarOssadaBarata(s, def);
+  // Fome do Véu: 1 vez por turno, uma carta "Almas X" custa 1 Alma a menos (só se der para pagar com o desconto).
+  const custoAlmas = custoEmAlmas(def);
+  if (custoAlmas !== null && talento(s, "fome-do-veu") > 0 && !s.turnUsed.includes("tal:fome-do-veu") && (s.almas ?? 0) >= custoAlmas - 1) {
+    s.turnUsed.push("tal:fome-do-veu");
+    s.almasDesconto = 1;
+  }
   // "Sua próxima carta custa 0": o status paga esta carta e perde 1 (o evento vem depois da carta jogada).
   const gratis = freePlayStatus(s.player.statuses);
   s.hand.splice(handIndex, 1);
@@ -157,13 +170,18 @@ export function playCard(
 
   // Os efeitos viram ações com o Combo de antes desta carta (condições "Combo N+" e "dano por Combo"); depois o Combo sobe 1.
   // Os vários golpes de uma carta contam como UMA carta jogada.
-  let efeitos = effectsToActions(ctx, modifiedCard(def, s.modifiers).effects, "player", targets);
+  let efeitos = effectsToActions(ctx, jogada.effects, "player", targets);
+  delete s.almasDesconto;
+  // Limiar: abaixo da metade da vida, os ataques causam +2 de dano em cada golpe.
+  if (def.type === "attack" && talento(s, "limiar") > 0 && s.player.hp * 2 < s.player.maxHp) {
+    efeitos = efeitos.map((a) => (a.type === "damage" && a.source === "player" ? { ...a, amount: a.amount + 2 } : a));
+  }
   // Poção (Alquimista): soma 1 de Instabilidade depois do efeito. Catalisador: a primeira do turno tem o efeito dobrado.
   const pocao = def.keywords?.includes("potion") === true && s.instabilidade !== null;
   if (pocao) {
     if ((s.player.statuses["catalyst"] ?? 0) > 0 && !s.turnUsed.includes("catalyst")) {
       s.turnUsed.push("catalyst");
-      efeitos = [...efeitos, ...effectsToActions(ctx, modifiedCard(def, s.modifiers).effects, "player", targets)];
+      efeitos = [...efeitos, ...effectsToActions(ctx, jogada.effects, "player", targets)];
     }
     // Primeira Mistura (talento): a primeira Poção do combate aplica Veneno a mais.
     const veneno = takeOncePerCombat(s.modifiers, s.modsUsed, "firstPotionPoison");
@@ -286,7 +304,7 @@ export function legalActions(content: Content, state: CombatState): Action[] {
   state.hand.forEach((card, handIndex) => {
     const def = content.cards[card.id]!;
     if (def.keywords?.includes("unplayable")) return;
-    if ((card.gratis ? 0 : cardCostFor(def, state.player)) > state.player.energy) return;
+    if ((card.gratis ? 0 : custoDoNecromante(state, def, cardCostFor(def, state.player))) > state.player.energy) return;
     if (!vidaSuficiente(content, state, def)) return;
     // Cartas de Sacrifício: sem aliado em campo não são jogáveis; com escolha, uma jogada para cada aliado que pode ser sacrificado.
     const vivos = aliadosVivos(state);

@@ -6,7 +6,8 @@ import {
 import { nextFloat, nextInt, shuffle } from "./rng";
 import { enemyAscension } from "./ascension";
 import { changeInstability, detonateNow, spendInstability } from "./alquimia";
-import { ALMAS_POR_INIMIGO, almasDe, aoMorrerAliado, gastarAlmas, imortalidade, mudarAlmas, passarTurnoDosTemporarios, sacrificar } from "./necromante";
+import { ALMAS_POR_INIMIGO, almasDe, aoMorrerAliado, aoPerderVidaPorSangue, gastarAlmas, imortalidade, limparAtaqueTemporario, mudarAlmas, passarTurnoDosTemporarios, sacrificar, talentosDeFimDeCombate, talentosDoInicioDoTurno } from "./necromante";
+import { talento, umaVezPorCombate } from "./talentos";
 import { alvoDoAtaque, aliadoProvocador, aliadosVivos, ataqueDosAliados, crescerTodos, crescerUm, curarAliados, fortalecerAliados, invocarAliados } from "./aliados";
 import { BLOQUEIO_DA_MINGUANTE, CARTAS_DA_CRESCENTE, CHEIA, CRESCENTE, DANO_DA_CHEIA, MINGUANTE, faseAtiva, proximaFase } from "./lua";
 import { relicEffects, takeFirstStatusBonus, takeOncePerCombat } from "./modifiers";
@@ -83,7 +84,7 @@ export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, 
         out.push({ type: "gainBlock", target: actor, amount: e.amount, ...(e.per ? { per: e.per } : {}) });
         break;
       case "loseHp":
-        out.push({ type: "loseHp", target: actor, amount: e.amount });
+        out.push({ type: "loseHp", target: actor, amount: e.amount, ...(actor === "player" && state.almas !== undefined ? { sangue: true as const } : {}) });
         break;
       case "draw":
         out.push({ type: "draw", amount: e.amount });
@@ -154,7 +155,7 @@ export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, 
         out.push({ type: "gainSouls", amount: e.amount });
         break;
       case "spendSouls":
-        out.push({ type: "spendSouls", amount: e.amount ?? 0, all: e.all === true });
+        out.push({ type: "spendSouls", amount: Math.max(0, (e.amount ?? 0) - (state.almasDesconto ?? 0)), all: e.all === true }); // Fome do Véu abate 1
         break;
       case "sacrifice":
         if (e.all) out.push({ type: "sacrifice", all: true });
@@ -312,7 +313,7 @@ export function checkEnd(ctx: Ctx): void {
     ctx.events.push({ type: "combatEnd", result: "lost" });
   } else if (state.enemies.every((e) => e.hp <= 0)) {
     // Relíquias de "fim do combate" valem antes de fechar o combate (ex.: curar).
-    runNow(ctx, relicHooks(ctx, "combatEnd"));
+    runNow(ctx, [...relicHooks(ctx, "combatEnd"), ...talentosDeFimDeCombate(state)]);
     state.phase = "won";
     ctx.events.push({ type: "combatEnd", result: "won" });
   }
@@ -410,6 +411,7 @@ function execute(ctx: Ctx, a: GameAction): void {
       const target = entity(state, a.target);
       target.hp = Math.max(0, target.hp - a.amount);
       ctx.events.push({ type: "hpLoss", target: a.target, amount: a.amount, hp: target.hp });
+      if (a.sangue) aoPerderVidaPorSangue(ctx, a.amount);
       if (target.hp === 0) onDeath(ctx, a.target);
       checkPhase(ctx, a.target);
       enqueue(ctx, hpLostHooks(ctx, a.target, a.amount));
@@ -609,7 +611,9 @@ function execute(ctx: Ctx, a: GameAction): void {
       state.stats.attacksThisTurn = 0;
       resetCombo(ctx);
       state.turnUsed = [];
+      if (state.contadores) state.contadores = { ...state.contadores, sangueEmBloqueio: 0 };
       if (!keepsBlock(state, "player")) state.player.block = 0;
+      limparAtaqueTemporario(ctx); // Transfusão: o ataque extra dos aliados valia só no turno anterior
       state.player.energy = state.player.maxEnergy;
       ctx.events.push({ type: "turnStart", turn: state.turn });
       crescerTodos(ctx); // Sistema de Aliados: todo aliado cresce no início do turno
@@ -624,6 +628,7 @@ function execute(ctx: Ctx, a: GameAction): void {
         // Relíquias de início de combate entram depois de o bloqueio zerar e antes da compra.
         ...(state.turn === 1 ? relicHooks(ctx, "combatStart") : []),
         ...(state.turn === 1 ? startBlock(ctx) : []),
+        ...talentosDoInicioDoTurno(state), // Vanguarda (aliados atacam no 1º turno) e Pele de Cera
         ...porSi,
         { type: "draw", amount: count },
         ...turnStartHooks(ctx, "player"),
@@ -732,8 +737,11 @@ function hitAlly(ctx: Ctx, a: Extract<GameAction, { type: "damage" }>): void {
   const source = entity(state, a.source);
   let amount = a.raw ? a.amount : calcDamage(a.amount, source.statuses, ally.statuses);
   if (a.half) amount = Math.floor(amount / 2);
+  const antes = ally.hp;
   ally.hp = Math.max(0, ally.hp - amount);
-  ctx.events.push({ type: "allyDamage", uid: ally.uid, source: a.source, amount, hpLost: amount, hp: ally.hp });
+  // Medula Firme: o primeiro aliado que morreria em cada combate fica com 1 de vida.
+  if (ally.hp === 0 && umaVezPorCombate(state, "medula-firme")) ally.hp = 1;
+  ctx.events.push({ type: "allyDamage", uid: ally.uid, source: a.source, amount, hpLost: antes - ally.hp, hp: ally.hp });
   const extra: GameAction[] = [];
   if (ally.thorns > 0 && typeof a.source === "number") extra.push({ type: "damage", source: "player", target: a.source, amount: ally.thorns, raw: true });
   const simbiose = state.player.statuses["symbiosis"] ?? 0;
@@ -741,7 +749,9 @@ function hitAlly(ctx: Ctx, a: Extract<GameAction, { type: "damage" }>): void {
   if (ally.hp === 0) {
     state.allies = state.allies.filter((x) => x.uid !== ally.uid);
     ctx.events.push({ type: "allyDeath", uid: ally.uid });
-    extra.push(...aoMorrerAliado(ctx, false)); // Necromante: o aliado morto vira Alma
+    extra.push(...aoMorrerAliado(ctx, false, ally)); // Necromante: o aliado morto vira Alma
+    // Ossos Protetores: um Esqueleto que morre dá 2 de bloqueio ao herói.
+    if (ally.defId === "esqueleto" && talento(state, "ossos-protetores") > 0) extra.push({ type: "gainBlock", target: "player", amount: 2 });
   }
   enqueue(ctx, extra);
 }
@@ -830,7 +840,7 @@ function runReaction(ctx: Ctx, target: EntityRef, elements: [string, string], so
 function onDeath(ctx: Ctx, ref: EntityRef): void {
   ctx.events.push({ type: "death", target: ref });
   if (ref !== "player") {
-    mudarAlmas(ctx, ALMAS_POR_INIMIGO); // Necromante: o inimigo derrotado vira 2 Almas
+    mudarAlmas(ctx, ALMAS_POR_INIMIGO + talento(ctx.state, "colheita")); // Necromante: o inimigo derrotado vira 2 Almas (3 com a Colheita)
     runNow(ctx, relicHooks(ctx, "enemyDefeated"));
   }
 }

@@ -7,7 +7,7 @@
 import { personagemLiberado } from "./liberacao";
 import { CORES_DA_LUA, LUA_PX, destacarFases, dicaDaLua, faseBate, faseDaLinha, pixelsDaLua, trechosDaLinha, volatilAtivo } from "./lua";
 import {
-  STATUSES, availableRooms, levelFromXp, levelProgress, talentLevel, talentPoints, talentsOf, workshopCost, workshopLevel, potionSlotsOf,  unlockProgress, campfireHealAmount, cardCostFor, currentRoom, relicPending, eventOptionBlocked, removalPrice, upgradedId,
+  STATUSES, type TalentDef, availableRooms, levelFromXp, levelProgress, talentLevel, talentPoints, talentsOf, treeOf, talentState, workshopCost, workshopLevel, potionSlotsOf,  unlockProgress, campfireHealAmount, cardCostFor, currentRoom, relicPending, eventOptionBlocked, removalPrice, upgradedId,
   type CardDef, type CardInstance, type CharacterDef, type MapNode, type PotionDef, type RelicDef, type RoomType,
 } from "../engine";
 import { ROOM_NAMES, type App } from "./app";
@@ -16,7 +16,7 @@ import {
   CARD_H, CARD_W, CAMP_REST, CAMP_UPGRADE, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EVENT_CONTINUE, EXHAUST_PILE, GRID,
   H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, RESET_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
-  ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, characterTileRect, LIST_VIEW, TALENT_VIEW, TALENT_ROW_H, talentRowRect, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
+  ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, characterTileRect, LIST_VIEW, TALENT_VIEW, TALENT_ROW_H, talentChipRect, TREE_ROW_H, TREE_NODE_H, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
   shopPotionRect, shopRelicRect, intentRect, allyRect, ALLY_W, ALLY_H, placeTooltip, powerRect, previewRect, POWER_ICON, type Rect,
 } from "./layout";
 import { SpriteStore } from "./sprites";
@@ -2190,7 +2190,7 @@ export class Renderer {
     this.infoAt(246, W / 2);
   }
 
-  /** Árvore de talentos: a grade de retratos à esquerda; à direita o personagem escolhido, com os talentos numa área que rola. */
+  /** Tela de talentos: faixa com todos os personagens no alto, o cabeçalho do escolhido e a árvore (ou a lista) numa área que rola. */
   private talentsScreen(): void {
     const { ctx, app } = this;
     const { content, profile } = app;
@@ -2199,35 +2199,73 @@ export class Renderer {
     text(ctx, "TALENTOS", 16, 6, { size: 12, bold: true, color: C.gold });
     if (app.viewedLiberado) this.button(RESET_BUTTON, app.confirmReset ? "Confirmar? (R)" : "Resetar (R)", app.confirmReset ? "active" : app.hoverAction === 1 ? "hover" : "normal");
     this.button(BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
-    this.gradeComNiveis();
-    const P = SELECT_DETAIL;
-    outlined(ctx, P.x, P.y, P.w, P.h, C.night);
+    const chars = app.characters.slice(0, 9);
+    chars.forEach((c, i) => {
+      const r = talentChipRect(i, chars.length);
+      const livre = personagemLiberado(content, profile, c.id);
+      const sel = i === app.viewIndex;
+      outlined(ctx, r.x, r.y, r.w, r.h, sel ? C.night : C.ink);
+      if (sel) strokeRect(ctx, r.x, r.y, r.w, r.h, C.gold);
+      else if (app.hoverCharacter === i) strokeRect(ctx, r.x, r.y, r.w, r.h, C.mist);
+      const livres = livre ? talentPoints(content, profile, c.id).free : 0;
+      text(ctx, `${i + 1} ${c.name}`, r.x + 3, r.y + 2, { color: !livre ? C.slate : sel ? C.gold : C.snow, maxW: r.w - 6, shadow: false });
+      if (livre) text(ctx, `Nv ${levelProgress(content, profile.xp[c.id] ?? 0).level}${livres > 0 ? ` +${livres}` : ""}`, r.x + 3, r.y + 9, { color: livres > 0 ? C.lime : C.mist, maxW: r.w - 6, shadow: false });
+    });
     if (!app.viewedLiberado) {
       this.painelBloqueado(ch);
       this.infoAt(246, W / 2);
       return;
     }
-    this.cabecalhoDoPersonagem(ch);
+    const p = levelProgress(content, profile.xp[ch.id] ?? 0);
     const pts = talentPoints(content, profile, ch.id);
+    text(ctx, `${ch.name} — NÍVEL ${p.level}`, 8, 40, { color: C.gold, bold: true });
+    text(ctx, p.needed === null ? "Nível máximo" : `${p.into}/${p.needed} XP`, 150, 40, { color: C.snow });
+    text(ctx, `Pontos de Talento: ${pts.free} livres (${pts.spent}/${pts.earned} gastos)`, W - 8, 40, { align: "right", color: pts.free > 0 ? C.lime : C.mist });
     const talentos = talentsOf(content, ch.id);
+    const layout = app.talentLayout;
+    const arvore = treeOf(content, ch.id);
+    if (arvore) arvore.branches.forEach((b, c) => text(ctx, b.name.toUpperCase(), layout.columns[c]!, 49, { align: "center", color: C.gold, shadow: false }));
     const medida = measurer(ctx, 8, false);
-    this.rolavel(TALENT_VIEW, talentos.length * TALENT_ROW_H, app.talentScroll, () => {
+    const dy = -app.talentScroll;
+    this.rolavel(TALENT_VIEW, layout.height, app.talentScroll, () => {
+      if (arvore) this.ligacoesDaArvore(arvore.branches.map((b) => b.id), talentos, layout.columns, dy);
       talentos.forEach((t, i) => {
-        const r = talentRowRect(i, app.talentScroll);
+        const r = { ...layout.nodes[i]!, y: layout.nodes[i]!.y + dy };
         if (r.y + r.h < TALENT_VIEW.y || r.y > TALENT_VIEW.y + TALENT_VIEW.h) return;
         const lv = talentLevel(profile, ch.id, t.id);
         const next = t.costs[lv];
-        outlined(ctx, r.x, r.y, r.w, r.h, lv > 0 ? C.night : C.ink);
-        if (app.talentFocus === i) strokeRect(ctx, r.x, r.y, r.w, r.h, C.gold);
-        text(ctx, t.name, r.x + 5, r.y + 3, { color: lv > 0 ? C.gold : C.snow, maxW: 130 });
-        text(ctx, `${lv}/${t.costs.length}`, r.x + 140, r.y + 3, { color: C.mist });
-        text(ctx, next === undefined ? "MÁXIMO" : `${next} ponto${next > 1 ? "s" : ""}`, r.x + r.w - 5, r.y + 3, {
-          align: "right", color: next === undefined ? C.lime : pts.free >= next ? C.lime : C.mist,
-        });
-        wrapLines(medida, t.description, r.w - 10, DESCRICAO_TALENTO_LINHAS).forEach((l, k) => text(ctx, l, r.x + 5, r.y + 13 + k * 8, { color: C.mist }));
+        const estado = talentState(content, profile, ch.id, t);
+        const afford = next !== undefined && pts.free >= next;
+        const corNome = estado === "owned" ? C.gold : estado === "available" ? C.snow : C.slate;
+        outlined(ctx, r.x, r.y, r.w, r.h, estado === "owned" ? C.night : estado === "available" ? C.dusk : C.ink);
+        if (estado === "available" && afford) strokeRect(ctx, r.x, r.y, r.w, r.h, C.lime);
+        else if (estado === "owned") strokeRect(ctx, r.x, r.y, r.w, r.h, C.gold);
+        if (app.talentFocus === i) { strokeRect(ctx, r.x - 1, r.y - 1, r.w + 2, r.h + 2, C.snow); }
+        text(ctx, t.name, r.x + 3, r.y + 2, { color: corNome, maxW: r.w - 6, shadow: false });
+        const niveis = t.costs.length > 1 ? `${lv}/${t.costs.length} ` : "";
+        const rodape = estado === "owned" ? "COMPRADO" : estado === "rejected" ? "descartado" : estado === "locked" ? `${niveis}trancado · ${next}` : `${niveis}${next} ponto${next! > 1 ? "s" : ""}`;
+        const corRodape = estado === "owned" ? C.lime : estado === "rejected" ? C.rose : estado === "available" ? (afford ? C.lime : C.mist) : C.slate;
+        text(ctx, rodape, r.x + 3, r.y + 11, { color: corRodape, maxW: r.w - 6, shadow: false });
+        if (!arvore) wrapLines(medida, t.description, r.w - 140, 2).forEach((l, k) => text(ctx, l, r.x + 134, r.y + 3 + k * 8, { color: C.mist, maxW: r.w - 138, shadow: false }));
       });
     });
     this.infoAt(246, W / 2);
+  }
+
+  /** Linhas entre os andares: um traço vertical por ramo (dourado até onde já há talento comprado) e a ligação do tronco aos andares 1. */
+  private ligacoesDaArvore(ramos: string[], talentos: readonly TalentDef[], colunas: number[], dy: number): void {
+    const { ctx, app } = this;
+    const y0 = TALENT_VIEW.y + dy;
+    const centro = (floor: number) => y0 + (7 - floor) * TREE_ROW_H + TREE_NODE_H / 2;
+    const tem = (ramo: string, floor: number) => talentos.some((t) => t.branch === ramo && t.floor === floor && talentLevel(app.profile, app.viewed.id, t.id) > 0);
+    const troncoComprado = talentos.some((t) => t.branch === "tronco" && talentLevel(app.profile, app.viewed.id, t.id) > 0);
+    ramos.forEach((ramo, c) => {
+      const x = colunas[c]! - 1;
+      rect(ctx, x, centro(7), 2, centro(0) - centro(7), C.slate);
+      let ate = troncoComprado ? 0 : -1;
+      for (let f = 1; f <= 7 && tem(ramo, f); f++) ate = f;
+      if (ate >= 0) rect(ctx, x, centro(ate), 2, centro(0) - centro(ate), C.gold);
+    });
   }
 
   /** Santuário do Herói: melhorias compartilhadas, compradas com Essência. */

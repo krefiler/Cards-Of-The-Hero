@@ -505,7 +505,15 @@ export type Modifier =
   /** Começa a run com `amount` cópias da carta no baralho. */
   | { type: "startCard"; card: string; amount: number }
   /** No início da run, o jogador escolhe 1 entre `choices` cartas da raridade (do pool do personagem). */
-  | { type: "heritage"; rarity: PoolRarity; choices: number };
+  | { type: "heritage"; rarity: PoolRarity; choices: number }
+  /** Talento da árvore nova que o motor lê pelo `id` (ex.: "medula-densa"); o `amount` vale por nível comprado. */
+  | { type: "talent"; id: string; amount: number }
+  /** A carta (e a melhorada) ganha este efeito a mais no fim dos efeitos dela. */
+  | { type: "cardAppend"; card: string; effect: Effect }
+  /** Quando a relíquia dispara, invoca `amount` aliado(s) a mais com os `summonAlly` dela. */
+  | { type: "relicSummon"; relic: string; amount: number }
+  /** Cartas de Sangue (efeito `loseHp`) cobram `amount` de vida a menos. */
+  | { type: "bloodDiscount"; amount: number };
 
 export interface TalentDef {
   id: string;
@@ -515,6 +523,18 @@ export interface TalentDef {
   /** Pontos de Talento por nível (o tamanho da lista é o nível máximo). */
   costs: number[];
   effects: Modifier[];
+  /** Árvore nova: o ramo (`"tronco"` ou o id de um ramo de `ProgressionConfig.trees`), o andar (1 a 7; 0 no tronco) e a posição (0 ou 1) entre as 2 opções. */
+  branch?: string;
+  floor?: number;
+  slot?: number;
+}
+
+/** Uma árvore de talentos nova (tronco + ramos de 7 andares) de um personagem; os talentos dela estão em `ProgressionConfig.talents` com `branch`. */
+export interface TalentTreeDef {
+  character: string;
+  /** Custo de cada andar de um ramo (o 7º é o talento final: só 1 entre os ramos). */
+  floorCosts: number[];
+  branches: { id: string; name: string; description: string }[];
 }
 
 export interface WorkshopDef {
@@ -536,6 +556,8 @@ export interface ProgressionConfig {
   hpBonusCap: number;
   talents: TalentDef[];
   workshop: WorkshopDef[];
+  /** Árvores novas por personagem; quem não tem mantém os talentos soltos de `talents`. */
+  trees?: TalentTreeDef[];
 }
 
 // ---- Ascensão e desbloqueios (dados) ----
@@ -657,6 +679,8 @@ export interface CombatAlly {
   ignoresBlock?: boolean;
   /** Não cresce (aliados do Necromante). */
   noGrowth?: boolean;
+  /** Ataque extra que vale só neste turno (Transfusão): sai no início do próximo. */
+  tempAttack?: number;
 }
 
 export interface CombatState {
@@ -713,6 +737,10 @@ export interface CombatState {
   almas?: number;
   /** Gatilhos "uma vez por turno" já usados neste turno (zeram no início do turno). */
   turnUsed: string[];
+  /** Contadores por combate dos talentos do Necromante (aliados invocados, Almas gastas, vida perdida por Sangue no turno...). */
+  contadores?: Record<string, number>;
+  /** Só durante a conversão dos efeitos de uma carta: Almas que a Fome do Véu abate do custo "Almas X". */
+  almasDesconto?: number;
   /** Status gastos por um golpe (Choque) que saem do alvo quando a ação termina, se nenhuma reação os consumiu antes. */
   spent: { target: EntityRef; status: string }[];
 }
@@ -831,7 +859,7 @@ export type GameAction =
       /** Golpe de alvo único sorteado no anúncio: se o aliado alvo (`allyUid`) já morreu, o golpe cai no herói (ou no aliado com Provocação). */
       escolhido?: boolean;
     }
-  | { type: "loseHp"; target: EntityRef; amount: number }
+  | { type: "loseHp"; target: EntityRef; amount: number; /** Vida cobrada por uma carta de Sangue (os talentos do Necromante reagem a ela). */ sangue?: true }
   | { type: "gainBlock"; target: EntityRef; amount: number; per?: "hand" | "block" | "retained" | "instability" | "ally" }
   | { type: "draw"; amount: number }
   | { type: "gainEnergy"; amount: number }

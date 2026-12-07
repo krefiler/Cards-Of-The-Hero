@@ -4,8 +4,8 @@ import { createProfile, fullProfile, talentsOf, type Content, type Profile } fro
 import { content as C0 } from "../src/data";
 import { App } from "../src/ui/app";
 import {
-  LIST_ROW_H, LIST_VIEW, SELECT_DETAIL, TALENT_ROW_H, TALENT_VIEW, W, H, barraDeRolagem, characterTileRect, listRowIndexAt, maxScrollPx,
-  talentRowIndexAt, talentRowRect, unlockRowRect, type Rect,
+  LIST_ROW_H, LIST_VIEW, SELECT_DETAIL, TALENT_ROW_H, TALENT_VIEW, W, H, talentChipRect, talentLayout, talentMaxScroll, barraDeRolagem, characterTileRect, listRowIndexAt, maxScrollPx,
+  unlockRowRect, type Rect,
 } from "../src/ui/layout";
 import { liberacao } from "../src/ui/liberacao";
 import { DESCRICAO_TALENTO_LINHAS, Renderer } from "../src/ui/render";
@@ -63,8 +63,9 @@ describe("grade de personagens (nove retratos, a mesma da escolha de herói)", (
   it("clicar no retrato abre o personagem; nos nove", () => {
     const app = abre();
     app.keyDown("t");
-    for (let i = 0; i < 9; i++) {
-      const c = centro(characterTileRect(i));
+    const n = Math.min(9, app.characters.length);
+    for (let i = 0; i < n; i++) {
+      const c = centro(talentChipRect(i, n));
       app.pointerDown(c.x, c.y);
       expect(app.viewed.id).toBe(app.characters[i]!.id);
     }
@@ -113,9 +114,9 @@ describe("grade de personagens (nove retratos, a mesma da escolha de herói)", (
     expect(app.viewIndex).toBe(4);
     app.keyDown("e");
     expect(app.viewIndex).toBe(5);
-    app.keyDown("ArrowRight");
-    expect(app.viewIndex).toBe(6);
-    const c = centro(characterTileRect(2));
+    app.keyDown("ArrowRight"); // na tela de talentos as setas andam pelos nós, não trocam de herói
+    expect(app.viewIndex).toBe(5);
+    const c = centro(talentChipRect(2, Math.min(9, app.characters.length)));
     app.pointerDown(c.x, c.y);
     expect(app.viewIndex).toBe(2);
     expect(app.screen).toBe("talents");
@@ -161,68 +162,115 @@ describe("grade de personagens (nove retratos, a mesma da escolha de herói)", (
 });
 
 describe("árvore de talentos: rolagem", () => {
-  it("os 6 talentos não cabem de uma vez na área da árvore: há rolagem e barra", () => {
-    expect(TALENT_ROW_H * 6).toBeGreaterThan(TALENT_VIEW.h);
-    expect(barraDeRolagem(TALENT_VIEW, 6 * TALENT_ROW_H, 0)).not.toBeNull();
+  it("a lista simples de 6 cabe na área; com 20 linhas haveria barra e rolagem", () => {
+    const l6 = talentLayout(Array.from({ length: 6 }, () => ({})), null);
+    expect(talentMaxScroll(l6)).toBe(0);
+    const l20 = talentLayout(Array.from({ length: 20 }, () => ({})), null);
+    expect(talentMaxScroll(l20)).toBeGreaterThan(0);
+    expect(barraDeRolagem(TALENT_VIEW, l20.height, 0)).not.toBeNull();
     expect(barraDeRolagem(TALENT_VIEW, TALENT_VIEW.h, 0)).toBeNull();
   });
 
   it("a barra anda do topo ao fim da trilha, sempre dentro dela", () => {
-    const h = 6 * TALENT_ROW_H;
+    const h = 20 * TALENT_ROW_H;
     const topo = barraDeRolagem(TALENT_VIEW, h, 0)!;
     const fim = barraDeRolagem(TALENT_VIEW, h, h - TALENT_VIEW.h)!;
     expect(topo.polegar.y).toBe(topo.trilha.y);
     expect(fim.polegar.y + fim.polegar.h).toBe(fim.trilha.y + fim.trilha.h);
   });
 
-  it("a roda rola a árvore sem passar do começo nem do fim, e trocar de personagem volta ao topo", () => {
+  it("a árvore do Necromante (tronco + 7 andares) cabe inteira na área, sem cortar nó nenhum", () => {
+    const t = talentsOf(C9, "necromante");
+    const l = talentLayout(t, ["ossario", "ceifador", "sangue"]);
+    expect(l.nodes.length).toBe(t.length);
+    for (const r of l.nodes) {
+      expect(r.x).toBeGreaterThanOrEqual(TALENT_VIEW.x);
+      expect(r.x + r.w).toBeLessThanOrEqual(TALENT_VIEW.x + TALENT_VIEW.w);
+      expect(r.y).toBeGreaterThanOrEqual(TALENT_VIEW.y);
+      expect(r.y + r.h).toBeLessThanOrEqual(TALENT_VIEW.y + TALENT_VIEW.h);
+    }
+    // nenhum nó encosta noutro
+    l.nodes.forEach((a, i) => l.nodes.forEach((b, j) => {
+      if (i < j) expect(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h, `${t[i]!.id} x ${t[j]!.id}`).toBe(false);
+    }));
+  });
+
+  it("os andares sobem: o tronco embaixo, o final em cima, e as duas opções ficam lado a lado", () => {
+    const t = talentsOf(C9, "necromante");
+    const l = talentLayout(t, ["ossario", "ceifador", "sangue"]);
+    const r = (id: string) => l.nodes[t.findIndex((x) => x.id === id)]!;
+    expect(r("pele-palida").y).toBeGreaterThan(r("medula-densa").y);
+    expect(r("medula-densa").y).toBeGreaterThan(r("lanterna-cheia").y);
+    expect(r("rei-dos-ossos").y).toBeLessThan(r("exercito-em-furia").y);
+    expect(r("lanterna-cheia").y).toBe(r("esqueleto-afiado").y);
+    expect(r("lanterna-cheia").x).toBeLessThan(r("esqueleto-afiado").x);
+    expect(r("rei-dos-ossos").x).toBeLessThan(r("ceifa-eterna").x); // uma coluna por ramo
+    expect(r("ceifa-eterna").x).toBeLessThan(r("coracao-negro").x);
+  });
+
+  it("setas andam pelos nós da árvore, Enter compra, e o clique compra o nó sob o ponteiro", () => {
+    const p = { ...fullProfile(C9), xp: { necromante: 100000 } };
+    const app = abre(C9, p);
+    app.keyDown(String(app.characters.findIndex((c) => c.id === "necromante") + 1));
+    app.keyDown("t");
+    const t = talentsOf(C9, "necromante");
+    const foco = () => t[app.talentFocus]!.id;
+    app.focarTalento(t.findIndex((x) => x.id === "medula-densa"));
+    app.keyDown("ArrowUp");
+    expect(["lanterna-cheia", "esqueleto-afiado"]).toContain(foco());
+    app.keyDown("ArrowRight");
+    expect(foco()).toBe("esqueleto-afiado");
+    app.keyDown("ArrowLeft");
+    expect(foco()).toBe("lanterna-cheia");
+    app.keyDown("ArrowDown");
+    expect(foco()).toBe("medula-densa");
+    app.keyDown("Enter");
+    expect(app.profile.talents["necromante"]?.["medula-densa"]).toBe(1);
+    const alvo = app.talentLayout.nodes[t.findIndex((x) => x.id === "lanterna-cheia")]!;
+    const c = centro(alvo);
+    expect(app.talentAt(c.x, c.y)).toBe(t.findIndex((x) => x.id === "lanterna-cheia"));
+    app.pointerDown(c.x, c.y);
+    expect(app.profile.talents["necromante"]?.["lanterna-cheia"]).toBe(1);
+  });
+
+  it("trocar de personagem na tela de talentos funciona com o mouse e com as teclas, em todos os personagens", () => {
     const app = abre();
     app.keyDown("t");
-    const max = maxScrollPx(6, TALENT_ROW_H, TALENT_VIEW.h);
-    expect(max).toBeGreaterThan(0);
-    app.wheel(-1);
-    expect(app.talentScroll).toBe(0);
-    for (let i = 0; i < 50; i++) app.wheel(1);
-    expect(app.talentScroll).toBe(max);
-    app.keyDown("e");
-    expect(app.talentScroll).toBe(0);
+    const n = Math.min(9, app.characters.length);
+    const vistos = new Set<string>();
+    for (let i = 0; i < n; i++) {
+      const c = centro(talentChipRect(i, n));
+      app.pointerMove(c.x, c.y);
+      app.pointerDown(c.x, c.y);
+      vistos.add(app.viewed.id);
+    }
+    expect(vistos.size).toBe(n);
+    app.keyDown("1");
+    app.keyDown("q");
+    expect(app.viewIndex).toBe(n - 1);
+    expect(app.screen).toBe("talents");
   });
 
-  it("o último talento é alcançável: com a árvore rolada ao fim, ele fica inteiro na área e o clique compra o certo", () => {
-    const p = { ...fullProfile(C9), xp: { guerreiro: 100000 } };
-    const app = abre(C9, p);
-    app.keyDown("1");
+  it("a roda não passa do começo nem do fim da área", () => {
+    const app = abre();
     app.keyDown("t");
     for (let i = 0; i < 50; i++) app.wheel(1);
-    const r = talentRowRect(5, app.talentScroll);
-    expect(r.y + r.h).toBeLessThanOrEqual(TALENT_VIEW.y + TALENT_VIEW.h);
-    const c = centro(r);
-    expect(talentRowIndexAt(6, c.x, c.y, app.talentScroll)).toBe(5);
-    const alvo = talentsOf(C9, "guerreiro")[5]!;
-    app.pointerDown(c.x, c.y);
-    expect(app.profile.talents["guerreiro"]?.[alvo.id]).toBe(1);
+    expect(app.talentScroll).toBeLessThanOrEqual(talentMaxScroll(app.talentLayout));
+    for (let i = 0; i < 50; i++) app.wheel(-1);
+    expect(app.talentScroll).toBe(0);
   });
 
-  it("linhas rolada para fora da área não recebem clique", () => {
-    expect(talentRowIndexAt(6, 300, TALENT_VIEW.y - 3, 0)).toBe(-1);
-    expect(talentRowIndexAt(6, 300, TALENT_VIEW.y + TALENT_VIEW.h + 3, 0)).toBe(-1);
-  });
-
-  it("Tab leva o foco ao talento seguinte e rola até ele aparecer; Enter compra o focado", () => {
+  it("Tab leva o foco ao talento seguinte; Enter compra o focado", () => {
     const p = { ...fullProfile(C9), xp: { guerreiro: 100000 } };
     const app = abre(C9, p);
     app.keyDown("1");
     app.keyDown("t");
     for (let i = 0; i < 5; i++) app.keyDown("Tab");
     expect(app.talentFocus).toBe(5);
-    const r = talentRowRect(5, app.talentScroll);
-    expect(r.y).toBeGreaterThanOrEqual(TALENT_VIEW.y);
-    expect(r.y + r.h).toBeLessThanOrEqual(TALENT_VIEW.y + TALENT_VIEW.h);
     app.keyDown("Enter");
     expect(app.profile.talents["guerreiro"]?.[talentsOf(C9, "guerreiro")[5]!.id]).toBe(1);
     app.keyDown("Tab");
     expect(app.talentFocus).toBe(0);
-    expect(app.talentScroll).toBe(0);
   });
 });
 

@@ -2,7 +2,7 @@
 // Os desbloqueios são dados (`content.unlocks`: condição + recompensa) avaliados por dois ganchos,
 // `evaluateCombatEnd` (fim de cada combate) e `evaluateRunEnd` (fim da run). Não há condição de desbloqueio em nenhum outro lugar.
 import { sign, verify } from "./integrity";
-import { settleRun, talentPoints, type RunSummary } from "./progression";
+import { adotarArvores, settleRun, talentPoints, treeViolation, type RunSummary } from "./progression";
 import type { RunState } from "./run";
 import type { CombatState, Content, UnlockCondition, UnlockDef } from "./types";
 
@@ -36,6 +36,8 @@ export interface Profile {
   talents: Record<string, Record<string, number>>;
   /** Níveis comprados no Santuário do Herói (vale para todos os personagens). */
   workshop: Record<string, number>;
+  /** Personagens cuja árvore de talentos nova já foi adotada (os talentos soltos antigos deles foram devolvidos como pontos). */
+  arvores?: string[];
   /** Preferências da interface (Opções). Perfis antigos não têm: valem os padrões. */
   preferencias?: Preferencias;
 }
@@ -236,11 +238,14 @@ export function restoreProfile(text: string, content?: Content): ProfileRestore 
   if (!Number.isInteger(p.runs) || !isNumMap(p.wins) || !isNumMap(p.ascension) || !Array.isArray(p.unlocked)
     || !(p.unlocked as unknown[]).every((x) => typeof x === "string") || !isObj(p.best)
     || !Number.isInteger(p.essence) || !isNumMap(p.xp) || !talentsOk || !isNumMap(p.workshop)
+    || (p.arvores !== undefined && !(Array.isArray(p.arvores) && (p.arvores as unknown[]).every((x) => typeof x === "string")))
     || (p.preferencias !== undefined && !(isObj(p.preferencias) && (p.preferencias["encerrarTurnoAuto"] === undefined || typeof p.preferencias["encerrarTurnoAuto"] === "boolean")
       && (p.preferencias["ultimoPersonagem"] === undefined || typeof p.preferencias["ultimoPersonagem"] === "string")))) {
     return { ok: false, reason: "invalid", message: "O perfil salvo está corrompido" };
   }
-  const profile = JSON.parse(JSON.stringify(p)) as Profile;
+  const lido = JSON.parse(JSON.stringify(p)) as Profile;
+  // Perfil antigo: quem ganhou árvore nova devolve os talentos soltos como pontos (nível e XP ficam como estão).
+  const profile = content ? adotarArvores(content, lido) : lido;
   const problem = content ? implausibleProfile(content, profile) : null;
   if (problem) return { ok: false, reason: "tampered", message: `O perfil tem valores impossíveis (${problem}) e não pôde ser carregado` };
   return { ok: true, profile };
@@ -261,6 +266,7 @@ export function implausibleProfile(content: Content, p: Profile): string | null 
       if (!t || lv < 0 || lv > t.costs.length) return "talento que não existe ou acima do máximo";
     }
     if (talentPoints(content, p, ch).free < 0) return "mais talentos do que pontos";
+    if (treeViolation(content, p, ch)) return `talentos fora das regras da árvore (${treeViolation(content, p, ch)})`;
   }
   return null;
 }
