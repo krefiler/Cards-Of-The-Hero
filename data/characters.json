@@ -125,6 +125,7 @@
   {
     "id": "alquimista",
     "name": "Alquimista Errante",
+    "spriteAnimado": "alquimista_errante",
     "maxHp": 68,
     "maxEnergy": 3,
     "handSize": 5,

@@ -38,6 +38,8 @@ export interface OpcoesDoEfeito {
   duracaoMs?: number;
   /** O efeito viaja de (x, y) até este ponto durante a volta dele (um projétil indo do herói ao alvo). */
   ate?: { x: number; y: number };
+  /** Roda uma vez quando o efeito chega ao fim sozinho (acabou a volta ou o tempo); `parar()` não dispara. Um projétil usa para tocar o impacto. */
+  aoTerminar?: () => void;
 }
 
 export interface EfeitoAtivo {
@@ -51,6 +53,7 @@ export interface EfeitoAtivo {
   readonly duracaoMs: number | undefined;
   /** Ponto de chegada, se o efeito viaja (o ponto (x, y) é a partida). */
   readonly ate?: { x: number; y: number };
+  readonly aoTerminar?: () => void;
   /** O efeito acabou (sem loop, no último quadro) ou foi parado. */
   terminou: boolean;
   /** Pára agora (para efeitos em loop, como o redemoinho da vitória). */
@@ -156,6 +159,7 @@ export class BibliotecaDeEfeitos {
       nome, x, y, tempo: 0, espelhar: opcoes.espelhar ?? false, duracaoMs: opcoes.duracaoMs,
       origem: opcoes.origem ?? ORIGEM_POR_EFEITO[nome] ?? { x: f.largura / 2, y: f.altura / 2 },
       ...(opcoes.ate ? { ate: opcoes.ate } : {}),
+      ...(opcoes.aoTerminar ? { aoTerminar: opcoes.aoTerminar } : {}),
       terminou: false,
       parar() {
         this.terminou = true;
@@ -168,6 +172,7 @@ export class BibliotecaDeEfeitos {
 
   /** Avança o relógio dos efeitos e tira os que acabaram. */
   atualizar(dtMs: number): void {
+    const acabaram: (() => void)[] = [];
     if (dtMs > 0) {
       for (const e of this.tocando) {
         if (e.terminou) continue;
@@ -175,9 +180,11 @@ export class BibliotecaDeEfeitos {
         const def = this.recursos.def.efeitos[e.nome]!;
         if (e.duracaoMs !== undefined && e.tempo >= e.duracaoMs) e.terminou = true;
         else if (!def.loop && quadros(e.tempo, def.fps) >= def.quadros.length) e.terminou = true;
+        if (e.terminou && e.aoTerminar) acabaram.push(e.aoTerminar);
       }
     }
     this.tocando = this.tocando.filter((e) => !e.terminou);
+    for (const f of acabaram) f(); // depois do filtro: o callback pode tocar efeitos novos (o impacto do frasco)
   }
 
   /** Quadro (da folha) de um efeito agora. */

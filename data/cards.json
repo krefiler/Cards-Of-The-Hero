@@ -4819,7 +4819,8 @@
         }
       ],
       "description": "Cause 8 de dano. Poção."
-    }
+    },
+    "efeito": "pocao_arremessada"
   },
   {
     "id": "capa-de-viajante",
@@ -4882,7 +4883,8 @@
         }
       ],
       "description": "Cause 4 de dano. Aplique 3 Veneno. Poção."
-    }
+    },
+    "efeito": "pocao_arremessada"
   },
   {
     "id": "estabilizar",
@@ -4953,7 +4955,8 @@
         }
       ],
       "description": "Cause 8 de dano e aplique 3 Veneno. Poção."
-    }
+    },
+    "efeito": "pocao_arremessada"
   },
   {
     "id": "frasco-gelido",
@@ -4991,7 +4994,8 @@
         }
       ],
       "description": "Cause 7 de dano. Aplique 1 Fraco. Poção."
-    }
+    },
+    "efeito": "pocao_arremessada"
   },
   {
     "id": "garrafa-incendiaria",
@@ -5019,7 +5023,8 @@
         }
       ],
       "description": "Cause 9 de dano a todos os inimigos. Poção."
-    }
+    },
+    "efeito": "impacto_pocao"
   },
   {
     "id": "nevoa-toxica",
@@ -5051,7 +5056,9 @@
         }
       ],
       "description": "Aplique 4 Veneno a todos os inimigos. Poção."
-    }
+    },
+    "efeito": "nuvem_toxica",
+    "animacao": "habilidade"
   },
   {
     "id": "bancada-portatil",
@@ -5125,7 +5132,9 @@
         }
       ],
       "description": "Ganhe 1 de Instabilidade. Compre 2 cartas."
-    }
+    },
+    "efeito": "aura_alquimica",
+    "animacao": "buff"
   },
   {
     "id": "po-de-faisca",
@@ -5168,7 +5177,8 @@
         }
       ],
       "description": "Cause 4 de dano. Volátil: cause 4 a todos os inimigos."
-    }
+    },
+    "efeito": "detonacao"
   },
   {
     "id": "frasco-de-fumaca",
@@ -5286,7 +5296,8 @@
         }
       ],
       "description": "Cause 7 de dano. Se o alvo tiver Veneno, aplique +4 Veneno."
-    }
+    },
+    "efeito": "pocao_arremessada"
   },
   {
     "id": "residuo",
@@ -5352,7 +5363,8 @@
         }
       ],
       "description": "Cause 16 de dano a todos os inimigos. Ganhe 2 de Instabilidade."
-    }
+    },
+    "efeito": "detonacao"
   },
   {
     "id": "mistura-curativa",
@@ -5413,7 +5425,9 @@
         }
       ],
       "description": "Detone agora: cause 4 de dano a todos por ponto de Instabilidade."
-    }
+    },
+    "efeito": "detonacao",
+    "animacao": "habilidade"
   },
   {
     "id": "veneno-concentrado",
@@ -5436,7 +5450,9 @@
     "upgrade": {
       "cost": 0,
       "description": "Dobre o Veneno de um inimigo. Exaurir."
-    }
+    },
+    "efeito": "nuvem_toxica",
+    "animacao": "habilidade"
   },
   {
     "id": "frasco-explosivo",
@@ -5472,7 +5488,8 @@
         }
       ],
       "description": "Cause 10 de dano. Ganhe +1 de Instabilidade extra. Poção."
-    }
+    },
+    "efeito": "pocao_arremessada"
   },
   {
     "id": "elixir-de-ferro",
@@ -5526,7 +5543,9 @@
     "upgrade": {
       "keywords": [],
       "description": "Adicione 1 Poção Ácida à mão. Ela custa 0 neste turno."
-    }
+    },
+    "efeito": "aura_alquimica",
+    "animacao": "buff"
   },
   {
     "id": "laboratorio-ambulante",
@@ -5548,7 +5567,8 @@
     "upgrade": {
       "cost": 0,
       "description": "Sempre que Detonar, ganhe 8 de bloqueio."
-    }
+    },
+    "efeito": "aura_alquimica"
   },
   {
     "id": "toxina-lenta",
@@ -5570,7 +5590,8 @@
     "upgrade": {
       "cost": 0,
       "description": "No fim do seu turno, aplique 1 Veneno a todos os inimigos."
-    }
+    },
+    "efeito": "aura_alquimica"
   },
   {
     "id": "catalisador",
@@ -5592,7 +5613,8 @@
     "upgrade": {
       "cost": 2,
       "description": "A primeira Poção de cada turno tem o efeito dobrado."
-    }
+    },
+    "efeito": "aura_alquimica"
   },
   {
     "id": "grande-explosao",
@@ -5628,7 +5650,8 @@
         }
       ],
       "description": "Cause 26 de dano a todos. Gaste toda a Instabilidade: +5 de dano por ponto. Exaurir."
-    }
+    },
+    "efeito": "detonacao"
   },
   {
     "id": "pedra-filosofal",
@@ -5650,7 +5673,8 @@
     "upgrade": {
       "cost": 1,
       "description": "A Detonação acontece com 4 de Instabilidade e causa +5 de dano."
-    }
+    },
+    "efeito": "aura_alquimica"
   },
   {
     "id": "praga",
@@ -5682,7 +5706,9 @@
         }
       ],
       "description": "Aplique 8 Veneno a todos os inimigos. Exaurir."
-    }
+    },
+    "efeito": "nuvem_toxica",
+    "animacao": "habilidade"
   },
   {
     "id": "reacao-em-cadeia",
@@ -5709,7 +5735,8 @@
         }
       ],
       "description": "Cause 13 de dano. Se o alvo morrer, cause 13 a todos os outros."
-    }
+    },
+    "efeito": "pocao_arremessada"
   },
   {
     "id": "alquimia-proibida",
@@ -5731,7 +5758,8 @@
     "upgrade": {
       "cost": 1,
       "description": "Sempre que aplicar Veneno, aplique +1."
-    }
+    },
+    "efeito": "aura_alquimica"
   },
   {
     "id": "golpe-de-cajado",

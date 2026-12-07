@@ -1,0 +1,96 @@
+{
+  "frame": {
+    "largura": 192,
+    "altura": 192
+  },
+  "efeitos": {
+    "pocao_arremessada": {
+      "arquivo": "alquimista_pocao_arremessada.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 14,
+      "loop": true
+    },
+    "impacto_pocao": {
+      "arquivo": "alquimista_impacto_pocao.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "nuvem_toxica": {
+      "arquivo": "alquimista_nuvem_toxica.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": true
+    },
+    "detonacao": {
+      "arquivo": "alquimista_detonacao.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "escudo_alquimico": {
+      "arquivo": "alquimista_escudo_alquimico.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "aura_alquimica": {
+      "arquivo": "alquimista_aura_alquimica.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": true
+    }
+  }
+}

@@ -31,6 +31,11 @@ export interface DefSprite {
 // folha e a mesma animação começa em quadros diferentes. `SpriteAnimado.quadroDe` converte para o número da folha.
 /** Posição, em "atacar", do quadro em que o efeito do golpe começa a tocar. */
 export const QUADRO_EFEITO = 2;
+/**
+ * Posição, em "atacar", do quadro em que o frasco do Alquimista sai da mão (o braço chega todo esticado e o frasco some da mão):
+ * o projétil nasce nele e o dano de carta sem voo (garrafa, pó) acontece nele; o dano de quem voa espera a chegada do frasco.
+ */
+export const QUADRO_LANCAMENTO = 5;
 /** Posição, em "atacar", do quadro da estocada: é nele que o dano do ataque acontece. */
 export const QUADRO_IMPACTO = 4;
 /**

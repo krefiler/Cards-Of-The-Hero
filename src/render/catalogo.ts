@@ -16,7 +16,13 @@ const PASTA_ESPADACHIM = "/assets/sprites/herois/espadachim_arcano/";
 
 const PASTA_BRUXA = "/assets/sprites/herois/bruxa_astral/";
 
+const PASTA_ALQUIMISTA = "/assets/sprites/herois/alquimista_errante/";
+
 export const SPRITES: Record<string, CaminhosDoSprite> = {
+  alquimista_errante: {
+    folha: `${PASTA_ALQUIMISTA}alquimista_errante_160_v2.json`,
+    efeitos: `${PASTA_ALQUIMISTA}efeitos/alquimista_efeitos.json`,
+  },
   bruxa_astral: {
     folha: `${PASTA_BRUXA}bruxa_astral_160_v4.json`,
     efeitos: `${PASTA_BRUXA}efeitos/bruxa_astral_efeitos.json`,

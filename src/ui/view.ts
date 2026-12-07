@@ -1,5 +1,6 @@
 // Modelo de visão: o que a tela mostra *agora*. Ele é atualizado evento por evento,
 // na velocidade da animação, e nunca decide nada: só espelha o que o motor já decidiu.
+import { volatilAtivo } from "./lua";
 import {
   NOMES_DAS_FASES, STATUSES, keepsBlockAmong, type CardInstance, type CombatEvent, type CombatState, type Content, type EntityRef, type Statuses,
 } from "../engine";
@@ -76,7 +77,9 @@ export type Fx =
   | { type: "allyLunge"; uid: number }
   /** O aliado morreu: some em fade no lugar `index` em que estava. */
   | { type: "allyGone"; ally: ViewAlly; index: number }
-  | { type: "cardPlay"; card: CardInstance; /** Inimigo alvo (se a carta tem um só). */ target?: number }
+  | { type: "cardPlay"; card: CardInstance; /** Inimigo alvo (se a carta tem um só). */ target?: number; /** O Volátil estava ativo na hora da jogada. */ volatil?: true }
+  /** Um efeito visual do herói sobre os inimigos vivos (a Detonação). */
+  | { type: "efeitoSobreInimigos"; nome: string; alvos: number[] }
   | { type: "death"; target: EntityRef }
   | { type: "victory" }
   | { type: "cardGone"; card: CardInstance; to: "discard" | "exhaust" }
@@ -169,6 +172,8 @@ export interface Temporizacao {
   impactoMs: number;
   /** Duração da animação de morrer (ms). */
   morteMs: number;
+  /** Efeitos de carta que viajam até o alvo (o frasco): quanto o dano espera, depois do impacto acima, pela chegada deles (ms). */
+  voosMs?: Record<string, number>;
 }
 
 export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo: Temporizacao | null = null): Step {
@@ -207,8 +212,14 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
       view.limbo.push(ev.card);
       // Com o herói animado, o ataque espera a estocada: o dano (e os números) só aparecem nesse quadro.
       return {
-        delay: tempo && content.cards[ev.card.id]?.type === "attack" ? Math.max(220, tempo.impactoMs) : 220,
-        fx: [{ type: "cardPlay", card: ev.card, ...(ev.targetIndex !== undefined ? { target: ev.targetIndex } : {}) }],
+        delay: tempo && content.cards[ev.card.id]?.type === "attack"
+          ? Math.max(220, tempo.impactoMs + (tempo.voosMs?.[content.cards[ev.card.id]!.efeito ?? ""] ?? 0))
+          : 220,
+        fx: [{
+          type: "cardPlay", card: ev.card, ...(ev.targetIndex !== undefined ? { target: ev.targetIndex } : {}),
+          // Pó de Faísca e afins: o "Volátil:" já vale quando a carta é jogada? (a Instabilidade desta carta ainda não entrou)
+          ...(volatilAtivo(view.instabilidade) ? { volatil: true } : {}),
+        }],
       };
 
     case "energy":
@@ -310,7 +321,13 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
       return { delay: ev.amount > 0 ? 150 : 0, fx: [] };
 
     case "detonation":
-      return { delay: 700, fx: [{ type: "banner", text: "Detonação!" }] };
+      return {
+        delay: 700,
+        fx: [
+          { type: "efeitoSobreInimigos", nome: "detonacao", alvos: view.enemies.flatMap((e, i) => (e.dead ? [] : [i])) },
+          { type: "banner", text: "Detonação!" },
+        ],
+      };
 
     case "gold":
       return { delay: 120, fx: [{ type: "float", target: "player", text: `+${ev.amount} ouro`, color: "buff" }] };

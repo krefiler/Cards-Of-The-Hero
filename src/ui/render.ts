@@ -26,7 +26,7 @@ import { FLASH_ALVO_MS, HIT_STOP_MS, emFlash, recuoDoAlvo, tremorDeTela } from "
 import { caminhosDoSprite } from "../render/catalogo";
 import { TEXTO_DE_PRIVACIDADE } from "./conta";
 import { carregarRetratos, expressaoAgora, type Retratos } from "../render/retratos";
-import { QUADRO_EFEITO, QUADRO_IMPACTO, TREMOR_DANO_PX, carregarSprite, type SpriteAnimado } from "../render/sprites";
+import { QUADRO_EFEITO, QUADRO_IMPACTO, QUADRO_LANCAMENTO, TREMOR_DANO_PX, carregarSprite, type SpriteAnimado } from "../render/sprites";
 import { KEYWORD_NAMES, cardSummary, intentInfo, statusName, unlockRewardText } from "./text";
 import {
   CHIP_H, CHIP_ICON, GLYPHS, PLAY_FLIGHT_MS, TooltipTimer, destinationOf, layoutChips, powerCounter, powerIcons, statusStyle,
@@ -183,9 +183,16 @@ export const ESCUDO_ARCANO_PX = { x: 74, y: -66 };
 export const ESCUDO_PX_POR_EFEITO: Record<string, { x: number; y: number }> = {
   escudo_arcano: ESCUDO_ARCANO_PX,
   cristal_astral: { x: 84, y: -66 },
+  // Círculo alquímico de ~115 px (raio ~58): a mão estendida da defesa chega a ~50 px à frente e ~52 px acima do chão; o centro fica
+  // 78 px à frente, para o círculo cobrir a mão e ficar fora do corpo do herói.
+  escudo_alquimico: { x: 78, y: -62 },
 };
 /** Altura do meio do corpo do herói acima do chão (pixels internos): onde a aura gira. */
 export const CORPO_DO_HEROI_PX = 70;
+/** De onde o frasco do Alquimista sai (a mão esticada no quadro de lançamento de "atacar"), em pixels internos a partir do chão num sprite de 160. */
+export const MAO_DO_ARREMESSO_PX = { x: 52, y: -78 };
+/** Efeitos que caem sobre os inimigos mesmo quando a carta é de bloqueio, de habilidade ou de "si mesmo" (o veneno, a explosão, o frasco). */
+const EFEITOS_SOBRE_INIMIGOS: ReadonlySet<string> = new Set(["nuvem_toxica", "detonacao", "impacto_pocao", "pocao_arremessada"]);
 /**
  * Centro do vórtice (aura_atras e aura_frente), em pixels internos acima do chão num sprite de 160: o quadro de 192x192 tem o
  * centro do corpo em (96, 96) e os pés em y = 152, ou seja, 56 px acima dos pés (o meio do corpo de 114 px de altura).
@@ -249,6 +256,8 @@ export class Renderer {
   private bibsCarregadas = new Map<string, BibliotecaDeEfeitos>();
   /** Aura da vitória (em loop até sair do combate): as duas camadas, ou o redemoinho nas bibliotecas sem elas. */
   private auraVitoria: EfeitoAtivo[] = [];
+  /** Até quando a explosão do Detonador (da carta) vale por a do evento "Detonação!" (tempo do jogo, ms). */
+  private detonacaoDaCartaAte = 0;
   /** Instante (tempo do jogo) do último impacto em cada alvo e a direção do recuo dele. */
   private impactos = new Map<string, { t0: number; dir: 1 | -1 }>();
   /** Instante do último tremor de tela. */
@@ -361,12 +370,14 @@ export class Renderer {
     const fx = g.heroEfeitos;
     if (fx) {
       const pronta = this.bibsCarregadas.get(fx);
-      if (pronta) this.bib = pronta;
-      else {
+      if (pronta) {
+        if (this.bib !== pronta) { this.bib = pronta; this.definirTempo(g); }
+      } else {
         this.carregarFx(fx).then((b) => {
           this.bibsCarregadas.set(fx, b);
           if (this.lastGame === g) {
             this.bib = b;
+            this.definirTempo(g);
             if (this.app.screen === "combat" && this.rostoVenceu && !this.rostoMorto) this.iniciarAuraVitoria();
           }
         }).catch((e) => console.warn(`Efeitos do herói indisponíveis: ${e instanceof Error ? e.message : String(e)}`));
@@ -389,7 +400,7 @@ export class Renderer {
     s.tocar("parado");
     this.heroAnim = s;
     // O dano do ataque só acontece na estocada, e a morte espera a animação.
-    g.tempo = { impactoMs: s.duracaoMs("atacar", s.quadroDe("atacar", QUADRO_IMPACTO)), morteMs: s.duracaoMs("morrer") };
+    this.definirTempo(g);
   }
 
   /** Atalho de depuração: toca uma das 7 animações do herói (parado, atacar, dano, morrer, defesa, vitoria, habilidade). */
@@ -503,15 +514,26 @@ export class Renderer {
         case "cardPlay": {
           const jogada = this.app.content.cards[fx.card.id];
           const tipo = jogada ? tipoDeJogada(jogada) : null;
-          const efeito = jogada?.efeito;
+          let efeito = jogada?.efeito;
           const vivos = g.view.enemies.flatMap((e, i) => (e.dead ? [] : [i]));
           const passou = g.time - entry.t;
+          let alvos = fx.target !== undefined ? [fx.target] : vivos;
+          // Carta cuja explosão depende do "Volátil:" (Pó de Faísca): com ele a Detonação cai em todos; sem ele, só o pó no alvo.
+          if (efeito === "detonacao" && jogada?.effects.some((e) => "if" in e && e.if?.type === "instability")) {
+            if (fx.volatil) alvos = vivos;
+            else efeito = "impacto_pocao";
+          }
+          // O Detonador já ganha a explosão do evento "Detonação!": a da carta não repete.
+          if (efeito === "detonacao" && jogada?.effects.some((e) => e.type === "detonate")) this.detonacaoDaCartaAte = g.time + 1500;
           if (this.heroAnim && tipo) {
             if (tipo === "ataque" || tipo === "estocada" || tipo === "investida" || tipo === "dimensional") {
-              this.iniciarAtaque(tipo, fx.target !== undefined ? [fx.target] : vivos, passou, efeito);
+              this.iniciarAtaque(tipo, alvos, passou, efeito);
             }
             else if (tipo === "defesa") this.iniciarDefesa(passou);
-            else this.iniciarHabilidade(tipo === "buff", efeito, jogada?.target === "self" ? null : fx.target !== undefined ? [fx.target] : vivos);
+            else {
+              const sobreInimigos = efeito !== undefined && EFEITOS_SOBRE_INIMIGOS.has(efeito);
+              this.iniciarHabilidade(tipo === "buff", efeito, jogada?.target === "self" && !sobreInimigos ? null : alvos);
+            }
           }
           // A carta sai da mão direto para o destino (descarte, exaustão ou barra de Poderes), sem parar no campo.
           const def = this.app.content.cards[fx.card.id]!;
@@ -522,6 +544,10 @@ export class Renderer {
           this.flying.push({ card: fx.card, from, to, t0: entry.t, dur: PLAY_FLIGHT_MS, shrink: dest === "power" ? 1 - POWER_ICON / CARD_W : 0 });
           break;
         }
+        case "efeitoSobreInimigos":
+          if (fx.nome === "detonacao" && g.time < this.detonacaoDaCartaAte) break; // a carta (Detonador) já tocou a dela
+          this.efeitoSobreAlvos(fx.alvos, fx.nome);
+          break;
         case "cardGone": {
           const from = this.cardPos.get(fx.card.uid) ?? { x: HAND_FALLBACK.x, y: HAND_FALLBACK.y };
           this.cardPos.delete(fx.card.uid);
@@ -578,21 +604,57 @@ export class Renderer {
     }
   }
 
-  /** Efeito de uma carta de ataque: o projétil estelar voa da mão do herói ao alvo; os demais caem sobre cada alvo. */
+  /**
+   * Efeito de uma carta de ataque: o projétil estelar voa da mão do herói ao alvo; o frasco do Alquimista voa da mão esticada
+   * e, ao chegar, toca o impacto da poção no alvo; os demais caem sobre cada alvo.
+   */
   private efeitoDaCarta(alvos: number[], nome: string): void {
     if (!this.bib) return;
-    if (nome !== "projetil_estelar" || !this.bib.nomes.includes(nome)) return this.efeitoSobreAlvos(alvos, nome);
-    const mao = this.pontosDoHeroi().mao;
+    const frasco = nome === "pocao_arremessada";
+    if ((nome !== "projetil_estelar" && !frasco) || !this.bib.nomes.includes(nome)) return this.efeitoSobreAlvos(alvos, nome);
+    const bib = this.bib;
+    const mao = frasco ? this.maoDoArremesso() : this.pontosDoHeroi().mao;
     for (const i of alvos) {
       const r = enemyRect(i);
-      this.bib.tocarEfeito(nome, mao.x, mao.y, { ate: { x: r.x + r.w / 2, y: r.y + r.h / 2 } });
+      const alvo = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+      bib.tocarEfeito(nome, mao.x, mao.y, {
+        ate: alvo,
+        ...(frasco ? {
+          duracaoMs: bib.duracaoMs(nome), // o frasco gira em loop: uma volta é a viagem
+          aoTerminar: () => { if (bib.nomes.includes("impacto_pocao")) bib.tocarEfeito("impacto_pocao", alvo.x, alvo.y); },
+        } : {}),
+      });
     }
+  }
+
+  /** De onde o frasco sai: a mão esticada no quadro de lançamento, em unidades. */
+  private maoDoArremesso(): Pt {
+    const { chao } = this.pontosDoHeroi();
+    const k = (this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX;
+    return { x: chao.x + Math.round(MAO_DO_ARREMESSO_PX.x * k) / UNIT, y: chao.y + Math.round(MAO_DO_ARREMESSO_PX.y * k) / UNIT };
+  }
+
+  /** Posição, em "atacar", do quadro em que o efeito do golpe sai: o lançamento do frasco (Alquimista) ou o padrão. */
+  private quadroDoEfeitoDeAtaque(): number {
+    return this.bib?.nomes.includes("pocao_arremessada") ? QUADRO_LANCAMENTO : QUADRO_EFEITO;
+  }
+
+  /** Quando o dano de um ataque acontece, e quanto o frasco leva para chegar: o combate espera por eles (veja `Temporizacao`). */
+  private definirTempo(g: Game): void {
+    const s = this.heroAnim;
+    if (!s) return;
+    const frasco = this.bib?.nomes.includes("pocao_arremessada") === true;
+    g.tempo = {
+      impactoMs: s.duracaoMs("atacar", s.quadroDe("atacar", frasco ? QUADRO_LANCAMENTO : QUADRO_IMPACTO)),
+      morteMs: s.duracaoMs("morrer"),
+      ...(frasco ? { voosMs: { pocao_arremessada: this.bib!.duracaoMs("pocao_arremessada") } } : {}),
+    };
   }
 
   /** Efeito sobre o meio do corpo do herói (reforços e cartas de tempo): o que a carta pede, ou a aura (ou o que a biblioteca tem de parecido). */
   private efeitoNoCorpo(nome: string | undefined, duracaoMs?: number): void {
     const tem = (n: string) => !!this.bib?.nomes.includes(n);
-    if (!nome || nome === "redemoinho" || !tem(nome)) {
+    if (!nome || nome === "redemoinho" || !tem(nome) || this.auraDoHeroi().includes(nome)) {
       const aura = this.auraDoHeroi();
       if (aura.length > 0) { this.tocarAura(aura, duracaoMs ?? DURACAO_BUFF_MS); return; }
       if (!tem("constelacao")) return;
@@ -613,6 +675,7 @@ export class Renderer {
   private auraDoHeroi(): string[] {
     const nomes = this.bib?.nomes ?? [];
     if (CAMADAS_DA_AURA.every((n) => nomes.includes(n))) return [...CAMADAS_DA_AURA];
+    if (nomes.includes("aura_alquimica")) return ["aura_alquimica"]; // uma camada só, por cima do herói
     return nomes.includes("redemoinho") ? ["redemoinho"] : [];
   }
 
@@ -623,7 +686,7 @@ export class Renderer {
   private tocarAura(nomes: string[], duracaoMs?: number): EfeitoAtivo[] {
     if (!this.bib) return [];
     const { chao, corpo } = this.pontosDoHeroi();
-    const camadas = nomes.includes("aura_atras");
+    const camadas = !nomes.includes("redemoinho"); // as auras novas giram no meio do corpo de 114 px; o redemoinho antigo, mais acima
     const k = (this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX;
     const y = camadas ? chao.y - Math.round(AURA_CENTRO_PX * k) / UNIT : corpo.y; // o redemoinho antigo fica no meio do corpo de antes
     return nomes.map((n) => this.bib!.tocarEfeito(n, corpo.x, y, duracaoMs === undefined ? {} : { duracaoMs }));
@@ -647,7 +710,7 @@ export class Renderer {
   private iniciarAtaque(tipo: "ataque" | "estocada" | "investida" | "dimensional", alvos: number[], jaPassouMs: number, efeito?: string): void {
     const s = this.heroAnim;
     if (!s) return;
-    if (tipo === "ataque") s.tocar("atacar", undefined, { [s.quadroDe("atacar", QUADRO_EFEITO)]: () => this.efeitoDaCarta(alvos, efeito ?? "corte_arcano") });
+    if (tipo === "ataque") s.tocar("atacar", undefined, { [s.quadroDe("atacar", this.quadroDoEfeitoDeAtaque())]: () => this.efeitoDaCarta(alvos, efeito ?? "corte_arcano") });
     else if (tipo === "estocada") s.tocar("atacar", undefined, { [s.quadroDe("atacar", QUADRO_ESTOCADA)]: () => this.efeitoEstocada() });
     else if (tipo === "investida") s.tocar("habilidade", undefined, { [s.quadroDe("habilidade", QUADRO_GOLPE_HABILIDADE)]: () => this.efeitoEstocada() });
     else s.tocar("habilidade", undefined, { [s.quadroDe("habilidade", QUADRO_GOLPE_HABILIDADE)]: () => this.efeitoSobreAlvos(alvos, "corte_dimensional") });

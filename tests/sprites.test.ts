@@ -11,7 +11,7 @@ import { carregarEfeitos, limparCacheDeEfeitos, type BibliotecaDeEfeitos } from 
 import { FLASH_ALVO_MS } from "../src/render/impacto";
 import { SPRITES, caminhosDoSprite } from "../src/render/catalogo";
 import { App } from "../src/ui/app";
-import { Renderer, ESCALA_SPRITE, ESCUDO_ARCANO_PX, ESCUDO_PX_POR_EFEITO } from "../src/ui/render";
+import { Renderer, ESCALA_SPRITE, ESCUDO_ARCANO_PX, ESCUDO_PX_POR_EFEITO, MAO_DO_ARREMESSO_PX, DURACAO_BUFF_MS } from "../src/ui/render";
 
 const DIR = new URL("../public/assets/sprites/herois/espadachim_arcano/", import.meta.url);
 const URL_JSON = SPRITES["espadachim_arcano"]!.folha;
@@ -848,5 +848,230 @@ describe("a folha da Bruxa Astral (v4)", () => {
     c.frames(1);
     expect((c.renderer as unknown as { escudos: number[] }).escudos).toHaveLength(1);
     expect(c.efeitos()).not.toContain("cristal_astral");
+  });
+});
+
+// ---------------------------------------------------------------- Alquimista Errante: efeitos
+
+describe("os efeitos do Alquimista Errante", () => {
+  const PASTA = new URL("../public/assets/sprites/herois/alquimista_errante/", import.meta.url);
+  const folhaJson = () => JSON.parse(readFileSync(new URL("alquimista_errante_160_v2.json", PASTA), "utf8"));
+  const fxJson = () => JSON.parse(readFileSync(new URL("efeitos/alquimista_efeitos.json", PASTA), "utf8"));
+  const NOMES = ["pocao_arremessada", "impacto_pocao", "nuvem_toxica", "detonacao", "escudo_alquimico", "aura_alquimica"];
+
+  async function combateAlq() {
+    return combate(
+      (u) => carregarSprite(u, deps({ json: async () => folhaJson(), imagem: async () => folha() }).d),
+      "alquimista",
+      (u) => carregarEfeitos(u, { json: async () => fxJson(), imagem: async (url) => ({ width: 8 * 192, height: 192, nome: url.split("/").pop()!.replace(".png", "") } as unknown as Fonte) }),
+    );
+  }
+  const jogar = (c: Awaited<ReturnType<typeof combateAlq>>, id: string, extra = "capa-de-viajante", alvo = 0) => {
+    c.mao(id, extra);
+    c.g.dispatch({ type: "playCard", handIndex: 0, targetIndex: alvo });
+  };
+  const vivos = (c: Awaited<ReturnType<typeof combateAlq>>) => c.g.state.enemies.length;
+  const quantos = (c: Awaited<ReturnType<typeof combateAlq>>, nome: string) => c.efeitos().filter((n) => n === nome).length;
+  const ate = (c: Awaited<ReturnType<typeof combateAlq>>, nome: string, max = 120) => { for (let i = 0; i < max && !c.efeitos().includes(nome); i++) c.frames(1); };
+
+  it("o JSON tem os 6 efeitos de 192x192 e as folhas existem com o tamanho certo", () => {
+    expect(fxJson().frame).toEqual({ largura: 192, altura: 192 });
+    expect(Object.keys(fxJson().efeitos)).toEqual(NOMES);
+    for (const n of NOMES) {
+      const e = fxJson().efeitos[n];
+      const b = readFileSync(new URL(`efeitos/${e.arquivo}`, PASTA));
+      expect({ w: b.readUInt32BE(16), h: b.readUInt32BE(20) }, n).toEqual({ w: e.quadros.length * 192, h: 192 });
+    }
+    expect(SPRITES["alquimista_errante"]!.efeitos).toMatch(/alquimista_efeitos\.json$/);
+  });
+
+  it("toda carta do Alquimista com `efeito` aponta para um efeito do JSON, e a melhorada herda o efeito", () => {
+    const cartas = Object.values(C.cards).filter((c) => c.character === "alquimista" && !c.upgradeOf);
+    const com = cartas.filter((c) => c.efeito !== undefined);
+    expect(com.map((c) => c.id).sort()).toEqual([
+      "acido-corrosivo", "alquimia-proibida", "catalisador", "destilar", "detonador", "frasco-arremessado", "frasco-explosivo", "frasco-gelido",
+      "garrafa-incendiaria", "gota-acida", "grande-explosao", "laboratorio-ambulante", "nevoa-toxica", "pedra-filosofal", "po-de-faisca", "pocao-acida",
+      "praga", "reacao-em-cadeia", "reacao-instavel", "toxina-lenta", "transmutar", "veneno-concentrado",
+    ].sort());
+    for (const c of com) {
+      expect(NOMES, `${c.id}: ${c.efeito}`).toContain(c.efeito);
+      expect(C.cards[`${c.id}+`]!.efeito, `${c.id}+`).toBe(c.efeito);
+    }
+    const por = (nome: string) => com.filter((c) => c.efeito === nome).map((c) => c.id).sort();
+    expect(por("pocao_arremessada")).toEqual(["acido-corrosivo", "frasco-arremessado", "frasco-explosivo", "frasco-gelido", "gota-acida", "pocao-acida", "reacao-em-cadeia"]);
+    expect(por("impacto_pocao")).toEqual(["garrafa-incendiaria"]);
+    expect(por("nuvem_toxica")).toEqual(["nevoa-toxica", "praga", "veneno-concentrado"]);
+    expect(por("detonacao")).toEqual(["detonador", "grande-explosao", "po-de-faisca", "reacao-instavel"]);
+    expect(por("aura_alquimica")).toEqual(["alquimia-proibida", "catalisador", "destilar", "laboratorio-ambulante", "pedra-filosofal", "toxina-lenta", "transmutar"]);
+  });
+
+  it("o frasco sai da mão no quadro 17 (o 6º do atacar), voa até o alvo, e só ao chegar toca o impacto e causa o dano", async () => {
+    const c = await combateAlq();
+    jogar(c, "frasco-arremessado");
+    c.frames(1);
+    expect(c.anim()!.nome).toBe("atacar");
+    expect(c.efeitos()).toEqual([]);
+    ate(c, "pocao_arremessada");
+    expect(c.efeitos()).toContain("pocao_arremessada");
+    expect(c.anim()!.quadro).toBeGreaterThanOrEqual(17);
+    expect(c.anim()!.quadro).toBeLessThan(19);
+    const voo = c.bib()!.ativos.find((e) => e.nome === "pocao_arremessada")!;
+    expect(voo.ate).toBeDefined();
+    expect(voo.duracaoMs).toBe(c.bib()!.duracaoMs("pocao_arremessada"));
+    expect(c.g.view.enemies[0]!.hp).toBe(999); // ainda voando: sem dano
+    expect(c.efeitos()).not.toContain("impacto_pocao");
+    for (let i = 0; i < 80 && !c.efeitos().includes("impacto_pocao"); i++) c.frames(1);
+    expect(c.efeitos()).toContain("impacto_pocao");
+    expect(c.efeitos()).not.toContain("pocao_arremessada");
+    const imp = c.bib()!.ativos.find((e) => e.nome === "impacto_pocao")!;
+    expect([imp.x, imp.y]).toEqual([voo.ate!.x, voo.ate!.y]);
+    for (let i = 0; i < 60 && c.g.view.enemies[0]!.hp === 999; i++) c.frames(1);
+    expect(c.g.view.enemies[0]!.hp).toBeLessThan(999);
+  });
+
+  it("o dano do frasco espera a viagem (tempo: lançamento + voo); o dano sem voo (garrafa, pó) acontece no lançamento", async () => {
+    const c = await combateAlq();
+    const t = c.g.tempo as unknown as { impactoMs: number; voosMs?: Record<string, number> };
+    const s = c.anim()!;
+    expect(t.impactoMs).toBeCloseTo(s.duracaoMs("atacar", s.quadroDe("atacar", 5)), 5);
+    expect(t.voosMs).toEqual({ pocao_arremessada: c.bib()!.duracaoMs("pocao_arremessada") });
+  });
+
+  it("o frasco nasce na mão esticada (MAO_DO_ARREMESSO_PX) e viaja até o centro do inimigo", async () => {
+    const c = await combateAlq();
+    jogar(c, "gota-acida");
+    ate(c, "pocao_arremessada");
+    const voo = c.bib()!.ativos.find((e) => e.nome === "pocao_arremessada")!;
+    expect(voo.x).toBeCloseTo(68 + MAO_DO_ARREMESSO_PX.x / 2, 5);
+    expect(voo.y).toBeCloseTo(100 + MAO_DO_ARREMESSO_PX.y / 2, 5);
+    expect(voo.ate!.x).toBeGreaterThan(voo.x);
+  });
+
+  it("Garrafa Incendiária (todos): um impacto da poção sobre cada inimigo, sem projétil", async () => {
+    const c = await combateAlq();
+    jogar(c, "garrafa-incendiaria");
+    ate(c, "impacto_pocao");
+    expect(quantos(c, "impacto_pocao")).toBe(vivos(c));
+    expect(c.efeitos()).not.toContain("pocao_arremessada");
+  });
+
+  it("Névoa Tóxica e Praga: a nuvem tóxica em loop sobre cada inimigo, que acaba sozinha; Veneno Concentrado: só no alvo", async () => {
+    for (const id of ["nevoa-toxica", "praga"]) {
+      const c = await combateAlq();
+      jogar(c, id);
+      ate(c, "nuvem_toxica");
+      expect(quantos(c, "nuvem_toxica"), id).toBe(vivos(c));
+      expect(c.bib()!.def("nuvem_toxica").loop).toBe(true);
+      c.frames(120);
+      expect(c.efeitos(), id).not.toContain("nuvem_toxica");
+    }
+    const c = await combateAlq();
+    jogar(c, "veneno-concentrado");
+    ate(c, "nuvem_toxica");
+    expect(quantos(c, "nuvem_toxica")).toBe(1);
+    const nuvem = c.bib()!.ativos.find((e) => e.nome === "nuvem_toxica")!;
+    expect(nuvem.x).toBeGreaterThan(68 + 40); // sobre o inimigo, não sobre o herói
+  });
+
+  it("a Detonação da Instabilidade toca a explosão sobre cada inimigo e mantém o aviso; o Detonador não repete", async () => {
+    const c = await combateAlq();
+    c.mao("destilar", "capa-de-viajante");
+    (c.g.state as unknown as { instabilidade: number }).instabilidade = 9;
+    (c.g.view as unknown as { instabilidade: number }).instabilidade = 9;
+    c.g.dispatch({ type: "playCard", handIndex: 0 }); // +1 de Instabilidade: chega a 10 e detona sozinha
+    for (let i = 0; i < 120 && !c.efeitos().includes("detonacao"); i++) c.frames(1);
+    expect(quantos(c, "detonacao")).toBe(vivos(c));
+    const banner = (c.renderer as unknown as { banner: { text: string } | null }).banner;
+    expect(banner?.text).toBe("Detonação!");
+
+    const d = await combateAlq();
+    d.mao("detonador", "capa-de-viajante");
+    (d.g.state as unknown as { instabilidade: number }).instabilidade = 4;
+    (d.g.view as unknown as { instabilidade: number }).instabilidade = 4;
+    d.g.dispatch({ type: "playCard", handIndex: 0 });
+    let maximo = 0;
+    for (let i = 0; i < 150; i++) { d.frames(1); maximo = Math.max(maximo, quantos(d, "detonacao")); }
+    expect(maximo).toBe(vivos(d)); // uma explosão por inimigo, não duas
+  });
+
+  it("Reação Instável e Grande Explosão: a Detonação sobre cada inimigo; Pó de Faísca só com o Volátil", async () => {
+    for (const id of ["reacao-instavel", "grande-explosao"]) {
+      const c = await combateAlq();
+      jogar(c, id);
+      ate(c, "detonacao");
+      expect(quantos(c, "detonacao"), id).toBe(vivos(c));
+    }
+    const sem = await combateAlq();
+    jogar(sem, "po-de-faisca");
+    let viuDetonacao = false;
+    for (let i = 0; i < 100; i++) { sem.frames(1); viuDetonacao ||= sem.efeitos().includes("detonacao"); }
+    expect(viuDetonacao).toBe(false);
+    const com = await combateAlq();
+    (com.g.state as unknown as { instabilidade: number }).instabilidade = 3;
+    (com.g.view as unknown as { instabilidade: number }).instabilidade = 3;
+    jogar(com, "po-de-faisca");
+    ate(com, "detonacao");
+    expect(quantos(com, "detonacao")).toBe(vivos(com));
+  });
+
+  it("defesa: o escudo alquímico aparece à frente da mão pelo tempo da animação, em toda carta de bloqueio", async () => {
+    for (const id of ["capa-de-viajante", "estabilizar", "bancada-portatil", "frasco-de-fumaca", "residuo", "elixir-de-ferro"]) {
+      const c = await combateAlq();
+      c.mao(id, "frasco-arremessado");
+      c.g.dispatch({ type: "playCard", handIndex: 0, targetIndex: 0 });
+      c.frames(1);
+      expect(c.anim()!.nome, id).toBe("defesa");
+      const e = c.bib()!.ativos.find((x) => x.nome === "escudo_alquimico")!;
+      expect(e, id).toBeDefined();
+      expect(e.duracaoMs).toBe(600);
+      expect(e.x).toBeCloseTo(68 + ESCUDO_PX_POR_EFEITO["escudo_alquimico"]!.x / 2, 5);
+      expect(e.y).toBeCloseTo(100 + ESCUDO_PX_POR_EFEITO["escudo_alquimico"]!.y / 2, 5);
+      expect((c.renderer as unknown as { escudos: number[] }).escudos).toHaveLength(0);
+    }
+  });
+
+  it("Poderes e reforços: a aura alquímica, uma só, no corpo do herói, por uma volta e por cima do sprite", async () => {
+    for (const id of ["catalisador", "pedra-filosofal", "laboratorio-ambulante", "toxina-lenta", "alquimia-proibida", "transmutar", "destilar"]) {
+      const c = await combateAlq();
+      c.mao(id, "capa-de-viajante");
+      c.g.dispatch({ type: "playCard", handIndex: 0 });
+      c.frames(1);
+      expect(c.anim()!.nome, id).toBe("habilidade");
+      ate(c, "aura_alquimica");
+      expect(quantos(c, "aura_alquimica"), id).toBe(1);
+      const a = c.bib()!.ativos.find((x) => x.nome === "aura_alquimica")!;
+      expect(a.duracaoMs).toBe(DURACAO_BUFF_MS);
+      expect(a.x).toBeCloseTo(68, 5); // o corpo do herói
+      expect(a.y).toBeLessThan(100); // acima do chão
+      expect(a.ate).toBeUndefined();
+    }
+  });
+
+  it("vitória: a aura alquímica gira em loop até sair do combate (uma camada, na frente)", async () => {
+    const c = await combateAlq();
+    (c.renderer as unknown as { iniciarAuraVitoria(): void }).iniciarAuraVitoria();
+    const auras = c.bib()!.ativos.filter((e) => e.nome === "aura_alquimica");
+    expect(auras).toHaveLength(1);
+    expect(auras[0]!.duracaoMs).toBeUndefined();
+    c.frames(200);
+    expect(c.efeitos()).toContain("aura_alquimica"); // não acaba sozinha
+    const { EFEITOS_POR_TRAS } = await import("../src/render/efeitos");
+    expect(EFEITOS_POR_TRAS.has("aura_alquimica")).toBe(false);
+  });
+
+  it("a biblioteca chama aoTerminar uma vez quando o efeito acaba sozinho, e não quando é parado", async () => {
+    const bib = await carregarEfeitos("/fx.json", { json: async () => fxJson(), imagem: async () => ({ width: 8 * 192, height: 192 } as unknown as Fonte) });
+    let chegou = 0;
+    bib.tocarEfeito("pocao_arremessada", 0, 0, { ate: { x: 10, y: 0 }, duracaoMs: bib.duracaoMs("pocao_arremessada"), aoTerminar: () => { chegou++; } });
+    bib.atualizar(200);
+    expect(chegou).toBe(0);
+    bib.atualizar(300);
+    expect(chegou).toBe(1);
+    bib.atualizar(500);
+    expect(chegou).toBe(1);
+    const parado = bib.tocarEfeito("pocao_arremessada", 0, 0, { aoTerminar: () => { chegou++; } });
+    parado.parar();
+    bib.atualizar(10);
+    expect(chegou).toBe(1);
   });
 });
