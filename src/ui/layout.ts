@@ -522,7 +522,7 @@ export function contaLayout(nCampos: number, comAceite: boolean, nBotoes: number
   let links: LayoutDeConta["links"] = null;
   if (comAceite && compacto) {
     aceite = { x: 130, y: y + 2, w: 12, h: 12 };
-    links = { termos: { x: 130, y: y + 17, w: 70, h: 10 }, privacidade: { x: 206, y: y + 17, w: 144, h: 10 } };
+    links = { termos: { x: 130, y: y + 17, w: 82, h: 10 }, privacidade: { x: 218, y: y + 17, w: 144, h: 10 } };
     y += 32;
   } else if (comAceite) {
     textoDePrivacidade = { x: 130, y: y + 2, w: 220, h: 36 };
