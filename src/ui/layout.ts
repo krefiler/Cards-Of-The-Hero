@@ -4,6 +4,8 @@
 // desenho e os cliques usam uma grade de 480x270 "unidades de tela" (W x H), em que 1 unidade = 2 pixels
 // internos. Texto, sombras e posições são arredondados para meia unidade, ou seja, para pixels internos inteiros.
 
+import { SPRITES_ALIADOS } from "../render/catalogo";
+
 /** Resolução interna do canvas (16:9). */
 export const INTERNAL_W = 960;
 export const INTERNAL_H = 540;
@@ -37,7 +39,7 @@ export const HERO_CX = 62;
 /** Embaixo dos pés: a barra de vida (4 de altura) a 2 unidades, o número a 8 e a 1ª fileira de ícones de status a 16 (termina em 27, antes da mão, que começa em 178). */
 export const STATUS_DY = 16;
 export const HERO: Rect = { x: HERO_CX - 32, y: CHAO_Y + 2 - 102, w: 64, h: 102 };
-export const END_TURN: Rect = { x: 384, y: 184, w: 90, h: 20 };
+export const END_TURN: Rect = { x: 384, y: 180, w: 90, h: 20 };
 export const DRAW_PILE: Rect = { x: 4, y: 226, w: 50, h: 40 };
 export const DISCARD_PILE: Rect = { x: 426, y: 226, w: 50, h: 40 };
 export const EXHAUST_PILE: Rect = { x: 374, y: 226, w: 50, h: 40 };
@@ -84,39 +86,46 @@ export function enemyRect(index: number, total = 3): Rect {
  * (1ª, 3ª...) ficam na frente (pés no chão, escala 100%); as pares, atrás (pés 13 unidades acima, 90%, escurecidas). A de trás é
  * desenhada primeiro. O espaçamento encolhe para caber 7.
  */
-export const ALLY_W = 36;
-export const ALLY_H = 62;
+/** Pixels internos por pixel da arte, na fileira da frente, para TODOS (herói, aliados e inimigos: as folhas são 160x160 com âncora 80,152). */
+export const ESCALA_BASE = 2;
 /** Largura e altura (em unidades) das formas simples dos aliados sem arte, no desenho-base (que é ampliado). */
 export const ALLY_FORMA_W = 23;
 export const ALLY_FORMA_H = 38;
+/** Quanto o desenho-base da forma simples é ampliado na fileira da frente. */
+export const ALLY_FORMA_ESCALA = 2.5;
+/** Altura (em pixels da arte = unidades a 2x) usada para a área de um aliado sem arte ou desconhecido. */
+export const ALLY_ALTURA_FORMA = 56;
 export const ALLY_ZONA = { x0: 118, x1: 198 };
-/** Pixels internos por pixel do sprite do aliado na fileira da frente (100%): 2x o tamanho de antes (0,55). */
-export const ALLY_ESCALA_FRENTE = 1.1;
-/** A escala do desenho-base das formas simples (a de antes, 0,55): a forma é ampliada na razão `escala / ALLY_ESCALA_BASE`. */
-export const ALLY_ESCALA_BASE = 0.55;
 export const ALLY_PASSO_MAX = 34;
 /** (Antigo) a partir de quantos aliados o campo aperta; hoje o espaçamento se ajusta sozinho. */
 export const ALLY_CAMPO_NORMAL = 5;
 
+/** Altura do corpo (pixels da arte) do aliado `defId`: a do sprite, ou a da forma simples. */
+export const alturaDoAliado = (defId: string | undefined): number => (defId !== undefined ? SPRITES_ALIADOS[defId]?.altura : undefined) ?? ALLY_ALTURA_FORMA;
+
 export type AllyPlace = Lugar;
 
+/** A escala é a mesma do herói (1 na frente, 0,9 atrás), em fator relativo à `ESCALA_BASE`. */
 export function allyPlace(index: number, total: number): AllyPlace {
   const frente = index % 2 === 0;
   const passo = total <= 1 ? 0 : Math.min(ALLY_PASSO_MAX, (ALLY_ZONA.x1 - ALLY_ZONA.x0) / (total - 1));
   return {
     cx: ALLY_ZONA.x0 + index * passo,
     feet: frente ? CHAO_Y : CHAO_Y - PROFUNDIDADE,
-    escala: frente ? ALLY_ESCALA_FRENTE : ALLY_ESCALA_FRENTE * ESCALA_TRAS,
+    escala: frente ? 1 : ESCALA_TRAS,
     fileira: frente ? "frente" : "tras",
   };
 }
 
-/** Área do aliado `index` (de `total`): do alto do corpo até o chão. Serve para o mouse, a mira e as setas de intenção. */
-export function allyRect(index: number, total = index + 1): Rect {
+/**
+ * Área do aliado `index` (de `total`): do alto do corpo até o chão. `altura` é a do desenho (pixels da arte; veja `alturaDoAliado`).
+ * Serve para o mouse, a mira e as setas de intenção.
+ */
+export function allyRect(index: number, total = index + 1, altura = ALLY_ALTURA_FORMA): Rect {
   const p = allyPlace(index, total);
-  const k = p.escala / ALLY_ESCALA_FRENTE;
-  const w = Math.round(ALLY_W * k), h = Math.round(ALLY_H * k);
-  return { x: Math.round(p.cx - w / 2), y: Math.round(p.feet - h), w, h };
+  const h = Math.round((altura * ESCALA_BASE * p.escala) / UNIT);
+  const w = Math.round(h * 0.55);
+  return { x: Math.round(p.cx - w / 2), y: p.feet - h, w, h };
 }
 
 /** Faixa da intenção do inimigo `index`: logo acima dele. */
@@ -493,7 +502,7 @@ export const SELECT_PLAY_BUTTON: Rect = { x: 372, y: 218, w: 96, h: 18 };
 
 /** Botão "Opções" no canto de cima da tela inicial e logo abaixo do "Encerrar turno" no combate. */
 export const OPCOES_TITLE_BUTTON: Rect = { x: 4, y: 4, w: 84, h: 14 };
-export const OPCOES_COMBAT_BUTTON: Rect = { x: 384, y: 190, w: 90, h: 14 };
+export const OPCOES_COMBAT_BUTTON: Rect = { x: 384, y: 206, w: 90, h: 14 };
 /** Linhas da tela de Opções (as mesmas das listas de desbloqueios e do Santuário do Herói). */
 export const OPCOES_LINHAS = 2;
 

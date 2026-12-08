@@ -173,6 +173,11 @@ export interface OpcoesDeDesenho {
   pixelsPorUnidade?: number;
   /** Aceita escala fracionada (os aliados, menores que o herói). Sem isto a escala tem de ser inteira. */
   escalaLivre?: boolean;
+  /**
+   * Pixels físicos de tela por pixel interno (a escala do canvas). Com ele, a posição do sprite cai em pixel *físico* inteiro: com a
+   * escala escolhida para dar um número inteiro de pixels de tela por pixel da arte, todo pixel da arte sai do mesmo tamanho.
+   */
+  pixelFisico?: number;
 }
 
 export class SpriteAnimado {
@@ -336,7 +341,8 @@ function desenharQuadro(
   const ppu = opcoes.pixelsPorUnidade ?? 1;
   const { largura, altura } = r.def.frame;
   const px = 1 / ppu; // um pixel interno, na unidade do contexto
-  const snap = (v: number) => Math.round(v * ppu) / ppu;
+  const fis = opcoes.pixelFisico ?? 1;
+  const snap = (v: number) => Math.round(v * ppu * fis) / (ppu * fis);
   // Tamanho de um pixel do sprite na unidade do contexto: `escala` pixels internos.
   const k = escala * px;
   ctx.save();

@@ -209,11 +209,15 @@ export class BibliotecaDeEfeitos {
    * `camada`: `"frente"` (o padrão) desenha todos os efeitos, menos os de `EFEITOS_POR_TRAS`; `"tras"` desenha só esses
    * (o jogo os desenha antes do sprite do herói).
    */
-  desenhar(ctx: CanvasRenderingContext2D, escala = 1, pixelsPorUnidade = 1, camada: Camada = "frente"): void {
-    if (!Number.isInteger(escala) || escala < 1) throw new Error(`A escala dos efeitos deve ser um inteiro >= 1 (veio ${escala})`);
+  desenhar(
+    ctx: CanvasRenderingContext2D, escala = 1, pixelsPorUnidade = 1, camada: Camada = "frente",
+    opcoes: { /** aceita escala fracionada (a tela escolhe a que dá pixels de tela inteiros) */ livre?: boolean; /** pixels físicos por pixel interno */ pixelFisico?: number } = {},
+  ): void {
+    if (opcoes.livre ? !(escala > 0) : !Number.isInteger(escala) || escala < 1) throw new Error(`A escala dos efeitos deve ser um inteiro >= 1 (veio ${escala})`);
     const { largura, altura } = this.recursos.def.frame;
     const k = escala / pixelsPorUnidade;
-    const snap = (v: number) => Math.round(v * pixelsPorUnidade) / pixelsPorUnidade;
+    const fis = opcoes.pixelFisico ?? 1;
+    const snap = (v: number) => Math.round(v * pixelsPorUnidade * fis) / (pixelsPorUnidade * fis);
     for (const e of this.tocando) {
       if (EFEITOS_POR_TRAS.has(e.nome) !== (camada === "tras")) continue;
       const img = this.recursos.imagens[e.nome]!;

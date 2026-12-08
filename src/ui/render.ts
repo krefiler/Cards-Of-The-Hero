@@ -17,7 +17,7 @@ import {
   H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, RESET_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
   ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, characterTileRect, LIST_VIEW, TALENT_VIEW, TALENT_ROW_H, talentChipRect, TREE_ROW_H, TREE_NODE_H, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
-  shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, enemyPlace, ALLY_FORMA_W, ALLY_ESCALA_BASE, ALLY_ESCALA_FRENTE, CHAO_Y, HERO_CX, STATUS_DY, type AllyPlace, placeTooltip, powerRect, previewRect, POWER_ICON, type Rect,
+  shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, CHAO_Y, HERO_CX, STATUS_DY, type AllyPlace, placeTooltip, powerRect, previewRect, POWER_ICON, type Rect,
 } from "./layout";
 import { SpriteStore } from "./sprites";
 import { tipoDeJogada } from "../render/animacao";
@@ -217,8 +217,8 @@ export const DURACAO_BUFF_MS = 800;
 /** Quanto tempo um efeito em loop (a singularidade) fica sobre o alvo (ms). */
 const DURACAO_LOOP_MS = 900;
 
-/** Pixels internos por pixel do sprite do herói (inteiro: 2 = o dobro do tamanho de antes, sem borrar o pixel art). */
-export const ESCALA_SPRITE = 2;
+/** Pixels internos por pixel da arte na fileira da frente (herói, aliados e inimigos usam a mesma). Na tela vale `escalaArte()`. */
+export const ESCALA_SPRITE = ESCALA_BASE;
 
 /** De onde sai a carta quando não se sabe onde ela estava (o baralho). */
 const HAND_FALLBACK: Pt = { x: DRAW_PILE.x, y: DRAW_PILE.y };
@@ -367,7 +367,7 @@ export class Renderer {
     this.background();
     this.topBar();
     this.entities();
-    this.bib?.desenhar(ctx, ESCALA_SPRITE, UNIT);
+    this.bib?.desenhar(ctx, this.escalaArte(), UNIT, "frente", { livre: true, pixelFisico: this.scale });
     this.drawFloats();
     this.piles();
     this.energy();
@@ -508,7 +508,23 @@ export class Renderer {
   private rectDoAlvo(ref: FxTarget): Rect {
     if (typeof ref !== "object") return entityRect(ref, this.game.state.enemies.length);
     const i = this.game.view.allies.findIndex((a) => a.uid === ref.ally);
-    return allyRect(Math.max(0, i), this.game.view.allies.length);
+    return allyRect(Math.max(0, i), this.game.view.allies.length, alturaDoAliado(this.game.view.allies[Math.max(0, i)]?.defId));
+  }
+
+  /**
+   * Pixels internos por pixel da arte para quem está na `fileira`: uma escala só para herói, aliados e inimigos. Na tela ela dá um
+   * número INTEIRO de pixels físicos por pixel da arte (arredonda para baixo a partir de `ESCALA_BASE`, conforme a resolução); a fileira
+   * de trás usa ~90% disso, também inteiro (se arredondar para baixo cortaria mais de 30%, como com 2 ou 3 pixels, fica igual à da frente).
+   */
+  pxDeTelaPorPixelDaArte(fileira: "frente" | "tras" = "frente"): number {
+    const frente = Math.max(1, Math.floor(ESCALA_BASE * this.scale + 1e-6));
+    if (fileira === "frente") return frente;
+    const tras = Math.floor(0.9 * frente + 1e-6);
+    return tras >= 0.7 * frente - 1e-9 && tras >= 1 ? tras : frente;
+  }
+
+  escalaArte(fileira: "frente" | "tras" = "frente"): number {
+    return this.pxDeTelaPorPixelDaArte(fileira) / this.scale;
   }
 
   private nInimigos(): number { return this.game.state.enemies.length; }
@@ -624,7 +640,7 @@ export class Renderer {
   /** Retângulo (em unidades) que o herói animado ocupa, para as dicas não o cobrirem: do chão até o topo do desenho (sprite de 160: y 28). */
   private areaDoSprite(): Rect {
     const chaoY = HERO.y + HERO.h - 2;
-    const alto = ((this.heroAnim?.def.ancora.y ?? 152) - 8) * ESCALA_SPRITE / UNIT; // o desenho começa ~8 px abaixo do topo do quadro
+    const alto = ((this.heroAnim?.def.ancora.y ?? 152) - 8) * this.escalaArte() / UNIT; // o desenho começa ~8 px abaixo do topo do quadro
     const topo = Math.max(4, Math.round(chaoY - alto));
     return { x: HERO_CX - 48, y: topo, w: 96, h: HERO.y + HERO.h - topo };
   }
@@ -634,7 +650,7 @@ export class Renderer {
     const nome = Object.keys(ESCUDO_PX_POR_EFEITO).find((n) => this.bib?.nomes.includes(n));
     if (!nome) return null;
     const { chao } = this.pontosDoHeroi();
-    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * ESCALA_SPRITE;
+    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaArte();
     const px = ESCUDO_PX_POR_EFEITO[nome]!;
     return { nome, x: chao.x + Math.round(px.x * k) / UNIT, y: chao.y + Math.round(px.y * k) / UNIT };
   }
@@ -642,7 +658,7 @@ export class Renderer {
   /** Pontos do herói, em unidades: o chão (onde fica a âncora), a mão (de onde nasce a estocada) e o meio do corpo. */
   private pontosDoHeroi() {
     const chao = { x: HERO.x + HERO.w / 2, y: HERO.y + HERO.h - 2 };
-    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * ESCALA_SPRITE;
+    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaArte();
     return {
       chao,
       mao: { x: chao.x + Math.round(MAO_DO_HEROI_PX.x * k) / UNIT, y: chao.y + Math.round(MAO_DO_HEROI_PX.y * k) / UNIT },
@@ -710,7 +726,7 @@ export class Renderer {
   /** De onde o frasco sai: a mão esticada no quadro de lançamento, em unidades. */
   private maoDoArremesso(): Pt {
     const { chao } = this.pontosDoHeroi();
-    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * ESCALA_SPRITE;
+    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaArte();
     return { x: chao.x + Math.round(MAO_DO_ARREMESSO_PX.x * k) / UNIT, y: chao.y + Math.round(MAO_DO_ARREMESSO_PX.y * k) / UNIT };
   }
 
@@ -742,7 +758,7 @@ export class Renderer {
       nome = "constelacao";
     }
     const { chao, corpo } = this.pontosDoHeroi();
-    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * ESCALA_SPRITE;
+    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaArte();
     const px = (v: number) => Math.round(v * k) / UNIT;
     // A lápide pisa o chão, à direita do herói; a Legião do Véu fica atrás dele, um pouco acima e à direita.
     if (nome === "pacto_funerario") { this.bib!.tocarEfeito(nome, chao.x + px(PACTO_DESLOCAMENTO_PX), chao.y); return; }
@@ -773,7 +789,7 @@ export class Renderer {
     if (!this.bib) return [];
     const { chao, corpo } = this.pontosDoHeroi();
     const camadas = !nomes.includes("redemoinho"); // as auras novas giram no meio do corpo de 114 px; o redemoinho antigo, mais acima
-    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * ESCALA_SPRITE;
+    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaArte();
     const y = camadas ? chao.y - Math.round(AURA_CENTRO_PX * k) / UNIT : corpo.y; // o redemoinho antigo fica no meio do corpo de antes
     return nomes.map((n) => this.bib!.tocarEfeito(n, corpo.x, y, duracaoMs === undefined ? {} : { duracaoMs }));
   }
@@ -1015,11 +1031,11 @@ export class Renderer {
       const de = enemyRect(i, view.enemies.length);
       if (info.alvo === "aliado" && info.allyUid !== null) {
         const k = view.allies.findIndex((a) => a.uid === info.allyUid);
-        if (k >= 0) { visados.set(info.allyUid, (visados.get(info.allyUid) ?? 0) + 1); setas.push({ de, para: allyRect(k, total) }); }
+        if (k >= 0) { visados.set(info.allyUid, (visados.get(info.allyUid) ?? 0) + 1); setas.push({ de, para: allyRect(k, total, alturaDoAliado(view.allies[k]!.defId)) }); }
       } else if (info.alvo === "todos") {
         miraNoHeroi++;
         setas.push({ de, para: HERO });
-        view.allies.forEach((a, k) => { visados.set(a.uid, (visados.get(a.uid) ?? 0) + 1); setas.push({ de, para: allyRect(k, total) }); });
+        view.allies.forEach((a, k) => { visados.set(a.uid, (visados.get(a.uid) ?? 0) + 1); setas.push({ de, para: allyRect(k, total, alturaDoAliado(a.defId)) }); });
       } else {
         miraNoHeroi++;
         setas.push({ de, para: HERO });
@@ -1096,7 +1112,7 @@ export class Renderer {
       const estagio = a.noGrowth ? "Não cresce" : a.stage >= 3 ? "Adulto" : `crescimento ${a.stage}/3`;
       const extras = [a.turns !== undefined ? `Some em ${a.turns} turno${a.turns > 1 ? "s" : ""} (sem dar Alma).` : "", a.ignoresBlock ? "O ataque ignora bloqueio." : "", a.taunt ? "Provocação: os ataques inimigos de alvo único vão nele." : "", a.thorns > 0 ? `Espinhos ${a.thorns}: quem o atacar leva ${a.thorns} de dano.` : "", def?.description && !a.taunt && a.thorns === 0 && a.turns === undefined && !a.ignoresBlock && !a.noGrowth ? def.description : ""].filter(Boolean);
       this.hotspots.push({
-        key: `a:${a.uid}`, rect: allyRect(indice, total), title: a.name,
+        key: `a:${a.uid}`, rect: allyRect(indice, total, alturaDoAliado(a.defId)), title: a.name,
         body: [`Vida ${a.hp}/${a.maxHp}. Ataque ${a.attack}. ${estagio}.`, ...extras, "Ataca o primeiro inimigo no fim do seu turno."].join(" "), color: cor,
       });
     }
@@ -1104,9 +1120,9 @@ export class Renderer {
 
   /** Embaixo do aliado: barra de vida, ataque (dourado), vida e, se tem, os turnos (Espírito do Véu) e os ícones de Provocação e Espinhos. */
   private barraDoAliado(a: ViewAlly, lugar: AllyPlace, visado: number): void {
-    const k = lugar.escala / ALLY_ESCALA_FRENTE;
+    const k = lugar.escala;
     this.barraDoPe(lugar.cx, lugar.feet, {
-      hp: a.hp, maxHp: a.maxHp, block: 0, statuses: {}, bw: Math.round(34 * k), inimigo: false, owner: `a${a.uid}`,
+      hp: a.hp, maxHp: a.maxHp, block: 0, statuses: {}, bw: Math.round(40 * k), inimigo: false, owner: `a${a.uid}`,
       ataque: a.attack, ...(a.turns !== undefined ? { turnos: a.turns } : {}), visado, icones: [...(a.taunt ? ["taunt" as const] : []), ...(a.thorns > 0 ? ["thorns" as const] : [])],
     });
   }
@@ -1131,14 +1147,14 @@ export class Renderer {
   /** O aliado com arte: sprite no chão do lugar (escurecido na fileira de trás), a barra embaixo, o "!" de quem vai ser atacado e a mira de sacrifício. */
   private aliadoComArte(a: ViewAlly, lugar: AllyPlace, now: number, visado: number, comDica: boolean, indice: number, anim: SpriteAnimado, altura: number): void {
     const { ctx } = this;
-    const h = (altura * lugar.escala) / UNIT; // altura do corpo, em unidades
-    const k = lugar.escala / ALLY_ESCALA_FRENTE;
-    const larg = Math.round(26 * k);
+    const esc = this.escalaArte(lugar.fileira);
+    const h = (altura * esc) / UNIT; // altura do corpo, em unidades
+    const larg = Math.round(h * 0.5);
     rect(ctx, Math.round(lugar.cx - larg / 2), Math.round(lugar.feet - 1), larg, 3, "rgba(26,28,44,0.5)"); // sombra
     const golpe = this.impactos.get(`a${a.uid}`);
     const escuro = lugar.fileira === "tras" && "filter" in ctx;
     if (escuro) ctx.filter = "brightness(0.8)";
-    anim.desenhar(ctx, lugar.cx, lugar.feet, lugar.escala, { pixelsPorUnidade: UNIT, escalaLivre: true, flash: comDica && !!golpe && emFlash(now - golpe.t0) });
+    anim.desenhar(ctx, lugar.cx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, flash: comDica && !!golpe && emFlash(now - golpe.t0) });
     if (escuro) ctx.filter = "none";
     if (!comDica) return;
     this.sobre.push(() => this.barraDoAliado(a, lugar, visado));
@@ -1149,7 +1165,7 @@ export class Renderer {
   /** A forma simples (aliados sem arte): o corpo é o desenho-base ampliado (2x na frente), com ícones e pontos de crescimento; a barra vai embaixo. */
   private aliadoForma(a: ViewAlly, lugar: AllyPlace, now: number, visado: number, comDica: boolean, indice: number): void {
     const { ctx } = this;
-    const fk = lugar.escala / ALLY_ESCALA_BASE; // razão de ampliação do desenho-base
+    const fk = ALLY_FORMA_ESCALA * lugar.escala; // razão de ampliação do desenho-base
     const W_ = ALLY_FORMA_W;
     // O desenho-base é feito em coordenadas de antes; a ampliação é em torno do pé (cx, feet). O corpo (21 unidades) apoia no chão.
     ctx.save();
@@ -1212,11 +1228,12 @@ export class Renderer {
     const recuo = impacto ? recuoDoAlvo(now - impacto.t0, impacto.dir, reduzir) / UNIT : 0;
     const chao = { x: HERO.x + HERO.w / 2 + tremor + recuo, y: HERO.y + HERO.h - 2 };
     // A camada de trás da aura vem antes do sprite; a da frente é desenhada depois, junto dos demais efeitos (`entities` → `bib.desenhar`).
-    this.bib?.desenhar(ctx, ESCALA_SPRITE, UNIT, "tras");
-    s.desenhar(ctx, chao.x, chao.y, ESCALA_SPRITE, { pixelsPorUnidade: UNIT, flash: now < this.flashAte });
+    const esc = this.escalaArte();
+    this.bib?.desenhar(ctx, esc, UNIT, "tras", { livre: true, pixelFisico: this.scale });
+    s.desenhar(ctx, chao.x, chao.y, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, flash: now < this.flashAte });
     // Escudos da defesa: na frente do herói, com a mesma âncora dele.
     this.escudos = this.escudos.filter((t0) => now - t0 < s.duracaoEscudoMs);
-    for (const t0 of this.escudos) s.desenharEscudo(ctx, chao.x, chao.y, ESCALA_SPRITE, now - t0, { pixelsPorUnidade: UNIT });
+    for (const t0 of this.escudos) s.desenharEscudo(ctx, chao.x, chao.y, esc, now - t0, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale });
   }
 
   private offset(key: string, r: Rect, now: number, enemy: boolean): Rect {

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createCombat, endTurn, fullProfile, playCard, type CombatState } from "../src/engine";
 import { content as C } from "../src/data";
 import { App } from "../src/ui/app";
-import { CHAO_Y, HAND_Y, HERO, PROFUNDIDADE, W, allyPlace, allyRect, enemyRect, intentRect, type Rect } from "../src/ui/layout";
+import { alturaDoAliado, CHAO_Y, HAND_Y, HERO, PROFUNDIDADE, W, allyPlace, allyRect, enemyRect, intentRect, type Rect } from "../src/ui/layout";
 import { Renderer } from "../src/ui/render";
 import { intentInfo } from "../src/ui/text";
 import { applyEvent, initialView, snapView } from "../src/ui/view";
@@ -69,6 +69,31 @@ describe("layout dos aliados", () => {
     const passo = (n: number) => allyPlace(1, n).cx - allyPlace(0, n).cx;
     expect(passo(7)).toBeLessThan(passo(3));
     expect(allyPlace(6, 7).cx).toBeLessThan(enemyRect(0, 3).x);
+  });
+});
+
+describe("escala única dos sprites", () => {
+  it("herói, aliados e inimigos usam a mesma escala: pixels de tela inteiros por pixel da arte, arredondados para baixo", () => {
+    const { renderer } = setup();
+    const casos: [number, number, number][] = [[1, 2, 2], [1.3333, 2, 2], [2, 4, 3], [2.6667, 5, 4], [3, 6, 5]];
+    for (const [escala, frente, tras] of casos) {
+      renderer.setScale(escala);
+      expect(renderer.pxDeTelaPorPixelDaArte("frente"), `${escala}`).toBe(frente);
+      expect(renderer.pxDeTelaPorPixelDaArte("tras"), `${escala} atrás`).toBe(tras);
+      expect(Math.abs(renderer.escalaArte("frente") * escala - frente)).toBeLessThan(1e-9); // pixels de tela por pixel da arte = inteiro
+    }
+  });
+
+  it("o Cavaleiro Ossudo tem a altura do Necromante (a arte é igual) e o Esqueleto bate no ombro", () => {
+    expect(alturaDoAliado("cavaleiro-ossudo")).toBeGreaterThanOrEqual(113);
+    expect(alturaDoAliado("cavaleiro-ossudo")).toBeLessThanOrEqual(115);
+    const razao = alturaDoAliado("esqueleto") / alturaDoAliado("cavaleiro-ossudo");
+    expect(razao).toBeGreaterThan(0.65);
+    expect(razao).toBeLessThan(0.8);
+    // Na tela: a mesma escala para os dois, então as áreas seguem a razão da arte.
+    const cav = allyRect(0, 1, alturaDoAliado("cavaleiro-ossudo")), esq = allyRect(0, 1, alturaDoAliado("esqueleto"));
+    expect(cav.h).toBe(Math.round(114));
+    expect(esq.h / cav.h).toBeCloseTo(razao, 1);
   });
 });
 
