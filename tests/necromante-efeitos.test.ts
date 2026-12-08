@@ -22,10 +22,12 @@ const fakeCtx = () => new Proxy({} as Record<string | symbol, unknown>, {
 beforeEach(() => { limparCacheDeEfeitos(); limparCacheDeSprites(); });
 
 describe("arquivos e catálogo", () => {
-  it("o catálogo aponta a folha e os efeitos do Necromante, e o personagem cita o sprite", () => {
+  it("o catálogo aponta a folha, os efeitos e os retratos do Necromante, e o personagem cita o sprite", () => {
     expect(SPRITES["necromante"]).toEqual({
       folha: "/assets/sprites/herois/necromante/necromante_160_v1.json",
       efeitos: "/assets/sprites/herois/necromante/efeitos/necromante_efeitos.json",
+      retratos: "/assets/sprites/herois/necromante/retratos/necromante_retratos.json",
+      rostoCombate: "/assets/sprites/herois/necromante/retratos/necromante_rosto_expressoes_pixel_48.png",
     });
     expect(C.characters["necromante"]!.spriteAnimado).toBe("necromante");
   });
