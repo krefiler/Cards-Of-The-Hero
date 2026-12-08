@@ -11,6 +11,7 @@ import { carregarEfeitos, limparCacheDeEfeitos, type BibliotecaDeEfeitos } from 
 import { FLASH_ALVO_MS } from "../src/render/impacto";
 import { SPRITES, caminhosDoSprite } from "../src/render/catalogo";
 import { App } from "../src/ui/app";
+import { CHAO_Y, HERO_CX } from "../src/ui/layout";
 import { Renderer, ESCALA_SPRITE, ESCUDO_ARCANO_PX, ESCUDO_PX_POR_EFEITO, MAO_DO_ARREMESSO_PX, DURACAO_BUFF_MS } from "../src/ui/render";
 
 const DIR = new URL("../public/assets/sprites/herois/espadachim_arcano/", import.meta.url);
@@ -291,12 +292,12 @@ describe("desenhar", () => {
     expect(destinos.size).toBe(1);
   });
 
-  it("no jogo (1 unidade = 2 pixels internos) o sprite mede 80x80 unidades e a âncora cai no ponto", async () => {
+  it("no jogo (1 unidade = 2 pixels internos) o sprite do herói (2x) mede 160x160 unidades e a âncora cai no ponto", async () => {
     const s = await novo();
     const { ctx, calls } = fakeCtx();
     s.desenhar(ctx, 68, 100, ESCALA_SPRITE, { pixelsPorUnidade: 2 });
     const [, , , , , dx, dy, dw, dh] = draws(calls)[0]!.args as number[];
-    expect([dx, dy, dw, dh]).toEqual([-40, -76, 80, 80]);
+    expect([dx, dy, dw, dh]).toEqual([-80, -152, 160, 160]);
   });
 
   it("a escala é sempre inteira: 2x dobra o tamanho, 1,5 e 0 são recusadas", async () => {
@@ -631,8 +632,8 @@ describe("defesa e vitória no combate", () => {
     expect(e).toBeDefined();
     expect(e.duracaoMs).toBe(600); // o tempo da animação de defesa (6 quadros a 10 fps)
     // À frente da mão estendida do herói (68, 100 = pés; mão a 74 px à frente e 66 acima).
-    expect(e.x).toBeCloseTo(68 + ESCUDO_ARCANO_PX.x / 2, 5);
-    expect(e.y).toBeCloseTo(100 + ESCUDO_ARCANO_PX.y / 2, 5);
+    expect(e.x).toBeCloseTo(HERO_CX + ESCUDO_ARCANO_PX.x * ESCALA_SPRITE / 2, 5);
+    expect(e.y).toBeCloseTo(CHAO_Y + ESCUDO_ARCANO_PX.y * ESCALA_SPRITE / 2, 5);
     c.calls.length = 0;
     c.frames(5, 16);
     expect(draws(c.calls).some((d) => (d.args[0] as { nome?: string }).nome === "espadachim_escudo_arcano")).toBe(true);
@@ -825,9 +826,9 @@ describe("a folha da Bruxa Astral (v4)", () => {
     const e = c.bib()!.ativos.find((x) => x.nome === "cristal_astral")!;
     expect(e).toBeDefined();
     expect(e.duracaoMs).toBe(600); // o tempo da animação de defesa (6 quadros a 10 fps)
-    expect(e.x).toBeCloseTo(68 + ESCUDO_PX_POR_EFEITO["cristal_astral"]!.x / 2, 5);
-    expect(e.y).toBeCloseTo(100 + ESCUDO_PX_POR_EFEITO["cristal_astral"]!.y / 2, 5);
-    expect(e.x).toBeGreaterThan(68 + ESCUDO_PX_POR_EFEITO["escudo_arcano"]!.x / 2 - 10); // à frente, como o escudo do Arcano
+    expect(e.x).toBeCloseTo(HERO_CX + ESCUDO_PX_POR_EFEITO["cristal_astral"]!.x * ESCALA_SPRITE / 2, 5);
+    expect(e.y).toBeCloseTo(CHAO_Y + ESCUDO_PX_POR_EFEITO["cristal_astral"]!.y * ESCALA_SPRITE / 2, 5);
+    expect(e.x).toBeGreaterThan(HERO_CX + ESCUDO_PX_POR_EFEITO["escudo_arcano"]!.x * ESCALA_SPRITE / 2 - 10); // à frente, como o escudo do Arcano
     c.calls.length = 0;
     c.frames(5, 16);
     expect(draws(c.calls).some((d) => (d.args[0] as { nome?: string }).nome === "bruxa_astral_cristal_astral")).toBe(true);
@@ -942,8 +943,8 @@ describe("os efeitos do Alquimista Errante", () => {
     jogar(c, "gota-acida");
     ate(c, "pocao_arremessada");
     const voo = c.bib()!.ativos.find((e) => e.nome === "pocao_arremessada")!;
-    expect(voo.x).toBeCloseTo(68 + MAO_DO_ARREMESSO_PX.x / 2, 5);
-    expect(voo.y).toBeCloseTo(100 + MAO_DO_ARREMESSO_PX.y / 2, 5);
+    expect(voo.x).toBeCloseTo(HERO_CX + MAO_DO_ARREMESSO_PX.x * ESCALA_SPRITE / 2, 5);
+    expect(voo.y).toBeCloseTo(CHAO_Y + MAO_DO_ARREMESSO_PX.y * ESCALA_SPRITE / 2, 5);
     expect(voo.ate!.x).toBeGreaterThan(voo.x);
   });
 
@@ -970,7 +971,7 @@ describe("os efeitos do Alquimista Errante", () => {
     ate(c, "nuvem_toxica");
     expect(quantos(c, "nuvem_toxica")).toBe(1);
     const nuvem = c.bib()!.ativos.find((e) => e.nome === "nuvem_toxica")!;
-    expect(nuvem.x).toBeGreaterThan(68 + 40); // sobre o inimigo, não sobre o herói
+    expect(nuvem.x).toBeGreaterThan(HERO_CX + 40); // sobre o inimigo, não sobre o herói
   });
 
   it("a Detonação da Instabilidade toca a explosão sobre cada inimigo e mantém o aviso; o Detonador não repete", async () => {
@@ -1024,8 +1025,8 @@ describe("os efeitos do Alquimista Errante", () => {
       const e = c.bib()!.ativos.find((x) => x.nome === "escudo_alquimico")!;
       expect(e, id).toBeDefined();
       expect(e.duracaoMs).toBe(600);
-      expect(e.x).toBeCloseTo(68 + ESCUDO_PX_POR_EFEITO["escudo_alquimico"]!.x / 2, 5);
-      expect(e.y).toBeCloseTo(100 + ESCUDO_PX_POR_EFEITO["escudo_alquimico"]!.y / 2, 5);
+      expect(e.x).toBeCloseTo(HERO_CX + ESCUDO_PX_POR_EFEITO["escudo_alquimico"]!.x * ESCALA_SPRITE / 2, 5);
+      expect(e.y).toBeCloseTo(CHAO_Y + ESCUDO_PX_POR_EFEITO["escudo_alquimico"]!.y * ESCALA_SPRITE / 2, 5);
       expect((c.renderer as unknown as { escudos: number[] }).escudos).toHaveLength(0);
     }
   });
@@ -1041,8 +1042,8 @@ describe("os efeitos do Alquimista Errante", () => {
       expect(quantos(c, "aura_alquimica"), id).toBe(1);
       const a = c.bib()!.ativos.find((x) => x.nome === "aura_alquimica")!;
       expect(a.duracaoMs).toBe(DURACAO_BUFF_MS);
-      expect(a.x).toBeCloseTo(68, 5); // o corpo do herói
-      expect(a.y).toBeLessThan(100); // acima do chão
+      expect(a.x).toBeCloseTo(HERO_CX, 5); // o corpo do herói
+      expect(a.y).toBeLessThan(CHAO_Y); // acima do chão
       expect(a.ate).toBeUndefined();
     }
   });

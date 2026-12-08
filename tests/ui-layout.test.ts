@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  canvasOffset, CARD_W, H, HAND_Y, INTERNAL_H, INTERNAL_W, UNIT, W, displayMetrics, enemyRect, handIndexAt, handRects, inside, integerScale, toGameCoords, HERO, DRAW_PILE,
+  canvasOffset, CARD_W, H, HAND_Y, INTERNAL_H, INTERNAL_W, UNIT, W, displayMetrics, enemyRect, enemyPlace, CHAO_Y, PROFUNDIDADE, STATUS_DY, handIndexAt, handRects, inside, integerScale, toGameCoords, HERO, DRAW_PILE,
   DISCARD_PILE, EXHAUST_PILE, END_TURN,
 } from "../src/ui/layout";
 
@@ -133,8 +133,8 @@ describe("mão de cartas", () => {
       expect(zoom.w / base.w).toBeLessThan(1.4);
       expect(zoom.y).toBeLessThan(base.y);
       expect(zoom.y + zoom.h).toBeLessThanOrEqual(H);
-      expect(zoom.y).toBeGreaterThanOrEqual(enemyRect(0).y + enemyRect(0).h + 4 + 22 + 12); // abaixo da 1ª fileira de ícones de status (a 2ª é rara)
-      expect(base.y - zoom.y).toBeGreaterThanOrEqual(26 + 6 - 1); // sobe além de só crescer
+      expect(zoom.y).toBeGreaterThanOrEqual(enemyRect(0, 5).y + enemyRect(0, 5).h); // abaixo do corpo dos inimigos (a carta só encobre as barras, e só enquanto o mouse está nela)
+      expect(base.y - zoom.y).toBeGreaterThanOrEqual(26 - 1); // sobe além de só crescer
     }
   });
 
@@ -161,13 +161,29 @@ describe("mão de cartas", () => {
 });
 
 describe("elementos fixos", () => {
-  it("inimigos não se sobrepõem entre si nem ao herói", () => {
-    const rs = [0, 1, 2, 3].map(enemyRect);
-    for (let i = 0; i < rs.length; i++) {
-      expect(rs[i]!.x + rs[i]!.w).toBeLessThanOrEqual(W);
-      if (i > 0) expect(rs[i]!.x).toBeGreaterThanOrEqual(rs[i - 1]!.x + rs[i - 1]!.w);
+  it("inimigos: lado direito (de ~50% em diante), espaçados por igual; com 4 ou mais, duas profundidades", () => {
+    for (const n of [1, 2, 3, 4, 5]) {
+      const rs = Array.from({ length: n }, (_, i) => enemyRect(i, n));
+      const ps = Array.from({ length: n }, (_, i) => enemyPlace(i, n));
+      rs.forEach((r, i) => {
+        expect(r.x, `x ${i}/${n}`).toBeGreaterThanOrEqual(Math.floor(W * 0.5) + 2);
+        expect(r.x + r.w).toBeLessThanOrEqual(W);
+        expect(r.x).toBeGreaterThanOrEqual(HERO.x + HERO.w);
+        expect(r.y + r.h, `pés ${i}/${n}`).toBeLessThanOrEqual(CHAO_Y + 2);
+        expect(r.y - 13, "a intenção cabe acima").toBeGreaterThanOrEqual(36);
+      });
+      // Com até 3 inimigos: uma só fileira, sem se tocar e espaçados por igual. Com 4+: ímpares na frente (1ª, 3ª, 5ª), pares atrás.
+      if (n < 4) {
+        expect(ps.every((p) => p.fileira === "frente" && p.feet === CHAO_Y)).toBe(true);
+        for (let i = 1; i < n; i++) expect(rs[i]!.x).toBeGreaterThanOrEqual(rs[i - 1]!.x + rs[i - 1]!.w);
+        if (n >= 3) expect(ps[2]!.cx - ps[1]!.cx).toBeCloseTo(ps[1]!.cx - ps[0]!.cx, 5);
+      } else {
+        expect(ps.map((p) => p.fileira)).toEqual(Array.from({ length: n }, (_, i) => (i % 2 === 0 ? "frente" : "tras")));
+        ps.forEach((p) => expect(p.feet).toBe(p.fileira === "frente" ? CHAO_Y : CHAO_Y - PROFUNDIDADE));
+        for (let i = 2; i < n; i++) expect(rs[i]!.x).toBeGreaterThanOrEqual(rs[i - 2]!.x + rs[i - 2]!.w); // a mesma fileira não se cobre
+        expect(ps[1]!.cx - ps[0]!.cx).toBeCloseTo(ps[n - 1]!.cx - ps[n - 2]!.cx, 5);
+      }
     }
-    expect(rs[0]!.x).toBeGreaterThanOrEqual(HERO.x + HERO.w);
   });
 
   it("pilhas e botão cabem na tela sem se sobrepor", () => {
@@ -183,14 +199,14 @@ describe("elementos fixos", () => {
 });
 
 describe("espaços de inimigo com invocação", () => {
-  it("os 5 espaços cabem na tela sem sobrepor uns aos outros nem ao botão de encerrar o turno", async () => {
-    const { enemyRect: er, END_TURN: end, MAX_ENEMIES_SLOTS } = await import("../src/ui/layout").then((m) => ({ ...m, MAX_ENEMIES_SLOTS: 5 }));
-    const rects = Array.from({ length: MAX_ENEMIES_SLOTS }, (_, i) => er(i));
-    rects.forEach((r, i) => {
+  it("os 5 espaços cabem na tela, acima da mão e longe do botão de encerrar o turno, com as barras abaixo dos pés", async () => {
+    const { enemyRect: er, enemyPlace: ep, END_TURN: end } = await import("../src/ui/layout");
+    for (let i = 0; i < 5; i++) {
+      const r = er(i, 5);
       expect(r.x + r.w).toBeLessThanOrEqual(480);
-      if (i > 0) expect(r.x).toBeGreaterThanOrEqual(rects[i - 1]!.x + rects[i - 1]!.w + 4);
       expect(r.y + r.h).toBeLessThan(end.y);
-    });
+      expect(ep(i, 5).feet + STATUS_DY + 11).toBeLessThanOrEqual(HAND_Y - 1); // barra, número e a 1ª fileira de ícones (11 de altura) terminam antes da mão
+    }
   });
 });
 

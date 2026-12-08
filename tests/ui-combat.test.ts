@@ -5,7 +5,7 @@ import { createProfile, fullProfile, type CardInstance } from "../src/engine";
 import { content as C } from "../src/data";
 import { App } from "../src/ui/app";
 import {
-  DISCARD_PILE, END_TURN, EXHAUST_PILE, H, HERO, HAND_Y, PREVIEW_H, PREVIEW_W, W, enemyRect, handRects, intentRect, placeTooltip, potionSlotRect,
+  DISCARD_PILE, END_TURN, EXHAUST_PILE, H, HERO, HAND_Y, CHAO_Y, STATUS_DY, enemyPlace, PREVIEW_H, PREVIEW_W, W, enemyRect, handRects, intentRect, placeTooltip, potionSlotRect,
   powerRect, previewRect, relicCombatRect, POWER_ICON, CARD_W, CARD_H, type Rect,
 } from "../src/ui/layout";
 import { Renderer } from "../src/ui/render";
@@ -151,17 +151,17 @@ describe("carta ampliada", () => {
         expect(p.h).toBe(PREVIEW_H);
         expect(p.x).toBeGreaterThanOrEqual(0);
         expect(p.y + p.h).toBeLessThanOrEqual(H);
-        for (const other of [HERO, END_TURN, ...[0, 1, 2, 3, 4].flatMap((e) => [enemyRect(e), intentRect(e)])]) {
+        for (const other of [HERO, END_TURN, ...[0, 1, 2, 3, 4].flatMap((e) => [enemyRect(e, 5), intentRect(e, 5)])]) {
           expect(overlap(p, other), `mão ${n}, carta ${i}`).toBe(false);
         }
       }
     }
   });
 
-  it("deixa livre a 1ª fileira de ícones de status dos inimigos (a 2ª, rara, pode ser tocada pelos últimos 6 de altura)", () => {
+  it("só encobre as barras de vida dos inimigos (nunca o corpo), e só enquanto o mouse está na carta", () => {
     const p = previewRect(handRects(5, 2)[2]!);
-    const statusBottom = enemyRect(0).y + enemyRect(0).h + 4 + 22 + (CHIP_H + 1);
-    expect(p.y).toBeGreaterThanOrEqual(statusBottom);
+    for (let e = 0; e < 5; e++) expect(p.y).toBeGreaterThanOrEqual(enemyRect(e, 5).y + enemyRect(e, 5).h - 13); // (a fileira de trás termina 13 acima)
+    expect(p.y).toBeGreaterThanOrEqual(enemyRect(0, 5).y + enemyRect(0, 5).h);
   });
 });
 
@@ -175,10 +175,10 @@ describe("barra de Poderes ativos", () => {
       expect(r.w).toBe(16);
       expect(r.h).toBe(16);
       expect(r.y).toBeGreaterThan(12); // abaixo do contador de turno (y 4, 8 de altura)
-      for (const other of [HERO, ...[0, 1, 2, 3, 4].flatMap((e) => [enemyRect(e), intentRect(e)]), relicCombatRect(0)]) expect(overlap(r, other)).toBe(false);
+      for (const other of [HERO, ...[0, 1, 2, 3, 4].flatMap((e) => [enemyRect(e, 5), intentRect(e, 5)]), relicCombatRect(0)]) expect(overlap(r, other)).toBe(false);
       if (i > 0) expect(r.x).toBeGreaterThanOrEqual(powerRect(i - 1).x + 16);
     }
-    expect(powerRect(0).x).toBeLessThan(10);
+    expect(powerRect(0).x).toBeGreaterThanOrEqual(HERO.x + HERO.w); // à direita do herói, que em 2x ocupa o alto da esquerda
   });
 
   it("não choca com as relíquias nem com as poções", () => {
@@ -308,8 +308,8 @@ describe("dicas", () => {
     g.state.enemies[0]!.statuses = { mark: 3 };
     g.view.enemies[0]!.statuses = { mark: 3 };
     frames(3);
-    const e = enemyRect(0);
-    const chips = layoutChips({ mark: 3 }, e.x + e.w / 2, e.y + e.h + 4 + 22, (s) => s.length * 6);
+    const lugar = enemyPlace(0, g.state.enemies.length);
+    const chips = layoutChips({ mark: 3 }, lugar.cx, lugar.feet + STATUS_DY, textWidth);
     const c = chips[0]!.rect;
     app.pointerMove(c.x + 2, c.y + 2);
     texts.length = 0;
@@ -345,8 +345,8 @@ describe("posição das dicas", () => {
   it("fica na tela e não cobre personagens, inimigos nem intenções, para qualquer elemento do combate", () => {
     const anchors: Rect[] = [
       ...Array.from({ length: 6 }, (_, i) => powerRect(i)), ...Array.from({ length: 8 }, (_, i) => relicCombatRect(i)),
-      ...[0, 1, 2].flatMap((e) => [0, 1, 2, 3].map((k) => ({ x: enemyRect(e).x + k * 14, y: enemyRect(e).y + 76, w: 13, h: CHIP_H }))),
-      { x: HERO.x + 4, y: HERO.y + 76, w: 13, h: CHIP_H },
+      ...[0, 1, 2].flatMap((e) => [0, 1, 2, 3].map((k) => ({ x: enemyRect(e).x + k * 14, y: enemyRect(e).y + enemyRect(e).h + 14, w: 13, h: CHIP_H }))),
+      { x: HERO.x + 4, y: HERO.y + HERO.h + 14, w: 13, h: CHIP_H },
     ];
     for (const a of anchors) {
       for (const size of [{ w: 140, h: 40 }, { w: 120, h: 58 }]) {
@@ -362,7 +362,7 @@ describe("posição das dicas", () => {
   });
 
   it("prefere colar no elemento: embaixo dele quando cabe", () => {
-    const anchor: Rect = { x: 300, y: 128, w: 13, h: 11 };
+    const anchor: Rect = { x: 300, y: CHAO_Y + STATUS_DY, w: 13, h: 11 };
     const box = placeTooltip(anchor, { w: 100, h: 30 }, avoid);
     expect(box.y).toBe(anchor.y + anchor.h + 2);
   });
@@ -377,7 +377,7 @@ describe("o que o desenho nunca cobre", () => {
       ...Array.from({ length: 3 }, (_, i) => potionSlotRect(i, 3)),
     ];
     for (const r of hud) {
-      for (const other of [HERO, ...[0, 1, 2, 3, 4].flatMap((e) => [enemyRect(e), intentRect(e)])]) expect(overlap(r, other)).toBe(false);
+      for (const other of [HERO, ...[0, 1, 2, 3, 4].flatMap((e) => [enemyRect(e, 5), intentRect(e, 5)])]) expect(overlap(r, other)).toBe(false);
     }
   });
 

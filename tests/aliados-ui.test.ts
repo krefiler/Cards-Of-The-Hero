@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createCombat, endTurn, fullProfile, playCard, type CombatState } from "../src/engine";
 import { content as C } from "../src/data";
 import { App } from "../src/ui/app";
-import { ALLY_H, ALLY_W, HAND_Y, HERO, W, allyPlace, allyRect, enemyRect, intentRect, type Rect } from "../src/ui/layout";
+import { CHAO_Y, HAND_Y, HERO, PROFUNDIDADE, W, allyPlace, allyRect, enemyRect, intentRect, type Rect } from "../src/ui/layout";
 import { Renderer } from "../src/ui/render";
 import { intentInfo } from "../src/ui/text";
 import { applyEvent, initialView, snapView } from "../src/ui/view";
@@ -43,30 +43,32 @@ function setup() {
 }
 
 describe("layout dos aliados", () => {
-  it("5 aliados (7 com o Senhor dos Mortos) à frente do herói, em duas fileiras, sem se cobrir e fora da área dos inimigos e da mão", () => {
+  it("até 7 aliados à frente do herói, na zona esquerda (até ~45% da largura), sem passar da área dos inimigos nem da mão", () => {
     for (const n of [1, 3, 5, 7]) {
       const rs = Array.from({ length: n }, (_, i) => allyRect(i, n));
       const ps = Array.from({ length: n }, (_, i) => allyPlace(i, n));
       rs.forEach((r, i) => {
-        expect(r.w).toBe(ALLY_W);
-        expect(r.h).toBe(ALLY_H);
-        expect(r.x, `x ${i}/${n}`).toBeGreaterThanOrEqual(HERO.x + HERO.w);
-        expect(r.x + r.w).toBeLessThanOrEqual(W);
+        expect(r.y + r.h, `pé ${i}/${n}`).toBeLessThanOrEqual(CHAO_Y);
+        expect(r.x, `x ${i}/${n}`).toBeGreaterThanOrEqual(HERO.x + HERO.w - 12); // logo à frente do herói
+        expect(r.x + r.w, `borda ${i}/${n}`).toBeLessThanOrEqual(Math.ceil(W * 0.45));
         expect(ps[i]!.feet, `pé ${i}/${n}`).toBeLessThanOrEqual(HAND_Y);
-        expect(r.y).toBeGreaterThanOrEqual(enemyRect(0).y + enemyRect(0).h + 4); // abaixo dos inimigos (o corpo deles termina antes da barra de vida)
+        expect(r.x + r.w).toBeLessThan(enemyRect(0, 3).x); // antes dos inimigos
       });
-      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) expect(overlap(rs[i]!, rs[j]!), `${i}/${j} de ${n}`).toBe(false);
+      // Na mesma fileira ninguém se cobre (até 5 aliados; com 7 o campo aperta).
+      if (n <= 5) for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j += 2) expect(overlap(rs[i]!, rs[j]!), `${i}/${j} de ${n}`).toBe(false);
     }
   });
 
-  it("fileiras alternadas: a de trás é mais alta na tela e 90% da escala da frente; o campo apertado encolhe", () => {
+  it("fileiras alternadas: as posições ímpares (1ª, 3ª...) na frente com os pés no chão e 100%; as pares atrás, 13 unidades acima e a 90%", () => {
     const normal = Array.from({ length: 5 }, (_, i) => allyPlace(i, 5));
-    expect(normal.map((p) => p.fileira)).toEqual(["tras", "frente", "tras", "frente", "tras"]);
-    expect(normal[0]!.feet).toBeLessThan(normal[1]!.feet);
-    expect(normal[0]!.escala / normal[1]!.escala).toBeCloseTo(0.9, 1);
-    const apertado = Array.from({ length: 7 }, (_, i) => allyPlace(i, 7));
-    expect(apertado[1]!.escala).toBeLessThan(normal[1]!.escala);
-    expect(apertado[6]!.cx).toBeLessThan(enemyRect(2).x + 140);
+    expect(normal.map((p) => p.fileira)).toEqual(["frente", "tras", "frente", "tras", "frente"]);
+    expect(normal[0]!.feet).toBe(CHAO_Y);
+    expect(normal[1]!.feet).toBe(CHAO_Y - PROFUNDIDADE);
+    expect(normal[1]!.escala / normal[0]!.escala).toBeCloseTo(0.9, 5);
+    // O espaçamento encolhe para caber 7 sem sair da zona.
+    const passo = (n: number) => allyPlace(1, n).cx - allyPlace(0, n).cx;
+    expect(passo(7)).toBeLessThan(passo(3));
+    expect(allyPlace(6, 7).cx).toBeLessThan(enemyRect(0, 3).x);
   });
 });
 

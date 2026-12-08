@@ -22,67 +22,106 @@ export const HAND_Y = 178;
 export const HAND_CENTER_X = 218;
 export const HAND_MAX_W = 330;
 
-export const HERO: Rect = { x: 40, y: 50, w: 56, h: 52 };
-export const END_TURN: Rect = { x: 384, y: 166, w: 90, h: 20 };
+/**
+ * CHÃO ÚNICO. Herói, aliados e inimigos apoiam os pés (a âncora 80,152 das folhas) numa mesma linha de chão. A linha fica em y = 150
+ * (300 pixels internos de 540; as barras de vida e os status ficam logo abaixo e terminam acima da mão, que começa em 178).
+ * Quem está na "fileira de trás" (aliados e inimigos nas posições pares, contando de 1) tem os pés `PROFUNDIDADE` unidades acima
+ * do chão, escala `ESCALA_TRAS` (90%) e é desenhado antes, um pouco escurecido. O céu/parede fica acima da linha e o piso abaixo dela.
+ */
+export const CHAO_Y = 150;
+export const PROFUNDIDADE = 13;
+export const ESCALA_TRAS = 0.9;
+
+/** O herói: perto da borda esquerda. Os pés (o chão) ficam em `HERO.y + HERO.h - 2` = `CHAO_Y`. */
+export const HERO_CX = 62;
+/** Embaixo dos pés: a barra de vida (4 de altura) a 2 unidades, o número a 8 e a 1ª fileira de ícones de status a 16 (termina em 27, antes da mão, que começa em 178). */
+export const STATUS_DY = 16;
+export const HERO: Rect = { x: HERO_CX - 32, y: CHAO_Y + 2 - 102, w: 64, h: 102 };
+export const END_TURN: Rect = { x: 384, y: 184, w: 90, h: 20 };
 export const DRAW_PILE: Rect = { x: 4, y: 226, w: 50, h: 40 };
 export const DISCARD_PILE: Rect = { x: 426, y: 226, w: 50, h: 40 };
 export const EXHAUST_PILE: Rect = { x: 374, y: 226, w: 50, h: 40 };
 export const ENERGY_ORB = { cx: 24, cy: 202, r: 16 };
-export function enemyRect(index: number): Rect {
-  return { x: 150 + index * 62, y: 50, w: 56, h: 52 };
-}
 
-/**
- * Aliados: ficam à frente do herói, entre ele e os inimigos, em duas fileiras alternadas (o 1º atrás, o 2º à frente, o 3º atrás...).
- * A de trás fica mais alta na tela e um pouco menor (90%); a da frente, mais baixa. Os dois grupos de x se intercalam, então um
- * não cobre o outro. Abaixo dos inimigos (e da barra de vida deles) e acima da mão. Com mais de 5 aliados (7 com o Senhor dos
- * Mortos) o espaçamento e a escala diminuem.
- */
-export const ALLY_W = 26;
-export const ALLY_H = 48;
-/** Largura e altura (em unidades) das formas simples dos aliados sem arte. */
-export const ALLY_FORMA_W = 23;
-export const ALLY_FORMA_H = 38;
-const ALLY_X0 = 112;
-const ALLY_FEET_TRAS = 160;
-const ALLY_FEET_FRENTE = 176;
-/** Pixels internos por pixel do sprite do aliado: a fileira da frente e a de trás (90% da frente). */
-const ALLY_ESCALA_FRENTE = 0.55;
-const ALLY_ESCALA_TRAS = 0.5;
-/** A partir de quantos aliados o campo aperta (o espaçamento e a escala caem para ~85%). */
-export const ALLY_CAMPO_NORMAL = 5;
-
-export interface AllyPlace {
-  /** Centro e pé (chão) do aliado, em unidades. */
+/** Onde um personagem do campo está: centro e pé (chão) em unidades, escala relativa e fileira. */
+export interface Lugar {
   cx: number;
   feet: number;
-  /** Escala do sprite (pixels internos por pixel do desenho). */
   escala: number;
-  /** Fileira: a de trás é desenhada primeiro. */
   fileira: "tras" | "frente";
 }
 
+/**
+ * Inimigos: do meio da tela para a direita (de x = 244 a 476, o lado direito começa em ~50%), espaçados por igual. Com 4 ou mais,
+ * as posições pares (contando de 1) ficam atrás (pés 13 unidades acima, 90%) e o espaçamento encolhe para caber 5.
+ */
+export const ENEMY_ZONA = { x0: 244, x1: 476 };
+export const ENEMY_W = 72;
+export const ENEMY_H = 92;
+/** A partir de quantos inimigos entra a segunda profundidade. */
+export const INIMIGOS_EM_DUAS_FILEIRAS = 4;
+
+export function enemyPlace(index: number, total = 3): Lugar {
+  const n = Math.max(1, total);
+  const duas = n >= INIMIGOS_EM_DUAS_FILEIRAS;
+  const tras = duas && index % 2 === 1;
+  const largura = ENEMY_ZONA.x1 - ENEMY_ZONA.x0;
+  const cx = duas
+    ? ENEMY_ZONA.x0 + ENEMY_W / 2 + (index * (largura - ENEMY_W)) / (n - 1)
+    : ENEMY_ZONA.x0 + ((index + 0.5) * largura) / n;
+  return { cx, feet: tras ? CHAO_Y - PROFUNDIDADE : CHAO_Y, escala: tras ? ESCALA_TRAS : 1, fileira: tras ? "tras" : "frente" };
+}
+
+/** Caixa do inimigo `index` (de `total`): o corpo, do alto até 2 unidades abaixo dos pés. */
+export function enemyRect(index: number, total = 3): Rect {
+  const p = enemyPlace(index, total);
+  const w = Math.round(ENEMY_W * p.escala), h = Math.round(ENEMY_H * p.escala);
+  return { x: Math.round(p.cx - w / 2), y: Math.round(p.feet + 2 - h), w, h };
+}
+
+/**
+ * Aliados: em linha logo à frente do herói (à direita dele), até ~45% da largura, alternando duas profundidades: as posições ímpares
+ * (1ª, 3ª...) ficam na frente (pés no chão, escala 100%); as pares, atrás (pés 13 unidades acima, 90%, escurecidas). A de trás é
+ * desenhada primeiro. O espaçamento encolhe para caber 7.
+ */
+export const ALLY_W = 36;
+export const ALLY_H = 62;
+/** Largura e altura (em unidades) das formas simples dos aliados sem arte, no desenho-base (que é ampliado). */
+export const ALLY_FORMA_W = 23;
+export const ALLY_FORMA_H = 38;
+export const ALLY_ZONA = { x0: 118, x1: 198 };
+/** Pixels internos por pixel do sprite do aliado na fileira da frente (100%): 2x o tamanho de antes (0,55). */
+export const ALLY_ESCALA_FRENTE = 1.1;
+/** A escala do desenho-base das formas simples (a de antes, 0,55): a forma é ampliada na razão `escala / ALLY_ESCALA_BASE`. */
+export const ALLY_ESCALA_BASE = 0.55;
+export const ALLY_PASSO_MAX = 34;
+/** (Antigo) a partir de quantos aliados o campo aperta; hoje o espaçamento se ajusta sozinho. */
+export const ALLY_CAMPO_NORMAL = 5;
+
+export type AllyPlace = Lugar;
+
 export function allyPlace(index: number, total: number): AllyPlace {
-  const aperta = total > ALLY_CAMPO_NORMAL;
-  const k = aperta ? 0.85 : 1;
-  const tras = index % 2 === 0;
+  const frente = index % 2 === 0;
+  const passo = total <= 1 ? 0 : Math.min(ALLY_PASSO_MAX, (ALLY_ZONA.x1 - ALLY_ZONA.x0) / (total - 1));
   return {
-    cx: ALLY_X0 + index * (aperta ? 28 : 34),
-    feet: tras ? ALLY_FEET_TRAS : ALLY_FEET_FRENTE,
-    escala: (tras ? ALLY_ESCALA_TRAS : ALLY_ESCALA_FRENTE) * k,
-    fileira: tras ? "tras" : "frente",
+    cx: ALLY_ZONA.x0 + index * passo,
+    feet: frente ? CHAO_Y : CHAO_Y - PROFUNDIDADE,
+    escala: frente ? ALLY_ESCALA_FRENTE : ALLY_ESCALA_FRENTE * ESCALA_TRAS,
+    fileira: frente ? "frente" : "tras",
   };
 }
 
-/** Área do aliado `index` (de `total`): do alto da barra de vida até o chão. Serve para o mouse, a mira e as setas de intenção. */
+/** Área do aliado `index` (de `total`): do alto do corpo até o chão. Serve para o mouse, a mira e as setas de intenção. */
 export function allyRect(index: number, total = index + 1): Rect {
   const p = allyPlace(index, total);
-  return { x: Math.round(p.cx - ALLY_W / 2), y: p.feet - ALLY_H, w: ALLY_W, h: ALLY_H };
+  const k = p.escala / ALLY_ESCALA_FRENTE;
+  const w = Math.round(ALLY_W * k), h = Math.round(ALLY_H * k);
+  return { x: Math.round(p.cx - w / 2), y: Math.round(p.feet - h), w, h };
 }
 
 /** Faixa da intenção do inimigo `index`: logo acima dele. */
-export function intentRect(index: number): Rect {
-  const r = enemyRect(index);
+export function intentRect(index: number, total = 3): Rect {
+  const r = enemyRect(index, total);
   return { x: r.x - 4, y: r.y - 13, w: r.w + 8, h: 13 };
 }
 
@@ -92,7 +131,7 @@ export function intentRect(index: number): Rect {
 export const PREVIEW_W = 84;
 export const PREVIEW_H = 118;
 /** Quanto a carta ampliada sobe além de encostar na base da tela (unidades; 6 = 12 pixels internos). */
-export const PREVIEW_RISE = 6;
+export const PREVIEW_RISE = 0;
 
 /** A carta ampliada da mão: centrada na carta sob o mouse, encostada na base da tela, sem passar do botão de encerrar o turno. */
 export function previewRect(card: Rect): Rect {
@@ -103,10 +142,12 @@ export function previewRect(card: Rect): Rect {
 // ---------- Poderes ativos ----------
 
 export const POWER_ICON = 16;
+/** Os Poderes e as relíquias do combate começam à direita do herói (que, em 2x, ocupa o alto da esquerda): x = 100. */
+export const HUD_X0 = 100;
 
-/** Ícone do Poder `index`: fileira sob o contador de turno, à esquerda (`dx` a desloca, para abrir espaço ao rosto do herói) (16 unidades = 32 pixels internos). */
+/** Ícone do Poder `index`: fileira no alto, logo à direita do herói (`dx` a desloca, para abrir espaço ao rosto do herói) (16 unidades = 32 pixels internos). */
 export function powerRect(index: number, dx = 0): Rect {
-  return { x: 6 + dx + index * (POWER_ICON + 3), y: 17, w: POWER_ICON, h: POWER_ICON };
+  return { x: HUD_X0 + dx + index * (POWER_ICON + 3), y: 17, w: POWER_ICON, h: POWER_ICON };
 }
 
 // ---------- Dicas (tooltips) ----------
@@ -149,8 +190,8 @@ export function placeTooltip(anchor: Rect, size: { w: number; h: number }, avoid
   return best ?? candidates.find(fits) ?? candidates[0]!;
 }
 
-export function entityRect(ref: "player" | number): Rect {
-  return ref === "player" ? HERO : enemyRect(ref);
+export function entityRect(ref: "player" | number, totalDeInimigos = 3): Rect {
+  return ref === "player" ? HERO : enemyRect(ref, totalDeInimigos);
 }
 
 export function inside(r: Rect, x: number, y: number): boolean {
@@ -354,9 +395,9 @@ export function relicBarRect(index: number): Rect {
   return { x: 60 + index * 15, y: 2, w: RELIC_SIZE, h: RELIC_SIZE };
 }
 
-/** Relíquias no combate: fileira sob os Poderes, à esquerda. */
+/** Relíquias no combate: fileira sob os Poderes, logo à direita do herói. */
 export function relicCombatRect(index: number): Rect {
-  return { x: 6 + index * 15, y: 36, w: RELIC_SIZE, h: RELIC_SIZE };
+  return { x: HUD_X0 + index * 15, y: 36, w: RELIC_SIZE, h: RELIC_SIZE };
 }
 
 export function relicIndexAt(count: number, rectOf: (i: number) => Rect, x: number, y: number): number {

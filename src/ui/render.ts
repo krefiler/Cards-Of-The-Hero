@@ -17,7 +17,7 @@ import {
   H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, RESET_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
   ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, characterTileRect, LIST_VIEW, TALENT_VIEW, TALENT_ROW_H, talentChipRect, TREE_ROW_H, TREE_NODE_H, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
-  shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, ALLY_FORMA_W, ALLY_FORMA_H, type AllyPlace, placeTooltip, powerRect, previewRect, POWER_ICON, type Rect,
+  shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, enemyPlace, ALLY_FORMA_W, ALLY_ESCALA_BASE, ALLY_ESCALA_FRENTE, CHAO_Y, HERO_CX, STATUS_DY, type AllyPlace, placeTooltip, powerRect, previewRect, POWER_ICON, type Rect,
 } from "./layout";
 import { SpriteStore } from "./sprites";
 import { tipoDeJogada } from "../render/animacao";
@@ -217,8 +217,8 @@ export const DURACAO_BUFF_MS = 800;
 /** Quanto tempo um efeito em loop (a singularidade) fica sobre o alvo (ms). */
 const DURACAO_LOOP_MS = 900;
 
-/** Pixels internos por pixel do sprite do herói (1 = tamanho original do desenho, sempre inteiro). */
-export const ESCALA_SPRITE = 1;
+/** Pixels internos por pixel do sprite do herói (inteiro: 2 = o dobro do tamanho de antes, sem borrar o pixel art). */
+export const ESCALA_SPRITE = 2;
 
 /** De onde sai a carta quando não se sabe onde ela estava (o baralho). */
 const HAND_FALLBACK: Pt = { x: DRAW_PILE.x, y: DRAW_PILE.y };
@@ -242,6 +242,8 @@ export class Renderer {
   private flying: { card: CardInstance; from: Pt; to: Pt; t0: number; dur: number; shrink: number }[] = [];
   /** Elementos com dica, montados a cada quadro (o que a tela desenhou e o mouse pode apontar). */
   private hotspots: Hotspot[] = [];
+  /** Desenhos que vão por cima de todos os corpos do campo (barras de vida e intenções): guardados durante `entities` e rodados no fim. */
+  private sobre: (() => void)[] = [];
   private tip = new TooltipTimer();
   private floats: { x: number; y: number; text: string; color: string; t0: number }[] = [];
   private shakes = new Map<string, number>();
@@ -504,10 +506,12 @@ export class Renderer {
 
   /** Onde o alvo de um efeito está agora na tela (o herói, um inimigo ou um aliado em campo). */
   private rectDoAlvo(ref: FxTarget): Rect {
-    if (typeof ref !== "object") return entityRect(ref);
+    if (typeof ref !== "object") return entityRect(ref, this.game.state.enemies.length);
     const i = this.game.view.allies.findIndex((a) => a.uid === ref.ally);
     return allyRect(Math.max(0, i), this.game.view.allies.length);
   }
+
+  private nInimigos(): number { return this.game.state.enemies.length; }
 
   private consumeFx(): void {
     const g = this.game;
@@ -620,9 +624,9 @@ export class Renderer {
   /** Retângulo (em unidades) que o herói animado ocupa, para as dicas não o cobrirem: do chão até o topo do desenho (sprite de 160: y 28). */
   private areaDoSprite(): Rect {
     const chaoY = HERO.y + HERO.h - 2;
-    const alto = ((this.heroAnim?.def.ancora.y ?? 152) - 8) / UNIT; // o desenho começa ~8 px abaixo do topo do quadro
+    const alto = ((this.heroAnim?.def.ancora.y ?? 152) - 8) * ESCALA_SPRITE / UNIT; // o desenho começa ~8 px abaixo do topo do quadro
     const topo = Math.max(4, Math.round(chaoY - alto));
-    return { x: HERO.x - 6, y: topo, w: HERO.w + 12, h: HERO.y + HERO.h - topo };
+    return { x: HERO_CX - 48, y: topo, w: 96, h: HERO.y + HERO.h - topo };
   }
 
   /** O efeito de escudo próprio do herói (da biblioteca dele) e o ponto, em unidades, em que ele cai; null se não tem. */
@@ -630,7 +634,7 @@ export class Renderer {
     const nome = Object.keys(ESCUDO_PX_POR_EFEITO).find((n) => this.bib?.nomes.includes(n));
     if (!nome) return null;
     const { chao } = this.pontosDoHeroi();
-    const k = (this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX;
+    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * ESCALA_SPRITE;
     const px = ESCUDO_PX_POR_EFEITO[nome]!;
     return { nome, x: chao.x + Math.round(px.x * k) / UNIT, y: chao.y + Math.round(px.y * k) / UNIT };
   }
@@ -638,7 +642,7 @@ export class Renderer {
   /** Pontos do herói, em unidades: o chão (onde fica a âncora), a mão (de onde nasce a estocada) e o meio do corpo. */
   private pontosDoHeroi() {
     const chao = { x: HERO.x + HERO.w / 2, y: HERO.y + HERO.h - 2 };
-    const k = (this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX;
+    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * ESCALA_SPRITE;
     return {
       chao,
       mao: { x: chao.x + Math.round(MAO_DO_HEROI_PX.x * k) / UNIT, y: chao.y + Math.round(MAO_DO_HEROI_PX.y * k) / UNIT },
@@ -673,7 +677,7 @@ export class Renderer {
   private efeitoSobreAlvos(alvos: number[], nome: string): void {
     if (!this.bib?.nomes.includes(nome)) return;
     for (const i of alvos) {
-      const r = enemyRect(i);
+      const r = enemyRect(i, this.nInimigos());
       // Efeito em loop (a singularidade) precisa de uma duração, senão giraria até o fim do combate.
       this.bib.tocarEfeito(nome, r.x + r.w / 2, r.y + r.h / 2, this.bib.def(nome).loop ? { duracaoMs: DURACAO_LOOP_MS } : {});
     }
@@ -691,7 +695,7 @@ export class Renderer {
     const bib = this.bib;
     const mao = frasco ? this.maoDoArremesso() : this.pontosDoHeroi().mao;
     for (const i of alvos) {
-      const r = enemyRect(i);
+      const r = enemyRect(i, this.nInimigos());
       const alvo = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
       bib.tocarEfeito(nome, mao.x, mao.y, {
         ate: alvo,
@@ -706,7 +710,7 @@ export class Renderer {
   /** De onde o frasco sai: a mão esticada no quadro de lançamento, em unidades. */
   private maoDoArremesso(): Pt {
     const { chao } = this.pontosDoHeroi();
-    const k = (this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX;
+    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * ESCALA_SPRITE;
     return { x: chao.x + Math.round(MAO_DO_ARREMESSO_PX.x * k) / UNIT, y: chao.y + Math.round(MAO_DO_ARREMESSO_PX.y * k) / UNIT };
   }
 
@@ -738,7 +742,7 @@ export class Renderer {
       nome = "constelacao";
     }
     const { chao, corpo } = this.pontosDoHeroi();
-    const k = (this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX;
+    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * ESCALA_SPRITE;
     const px = (v: number) => Math.round(v * k) / UNIT;
     // A lápide pisa o chão, à direita do herói; a Legião do Véu fica atrás dele, um pouco acima e à direita.
     if (nome === "pacto_funerario") { this.bib!.tocarEfeito(nome, chao.x + px(PACTO_DESLOCAMENTO_PX), chao.y); return; }
@@ -769,7 +773,7 @@ export class Renderer {
     if (!this.bib) return [];
     const { chao, corpo } = this.pontosDoHeroi();
     const camadas = !nomes.includes("redemoinho"); // as auras novas giram no meio do corpo de 114 px; o redemoinho antigo, mais acima
-    const k = (this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX;
+    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * ESCALA_SPRITE;
     const y = camadas ? chao.y - Math.round(AURA_CENTRO_PX * k) / UNIT : corpo.y; // o redemoinho antigo fica no meio do corpo de antes
     return nomes.map((n) => this.bib!.tocarEfeito(n, corpo.x, y, duracaoMs === undefined ? {} : { duracaoMs }));
   }
@@ -843,7 +847,7 @@ export class Renderer {
   private impactoEm(chave: string, completo: boolean): void {
     const g = this.game;
     const heroi = chave === "p";
-    const r = heroi ? HERO : chave.startsWith("a") ? this.rectDoAlvo({ ally: Number(chave.slice(1)) }) : enemyRect(Number(chave.slice(1)));
+    const r = heroi ? HERO : chave.startsWith("a") ? this.rectDoAlvo({ ally: Number(chave.slice(1)) }) : enemyRect(Number(chave.slice(1)), this.nInimigos());
     if (this.bib?.nomes.includes("impacto")) this.bib.tocarEfeito("impacto", r.x + r.w / 2, r.y + r.h / 2, { espelhar: heroi }); // (a Bruxa não tem impacto: ficam o flash e o tremor)
     this.impactos.set(chave, { t0: g.time, dir: heroi || chave.startsWith("a") ? -1 : 1 });
     if (heroi && this.heroAnim) this.flashAte = g.time + FLASH_ALVO_MS;
@@ -858,7 +862,7 @@ export class Renderer {
     if (dest === "power") {
       const icons = powerIcons(this.app.content, this.game.view.powers, this.game.view.player.statuses);
       const at = icons.findIndex((p) => p.card === this.app.content.cards[cardId]!.id);
-      const slot = powerRect(at >= 0 ? at : icons.length, this.recuoDoRosto());
+      const slot = powerRect(at >= 0 ? at : icons.length);
       return { x: slot.x + (slot.w - CARD_W) / 2, y: slot.y + (slot.h - CARD_H) / 2 };
     }
     const pile = dest === "exhaust" ? EXHAUST_PILE : DISCARD_PILE;
@@ -869,11 +873,14 @@ export class Renderer {
 
   private background(): void {
     const { ctx } = this;
-    rect(ctx, 0, 0, W, 36, C.sky1);
-    rect(ctx, 0, 36, W, 30, C.sky2);
-    rect(ctx, 0, 66, W, 38, C.sky3);
-    rect(ctx, 0, 104, W, 84, C.floor);
-    rect(ctx, 0, 104, W, 1, C.slate);
+    // Céu/parede acima da linha do chão; piso abaixo dela (até a faixa da mão).
+    rect(ctx, 0, 0, W, 48, C.sky1);
+    rect(ctx, 0, 48, W, 48, C.sky2);
+    rect(ctx, 0, 96, W, CHAO_Y - 96, C.sky3);
+    rect(ctx, 0, CHAO_Y, W, 188 - CHAO_Y, C.floor);
+    rect(ctx, 0, CHAO_Y, W, 1, C.slate);
+    rect(ctx, 0, CHAO_Y + 13, W, 1, "rgba(26,28,44,0.35)"); // juntas do piso, para dar profundidade
+    rect(ctx, 0, CHAO_Y + 28, W, 1, "rgba(26,28,44,0.35)");
     rect(ctx, 0, 188, W, 82, C.dusk);
     rect(ctx, 0, 188, W, 1, C.ink);
   }
@@ -911,7 +918,7 @@ export class Renderer {
     const { ctx, game } = this;
     const icons = powerIcons(this.app.content, game.view.powers, game.view.player.statuses);
     icons.forEach((p, i) => {
-      const r = powerRect(i, this.recuoDoRosto());
+      const r = powerRect(i);
       rect(ctx, r.x, r.y, r.w, r.h, p.style.color);
       rect(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, C.ink);
       this.glyph(p.style.glyph, r.x + 4, r.y + 4, p.style.color);
@@ -943,36 +950,46 @@ export class Renderer {
     const { ctx, game } = this;
     const { view, state, content } = game;
     const now = game.time;
+    const n = view.enemies.length;
+    this.sobre = [];
 
-    // Herói
+    // Herói (a barra de vida vai embaixo dos pés, por cima de todos os corpos)
     if (this.heroAnim) this.heroAnimado(now);
     else this.sprite(this.offset("p", HERO, now, false), C.blue, game.heroName, game.heroSprite, false);
     // O Combo aparece junto dos status do herói (primeiro), mas só para quem joga com Combo e quando ele passa de 0.
     const statusDoHeroi = game.usaCombo && view.combo > 0 ? { combo: view.combo, ...view.player.statuses } : view.player.statuses;
-    this.bars(HERO, { ...view.player, statuses: statusDoHeroi }, false, "p");
+    this.sobre.push(() => this.barraDoPe(HERO_CX, CHAO_Y, { ...view.player, statuses: statusDoHeroi, bw: 56, inimigo: false, owner: "p" }));
     this.rostoDoHeroi(now);
 
-    // Inimigos
-    view.enemies.forEach((en, i) => {
-      const r = enemyRect(i);
+    // Inimigos: de trás para a frente (a fileira de trás primeiro).
+    const ordem = view.enemies.map((_, i) => i).sort((a, b) => enemyPlace(a, n).feet - enemyPlace(b, n).feet || a - b);
+    for (const i of ordem) {
+      const en = view.enemies[i]!;
+      const r = enemyRect(i, n);
+      const lugar = enemyPlace(i, n);
       const def = content.enemies[en.defId]!;
       if (en.dead) {
         ctx.globalAlpha = 0.25;
         this.sprite(r, C.slate, en.name, def.sprite, false);
         ctx.globalAlpha = 1;
-        return;
+        continue;
       }
       const pos = this.offset(`e${i}`, r, now, true);
       const color = ENEMY_COLORS[(en.defId.length + en.defId.charCodeAt(0)) % ENEMY_COLORS.length]!;
       this.sprite(pos, color, en.name, def.sprite, game.isTargetable(i), game.mira === i);
+      if (lugar.fileira === "tras") rect(ctx, pos.x, pos.y, pos.w, pos.h - 2, "rgba(10,12,28,0.22)"); // a fileira de trás, levemente escurecida
       this.numeroDeMira(pos, game.numeroDoAlvo(i), game.mira === i);
       const golpe = this.impactos.get(`e${i}`);
       if (golpe && emFlash(now - golpe.t0)) rect(ctx, pos.x, pos.y, pos.w, pos.h - 2, "rgba(255,255,255,0.9)"); // flash branco de 80 ms
-      this.bars(r, en, true, `e${i}`);
-      if (!en.intentHidden) this.intent(r, intentInfo(content, state, i));
-    });
+      this.sobre.push(() => {
+        this.barraDoPe(lugar.cx, lugar.feet, { ...en, bw: Math.round(52 * lugar.escala), inimigo: true, owner: `e${i}` });
+        if (!en.intentHidden) this.intent(r, intentInfo(content, state, i));
+      });
+    }
 
     this.aliados(now);
+    for (const f of this.sobre) f();
+    this.sobre = [];
   }
 
   /**
@@ -995,7 +1012,7 @@ export class Renderer {
       if (en.dead || en.intentHidden) return;
       const info = intentInfo(content, state, i);
       if (info.kind !== "attack") return;
-      const de = enemyRect(i);
+      const de = enemyRect(i, view.enemies.length);
       if (info.alvo === "aliado" && info.allyUid !== null) {
         const k = view.allies.findIndex((a) => a.uid === info.allyUid);
         if (k >= 0) { visados.set(info.allyUid, (visados.get(info.allyUid) ?? 0) + 1); setas.push({ de, para: allyRect(k, total) }); }
@@ -1085,94 +1102,77 @@ export class Renderer {
     }
   }
 
-  /** Acima do aliado: (turnos e ícones), o ataque (dourado) e a vida, e a barra de vida. `topo` é o y da cabeça. */
-  private barraDoAliado(a: ViewAlly, cx: number, topo: number, visado: number): void {
-    const { ctx } = this;
-    const barY = topo - 6;
-    rect(ctx, cx - 13, barY - 1, 26, 6, visado > 0 ? C.coral : C.ink);
-    rect(ctx, cx - 12, barY, 24, 4, C.plum);
-    rect(ctx, cx - 12, barY, Math.round((24 * Math.max(0, a.hp)) / a.maxHp), 4, C.green);
-    const textoY = barY - 9;
-    text(ctx, `${a.attack}`, cx - 12, textoY, { color: C.gold, bold: true });
-    text(ctx, `${a.hp}/${a.maxHp}`, cx + 13, textoY, { align: "right", color: C.snow });
-    let x = cx - 13;
-    const chipY = textoY - 9;
-    if (a.turns !== undefined) {
-      rect(ctx, x, chipY, 14, 8, ESPECTRAL_ESCURO);
-      text(ctx, `${a.turns}t`, x + 7, chipY, { align: "center", color: ESPECTRAL, bold: true, shadow: false });
-      x += 16;
-    }
-    if (a.taunt) { rect(ctx, x, chipY, 7, 7, C.blue); this.glyph("shield", x, chipY, C.snow); x += 9; }
-    if (a.thorns > 0) { rect(ctx, x, chipY, 7, 7, C.red); this.glyph("spikes", x, chipY, C.snow); }
+  /** Embaixo do aliado: barra de vida, ataque (dourado), vida e, se tem, os turnos (Espírito do Véu) e os ícones de Provocação e Espinhos. */
+  private barraDoAliado(a: ViewAlly, lugar: AllyPlace, visado: number): void {
+    const k = lugar.escala / ALLY_ESCALA_FRENTE;
+    this.barraDoPe(lugar.cx, lugar.feet, {
+      hp: a.hp, maxHp: a.maxHp, block: 0, statuses: {}, bw: Math.round(34 * k), inimigo: false, owner: `a${a.uid}`,
+      ataque: a.attack, ...(a.turns !== undefined ? { turnos: a.turns } : {}), visado, icones: [...(a.taunt ? ["taunt" as const] : []), ...(a.thorns > 0 ? ["thorns" as const] : [])],
+    });
   }
 
-  /** O aliado com arte: sprite no chão do lugar, barra acima, mira de sacrifício e o "!" de quem vai ser atacado. */
+  /** O destaque e o número de quem pode ser sacrificado (carta do Necromante), sobre o corpo do aliado (`h` = altura do corpo, em unidades). */
+  private miraDoAliado(lugar: AllyPlace, h: number, indice: number): void {
+    const { ctx } = this;
+    if (indice < 0 || !this.game.mirando || !this.game.miraEmAliados) return;
+    const destacado = this.game.mira === indice;
+    if (destacado) {
+      const pulso = Math.floor(this.game.time / 200) % 2;
+      strokeRect(ctx, lugar.cx - 15 - pulso, lugar.feet - h - 2 - pulso, 30 + pulso * 2, h + 4 + pulso * 2, C.snow);
+      strokeRect(ctx, lugar.cx - 17 - pulso, lugar.feet - h - 4 - pulso, 34 + pulso * 2, h + 8 + pulso * 2, C.gold);
+    }
+    const n = this.game.numeroDoAliado(indice);
+    if (n > 0) {
+      outlined(ctx, lugar.cx - 5, lugar.feet - h / 2 - 6, 10, 11, destacado ? C.gold : C.ink);
+      text(ctx, `${n}`, lugar.cx, lugar.feet - h / 2 - 4, { align: "center", color: destacado ? C.ink : C.snow, shadow: false });
+    }
+  }
+
+  /** O aliado com arte: sprite no chão do lugar (escurecido na fileira de trás), a barra embaixo, o "!" de quem vai ser atacado e a mira de sacrifício. */
   private aliadoComArte(a: ViewAlly, lugar: AllyPlace, now: number, visado: number, comDica: boolean, indice: number, anim: SpriteAnimado, altura: number): void {
     const { ctx } = this;
     const h = (altura * lugar.escala) / UNIT; // altura do corpo, em unidades
-    rect(ctx, Math.round(lugar.cx - 9), Math.round(lugar.feet - 1), 18, 3, "rgba(26,28,44,0.5)"); // sombra
+    const k = lugar.escala / ALLY_ESCALA_FRENTE;
+    const larg = Math.round(26 * k);
+    rect(ctx, Math.round(lugar.cx - larg / 2), Math.round(lugar.feet - 1), larg, 3, "rgba(26,28,44,0.5)"); // sombra
     const golpe = this.impactos.get(`a${a.uid}`);
+    const escuro = lugar.fileira === "tras" && "filter" in ctx;
+    if (escuro) ctx.filter = "brightness(0.8)";
     anim.desenhar(ctx, lugar.cx, lugar.feet, lugar.escala, { pixelsPorUnidade: UNIT, escalaLivre: true, flash: comDica && !!golpe && emFlash(now - golpe.t0) });
+    if (escuro) ctx.filter = "none";
     if (!comDica) return;
-    this.barraDoAliado(a, lugar.cx, lugar.feet - h - 2, visado);
-    if (visado > 0) text(ctx, `!${visado > 1 ? visado : ""}`, lugar.cx + 14, lugar.feet - h / 2 - 4, { bold: true, align: "center", color: C.coral });
-    // Mira de sacrifício (carta do Necromante): destaque no escolhido e o número de cada aliado.
-    if (indice >= 0 && this.game.mirando && this.game.miraEmAliados) {
-      const destacado = this.game.mira === indice;
-      if (destacado) {
-        const pulso = Math.floor(this.game.time / 200) % 2;
-        strokeRect(ctx, lugar.cx - 13 - pulso, lugar.feet - h - 2 - pulso, 26 + pulso * 2, h + 4 + pulso * 2, C.snow);
-        strokeRect(ctx, lugar.cx - 15 - pulso, lugar.feet - h - 4 - pulso, 30 + pulso * 2, h + 8 + pulso * 2, C.gold);
-      }
-      const n = this.game.numeroDoAliado(indice);
-      if (n > 0) {
-        outlined(ctx, lugar.cx - 5, lugar.feet - h / 2 - 6, 10, 11, destacado ? C.gold : C.ink);
-        text(ctx, `${n}`, lugar.cx, lugar.feet - h / 2 - 4, { align: "center", color: destacado ? C.ink : C.snow, shadow: false });
-      }
-    }
+    this.sobre.push(() => this.barraDoAliado(a, lugar, visado));
+    if (visado > 0) text(ctx, `!${visado > 1 ? visado : ""}`, lugar.cx, lugar.feet - h - 10, { bold: true, align: "center", color: C.coral });
+    this.miraDoAliado(lugar, h, indice);
   }
 
-  /** A forma simples (aliados sem arte): corpo na cor do tipo, ícones, pontos de crescimento, ataque e barra de vida. */
+  /** A forma simples (aliados sem arte): o corpo é o desenho-base ampliado (2x na frente), com ícones e pontos de crescimento; a barra vai embaixo. */
   private aliadoForma(a: ViewAlly, lugar: AllyPlace, now: number, visado: number, comDica: boolean, indice: number): void {
     const { ctx } = this;
-    const base: Rect = { x: Math.round(lugar.cx - ALLY_FORMA_W / 2), y: Math.round(lugar.feet - ALLY_FORMA_H), w: ALLY_FORMA_W, h: ALLY_FORMA_H };
-    const r = comDica ? this.offset(`a${a.uid}`, base, now, false) : base;
+    const fk = lugar.escala / ALLY_ESCALA_BASE; // razão de ampliação do desenho-base
     const W_ = ALLY_FORMA_W;
+    // O desenho-base é feito em coordenadas de antes; a ampliação é em torno do pé (cx, feet). O corpo (21 unidades) apoia no chão.
+    ctx.save();
+    ctx.translate(lugar.cx, lugar.feet);
+    ctx.scale(fk, fk);
+    ctx.translate(-lugar.cx, -lugar.feet);
+    const base: Rect = { x: Math.round(lugar.cx - W_ / 2), y: Math.round(lugar.feet - 21), w: W_, h: 21 };
+    const r = comDica ? this.offset(`a${a.uid}`, base, now, false) : base;
     const cor = this.app.content.allies[a.defId]?.cor ?? C.green;
     rect(ctx, r.x + 1, r.y + 19, W_ - 2, 3, "rgba(26,28,44,0.5)"); // sombra
     outlined(ctx, r.x + 2, r.y + 3, W_ - 4, 16, cor);
     const golpe = this.impactos.get(`a${a.uid}`);
     if (comDica && golpe && emFlash(now - golpe.t0)) rect(ctx, r.x + 2, r.y + 3, W_ - 4, 16, "rgba(255,255,255,0.9)");
+    if (lugar.fileira === "tras") rect(ctx, r.x + 2, r.y + 3, W_ - 4, 16, "rgba(10,12,28,0.22)");
     text(ctx, a.name.charAt(0), r.x + W_ / 2, r.y + 6, { bold: true, align: "center", color: C.ink, shadow: false });
-    // Provocação (escudo azul, canto esquerdo) e Espinhos (pontas vermelhas, canto direito).
-    if (a.taunt) { rect(ctx, r.x, r.y, 7, 7, C.blue); this.glyph("shield", r.x, r.y, C.snow); }
-    if (a.thorns > 0) { rect(ctx, r.x + W_ - 7, r.y, 7, 7, C.red); this.glyph("spikes", r.x + W_ - 7, r.y, C.snow); }
     // Crescimento: três pontos no pé do corpo (cheios = passos já dados; os três cheios = Adulto).
     if (!a.noGrowth) for (let k = 0; k < 3; k++) rect(ctx, r.x + 4 + k * 3, r.y + 16, 2, 2, k < a.stage ? C.gold : C.slate);
-    if (a.turns !== undefined) {
-      rect(ctx, r.x, r.y, 9, 8, ESPECTRAL_ESCURO);
-      text(ctx, `${a.turns}`, r.x + 4.5, r.y + 0.5, { align: "center", color: ESPECTRAL, bold: true, shadow: false });
-    }
-    if (comDica && indice >= 0 && this.game.mirando && this.game.miraEmAliados) {
-      const destacado = this.game.mira === indice;
-      if (destacado) {
-        const pulso = Math.floor(this.game.time / 200) % 2;
-        strokeRect(ctx, r.x - 1 - pulso, r.y + 1 - pulso, W_ + 2 + pulso * 2, 22 + pulso * 2, C.snow);
-        strokeRect(ctx, r.x - 3 - pulso, r.y - 1 - pulso, W_ + 6 + pulso * 2, 26 + pulso * 2, C.gold);
-      }
-      const n = this.game.numeroDoAliado(indice);
-      if (n > 0) {
-        outlined(ctx, r.x + W_ - 11, r.y + 20, 10, 11, destacado ? C.gold : C.ink);
-        text(ctx, `${n}`, r.x + W_ - 6, r.y + 22, { align: "center", color: destacado ? C.ink : C.snow, shadow: false });
-      }
-    }
-    text(ctx, `${a.attack}`, r.x + W_ - 4, r.y + 10, { align: "right", color: C.gold, bold: true });
-    const bw = W_ - 4;
-    rect(ctx, r.x + 1, r.y + 22, bw + 2, 7, visado > 0 ? C.coral : C.ink);
-    rect(ctx, r.x + 2, r.y + 23, bw, 5, C.plum);
-    rect(ctx, r.x + 2, r.y + 23, Math.round((bw * Math.max(0, a.hp)) / a.maxHp), 5, C.green);
-    text(ctx, `${a.hp}/${a.maxHp}`, r.x + W_ / 2, r.y + 30, { align: "center", color: C.snow });
-    if (visado > 0) text(ctx, `!${visado > 1 ? visado : ""}`, r.x + W_ / 2, r.y - 8, { bold: true, align: "center", color: C.coral });
+    ctx.restore();
+    if (!comDica) return;
+    this.sobre.push(() => this.barraDoAliado(a, lugar, visado));
+    const h = 22 * fk;
+    if (visado > 0) text(ctx, `!${visado > 1 ? visado : ""}`, lugar.cx, lugar.feet - h - 10, { bold: true, align: "center", color: C.coral });
+    this.miraDoAliado(lugar, h, indice);
   }
 
   /** O herói atual tem rosto de combate para o HUD? */
@@ -1205,7 +1205,7 @@ export class Renderer {
   private heroAnimado(now: number): void {
     const { ctx } = this;
     const s = this.heroAnim!;
-    rect(ctx, HERO.x + 1, HERO.y + HERO.h - 3, HERO.w - 2, 4, "rgba(26,28,44,0.5)"); // sombra, como a dos outros
+    rect(ctx, HERO_CX - 26, CHAO_Y - 1, 52, 4, "rgba(26,28,44,0.5)"); // sombra, como a dos outros
     const reduzir = this.app.opcoes.reduzirMovimento;
     const tremor = !reduzir && now < this.tremorAte ? (Math.floor(now / 40) % 2 === 0 ? 1 : -1) * (TREMOR_DANO_PX / UNIT) : 0;
     const impacto = this.impactos.get("p");
@@ -1264,22 +1264,54 @@ export class Renderer {
     }
   }
 
-  private bars(r: Rect, e: ViewEntity, enemy: boolean, key: string): void {
+  /**
+   * A barra de quem está no campo, embaixo dos pés: barra fina de vida, o número (com o bloqueio, o ataque e os turnos restantes ao lado)
+   * e, na linha de baixo, os ícones de status. `feet` é o y do chão da unidade.
+   */
+  private barraDoPe(cx: number, feet: number, o: {
+    hp: number; maxHp: number; block: number; statuses: Record<string, number>; bw: number; inimigo: boolean; owner: string;
+    ataque?: number; turnos?: number; visado?: number; icones?: ("taunt" | "thorns")[];
+  }): void {
     const { ctx } = this;
-    const cx = r.x + r.w / 2;
-    const bw = r.w - 4;
-    const y = r.y + r.h + 4;
-    rect(ctx, cx - bw / 2 - 1, y - 1, bw + 2, 9, e.block > 0 ? C.ice : C.ink);
-    rect(ctx, cx - bw / 2, y, bw, 7, C.plum);
-    rect(ctx, cx - bw / 2, y, Math.round((bw * Math.max(0, e.hp)) / e.maxHp), 7, enemy ? C.red : C.green);
-    text(ctx, `${e.hp}/${e.maxHp}`, cx, y + 10, { align: "center", color: C.snow });
-    if (e.block > 0) {
-      outlined(ctx, r.x - 8, r.y + r.h - 18, 20, 12, C.blue);
-      text(ctx, `${e.block}`, r.x + 2, r.y + r.h - 16, { align: "center", color: C.snow });
+    const y = feet + 2;
+    const bx = Math.round(cx - o.bw / 2);
+    rect(ctx, bx - 1, y - 1, o.bw + 2, 6, (o.visado ?? 0) > 0 ? C.coral : o.block > 0 ? C.ice : C.ink);
+    rect(ctx, bx, y, o.bw, 4, C.plum);
+    rect(ctx, bx, y, Math.round((o.bw * Math.max(0, o.hp)) / o.maxHp), 4, o.inimigo ? C.red : C.green);
+    // Linha do número: [bloqueio] [ataque] vida/máx [turnos].
+    const medir = measurer(ctx, 8, false);
+    const ty = y + 6;
+    const partes: { w: number; desenhar: (x: number) => void }[] = [];
+    if (o.block > 0) {
+      const w = Math.ceil(medir(String(o.block))) + 6;
+      partes.push({ w, desenhar: (x) => { outlined(ctx, x, ty - 1, w, 10, C.blue); text(ctx, `${o.block}`, x + w / 2, ty, { align: "center", color: C.snow }); } });
+    }
+    if (o.ataque !== undefined) {
+      const w = Math.ceil(measurer(ctx, 8, true)(String(o.ataque)));
+      partes.push({ w, desenhar: (x) => text(ctx, `${o.ataque}`, x, ty, { color: C.gold, bold: true }) });
+    }
+    const vida = `${o.hp}/${o.maxHp}`;
+    partes.push({ w: Math.ceil(medir(vida)), desenhar: (x) => text(ctx, vida, x, ty, { color: C.snow }) });
+    if (o.turnos !== undefined) {
+      const t = `${o.turnos}t`;
+      const w = Math.ceil(measurer(ctx, 8, true)(t)) + 4;
+      partes.push({ w, desenhar: (x) => { rect(ctx, x, ty - 1, w, 10, ESPECTRAL_ESCURO); text(ctx, t, x + w / 2, ty, { align: "center", color: ESPECTRAL, bold: true, shadow: false }); } });
+    }
+    const total = partes.reduce((n, p) => n + p.w, 0) + 3 * (partes.length - 1);
+    let x = Math.round(cx - total / 2);
+    for (const p of partes) { p.desenhar(x); x += p.w + 3; }
+    // Linha de baixo: ícones de Provocação e Espinhos (aliados) e os status com número.
+    const yc = feet + STATUS_DY;
+    if (o.icones && o.icones.length > 0) {
+      let ix = Math.round(cx - (o.icones.length * 9 - 2) / 2);
+      for (const ic of o.icones) {
+        rect(ctx, ix, yc, 7, 7, ic === "taunt" ? C.blue : C.red);
+        this.glyph(ic === "taunt" ? "shield" : "spikes", ix, yc, C.snow);
+        ix += 9;
+      }
     }
     // Status: ícones pequenos (símbolo na cor do tipo) com o número ao lado; a dica completa vem ao passar o mouse.
-    const measure = measurer(ctx, 8, false);
-    for (const chip of layoutChips(e.statuses, cx, y + 22, measure)) this.statusChip(chip.rect, chip.id, chip.n, key);
+    for (const chip of layoutChips(o.statuses, cx, yc, measurer(ctx, 8, false), 76)) this.statusChip(chip.rect, chip.id, chip.n, o.owner);
   }
 
   /** Um ícone de status: moldura e símbolo na cor do tipo, fundo escuro (contraste), o número em branco ao lado. */
@@ -1496,7 +1528,7 @@ export class Renderer {
   private info(): void {
     // Com uma carta da mão sob o mouse, a carta ampliada já mostra o texto dela.
     if (this.game.hoverCard >= 0 && !this.game.busy && this.game.discardPending === 0) return;
-    this.infoAt(152, 215);
+    this.infoAt(52, 172, 140); // no céu entre o herói e os inimigos, acima dos aliados (o chão e as barras ocupam o resto)
   }
 
   private infoAt(y: number, cx: number, maxW = W - 12): void {
@@ -1682,9 +1714,9 @@ export class Renderer {
     const height = 8 + 9 * (1 + body.length) + 2;
     const avoid: Rect[] = [
       HERO, ...(this.heroAnim ? [this.areaDoSprite()] : []),
-      ...(this.temRosto() ? [this.rostoRect()] : []), ...game.state.enemies.flatMap((_, i) => [enemyRect(i), intentRect(i)]),
+      ...(this.temRosto() ? [this.rostoRect()] : []), ...game.state.enemies.flatMap((_, i) => [enemyRect(i, game.state.enemies.length), intentRect(i, game.state.enemies.length)]),
       // A barra de Poderes e as relíquias também ficam à vista.
-      ...powerIcons(this.app.content, game.view.powers, game.view.player.statuses).map((_, i) => powerRect(i, this.recuoDoRosto())),
+      ...powerIcons(this.app.content, game.view.powers, game.view.player.statuses).map((_, i) => powerRect(i)),
       ...game.state.relics.map((_, i) => relicCombatRect(i)),
     ];
     const box = placeTooltip(hot.rect, { w: width, h: height }, avoid);

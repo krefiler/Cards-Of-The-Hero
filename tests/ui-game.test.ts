@@ -55,7 +55,7 @@ describe("tela: jogar cartas", () => {
     expect(g.selected).toBe(i);
     expect(g.state.player.energy).toBe(3); // nada foi jogado ainda
     expect(g.isTargetable(0) && g.isTargetable(1)).toBe(true);
-    const e = enemyRect(1);
+    const e = enemyRect(1, g.state.enemies.length);
     g.pointerDown(e.x + 5, e.y + 5);
     expect(g.selected).toBeNull();
     expect(g.state.enemies[1]!.hp).toBe(14);
@@ -168,7 +168,7 @@ describe("tela: textos de informação", () => {
 
   it("mostra a intenção do inimigo sob o mouse", () => {
     const g = make();
-    const e = enemyRect(0);
+    const e = enemyRect(0, g.state.enemies.length);
     g.pointerMove(e.x + 5, e.y + 5);
     expect(g.infoLines()[0]).toContain("Lodo Verde");
     expect(g.infoLines()[0]).toContain("ataca por 6");
@@ -265,7 +265,7 @@ describe("tela: poções e relíquias no combate", () => {
     expect(g.infoLines()[0]).toContain("alvo");
     expect(g.isTargetable(0)).toBe(true);
     const hp = g.state.enemies[1]!.hp;
-    const e = enemyRect(1);
+    const e = enemyRect(1, g.state.enemies.length);
     g.pointerDown(e.x + 5, e.y + 5);
     g.update(100_000);
     expect(g.state.enemies[1]!.hp).toBe(Math.max(0, hp - 15));

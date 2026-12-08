@@ -308,7 +308,7 @@ describe("HUD de combate: o rosto no canto superior esquerdo", () => {
     expect(r.y + r.h).toBeLessThan(HERO.y);
   });
 
-  it("empurra o texto do turno e os poderes para a direita do rosto", async () => {
+  it("empurra o texto do turno para a direita do rosto e os poderes ficam à direita do herói", async () => {
     const c = await combate();
     c.rosto(); // limpa as chamadas e desenha um quadro já com os retratos carregados
     const r = c.renderer.rostoRect();
@@ -317,8 +317,7 @@ describe("HUD de combate: o rosto no canto superior esquerdo", () => {
     for (const t of turno) expect(t.args[1] as number).toBeGreaterThan(r.x + r.w + 1); // depois da moldura do rosto
     // E o texto do ouro e do baralho (no centro da barra) continua onde estava.
     expect(c.calls.some((x) => x.fn === "fillText" && String(x.args[0]).startsWith("Ouro"))).toBe(true);
-    expect(powerRect(0, 28).x).toBeGreaterThan(r.x + r.w + 1);
-    expect(powerRect(0).x).toBeLessThan(10); // sem rosto continua onde estava
+    expect(powerRect(0).x).toBeGreaterThan(r.x + r.w + 1); // os poderes ficam à direita do herói, longe do rosto
   });
 
   it("dano: o rosto de dor por ~600 ms depois de perder vida, e volta ao neutro", async () => {

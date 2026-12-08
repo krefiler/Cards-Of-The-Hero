@@ -5,7 +5,7 @@ import {
   type Action, type CardDef, type CombatEvent, type CombatOptions, type CombatState, type Content,
 } from "../engine";
 import {
-  DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EXHAUST_PILE, HERO, allyRect, enemyRect, handIndexAt, inside, insideCircle,
+  DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EXHAUST_PILE, HERO, allyRect, allyPlace, enemyRect, enemyPlace, handIndexAt, inside, insideCircle,
   potionSlotAt, relicCombatRect, relicIndexAt,
 } from "./layout";
 import { caminhosDoSprite } from "../render/catalogo";
@@ -400,11 +400,24 @@ export class Game {
   // ---------- Entrada ----------
 
   private enemyAt(x: number, y: number): number {
-    return this.state.enemies.findIndex((e, i) => e.hp > 0 && inside(enemyRect(i), x, y));
+    // Se duas caixas se sobrepõem (duas fileiras), vale a da frente (a de pés mais baixos).
+    const n = this.state.enemies.length;
+    let achado = -1;
+    this.state.enemies.forEach((e, i) => {
+      if (e.hp <= 0 || !inside(enemyRect(i, n), x, y)) return;
+      if (achado < 0 || enemyPlace(i, n).feet >= enemyPlace(achado, n).feet) achado = i;
+    });
+    return achado;
   }
 
   private allyAt(x: number, y: number): number {
-    return this.state.allies.findIndex((a, i) => a.hp > 0 && inside(allyRect(i, this.state.allies.length), x, y));
+    const n = this.state.allies.length;
+    let achado = -1;
+    this.state.allies.forEach((a, i) => {
+      if (a.hp <= 0 || !inside(allyRect(i, n), x, y)) return;
+      if (achado < 0 || allyPlace(i, n).feet >= allyPlace(achado, n).feet) achado = i;
+    });
+    return achado;
   }
 
   pointerMove(x: number, y: number): void {

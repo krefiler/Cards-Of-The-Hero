@@ -7,8 +7,8 @@ import { BibliotecaDeEfeitos, EFEITOS_POR_TRAS, ORIGEM_POR_EFEITO, carregarEfeit
 import { SPRITES } from "../src/render/catalogo";
 import { carregarSprite, limparCacheDeSprites, type DepsDeCarregamento, type Fonte } from "../src/render/sprites";
 import { App } from "../src/ui/app";
-import { allyPlace, enemyRect } from "../src/ui/layout";
-import { Renderer, ESCUDO_PX_POR_EFEITO, LEGIAO_PX, PACTO_DESLOCAMENTO_PX } from "../src/ui/render";
+import { CHAO_Y, HERO_CX, allyPlace, enemyRect } from "../src/ui/layout";
+import { Renderer, ESCALA_SPRITE, ESCUDO_PX_POR_EFEITO, LEGIAO_PX, PACTO_DESLOCAMENTO_PX } from "../src/ui/render";
 
 const DIR = new URL("../public/assets/sprites/herois/necromante/", import.meta.url);
 const lerJson = (rel: string) => JSON.parse(readFileSync(new URL(rel, DIR), "utf8"));
@@ -99,7 +99,7 @@ describe("efeitos do Necromante no combate", () => {
     c.joga("toque-sombrio", 0);
     expect(c.ate(() => c.efeitos().includes("toque_espectral"))).toBe(true);
     const p = c.r.bib!.ativos.find((e) => e.nome === "toque_espectral")!;
-    const alvo = enemyRect(0);
+    const alvo = enemyRect(0, c.g.view.enemies.length);
     expect(p.ate).toEqual({ x: alvo.x + alvo.w / 2, y: alvo.y + alvo.h / 2 });
     expect(c.ate(() => c.efeitos().includes("impacto_espectral"))).toBe(true);
     const i = c.r.bib!.ativos.find((e) => e.nome === "impacto_espectral")!;
@@ -130,7 +130,7 @@ describe("efeitos do Necromante no combate", () => {
     c.joga("pacto-funerario");
     expect(c.ate(() => c.efeitos().includes("pacto_funerario"))).toBe(true);
     const e = c.r.bib!.ativos.find((x) => x.nome === "pacto_funerario")!;
-    expect([e.x, e.y]).toEqual([68 + PACTO_DESLOCAMENTO_PX / 2, 100]); // x do herói + deslocamento; y = os pés (origem na base da lápide)
+    expect([e.x, e.y]).toEqual([HERO_CX + (PACTO_DESLOCAMENTO_PX * ESCALA_SPRITE) / 2, CHAO_Y]); // x do herói + deslocamento; y = os pés (origem na base da lápide)
     expect(c.efeitos()).not.toContain("erguer_ossos");
     expect(c.ate(() => c.efeitos().includes("erguer_ossos"))).toBe(true);
     expect(c.efeitos()).not.toContain("pacto_funerario"); // a lápide já acabou
@@ -149,7 +149,7 @@ describe("efeitos do Necromante no combate", () => {
     expect(c.ate(() => c.efeitos().includes("legiao_do_veu"))).toBe(true);
     expect(c.r.heroAnim!.nome).toBe("habilidade");
     const e = c.r.bib!.ativos.find((x) => x.nome === "legiao_do_veu")!;
-    expect([e.x, e.y]).toEqual([68 + LEGIAO_PX.x / 2, 100 + LEGIAO_PX.y / 2]);
+    expect([e.x, e.y]).toEqual([HERO_CX + (LEGIAO_PX.x * ESCALA_SPRITE) / 2, CHAO_Y + (LEGIAO_PX.y * ESCALA_SPRITE) / 2]);
   });
 
   it("defesa: o escudo de ossos à frente do herói", async () => {
@@ -159,7 +159,7 @@ describe("efeitos do Necromante no combate", () => {
     expect(c.r.heroAnim!.nome).toBe("defesa");
     const e = c.r.bib!.ativos.find((x) => x.nome === "escudo_ossos")!;
     const p = ESCUDO_PX_POR_EFEITO["escudo_ossos"]!;
-    expect([e.x, e.y]).toEqual([68 + p.x / 2, 100 + p.y / 2]);
+    expect([e.x, e.y]).toEqual([HERO_CX + (p.x * ESCALA_SPRITE) / 2, CHAO_Y + (p.y * ESCALA_SPRITE) / 2]);
   });
 
   it("sacrifício: a explosão cai no lugar do aliado sacrificado", async () => {

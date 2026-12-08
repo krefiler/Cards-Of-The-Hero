@@ -14,7 +14,8 @@ import { carregarSprite, limparCacheDeSprites, type DepsDeCarregamento, type Fon
 import { SPRITES } from "../src/render/catalogo";
 import { App } from "../src/ui/app";
 import { OPCOES_KEY, carregarOpcoes, guardarOpcoes } from "../src/ui/opcoes";
-import { Renderer, QUADRO_ESTOCADA, MAO_DO_HEROI_PX, CORPO_DO_HEROI_PX, AURA_CENTRO_PX, DURACAO_BUFF_MS } from "../src/ui/render";
+import { CHAO_Y, HERO_CX } from "../src/ui/layout";
+import { Renderer, ESCALA_SPRITE, QUADRO_ESTOCADA, MAO_DO_HEROI_PX, CORPO_DO_HEROI_PX, AURA_CENTRO_PX, DURACAO_BUFF_MS } from "../src/ui/render";
 import { MemoryStore } from "../src/ui/storage";
 
 const DIR = new URL("../public/assets/sprites/herois/espadachim_arcano/", import.meta.url);
@@ -436,8 +437,8 @@ describe("efeitos no combate", () => {
     expect(c.ate(() => c.efeitos().includes("estocada"))).toBe(true);
     expect(c.efeitos()).not.toContain("corte_arcano");
     const e = c.r.bib!.ativos.find((x) => x.nome === "estocada")!;
-    expect(e.x).toBeCloseTo(68 + MAO_DO_HEROI_PX.x / 2, 5); // a mão, para a frente do herói (sprite de 160: sem escala)
-    expect(e.y).toBeCloseTo(100 + MAO_DO_HEROI_PX.y / 2, 5);
+    expect(e.x).toBeCloseTo(HERO_CX + MAO_DO_HEROI_PX.x * ESCALA_SPRITE / 2, 5); // a mão, para a frente do herói (sprite de 160 a 2x)
+    expect(e.y).toBeCloseTo(CHAO_Y + MAO_DO_HEROI_PX.y * ESCALA_SPRITE / 2, 5);
     expect(c.ate(() => c.efeitos().includes("impacto"))).toBe(true);
   });
 
@@ -456,8 +457,8 @@ describe("efeitos no combate", () => {
     expect(atras!.tempo).toBe(frente!.tempo);
     expect([atras!.duracaoMs, frente!.duracaoMs]).toEqual([DURACAO_BUFF_MS, DURACAO_BUFF_MS]);
     for (const e of [atras!, frente!]) {
-      expect(e.x).toBe(68);
-      expect(e.y).toBe(100 - AURA_CENTRO_PX / 2);
+      expect(e.x).toBe(HERO_CX);
+      expect(e.y).toBe(CHAO_Y - (AURA_CENTRO_PX * ESCALA_SPRITE) / 2);
     }
     expect(c.efeitos()).not.toContain("redemoinho");
     expect(c.r.bib!.duracaoMs("aura_atras")).toBe(DURACAO_BUFF_MS);
@@ -479,7 +480,7 @@ describe("efeitos no combate", () => {
     expect([at, heroi, fr].every((i) => i >= 0)).toBe(true);
     expect(at).toBeLessThan(heroi);
     expect(fr).toBeGreaterThan(heroi);
-    for (const i of [at, fr]) expect(imagens[i]!.args.slice(-4)).toEqual([-48, -48, 96, 96]); // 192 px internos, centrados
+    for (const i of [at, fr]) expect(imagens[i]!.args.slice(-4)).toEqual([-96, -96, 192, 192]); // 192 px do efeito a 2x = 384 px internos, centrados
   });
 
   it("a biblioteca separa as camadas: 'tras' desenha só o que fica por trás; 'frente' (o padrão), o resto", async () => {
@@ -518,7 +519,7 @@ describe("efeitos no combate", () => {
     expect(c.r.heroAnim!.quadro).toBe(45);
     for (const e of camadas(c)) {
       expect(e.duracaoMs).toBeUndefined();
-      expect(e.y).toBe(100 - AURA_CENTRO_PX / 2);
+      expect(e.y).toBe(CHAO_Y - (AURA_CENTRO_PX * ESCALA_SPRITE) / 2);
     }
     expect(c.efeitos()).not.toContain("redemoinho");
     c.app.keyDown("Enter");
