@@ -21,7 +21,7 @@ import {
 } from "./layout";
 import { SpriteStore } from "./sprites";
 import { tipoDeJogada } from "../render/animacao";
-import { carregarEfeitos, type BibliotecaDeEfeitos, type EfeitoAtivo } from "../render/efeitos";
+import { TAMANHO_VISIVEL_POR_EFEITO, carregarEfeitos, type BibliotecaDeEfeitos, type EfeitoAtivo } from "../render/efeitos";
 import { FLASH_ALVO_MS, HIT_STOP_MS, emFlash, recuoDoAlvo, tremorDeTela } from "../render/impacto";
 import { SPRITES_ALIADOS, caminhosDoSprite } from "../render/catalogo";
 import { TEXTO_DE_PRIVACIDADE } from "./conta";
@@ -667,19 +667,51 @@ export class Renderer {
   }
 
   /**
-   * Efeito no lugar `index` da fila de aliados: os ossos se erguem no chão do aliado que surge (depois do Pacto Funerário, se foi ele
-   * quem invocou) e a explosão cobre o aliado sacrificado. O herói sem esses efeitos não mostra nada.
+   * Escala de um efeito para ele medir `alvoFisico` pixels de tela de largura (ou de altura) quando o desenho visível dele tem
+   * `visivel` pixels. Inteira (para baixo) sempre que dá; só quando nem 1 pixel de tela por pixel do efeito cabe, fica a fração.
+   * Devolve pixels internos por pixel do efeito.
+   */
+  private escalaDoEfeito(alvoFisico: number, visivel: number): number {
+    const fis = alvoFisico / visivel;
+    return (fis >= 1 ? Math.floor(fis + 1e-6) : fis) / this.scale;
+  }
+
+  /**
+   * Efeito no aliado do lugar `index` da fila: os ossos se erguem (um anel de ~1,4x a largura do aliado, com a base nos pés, desenhado
+   * ATRÁS do sprite dele, depois do Pacto Funerário se foi ele quem invocou) e a explosão cobre o aliado sacrificado (~1,2x a altura
+   * dele, no meio do corpo). A escala vem do tamanho DAQUELE aliado, na escala dele (a mesma do herói, ou a da fileira de trás).
    */
   private efeitoNoAliado(nome: "erguer_ossos" | "explosao_ossos", index: number): void {
     const bib = this.bib;
     if (!bib?.nomes.includes(nome)) return;
+    const alvo = this.game.view.allies[index];
+    if (!alvo) return;
+    const uid = alvo.uid;
     const tocar = () => {
-      const p = allyPlace(index, this.game.view.allies.length);
-      bib.tocarEfeito(nome, p.cx, nome === "erguer_ossos" ? p.feet : p.feet - 16);
+      const total = this.game.view.allies.length;
+      const i = this.game.view.allies.findIndex((a) => a.uid === uid);
+      if (i < 0) return;
+      const p = allyPlace(i, total);
+      const arte = SPRITES_ALIADOS[alvo.defId];
+      const altura = arte?.altura ?? 56, largura = arte?.largura ?? 32;
+      const px = this.pxDeTelaPorPixelDaArte(p.fileira); // pixels de tela por pixel da arte do aliado
+      const visivel = TAMANHO_VISIVEL_POR_EFEITO[nome]!;
+      if (nome === "erguer_ossos") {
+        bib.tocarEfeito(nome, p.cx, p.feet, { escala: this.escalaDoEfeito(1.4 * largura * px, visivel.w), atrasDe: uid });
+      } else {
+        const meioDoCorpo = p.feet - (altura * px) / this.scale / UNIT / 2;
+        bib.tocarEfeito(nome, p.cx, meioDoCorpo, { escala: this.escalaDoEfeito(1.2 * altura * px, visivel.h) });
+      }
     };
     const agora = this.game.time;
     if (nome === "erguer_ossos" && this.erguerDepoisDe > agora) this.agendados.push({ ate: this.erguerDepoisDe, fn: tocar });
     else tocar();
+  }
+
+  /** Escala por alvo do impacto (só os que têm tamanho visível conhecido): do tamanho da caixa do inimigo. */
+  private opcoesDoImpacto(nome: string, alvo: Rect): { escala?: number } {
+    const visivel = TAMANHO_VISIVEL_POR_EFEITO[nome];
+    return visivel ? { escala: this.escalaDoEfeito(alvo.w * UNIT * this.scale, visivel.w) } : {};
   }
 
   private rodarAgendados(agora: number): void {
@@ -717,7 +749,8 @@ export class Renderer {
         ate: alvo,
         ...(impacto !== undefined ? {
           duracaoMs: bib.duracaoMs(nome), // o frasco e o toque espectral rodam em loop: uma volta é a viagem
-          aoTerminar: () => { if (bib.nomes.includes(impacto)) bib.tocarEfeito(impacto, alvo.x, alvo.y); },
+          // O impacto cai sobre o inimigo na escala DELE (~a largura da caixa), não na do herói.
+          aoTerminar: () => { if (bib.nomes.includes(impacto)) bib.tocarEfeito(impacto, alvo.x, alvo.y, this.opcoesDoImpacto(impacto, r)); },
         } : {}),
       });
     }
@@ -1152,6 +1185,7 @@ export class Renderer {
     const larg = Math.round(h * 0.5);
     rect(ctx, Math.round(lugar.cx - larg / 2), Math.round(lugar.feet - 1), larg, 3, "rgba(26,28,44,0.5)"); // sombra
     const golpe = this.impactos.get(`a${a.uid}`);
+    this.bib?.desenhar(ctx, esc, UNIT, "frente", { livre: true, pixelFisico: this.scale, atrasDe: a.uid }); // os ossos que se erguem ficam atrás dele
     const escuro = lugar.fileira === "tras" && "filter" in ctx;
     if (escuro) ctx.filter = "brightness(0.8)";
     anim.desenhar(ctx, lugar.cx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, flash: comDica && !!golpe && emFlash(now - golpe.t0) });

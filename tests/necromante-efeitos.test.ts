@@ -8,6 +8,8 @@ import { SPRITES } from "../src/render/catalogo";
 import { carregarSprite, limparCacheDeSprites, type DepsDeCarregamento, type Fonte } from "../src/render/sprites";
 import { App } from "../src/ui/app";
 import { CHAO_Y, HERO_CX, allyPlace, enemyRect } from "../src/ui/layout";
+import { TAMANHO_VISIVEL_POR_EFEITO } from "../src/render/efeitos";
+import { SPRITES_ALIADOS } from "../src/render/catalogo";
 import { Renderer, ESCALA_SPRITE, ESCUDO_PX_POR_EFEITO, LEGIAO_PX, PACTO_DESLOCAMENTO_PX } from "../src/ui/render";
 
 const DIR = new URL("../public/assets/sprites/herois/necromante/", import.meta.url);
@@ -173,6 +175,50 @@ describe("efeitos do Necromante no combate", () => {
     expect(c.ate(() => c.efeitos().includes("explosao_ossos"))).toBe(true);
     const e = c.r.bib!.ativos.find((x) => x.nome === "explosao_ossos")!;
     const p = allyPlace(0, 2); // o sacrifício acontece com 2 aliados em campo
-    expect([e.x, e.y]).toEqual([p.cx, p.feet - 16]);
+    // Centrada no meio do corpo do Esqueleto (82 px de arte a 2 px internos = 82 unidades) e do tamanho dele (~1,2x a altura, para baixo).
+    expect([e.x, e.y]).toEqual([p.cx, p.feet - 41]);
+    const visivel = TAMANHO_VISIVEL_POR_EFEITO["explosao_ossos"]!;
+    expect(e.escala).toBeDefined();
+    const altura = visivel.h * e.escala!; // pixels internos
+    expect(altura).toBeLessThanOrEqual(1.2 * 82 * 2 + 1e-6);
+    expect(altura).toBeGreaterThan(1.2 * 82 * 2 * 0.6);
+  });
+
+  it("morte normal (dano ou fim do tempo): só a animação 'morrer' do aliado, sem a explosão de ossos", async () => {
+    const c = await combate();
+    c.joga("erguer-esqueleto");
+    c.ate(() => !(c.g as unknown as { busy: boolean }).busy && c.efeitos().length === 0);
+    const st = (c.g as unknown as { state: { allies: { uid: number; hp: number }[]; enemies: { nextAction: string; alvoAliado?: number }[] } });
+    // Um golpe que mata o aliado.
+    st.state.allies[0]!.hp = 1;
+    c.g.dispatch({ type: "endTurn" });
+    for (let i = 0; i < 120; i++) { c.frames(1, 16); expect(c.efeitos()).not.toContain("explosao_ossos"); }
+  });
+
+  it("erguer_ossos: o anel mede ~1,4x a largura do aliado que surge (Esqueleto pequeno, Cavaleiro maior) e fica ATRÁS do sprite dele", async () => {
+    const c = await combate();
+    c.joga("erguer-esqueleto");
+    expect(c.ate(() => c.efeitos().includes("erguer_ossos"))).toBe(true);
+    const esq = c.r.bib!.ativos.find((x) => x.nome === "erguer_ossos")!;
+    const visivel = TAMANHO_VISIVEL_POR_EFEITO["erguer_ossos"]!;
+    const larguraEsq = visivel.w * esq.escala!; // pixels internos
+    expect(larguraEsq / (SPRITES_ALIADOS["esqueleto"]!.largura * 2)).toBeCloseTo(1.4, 1);
+    expect(esq.atrasDe).toBeDefined(); // vai antes do sprite do aliado
+    // O anel do Cavaleiro (mais largo) é maior que o do Esqueleto.
+    const c2 = await combate();
+    c2.joga("pacto-funerario");
+    expect(c2.ate(() => c2.efeitos().includes("erguer_ossos"))).toBe(true);
+    const cav = c2.r.bib!.ativos.find((x) => x.nome === "erguer_ossos")!;
+    expect(visivel.w * cav.escala!).toBeGreaterThan(larguraEsq);
+  });
+
+  it("o impacto espectral cai sobre o inimigo na escala dele (~a largura da caixa), não na do herói", async () => {
+    const c = await combate();
+    c.joga("toque-sombrio", 0);
+    expect(c.ate(() => c.efeitos().includes("impacto_espectral"))).toBe(true);
+    const i = c.r.bib!.ativos.find((e) => e.nome === "impacto_espectral")!;
+    const alvo = enemyRect(0, c.g.view.enemies.length);
+    expect(i.escala).toBeDefined();
+    expect(TAMANHO_VISIVEL_POR_EFEITO["impacto_espectral"]!.w * i.escala!).toBeLessThanOrEqual(alvo.w * 2 + 1e-6);
   });
 });

@@ -28,6 +28,16 @@ export const ORIGEM_POR_EFEITO: Record<string, { x: number; y: number }> = {
   explosao_ossos: { x: 102, y: 112 }, // meio da explosão: o ponto é o centro do aliado sacrificado
 };
 
+/**
+ * Tamanho visível (união dos quadros, em pixels do efeito) de alguns efeitos, para escalá-los pelo alvo: o anel de ossos que cerca
+ * o aliado que surge, a explosão sobre o aliado sacrificado e o impacto espectral sobre um inimigo.
+ */
+export const TAMANHO_VISIVEL_POR_EFEITO: Record<string, { w: number; h: number }> = {
+  erguer_ossos: { w: 175, h: 104 },
+  explosao_ossos: { w: 149, h: 155 },
+  impacto_espectral: { w: 141, h: 134 },
+};
+
 /** Efeitos desenhados ANTES (por trás) do sprite do herói; todos os outros são desenhados depois (na frente). */
 export const EFEITOS_POR_TRAS: ReadonlySet<string> = new Set(["aura_atras", "legiao_do_veu"]);
 /** Camada de desenho: `"tras"` (antes do sprite do herói) ou `"frente"` (depois dele). */
@@ -44,6 +54,10 @@ export interface OpcoesDoEfeito {
   ate?: { x: number; y: number };
   /** Roda uma vez quando o efeito chega ao fim sozinho (acabou a volta ou o tempo); `parar()` não dispara. Um projétil usa para tocar o impacto. */
   aoTerminar?: () => void;
+  /** Escala própria (pixels internos por pixel do efeito), em vez da escala dada a `desenhar` (a do herói). Pode ser fracionada. */
+  escala?: number;
+  /** Desenha o efeito ATRÁS do sprite do aliado `uid`: só aparece em `desenhar(..., { atrasDe: uid })`. */
+  atrasDe?: number;
 }
 
 export interface EfeitoAtivo {
@@ -58,6 +72,8 @@ export interface EfeitoAtivo {
   /** Ponto de chegada, se o efeito viaja (o ponto (x, y) é a partida). */
   readonly ate?: { x: number; y: number };
   readonly aoTerminar?: () => void;
+  readonly escala?: number;
+  readonly atrasDe?: number;
   /** O efeito acabou (sem loop, no último quadro) ou foi parado. */
   terminou: boolean;
   /** Pára agora (para efeitos em loop, como o redemoinho da vitória). */
@@ -164,6 +180,8 @@ export class BibliotecaDeEfeitos {
       origem: opcoes.origem ?? ORIGEM_POR_EFEITO[nome] ?? { x: f.largura / 2, y: f.altura / 2 },
       ...(opcoes.ate ? { ate: opcoes.ate } : {}),
       ...(opcoes.aoTerminar ? { aoTerminar: opcoes.aoTerminar } : {}),
+      ...(opcoes.escala !== undefined ? { escala: opcoes.escala } : {}),
+      ...(opcoes.atrasDe !== undefined ? { atrasDe: opcoes.atrasDe } : {}),
       terminou: false,
       parar() {
         this.terminou = true;
@@ -211,15 +229,16 @@ export class BibliotecaDeEfeitos {
    */
   desenhar(
     ctx: CanvasRenderingContext2D, escala = 1, pixelsPorUnidade = 1, camada: Camada = "frente",
-    opcoes: { /** aceita escala fracionada (a tela escolhe a que dá pixels de tela inteiros) */ livre?: boolean; /** pixels físicos por pixel interno */ pixelFisico?: number } = {},
+    opcoes: { /** aceita escala fracionada (a tela escolhe a que dá pixels de tela inteiros) */ livre?: boolean; /** pixels físicos por pixel interno */ pixelFisico?: number; /** só os efeitos que vão atrás do sprite deste aliado (os demais ficam de fora) */ atrasDe?: number } = {},
   ): void {
     if (opcoes.livre ? !(escala > 0) : !Number.isInteger(escala) || escala < 1) throw new Error(`A escala dos efeitos deve ser um inteiro >= 1 (veio ${escala})`);
     const { largura, altura } = this.recursos.def.frame;
-    const k = escala / pixelsPorUnidade;
     const fis = opcoes.pixelFisico ?? 1;
     const snap = (v: number) => Math.round(v * pixelsPorUnidade * fis) / (pixelsPorUnidade * fis);
     for (const e of this.tocando) {
-      if (EFEITOS_POR_TRAS.has(e.nome) !== (camada === "tras")) continue;
+      if (opcoes.atrasDe !== undefined ? e.atrasDe !== opcoes.atrasDe : e.atrasDe !== undefined) continue;
+      if (e.atrasDe === undefined && EFEITOS_POR_TRAS.has(e.nome) !== (camada === "tras")) continue;
+      const k = (e.escala ?? escala) / pixelsPorUnidade;
       const img = this.recursos.imagens[e.nome]!;
       ctx.save();
       ctx.imageSmoothingEnabled = false;
