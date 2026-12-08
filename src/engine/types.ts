@@ -873,7 +873,7 @@ export type GameAction =
   | { type: "buffAllies"; hp: number; attack: number }
   | { type: "growAllies"; all: boolean }
   | { type: "healAllies"; amount: number }
-  | { type: "alliesAttack" }
+  | { type: "alliesAttack"; bonus?: number }
   | { type: "gainSouls"; amount: number }
   | { type: "spendSouls"; amount: number; all: boolean }
   /** `uid`: o aliado sacrificado; sem ele, todos (`all`). */

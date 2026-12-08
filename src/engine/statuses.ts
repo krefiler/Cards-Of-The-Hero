@@ -1,4 +1,5 @@
 import type { CardDef, CardInstance, Content, CombatState, EntityRef, GameAction, Statuses } from "./types";
+import { talento } from "./talentos";
 
 export interface HookBase {
   state: CombatState;
@@ -111,8 +112,12 @@ registerStatus({
 registerStatus({
   id: "thorns", name: "Espinhos", debuff: false,
   description: "Quem ataca o dono recebe esse dano de volta.",
-  onDamageTaken: ({ owner, source, stacks }) =>
-    source === owner ? [] : [{ type: "damage", source: owner, target: source, amount: stacks, raw: true }],
+  onDamageTaken: ({ state, owner, source, stacks }) =>
+    source === owner ? [] : [
+      { type: "damage", source: owner, target: source, amount: stacks, raw: true },
+      // Retribuição (talento do Guardião): Espinhos que ferem dão 1 de bloqueio ao herói.
+      ...(owner === "player" && talento(state, "retribuicao") > 0 ? [{ type: "gainBlock" as const, target: "player" as const, amount: 1 }] : []),
+    ],
 });
 
 registerStatus({

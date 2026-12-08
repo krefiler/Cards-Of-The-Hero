@@ -146,10 +146,26 @@ export function gastarPrimeiroCorte(state: CombatState, def: CardDef): void {
 
 /** Ossada Barata: o primeiro Erguer Esqueleto de cada combate custa 0 (só olha; `gastarOssadaBarata` marca o uso). */
 export function custoDoNecromante(state: CombatState, def: CardDef, custo: number): number {
-  return idBase(def) === "erguer-esqueleto" && talento(state, "ossada-barata") > 0 && !state.modsUsed.includes("tal:ossada-barata") ? 0 : custo;
+  const t = DESCONTO_UNICO[idBase(def)];
+  if (!t || talento(state, t.talento) <= 0 || state.modsUsed.includes(`tal:${t.talento}`)) return custo;
+  return Math.max(0, custo - t.menos);
 }
 export function gastarOssadaBarata(state: CombatState, def: CardDef): void {
-  if (idBase(def) === "erguer-esqueleto") umaVezPorCombate(state, "ossada-barata");
+  const t = DESCONTO_UNICO[idBase(def)];
+  if (t) umaVezPorCombate(state, t.talento);
+}
+/** Talentos "a 1ª vez de cada combate custa menos": Ossada Barata (custa 0), Esporos Rápidos e Barreira Firme (1 a menos). */
+const DESCONTO_UNICO: Record<string, { talento: string; menos: number }> = {
+  "erguer-esqueleto": { talento: "ossada-barata", menos: 99 },
+  "esporos-aliados": { talento: "esporos-rapidos", menos: 1 },
+  "barreira-viva": { talento: "barreira-firme", menos: 1 },
+};
+
+/** O índice do inimigo vivo com mais vida (o primeiro, em empate), ou -1. */
+export function inimigoComMaisVida(state: CombatState): number {
+  let melhor = -1;
+  state.enemies.forEach((e, i) => { if (e.hp > 0 && (melhor < 0 || e.hp > state.enemies[melhor]!.hp)) melhor = i; });
+  return melhor;
 }
 
 /** Sangue: o Necromante só joga a carta se sobrar pelo menos 1 de vida. */
@@ -169,6 +185,11 @@ export function talentosDoInicioDoTurno(state: CombatState): GameAction[] {
   const out: GameAction[] = [];
   if (state.turn === 1 && talento(state, "vanguarda") > 0) out.push({ type: "alliesAttack" });
   if (talento(state, "pele-de-cera") > 0 && state.player.hp * 2 < state.player.maxHp) out.push({ type: "gainBlock", target: "player", amount: 4 });
+  // Guardião: Renovo (o aliado caído volta como Cogumelo Aliado) (a Raiz do Mundo está em `applyStatus`, em actions.ts).
+  if (contador(state, "renovo") > 0) {
+    somarContador(state, "renovo", -1);
+    out.push({ type: "summonAlly", ally: "cogumelo-aliado", count: 1, ifRoom: true });
+  }
   return out;
 }
 

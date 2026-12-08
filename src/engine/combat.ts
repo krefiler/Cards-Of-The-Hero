@@ -8,7 +8,7 @@ import { scaleDown, spawnEnemy } from "./scaling";
 import { calcDamage } from "./statuses";
 import { alvoDoAtaque, aliadosVivos } from "./aliados";
 import { cartaEfetiva, custoDoNecromante, exigeSacrificio, gastarOssadaBarata, gastarPrimeiroCorte, pedeEscolhaDeAliado, vidaSuficiente } from "./necromante";
-import { custoEmAlmas, talento } from "./talentos";
+import { custoEmAlmas, idBase, talento, umaVezPorCombate } from "./talentos";
 import type {
   Action, CardInstance, CombatState, Content, EncounterKind, EntityRef, GameAction, Modifier, StepResult,
 } from "./types";
@@ -172,6 +172,14 @@ export function playCard(
   // Os vários golpes de uma carta contam como UMA carta jogada.
   let efeitos = effectsToActions(ctx, jogada.effects, "player", targets);
   delete s.almasDesconto;
+  // Ordem Feroz (Guardião): na Ordem da Floresta os aliados atacam com +2 de ataque.
+  if (idBase(def) === "ordem-da-floresta" && talento(s, "ordem-feroz") > 0) {
+    efeitos = efeitos.map((a) => (a.type === "alliesAttack" ? { ...a, bonus: talento(s, "ordem-feroz") } : a));
+  }
+  // Terra Viva (Guardião): a 1ª carta que aplica Enraizamento em cada combate compra 1 carta.
+  if (jogada.effects.some((e) => e.type === "applyStatus" && e.status === "rooted") && umaVezPorCombate(s, "terra-viva")) {
+    efeitos = [...efeitos, { type: "draw", amount: 1 }];
+  }
   // Limiar: abaixo da metade da vida, os ataques causam +2 de dano em cada golpe.
   if (def.type === "attack" && talento(s, "limiar") > 0 && s.player.hp * 2 < s.player.maxHp) {
     efeitos = efeitos.map((a) => (a.type === "damage" && a.source === "player" ? { ...a, amount: a.amount + 2 } : a));

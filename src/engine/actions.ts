@@ -7,7 +7,7 @@ import { nextFloat, nextInt, shuffle } from "./rng";
 import { enemyAscension } from "./ascension";
 import { changeInstability, detonateNow, spendInstability } from "./alquimia";
 import { ALMAS_POR_INIMIGO, almasDe, aoMorrerAliado, aoPerderVidaPorSangue, gastarAlmas, imortalidade, limparAtaqueTemporario, mudarAlmas, passarTurnoDosTemporarios, sacrificar, talentosDeFimDeCombate, talentosDoInicioDoTurno } from "./necromante";
-import { talento, umaVezPorCombate } from "./talentos";
+import { somarContador, talento, umaVezPorCombate } from "./talentos";
 import { alvoDoAtaque, aliadoProvocador, aliadosVivos, ataqueDosAliados, crescerTodos, crescerUm, curarAliados, fortalecerAliados, invocarAliados } from "./aliados";
 import { BLOQUEIO_DA_MINGUANTE, CARTAS_DA_CRESCENTE, CHEIA, CRESCENTE, DANO_DA_CHEIA, MINGUANTE, faseAtiva, proximaFase } from "./lua";
 import { relicEffects, takeFirstStatusBonus, takeOncePerCombat } from "./modifiers";
@@ -454,10 +454,12 @@ function execute(ctx: Ctx, a: GameAction): void {
     case "gainBlock": {
       if (!isAlive(state, a.target)) return;
       const target = entity(state, a.target);
-      const gain = a.per === "hand" ? a.amount * state.hand.length : a.per === "block" ? a.amount * target.block
+      let gain = a.per === "hand" ? a.amount * state.hand.length : a.per === "block" ? a.amount * target.block
         : a.per === "instability" ? a.amount * (state.instabilidade ?? 0)
         : a.per === "ally" ? a.amount * Math.max(1, aliadosVivos(state).length)
         : a.per === "retained" ? a.amount * retainedCount(ctx) : a.amount;
+      // Raízes Seguras (Guardião): Raízes Profundas (bloqueio por aliado) dá no mínimo 9.
+      if (a.per === "ally" && a.target === "player") gain = Math.max(gain, talento(state, "raizes-seguras"));
       if (gain <= 0) return;
       target.block += gain;
       ctx.events.push({ type: "block", target: a.target, amount: gain, total: target.block });
@@ -507,7 +509,7 @@ function execute(ctx: Ctx, a: GameAction): void {
       curarAliados(ctx, a.amount);
       return;
     case "alliesAttack":
-      alliesAttack(ctx);
+      alliesAttack(ctx, a.bonus ?? 0);
       return;
     case "gainSouls":
       mudarAlmas(ctx, a.amount);
@@ -547,6 +549,11 @@ function execute(ctx: Ctx, a: GameAction): void {
       else statuses[a.status] = total;
       ctx.events.push({ type: "status", target: targetRef, status: a.status, amount, total });
       if (amount > 0) enqueue(ctx, statusAppliedHooks(ctx, targetRef, a.status, amount, a.source));
+      // Raiz do Mundo (Guardião): sempre que o jogador aplica Enraizamento a um inimigo, causa dano a ele (o valor do talento).
+      if (a.status === "rooted" && amount > 0 && targetRef !== "player" && a.source === "player") {
+        const dano = talento(state, "raiz-do-mundo");
+        if (dano > 0) enqueue(ctx, [{ type: "damage", source: "player", target: targetRef, amount: dano, raw: true }]);
+      }
       return;
     }
     case "removeStatus": {
@@ -611,8 +618,12 @@ function execute(ctx: Ctx, a: GameAction): void {
       state.stats.attacksThisTurn = 0;
       resetCombo(ctx);
       state.turnUsed = [];
-      if (state.contadores) state.contadores = { ...state.contadores, sangueEmBloqueio: 0 };
-      if (!keepsBlock(state, "player")) state.player.block = 0;
+      if (state.contadores) state.contadores = { ...state.contadores, sangueEmBloqueio: 0, polinizacao: 0 };
+      if (!keepsBlock(state, "player")) {
+        // Tronco Firme: o bloqueio do 1º turno passa para o 2º. Coração de Carvalho: até 5 de bloqueio passa de um turno para o outro.
+        const guarda = state.turn === 2 && talento(state, "tronco-firme") > 0 ? state.player.block : Math.min(state.player.block, talento(state, "coracao-de-carvalho"));
+        state.player.block = guarda;
+      }
       limparAtaqueTemporario(ctx); // Transfusão: o ataque extra dos aliados valia só no turno anterior
       state.player.energy = state.player.maxEnergy;
       ctx.events.push({ type: "turnStart", turn: state.turn });
@@ -737,18 +748,23 @@ function hitAlly(ctx: Ctx, a: Extract<GameAction, { type: "damage" }>): void {
   const source = entity(state, a.source);
   let amount = a.raw ? a.amount : calcDamage(a.amount, source.statuses, ally.statuses);
   if (a.half) amount = Math.floor(amount / 2);
+  if (ally.taunt && amount > 0 && talento(state, "seiva-protetora") > 0) amount -= 1; // Seiva Protetora: aliado com Provocação leva 1 a menos por golpe
   const antes = ally.hp;
   ally.hp = Math.max(0, ally.hp - amount);
   // Medula Firme: o primeiro aliado que morreria em cada combate fica com 1 de vida.
   if (ally.hp === 0 && umaVezPorCombate(state, "medula-firme")) ally.hp = 1;
   ctx.events.push({ type: "allyDamage", uid: ally.uid, source: a.source, amount, hpLost: antes - ally.hp, hp: ally.hp });
   const extra: GameAction[] = [];
-  if (ally.thorns > 0 && typeof a.source === "number") extra.push({ type: "damage", source: "player", target: a.source, amount: ally.thorns, raw: true });
+  if (ally.thorns > 0 && typeof a.source === "number") {
+    extra.push({ type: "damage", source: "player", target: a.source, amount: ally.thorns, raw: true });
+    if (talento(state, "retribuicao") > 0) extra.push({ type: "gainBlock", target: "player", amount: 1 }); // Retribuição: Espinhos que ferem dão 1 de bloqueio
+  }
   const simbiose = state.player.statuses["symbiosis"] ?? 0;
-  if (simbiose > 0 && amount > 0) extra.push({ type: "gainBlock", target: "player", amount: 2 * simbiose });
+  if (simbiose > 0 && amount > 0) extra.push({ type: "gainBlock", target: "player", amount: 2 * simbiose + talento(state, "simbiose-forte") });
   if (ally.hp === 0) {
     state.allies = state.allies.filter((x) => x.uid !== ally.uid);
     ctx.events.push({ type: "allyDeath", uid: ally.uid });
+    if (umaVezPorCombate(state, "renovo")) somarContador(state, "renovo", 1); // Renovo: volta como Cogumelo Aliado no início do turno
     extra.push(...aoMorrerAliado(ctx, false, ally)); // Necromante: o aliado morto vira Alma
     // Ossos Protetores: um Esqueleto que morre dá 2 de bloqueio ao herói.
     if (ally.defId === "esqueleto" && talento(state, "ossos-protetores") > 0) extra.push({ type: "gainBlock", target: "player", amount: 2 });
@@ -757,7 +773,7 @@ function hitAlly(ctx: Ctx, a: Extract<GameAction, { type: "damage" }>): void {
 }
 
 /** Cada aliado vivo ataca o primeiro inimigo vivo (na ordem do campo) com o seu ataque. */
-function alliesAttack(ctx: Ctx): void {
+function alliesAttack(ctx: Ctx, bonus = 0): void {
   const { state } = ctx;
   for (const ally of [...state.allies]) {
     if (ally.hp <= 0) continue;
@@ -765,7 +781,9 @@ function alliesAttack(ctx: Ctx): void {
     if (index < 0) return;
     const target = state.enemies[index]!;
     ctx.events.push({ type: "allyAttack", uid: ally.uid, target: index });
-    const amount = calcDamage(ally.attack + (state.player.statuses["sharpenedBones"] ?? 0), ally.statuses, target.statuses);
+    // Raízes Famintas: inimigos enraizados recebem mais dano dos aliados. Ordem Feroz: `bonus` de ataque só neste ataque.
+    const famintas = (target.statuses["rooted"] ?? 0) > 0 ? talento(state, "raizes-famintas") : 0;
+    const amount = calcDamage(ally.attack + (state.player.statuses["sharpenedBones"] ?? 0) + bonus + famintas, ally.statuses, target.statuses);
     const blocked = ally.ignoresBlock ? 0 : Math.min(target.block, amount); // o Espírito do Véu ignora o bloqueio
     const hpLost = amount - blocked;
     target.block -= blocked;
@@ -842,6 +860,8 @@ function onDeath(ctx: Ctx, ref: EntityRef): void {
   if (ref !== "player") {
     mudarAlmas(ctx, ALMAS_POR_INIMIGO + talento(ctx.state, "colheita")); // Necromante: o inimigo derrotado vira 2 Almas (3 com a Colheita)
     runNow(ctx, relicHooks(ctx, "enemyDefeated"));
+    // Grito da Mata (Guardião): quando um inimigo morre, os aliados ganham +1 de ataque até o fim do combate.
+    if (talento(ctx.state, "grito-da-mata") > 0) fortalecerAliados(ctx, 0, 1);
   }
 }
 

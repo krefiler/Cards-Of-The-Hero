@@ -18,10 +18,10 @@ export type PerfilDeProgressao = "novo" | "medio" | "maximo";
 const VALOR_DO_TALENTO: Record<string, number> = { maxHp: 4, heritage: 3, combatBlock: 2.5, cardBlock: 2, cardDamage: 2, relicAmount: 1.8, startCard: 2, firstPotionPoison: 1.8, firstAllyGrowth: 1.8, firstSacrificeDraw: 1.8 };
 
 /**
- * Ramo principal de quem tem árvore nova: o especialista escolhe pelo arquétipo do herói (o mesmo que pesa nas cartas dele: o Necromante do
- * especialista joga de exército, então o Ossário); o genérico usa sempre o ramo do meio.
+ * Ramo principal de quem tem árvore nova: o especialista escolhe pelo arquétipo do herói (o mesmo que pesa nas cartas dele: o Necromante e o Guardião do
+ * especialista jogam de aliados, então o Ossário e o Bosque); o genérico usa sempre o ramo do meio.
  */
-const RAMO_DO_ESPECIALISTA: Record<string, string> = { necromante: "ossario" };
+const RAMO_DO_ESPECIALISTA: Record<string, string> = { necromante: "ossario", guardiao: "bosque" };
 
 function ramoPrincipal(content: Content, character: string, robo: Robo): string {
   const ramos = treeOf(content, character)!.branches.map((b) => b.id);
@@ -90,13 +90,14 @@ export interface Contagens {
   chefe?: Record<string, { dano: number; turnos: number; lutas: number }>;
 }
 
-export function simular(content: Content, heroi: string, robo: Robo, perfil: PerfilDeProgressao, n: number, maxPassos = 6000): Contagens {
+/** `perfilFeito` troca o perfil montado por um à mão (as sondas que isolam uma build usam isto). */
+export function simular(content: Content, heroi: string, robo: Robo, perfil: PerfilDeProgressao, n: number, maxPassos = 6000, perfilFeito?: Profile): Contagens {
   const c: Contagens = {
     heroi, robo, perfil, runs: n, venceAto: [0, 0, 0], mortes: {}, pocoesPegas: 0, pocoesUsadas: { normal: 0, elite: 0, boss: 0 }, pocoesSobraram: 0,
     ouroGasto: 0, melhoradas: 0, baralho: 0, reliquias: 0, nivelMedioNoFim: levelFromXp(content, 0), ms: 0,
     chefe: { "2": { dano: 0, turnos: 0, lutas: 0 }, "3": { dano: 0, turnos: 0, lutas: 0 } },
   };
-  const modificadores = activeModifiers(content, perfilDeProgressao(content, heroi, perfil, robo), heroi);
+  const modificadores = activeModifiers(content, perfilFeito ?? perfilDeProgressao(content, heroi, perfil, robo), heroi);
   const passo = robo === "generico" ? botStep : botStepEspecialista;
   const t0 = performance.now();
   for (let seed = 1; seed <= n; seed++) {

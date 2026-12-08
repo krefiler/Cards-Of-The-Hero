@@ -4,7 +4,7 @@
 import type { Ctx } from "./context";
 import { EngineError } from "./context";
 import { LIMITE_COM_SENHOR, LIMITE_DO_NECROMANTE } from "./necromante";
-import { somarContador, talento, umaVezPorCombate } from "./talentos";
+import { contador, somarContador, talento, umaVezPorCombate } from "./talentos";
 import type { CombatAlly, CombatState, Modifier } from "./types";
 
 /** Aliados em campo ao mesmo tempo (4 com a Floresta Antiga). */
@@ -23,7 +23,8 @@ export const limiteDeAliados = (state: CombatState): number => {
   // O Necromante tem o campo maior (5; 7 com o Senhor dos Mortos); o Guardião, 3 (4 com a Floresta Antiga).
   // Rei dos Ossos (talento final): o campo ganha 1 lugar.
   if (state.almas !== undefined) return ((state.player.statuses["lordOfDead"] ?? 0) > 0 ? LIMITE_COM_SENHOR : LIMITE_DO_NECROMANTE) + talento(state, "rei-dos-ossos");
-  return (state.player.statuses["ancientForest"] ?? 0) > 0 ? LIMITE_COM_FLORESTA : LIMITE_DE_ALIADOS;
+  // Floresta Plena (talento final do Guardião): com a Floresta Antiga o campo vai a 5 (em vez de 4).
+  return (state.player.statuses["ancientForest"] ?? 0) > 0 ? LIMITE_COM_FLORESTA + talento(state, "floresta-plena") : LIMITE_DE_ALIADOS;
 };
 
 /** Os aliados vivos, em ordem de campo (quem morre sai da lista, então é a própria lista). */
@@ -63,6 +64,18 @@ export function crescerAliado(ctx: Ctx, ally: CombatAlly): boolean {
   ally.hp += VIDA_POR_CRESCIMENTO;
   ally.attack += ATAQUE_POR_CRESCIMENTO;
   ctx.events.push({ type: "allyChange", ally: copia(ally), cause: "grow" });
+  const { state } = ctx;
+  // Raízes Compartilhadas: quando um aliado vira Adulto, 3 de bloqueio. Polinização: quando um aliado cresce, cura 1 (até 3 por turno).
+  const adulto = talento(state, "raizes-compartilhadas");
+  if (adulto > 0 && ally.stage >= CRESCIMENTO_MAXIMO) {
+    state.player.block += adulto;
+    ctx.events.push({ type: "block", target: "player", amount: adulto, total: state.player.block });
+  }
+  if (talento(state, "polinizacao") > 0 && contador(state, "polinizacao") < 3 && state.player.hp < state.player.maxHp) {
+    somarContador(state, "polinizacao", 1);
+    state.player.hp += 1;
+    ctx.events.push({ type: "heal", target: "player", amount: 1, hp: state.player.hp });
+  }
   return true;
 }
 
@@ -124,8 +137,9 @@ export function invocarAliados(ctx: Ctx, ally: string, count: number, extraHp = 
       if (ifRoom || def.noGrowth) return; // campo cheio: o aliado do Necromante simplesmente não entra
       const fraco = maisFraco(state);
       if (fraco) {
-        fraco.maxHp += FORTALECER_VIDA;
-        fraco.hp += FORTALECER_VIDA;
+        const vida = talento(state, "bosque-denso") || FORTALECER_VIDA; // Bosque Denso: +5 de vida em vez de +3
+        fraco.maxHp += vida;
+        fraco.hp += vida;
         fraco.attack += FORTALECER_ATAQUE;
         ctx.events.push({ type: "allyChange", ally: copia(fraco), cause: "buff" });
       }
@@ -135,13 +149,16 @@ export function invocarAliados(ctx: Ctx, ally: string, count: number, extraHp = 
     const ossos = 3 * (state.player.statuses["hardenedBones"] ?? 0); // Ossos Endurecidos: os novos aliados surgem com mais vida
     // Talentos do Necromante: Medula Densa (Esqueletos +1 de vida), Ossada Reforçada (todos +2), Esqueleto Afiado (+1 de ataque).
     const esqueleto = def.id === "esqueleto";
-    const vidaTalento = (esqueleto ? talento(state, "medula-densa") : 0) + talento(state, "ossada-reforcada");
+    // Do Guardião: Musgo Leal (Guardião de Musgo +4 de vida), Raiz Funda e Espinheiro (Raiz Espinhosa com mais Espinhos).
+    const vidaTalento = (esqueleto ? talento(state, "medula-densa") : 0) + talento(state, "ossada-reforcada")
+      + (def.id === "guardiao-de-musgo" ? talento(state, "musgo-leal") : 0);
+    const espinhos = (def.thorns ?? 0) + (def.id === "raiz-espinhosa" ? talento(state, "raiz-funda") + talento(state, "espinheiro") : 0);
     const vida = def.maxHp + extraHp + ossos + vidaTalento;
     const novo: CombatAlly = {
       uid: state.nextUid++, defId: def.id, name: def.name, hp: vida, maxHp: vida,
       attack: def.attack + raiva + (esqueleto ? talento(state, "esqueleto-afiado") : 0), stage: 0,
       // Cavaleiro Jurado: o primeiro Cavaleiro Ossudo de cada combate surge com Provocação.
-      taunt: def.taunt === true || (def.id === "cavaleiro-ossudo" && umaVezPorCombate(state, "cavaleiro-jurado")), thorns: def.thorns ?? 0, statuses: {},
+      taunt: def.taunt === true || (def.id === "cavaleiro-ossudo" && umaVezPorCombate(state, "cavaleiro-jurado")), thorns: espinhos, statuses: {},
       ...(def.temporary !== undefined ? { turns: def.temporary } : {}),
       ...(def.ignoresBlock ? { ignoresBlock: true } : {}),
       ...(def.noGrowth ? { noGrowth: true } : {}),

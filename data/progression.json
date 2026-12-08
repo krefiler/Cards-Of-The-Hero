@@ -635,102 +635,6 @@
       ]
     },
     {
-      "id": "pele-de-casca",
-      "character": "guardiao",
-      "name": "Pele de Casca",
-      "description": "+3 de vida máxima por nível.",
-      "costs": [
-        1,
-        1
-      ],
-      "effects": [
-        {
-          "type": "maxHp",
-          "amount": 3
-        }
-      ]
-    },
-    {
-      "id": "cajado-firme",
-      "character": "guardiao",
-      "name": "Cajado Firme",
-      "description": "Golpe de Cajado inicial causa +1 de dano.",
-      "costs": [
-        1
-      ],
-      "effects": [
-        {
-          "type": "cardDamage",
-          "card": "golpe-de-cajado",
-          "amount": 1
-        }
-      ]
-    },
-    {
-      "id": "casca-grossa",
-      "character": "guardiao",
-      "name": "Casca Grossa",
-      "description": "Casca inicial dá +1 de bloqueio.",
-      "costs": [
-        1
-      ],
-      "effects": [
-        {
-          "type": "cardBlock",
-          "card": "casca",
-          "amount": 1
-        }
-      ]
-    },
-    {
-      "id": "semente-forte",
-      "character": "guardiao",
-      "name": "Semente Forte",
-      "description": "O Cogumelo da Semente Ancestral surge com +4 de vida.",
-      "costs": [
-        1
-      ],
-      "effects": [
-        {
-          "type": "relicAmount",
-          "relic": "semente-ancestral",
-          "effect": "summonAlly",
-          "amount": 4
-        }
-      ]
-    },
-    {
-      "id": "primeiro-broto",
-      "character": "guardiao",
-      "name": "Primeiro Broto",
-      "description": "O primeiro aliado invocado em cada combate cresce na hora.",
-      "costs": [
-        1
-      ],
-      "effects": [
-        {
-          "type": "firstAllyGrowth",
-          "amount": 1
-        }
-      ]
-    },
-    {
-      "id": "heranca-silvestre",
-      "character": "guardiao",
-      "name": "Herança Silvestre",
-      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
-      "costs": [
-        1
-      ],
-      "effects": [
-        {
-          "type": "heritage",
-          "rarity": "uncommon",
-          "choices": 3
-        }
-      ]
-    },
-    {
       "id": "pele-palida",
       "character": "necromante",
       "name": "Pele Pálida",
@@ -1484,6 +1388,746 @@
       "branch": "sangue",
       "floor": 7,
       "slot": 0
+    },
+    {
+      "id": "pele-de-casca",
+      "character": "guardiao",
+      "name": "Pele de Casca",
+      "description": "+3 de vida máxima por nível (3 níveis).",
+      "costs": [
+        1,
+        1,
+        1
+      ],
+      "effects": [
+        {
+          "type": "maxHp",
+          "amount": 3
+        }
+      ],
+      "branch": "tronco",
+      "floor": 0,
+      "slot": 0
+    },
+    {
+      "id": "heranca-silvestre",
+      "character": "guardiao",
+      "name": "Herança Silvestre",
+      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "heritage",
+          "rarity": "uncommon",
+          "choices": 3
+        }
+      ],
+      "branch": "tronco",
+      "floor": 0,
+      "slot": 1
+    },
+    {
+      "id": "semente-forte",
+      "character": "guardiao",
+      "name": "Semente Forte",
+      "description": "O Cogumelo da Semente Ancestral surge com +4 de vida.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "relicAmount",
+          "relic": "semente-ancestral",
+          "effect": "summonAlly",
+          "amount": 4
+        }
+      ],
+      "branch": "bosque",
+      "floor": 1,
+      "slot": 0
+    },
+    {
+      "id": "primeiro-broto",
+      "character": "guardiao",
+      "name": "Primeiro Broto",
+      "description": "O 1º aliado invocado em cada combate cresce na hora.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "firstAllyGrowth",
+          "amount": 1
+        }
+      ],
+      "branch": "bosque",
+      "floor": 2,
+      "slot": 0
+    },
+    {
+      "id": "raiz-funda",
+      "character": "guardiao",
+      "name": "Raiz Funda",
+      "description": "Raiz Espinhosa surge com +1 Espinho.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "raiz-funda",
+          "amount": 1
+        }
+      ],
+      "branch": "bosque",
+      "floor": 2,
+      "slot": 1
+    },
+    {
+      "id": "adubo-rico",
+      "character": "guardiao",
+      "name": "Adubo Rico",
+      "description": "Adubo também cura 3 de vida de cada aliado.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardAppend",
+          "card": "adubo",
+          "effect": {
+            "type": "healAllies",
+            "amount": 3
+          }
+        }
+      ],
+      "branch": "bosque",
+      "floor": 3,
+      "slot": 0
+    },
+    {
+      "id": "seiva-doce",
+      "character": "guardiao",
+      "name": "Seiva Doce",
+      "description": "Seiva Fortalecedora dá +2 de vida a mais.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardAppend",
+          "card": "seiva-fortalecedora",
+          "effect": {
+            "type": "buffAllies",
+            "hp": 2,
+            "attack": 0
+          }
+        }
+      ],
+      "branch": "bosque",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "musgo-leal",
+      "character": "guardiao",
+      "name": "Musgo Leal",
+      "description": "Guardião de Musgo surge com +2 de vida.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "musgo-leal",
+          "amount": 2
+        }
+      ],
+      "branch": "bosque",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "esporos-rapidos",
+      "character": "guardiao",
+      "name": "Esporos Rápidos",
+      "description": "O 1º Esporos Aliados de cada combate custa 1 a menos.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "esporos-rapidos",
+          "amount": 1
+        }
+      ],
+      "branch": "bosque",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "raizes-compartilhadas",
+      "character": "guardiao",
+      "name": "Raízes Compartilhadas",
+      "description": "Quando um aliado vira Adulto, ganha 1 de bloqueio.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "raizes-compartilhadas",
+          "amount": 1
+        }
+      ],
+      "branch": "bosque",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "polinizacao",
+      "character": "guardiao",
+      "name": "Polinização",
+      "description": "Quando um aliado cresce, cura 1 de vida (até 3 por turno).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "polinizacao",
+          "amount": 1
+        }
+      ],
+      "branch": "bosque",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "bosque-denso",
+      "character": "guardiao",
+      "name": "Bosque Denso",
+      "description": "Com o campo cheio, invocar fortalece o aliado mais fraco com +4 de vida (em vez de +3).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "bosque-denso",
+          "amount": 4
+        }
+      ],
+      "branch": "bosque",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "renovo",
+      "character": "guardiao",
+      "name": "Renovo",
+      "description": "O 1º aliado que morre em cada combate volta como Cogumelo Aliado no turno seguinte.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "renovo",
+          "amount": 1
+        }
+      ],
+      "branch": "bosque",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "floresta-plena",
+      "character": "guardiao",
+      "name": "Floresta Plena",
+      "description": "Com a Floresta Antiga, você pode ter até 5 aliados.",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "floresta-plena",
+          "amount": 1
+        }
+      ],
+      "branch": "bosque",
+      "floor": 7,
+      "slot": 0
+    },
+    {
+      "id": "casca-grossa",
+      "character": "guardiao",
+      "name": "Casca Grossa",
+      "description": "Casca dá +1 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "casca",
+          "amount": 1
+        }
+      ],
+      "branch": "casca",
+      "floor": 1,
+      "slot": 0
+    },
+    {
+      "id": "musgo-denso",
+      "character": "guardiao",
+      "name": "Musgo Denso",
+      "description": "Pele de Musgo dá +2 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "pele-de-musgo",
+          "amount": 2
+        }
+      ],
+      "branch": "casca",
+      "floor": 2,
+      "slot": 0
+    },
+    {
+      "id": "espinhos-afiados",
+      "character": "guardiao",
+      "name": "Espinhos Afiados",
+      "description": "Escudo de Espinhos dá +1 Espinho.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "escudo-de-espinhos",
+          "status": "thorns",
+          "amount": 1
+        }
+      ],
+      "branch": "casca",
+      "floor": 2,
+      "slot": 1
+    },
+    {
+      "id": "casca-antiga",
+      "character": "guardiao",
+      "name": "Casca Antiga",
+      "description": "Começa cada combate com 3 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "combatBlock",
+          "amount": 3
+        }
+      ],
+      "branch": "casca",
+      "floor": 3,
+      "slot": 0
+    },
+    {
+      "id": "seiva-protetora",
+      "character": "guardiao",
+      "name": "Seiva Protetora",
+      "description": "Aliados com Provocação recebem 1 de dano a menos por golpe.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "seiva-protetora",
+          "amount": 1
+        }
+      ],
+      "branch": "casca",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "barreira-firme",
+      "character": "guardiao",
+      "name": "Barreira Firme",
+      "description": "A 1ª Barreira Viva de cada combate custa 1 a menos.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "barreira-firme",
+          "amount": 1
+        }
+      ],
+      "branch": "casca",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "espinheiro",
+      "character": "guardiao",
+      "name": "Espinheiro",
+      "description": "Raiz Espinhosa surge com +2 Espinhos.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "espinheiro",
+          "amount": 2
+        }
+      ],
+      "branch": "casca",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "raizes-seguras",
+      "character": "guardiao",
+      "name": "Raízes Seguras",
+      "description": "Raízes Profundas dá no mínimo 9 de bloqueio.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "raizes-seguras",
+          "amount": 9
+        }
+      ],
+      "branch": "casca",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "simbiose-forte",
+      "character": "guardiao",
+      "name": "Simbiose Forte",
+      "description": "Simbiose dá +1 de bloqueio.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "simbiose-forte",
+          "amount": 1
+        }
+      ],
+      "branch": "casca",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "tronco-firme",
+      "character": "guardiao",
+      "name": "Tronco Firme",
+      "description": "O bloqueio do 1º turno não some no turno seguinte.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "tronco-firme",
+          "amount": 1
+        }
+      ],
+      "branch": "casca",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "retribuicao",
+      "character": "guardiao",
+      "name": "Retribuição",
+      "description": "Sempre que Espinhos causar dano, ganha 1 de bloqueio.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "retribuicao",
+          "amount": 1
+        }
+      ],
+      "branch": "casca",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "coracao-de-carvalho",
+      "character": "guardiao",
+      "name": "Coração de Carvalho",
+      "description": "No fim do turno, até 2 de bloqueio passa para o turno seguinte.",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "coracao-de-carvalho",
+          "amount": 2
+        }
+      ],
+      "branch": "casca",
+      "floor": 7,
+      "slot": 0
+    },
+    {
+      "id": "cajado-firme",
+      "character": "guardiao",
+      "name": "Cajado Firme",
+      "description": "Golpe de Cajado causa +1 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "golpe-de-cajado",
+          "amount": 1
+        }
+      ],
+      "branch": "raizes",
+      "floor": 1,
+      "slot": 0
+    },
+    {
+      "id": "lancas-profundas",
+      "character": "guardiao",
+      "name": "Lanças Profundas",
+      "description": "Lanças de Raiz causa +1 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "lancas-de-raiz",
+          "amount": 1
+        }
+      ],
+      "branch": "raizes",
+      "floor": 2,
+      "slot": 0
+    },
+    {
+      "id": "chicote-longo",
+      "character": "guardiao",
+      "name": "Chicote Longo",
+      "description": "Chicote de Vinha causa +1 de dano por aliado.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardAppend",
+          "card": "chicote-de-vinha",
+          "effect": {
+            "type": "damage",
+            "amount": 0,
+            "perAlly": 1
+          }
+        }
+      ],
+      "branch": "raizes",
+      "floor": 2,
+      "slot": 1
+    },
+    {
+      "id": "terra-viva",
+      "character": "guardiao",
+      "name": "Terra Viva",
+      "description": "A 1ª carta que aplica Enraizamento em cada combate compra 1 carta.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "terra-viva",
+          "amount": 1
+        }
+      ],
+      "branch": "raizes",
+      "floor": 3,
+      "slot": 0
+    },
+    {
+      "id": "chuva-densa",
+      "character": "guardiao",
+      "name": "Chuva Densa",
+      "description": "Chuva de Folhas causa +2 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "chuva-de-folhas",
+          "amount": 2
+        }
+      ],
+      "branch": "raizes",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "esporos-densos",
+      "character": "guardiao",
+      "name": "Esporos Densos",
+      "description": "Esporos Paralisantes aplica +1 Fraco.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "esporos-paralisantes",
+          "status": "weak",
+          "amount": 1
+        }
+      ],
+      "branch": "raizes",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "ordem-feroz",
+      "character": "guardiao",
+      "name": "Ordem Feroz",
+      "description": "Na Ordem da Floresta, os aliados atacam com +2 de ataque.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "ordem-feroz",
+          "amount": 2
+        }
+      ],
+      "branch": "raizes",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "raizes-famintas",
+      "character": "guardiao",
+      "name": "Raízes Famintas",
+      "description": "Inimigos enraizados recebem +1 de dano dos aliados.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "raizes-famintas",
+          "amount": 1
+        }
+      ],
+      "branch": "raizes",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "vinha-cortante",
+      "character": "guardiao",
+      "name": "Vinha Cortante",
+      "description": "Fúria da Floresta causa +2 de dano por aliado.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardAppend",
+          "card": "furia-da-floresta",
+          "effect": {
+            "type": "damage",
+            "amount": 0,
+            "perAlly": 2
+          }
+        }
+      ],
+      "branch": "raizes",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "prisao-verde",
+      "character": "guardiao",
+      "name": "Prisão Verde",
+      "description": "Raízes Presas aplica +1 Enraizamento.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "raizes-presas",
+          "status": "rooted",
+          "amount": 1
+        }
+      ],
+      "branch": "raizes",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "grito-da-mata",
+      "character": "guardiao",
+      "name": "Grito da Mata",
+      "description": "Quando um inimigo morre, seus aliados ganham +1 de ataque até o fim do combate.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "grito-da-mata",
+          "amount": 1
+        }
+      ],
+      "branch": "raizes",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "raiz-do-mundo",
+      "character": "guardiao",
+      "name": "Raiz do Mundo",
+      "description": "Sempre que você aplica Enraizamento a um inimigo, causa 3 de dano a ele.",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "raiz-do-mundo",
+          "amount": 3
+        }
+      ],
+      "branch": "raizes",
+      "floor": 7,
+      "slot": 0
     }
   ],
   "workshop": [
@@ -1621,6 +2265,35 @@
           "id": "sangue",
           "name": "Sangue",
           "description": "Vida como recurso: perder vida para ganhar poder."
+        }
+      ]
+    },
+    {
+      "character": "guardiao",
+      "floorCosts": [
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        3
+      ],
+      "branches": [
+        {
+          "id": "bosque",
+          "name": "Bosque",
+          "description": "Crescimento dos aliados: mais vida, mais campo, mais cura."
+        },
+        {
+          "id": "casca",
+          "name": "Casca",
+          "description": "Bloqueio e Espinhos: aguentar e devolver o dano."
+        },
+        {
+          "id": "raizes",
+          "name": "Raízes",
+          "description": "Controle e fúria: Enraizamento e aliados que batem mais forte."
         }
       ]
     }

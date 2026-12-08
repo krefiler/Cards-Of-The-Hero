@@ -38,10 +38,13 @@ describe("o Guardião Silvestre (dados)", () => {
     }
   });
 
-  it("os 6 talentos", () => {
-    const t = C.progression.talents.filter((x) => x.character === GD).map((x) => x.id);
-    expect(t).toEqual(["pele-de-casca", "cajado-firme", "casca-grossa", "semente-forte", "primeiro-broto", "heranca-silvestre"]);
-    expect(C.progression.talents.find((x) => x.id === "pele-de-casca")!.costs).toEqual([1, 1]);
+  it("tem árvore nova: tronco com 2 talentos e 3 ramos de 7 andares", () => {
+    const t = C.progression.talents.filter((x) => x.character === GD);
+    expect(t.filter((x) => x.branch === "tronco").map((x) => x.id)).toEqual(["pele-de-casca", "heranca-silvestre"]);
+    expect(C.progression.talents.find((x) => x.id === "pele-de-casca")!.costs).toEqual([1, 1, 1]);
+    for (const b of ["bosque", "casca", "raizes"]) {
+      for (let f = 1; f <= 7; f++) expect(t.filter((x) => x.branch === b && x.floor === f).length, `${b} ${f}`).toBe(f === 1 || f === 7 ? 1 : 2);
+    }
   });
 });
 
