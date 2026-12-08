@@ -34,12 +34,13 @@ describe("arquivos e catálogo", () => {
     expect(C.characters["necromante"]!.spriteAnimado).toBe("necromante");
   });
 
-  it("as sete folhas existem com os quadros que o JSON declara", () => {
+  it("as nove folhas existem com os quadros que o JSON declara", () => {
     const j = lerJson("efeitos/necromante_efeitos.json");
-    expect(Object.keys(j.efeitos).sort()).toEqual(["erguer_ossos", "escudo_ossos", "explosao_ossos", "impacto_espectral", "legiao_do_veu", "pacto_funerario", "toque_espectral"]);
+    expect(Object.keys(j.efeitos).sort()).toEqual(["aura_atras", "aura_frente", "erguer_ossos", "escudo_ossos", "explosao_ossos", "impacto_espectral", "legiao_do_veu", "pacto_funerario", "toque_espectral"]);
     for (const e of Object.values(j.efeitos) as { arquivo: string; quadros: number[] }[]) expect(pngW(`efeitos/${e.arquivo}`)).toBe(e.quadros.length * 192);
     expect(j.efeitos.toque_espectral.loop).toBe(true);
     expect(EFEITOS_POR_TRAS.has("legiao_do_veu")).toBe(true);
+    expect(EFEITOS_POR_TRAS.has("aura_atras")).toBe(true);
     expect(ORIGEM_POR_EFEITO["pacto_funerario"]).toEqual({ x: 130, y: 180 });
   });
 
@@ -210,6 +211,19 @@ describe("efeitos do Necromante no combate", () => {
     expect(c2.ate(() => c2.efeitos().includes("erguer_ossos"))).toBe(true);
     const cav = c2.r.bib!.ativos.find((x) => x.nome === "erguer_ossos")!;
     expect(visivel.w * cav.escala!).toBeGreaterThan(larguraEsq);
+  });
+
+  it("vitória: a aura (as duas camadas, juntas) gira em volta do Necromante até sair do combate", async () => {
+    const c = await combate();
+    c.g.state.enemies.forEach((e) => { e.hp = 1; });
+    c.g.view.enemies.forEach((e) => { e.hp = 1; });
+    c.joga("toque-sombrio", 0);
+    const camadas = () => c.r.bib!.ativos.filter((x) => x.nome === "aura_atras" || x.nome === "aura_frente");
+    expect(c.ate(() => camadas().length === 2, 600)).toBe(true);
+    expect(c.r.heroAnim!.nome).toBe("vitoria");
+    c.frames(200); // bem depois da animação: segue girando
+    expect(camadas()).toHaveLength(2);
+    for (const e of camadas()) expect(e.duracaoMs).toBeUndefined();
   });
 
   it("o impacto espectral cai sobre o inimigo na escala dele (~a largura da caixa), não na do herói", async () => {
