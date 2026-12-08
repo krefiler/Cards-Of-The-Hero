@@ -263,8 +263,20 @@ describe("tela de seleção de herói", () => {
   });
 });
 
-async function combate() {
-  const app = new App(C, { seed: 4, character: "espadachim", profile: fullProfile(C) }, () => 1);
+/** Carregamento de mentira que lê os arquivos reais de outra pasta de retratos (o JSON e o tamanho das imagens). */
+function depsDaPasta(pasta: URL, arquivoJson: string): DepsDeCarregamento {
+  return {
+    json: async () => JSON.parse(readFileSync(new URL(arquivoJson, pasta), "utf8")),
+    imagem: async (url) => {
+      const nome = url.split("/").pop()!;
+      const b = readFileSync(new URL(nome, pasta));
+      return { width: b.readUInt32BE(16), height: b.readUInt32BE(20), nome } as unknown as Fonte;
+    },
+  };
+}
+
+async function combate(personagem = "espadachim", arquivoDoRosto = "espadachim_arcano_rosto_expressoes_pixel_48.png", d: DepsDeCarregamento = retDeps()) {
+  const app = new App(C, { seed: 4, character: personagem, profile: fullProfile(C) }, () => 1);
   app.run = { ...app.run, relics: [], position: { floor: 1, index: 0 }, path: [{ floor: 1, index: 0 }], phase: "combat" };
   (app as unknown as { afterChange(p: string): void }).afterChange("map");
   app.update(100_000);
@@ -275,7 +287,7 @@ async function combate() {
   g.state.enemies.forEach((e) => { e.hp = e.maxHp = 999; });
   g.view.enemies.forEach((e) => { e.hp = 999; });
   const { ctx, calls } = tela();
-  const renderer = new Renderer(ctx, app, 1, undefined, undefined, (u, r) => carregarRetratos(u, retDeps(), r));
+  const renderer = new Renderer(ctx, app, 1, undefined, undefined, (u, r) => carregarRetratos(u, d, r));
   const frames = (n: number, ms = 16) => { for (let i = 0; i < n; i++) { app.update(ms); renderer.frame(); } };
   frames(1);
   await new Promise((r) => setTimeout(r, 20));
@@ -284,11 +296,18 @@ async function combate() {
   const rosto = (): number => {
     calls.length = 0;
     frames(1, 1);
-    const d = draws(calls).find((c) => imagemDe(c) === "espadachim_arcano_rosto_expressoes_pixel_48.png");
+    const d = draws(calls).find((c) => imagemDe(c) === arquivoDoRosto);
     return d ? (d.args[1] as number) / 48 : -1;
   };
   return { app, g, renderer, calls, frames, rosto };
 }
+
+describe("HUD de combate: o rosto do Necromante", () => {
+  it("o Necromante mostra o rosto neutro no canto, como os outros heróis", async () => {
+    const c = await combate("necromante", "necromante_rosto_expressoes_pixel_48.png", depsDaPasta(new URL("../public/assets/sprites/herois/necromante/retratos/", import.meta.url), "necromante_retratos.json"));
+    expect(c.rosto()).toBe(0);
+  });
+});
 
 describe("HUD de combate: o rosto no canto superior esquerdo", () => {
   it("fica no canto de cima à esquerda, a 8 px da borda, 48x48 em 1x, com moldura de 2 px; o 96 não é mais usado", async () => {
