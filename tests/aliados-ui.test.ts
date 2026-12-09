@@ -51,7 +51,7 @@ describe("layout dos aliados", () => {
         expect(r.y + r.h, `pé ${i}/${n}`).toBeLessThanOrEqual(CHAO_Y);
         expect(r.x, `x ${i}/${n}`).toBeGreaterThanOrEqual(HERO.x + HERO.w - 12); // logo à frente do herói
         expect(r.x + r.w, `borda ${i}/${n}`).toBeLessThanOrEqual(Math.ceil(W * 0.45));
-        expect(ps[i]!.feet, `pé ${i}/${n}`).toBeLessThanOrEqual(HAND_Y);
+        expect(ps[i]!.feet, `pé ${i}/${n}`).toBeLessThanOrEqual(HAND_Y + 2);
         expect(r.x + r.w).toBeLessThan(enemyRect(0, 3).x); // antes dos inimigos
       });
       // Na mesma fileira ninguém se cobre (até 5 aliados; com 7 o campo aperta).
@@ -139,7 +139,7 @@ describe("desenho", () => {
     frames(60); // sem a folha carregada, a forma simples aparece depois de ~0,8 s
     texts.length = 0;
     frames(2);
-    expect(texts).toContain("5/8");
+    expect(texts).toContain("5"); // o selo dos pés: só a vida (a barra completa, "5/8", vai na dica)
     // O 2º aliado fica na fileira de trás: só a barra (sem número); a vida dele vai na dica, ao passar o mouse.
     expect(texts).not.toContain("14/14");
     const hot = (renderer as unknown as { hotspots: { key: string; title: string; body: string }[] }).hotspots;

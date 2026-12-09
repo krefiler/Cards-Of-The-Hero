@@ -26,8 +26,8 @@ export const HAND_CARD_W = CARD_W * HAND_ESCALA;
 export const HAND_CARD_H = CARD_H * HAND_ESCALA;
 /** A mão fica inteira na tela, encostada embaixo (só a margem de 1 unidade), e cobre um pouco do piso. */
 export const HAND_Y = 195;
-/** Altura (y) em que começam os indicadores de recurso de cada herói (luas, frascos, Almas...), na coluna à esquerda da mão. */
-export const INDICADOR_Y = 194;
+/** (Em desuso) y dos contadores de classe: agora no andar da barra do herói. */
+export const INDICADOR_Y = 19;
 export const HAND_CENTER_X = 230;
 export const HAND_MAX_W = 330;
 
@@ -37,27 +37,27 @@ export const HAND_MAX_W = 330;
  * Quem está na "fileira de trás" (aliados e inimigos nas posições pares, contando de 1) tem os pés `PROFUNDIDADE` unidades acima
  * do chão, escala `ESCALA_TRAS` (90%) e é desenhado antes, um pouco escurecido. O céu/parede fica acima da linha e o piso abaixo dela.
  */
-export const CHAO_Y = 178;
+export const CHAO_Y = 196;
 export const PROFUNDIDADE = 13;
 export const ESCALA_TRAS = 0.9;
 
 /** O herói: perto da borda esquerda. Os pés (o chão) ficam em `HERO.y + HERO.h - 2` = `CHAO_Y`. */
 export const HERO_CX = 62;
-/** Faixa do canto superior direito (poções e menu): x a partir de 380 (cabem 4 poções), até y = 24. */
-export const HUD_DIREITA = { x: 380, h: 24 };
-
-/**
- * A intenção de largura `w` com o canto (x, y): nunca fora da tela e nunca sobre as poções e o menu do canto superior direito;
- * se a cabeça do inimigo está ali, a intenção desliza para a esquerda, ao lado da cabeça.
- */
-export function ajustarIntencao(x: number, y: number, w: number): { x: number; y: number } {
-  const yy = Math.max(2, y);
-  if (yy < HUD_DIREITA.h && x + w > HUD_DIREITA.x) return { x: Math.max(2, HUD_DIREITA.x - w - 2), y: yy };
-  return { x, y: yy };
-}
-
 /** Embaixo dos pés: a barra de vida (4 de altura) a 2 unidades, o número a 8 e a 1ª fileira de ícones de status a 16 (termina em 27, antes da mão, que começa em 178). */
 export const STATUS_DY = 16;
+
+/**
+ * Os "andares" do alto da tela (de cima para baixo): poções e menu (y 2 a 18, canto direito); a barra de vida de cada unidade, com o
+ * número dentro (y 19 a 28); a fileira de ícones de status dela (y 29 a 40); a intenção dos inimigos, numa linha só para todos
+ * (y 41 a 52); e só então as cabeças. O chão (y 196) é só dos corpos; o selo dos aliados fica logo abaixo dos pés.
+ */
+export const BARRA_Y = 19;
+export const BARRA_H = 9;
+export const CHIPS_Y = 29;
+export const INTENCAO_Y = 41;
+export const INTENCAO_H = 11;
+/** Onde começa o contador de classe (Almas, Fúria, Sombra, luas, frascos): ao lado da barra do herói, no andar da barra. */
+export const CONTADOR = { x: 128, y: 19 };
 export const HERO: Rect = { x: HERO_CX - 32, y: CHAO_Y + 2 - 102, w: 64, h: 102 };
 /** Encerrar turno: pequeno, no canto inferior direito, acima das pilhas. */
 export const END_TURN: Rect = { x: 400, y: 228, w: 76, h: 18 };
@@ -201,11 +201,11 @@ export function allyRect(index: number, total = index + 1, altura = ALLY_ALTURA_
   return { x: Math.round(p.cx - w / 2), y: p.feet - h, w, h };
 }
 
-/** Faixa da intenção do inimigo `index`: logo acima dele. */
+/** Faixa da intenção do inimigo `index`: na linha fixa do alto (a mesma altura para todos), centrada na coluna dele. */
 export function intentRect(index: number, total = 3, defId?: string, ids?: (string | undefined)[]): Rect {
   const r = enemyRect(index, total, defId, ids);
-  // Corpo que passa do alto da tela (ogros, rei): a intenção fica no alto da tela, por cima dele.
-  return { x: r.x - 4, y: Math.max(2, r.y - 13), w: r.w + 8, h: 13 };
+  const cx = r.x + r.w / 2, w = Math.max(r.w + 8, 40);
+  return { x: Math.round(Math.min(W - 2 - w, Math.max(2, cx - w / 2))), y: INTENCAO_Y, w, h: INTENCAO_H };
 }
 
 // ---------- Carta ampliada (só ao passar o mouse na mão) ----------
@@ -230,7 +230,7 @@ export const HUD_X0 = 100;
 
 /** Ícone do Poder `index`: fileira no alto, logo à direita do herói (`dx` a desloca, para abrir espaço ao rosto do herói) (16 unidades = 32 pixels internos). */
 export function powerRect(index: number, dx = 0): Rect {
-  return { x: HUD_X0 + dx + index * (POWER_ICON + 3), y: 17, w: POWER_ICON, h: POWER_ICON };
+  return { x: HUD_X0 + dx + index * (POWER_ICON + 3), y: 58, w: POWER_ICON, h: POWER_ICON };
 }
 
 // ---------- Dicas (tooltips) ----------
@@ -497,7 +497,7 @@ export function relicBarRect(index: number): Rect {
 
 /** Relíquias no combate: fileira sob os Poderes, logo à direita do herói. */
 export function relicCombatRect(index: number): Rect {
-  return { x: HUD_X0 + index * 15, y: 36, w: RELIC_SIZE, h: RELIC_SIZE };
+  return { x: HUD_X0 + index * 15, y: 78, w: RELIC_SIZE, h: RELIC_SIZE };
 }
 
 export function relicIndexAt(count: number, rectOf: (i: number) => Rect, x: number, y: number): number {
@@ -509,7 +509,7 @@ export function relicIndexAt(count: number, rectOf: (i: number) => Rect, x: numb
 export function potionSlotRect(index: number, slots: number): Rect {
   const w = 16, gap = 3;
   const x0 = OPCOES_COMBAT_BUTTON.x - 4 - (slots * w + (slots - 1) * gap);
-  return { x: x0 + index * (w + gap), y: 4, w, h: 16 };
+  return { x: x0 + index * (w + gap), y: 2, w, h: 16 };
 }
 
 export function potionSlotAt(slots: number, held: number, x: number, y: number): number {
@@ -593,7 +593,7 @@ export const SELECT_PLAY_BUTTON: Rect = { x: 372, y: 218, w: 96, h: 18 };
 
 /** Botão "Opções" no canto de cima da tela inicial e logo abaixo do "Encerrar turno" no combate. */
 export const OPCOES_TITLE_BUTTON: Rect = { x: 4, y: 4, w: 84, h: 14 };
-export const OPCOES_COMBAT_BUTTON: Rect = { x: 458, y: 4, w: 18, h: 16 };
+export const OPCOES_COMBAT_BUTTON: Rect = { x: 458, y: 2, w: 18, h: 16 };
 /** Linhas da tela de Opções (as mesmas das listas de desbloqueios e do Santuário do Herói). */
 export const OPCOES_LINHAS = 2;
 

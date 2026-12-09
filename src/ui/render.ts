@@ -17,7 +17,7 @@ import {
   H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, RESET_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
   ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, characterTileRect, LIST_VIEW, TALENT_VIEW, TALENT_ROW_H, talentChipRect, TREE_ROW_H, TREE_NODE_H, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
-  shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, ajustarIntencao, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
+  shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
 } from "./layout";
 import { SpriteStore } from "./sprites";
 import { tipoDeJogada } from "../render/animacao";
@@ -1175,7 +1175,7 @@ export class Renderer {
     else this.sprite(this.offset("p", HERO, now, false), C.blue, game.heroName, game.heroSprite, false);
     // O Combo aparece junto dos status do herói (primeiro), mas só para quem joga com Combo e quando ele passa de 0.
     const statusDoHeroi = game.usaCombo && view.combo > 0 ? { combo: view.combo, ...view.player.statuses } : view.player.statuses;
-    this.sobre.push(() => this.barraDoPe(HERO_CX, CHAO_Y, { ...view.player, statuses: statusDoHeroi, bw: 56, inimigo: false, owner: "p", armadura: view.player.statuses["armadura"] ?? 0 }));
+    this.sobre.push(() => this.barraDoTopo(HERO_CX, { ...view.player, statuses: statusDoHeroi, bw: 56, inimigo: false, owner: "p", armadura: view.player.statuses["armadura"] ?? 0 }));
     this.rostoDoHeroi(now);
 
     // Inimigos: de trás para a frente (a fileira de trás primeiro).
@@ -1209,8 +1209,10 @@ export class Renderer {
       }
       this.numeroDeMira(pos, game.numeroDoAlvo(i), game.mira === i);
       this.sobre.push(() => {
-        this.barraDoPe(lugar.cx, lugar.feet, { ...en, bw: Math.round(52 * lugar.escala), inimigo: true, owner: `e${i}` });
-        if (!en.intentHidden) this.intent(r, intentInfo(content, state, i));
+        const espaco = Math.min(...view.enemies.map((_, k) => (k === i ? Infinity : Math.abs(enemyPlace(k, n, ids).cx - lugar.cx))));
+        const bw = Math.round(Math.min(52 * lugar.escala, Math.max(34, espaco - 4)));
+        this.barraDoTopo(lugar.cx, { ...en, bw, inimigo: true, owner: `e${i}`, espaco });
+        if (!en.intentHidden) this.intent(intentRect(i, n, en.defId, ids), intentInfo(content, state, i));
       });
     }
 
@@ -1358,14 +1360,9 @@ export class Renderer {
     }
   }
 
-  /** Embaixo do aliado: barra de vida, ataque (dourado), vida e, se tem, os turnos (Espírito do Véu) e os ícones de Provocação e Espinhos. */
-  private barraDoAliado(a: ViewAlly, lugar: AllyPlace, visado: number, fator = 1): void {
-    const k = lugar.escala * fator;
-    this.barraDoPe(lugar.cx, lugar.feet, {
-      hp: a.hp, maxHp: a.maxHp, block: 0, statuses: {}, bw: Math.round(40 * k), inimigo: false, owner: `a${a.uid}`,
-      compacta: lugar.fileira === "tras",
-      ataque: a.attack, ...(a.turns !== undefined ? { turnos: a.turns } : {}), visado, icones: [...(a.taunt ? ["taunt" as const] : []), ...(a.thorns > 0 ? ["thorns" as const] : [])],
-    });
+  /** O selo dos pés do aliado. */
+  private barraDoAliado(a: ViewAlly, lugar: AllyPlace, visado: number, _fator = 1): void {
+    this.seloDoAliado(a, lugar, visado);
   }
 
   /** O destaque e o número de quem pode ser sacrificado (carta do Necromante), sobre o corpo do aliado (`h` = altura do corpo, em unidades). */
@@ -1604,75 +1601,87 @@ export class Renderer {
   }
 
   /**
-   * A barra de quem está no campo, embaixo dos pés: barra fina de vida, o número (com o bloqueio, o ataque e os turnos restantes ao lado)
-   * e, na linha de baixo, os ícones de status. `feet` é o y do chão da unidade.
+   * A barra de vida de um herói ou inimigo, no andar de cima, alinhada à coluna dele: o número dentro da barra, o bloqueio e a Armadura
+   * (ícone + número) colados ao lado dela e, logo abaixo, a fileira de ícones de status. `espaco` é a distância até a coluna vizinha:
+   * com pouco espaço, o bloqueio e a Armadura vão para o começo da fileira de baixo (para as barras vizinhas não se tocarem).
    */
-  private barraDoPe(cx: number, feet: number, o: {
+  private barraDoTopo(cx: number, o: {
     hp: number; maxHp: number; block: number; statuses: Record<string, number>; bw: number; inimigo: boolean; owner: string;
-    ataque?: number; turnos?: number; visado?: number; icones?: ("taunt" | "thorns")[]; armadura?: number;
-    /** Só a barra de vida (sem número nem ícones): os números da fileira de trás não se sobrepõem aos da frente; a dica mostra tudo. */
-    compacta?: boolean;
+    armadura?: number; espaco?: number;
   }): void {
     const { ctx } = this;
-    const y = feet + 2;
+    const y = BARRA_Y;
     const bx = Math.round(cx - o.bw / 2);
-    rect(ctx, bx - 1, y - 1, o.bw + 2, 6, (o.visado ?? 0) > 0 ? C.coral : o.block > 0 ? C.ice : C.ink);
-    rect(ctx, bx, y, o.bw, 4, C.plum);
-    rect(ctx, bx, y, Math.round((o.bw * Math.max(0, o.hp)) / o.maxHp), 4, o.inimigo ? C.red : C.green);
-    if (o.compacta) return;
-    // Linha do número: [bloqueio] [ataque] vida/máx [turnos].
+    rect(ctx, bx - 1, y - 1, o.bw + 2, BARRA_H + 2, o.block > 0 ? C.ice : C.ink);
+    rect(ctx, bx, y, o.bw, BARRA_H, C.plum);
+    rect(ctx, bx, y, Math.round((o.bw * Math.max(0, o.hp)) / o.maxHp), BARRA_H, o.inimigo ? C.red : C.green);
+    text(ctx, `${o.hp}/${o.maxHp}`, cx, y + 1, { align: "center", color: C.snow, maxW: o.bw - 2 });
+    this.hotspots.push({ key: `vida:${o.owner}`, rect: { x: bx, y, w: o.bw, h: BARRA_H }, title: `Vida ${o.hp}/${o.maxHp}`, body: o.block > 0 ? `Bloqueio ${o.block}.` : "", color: o.inimigo ? C.red : C.green });
+    // Bloqueio e Armadura: ícone + número.
     const medir = measurer(ctx, 8, false);
-    const ty = y + 6;
-    const partes: { w: number; desenhar: (x: number) => void }[] = [];
+    const itens: { w: number; desenhar: (x: number, y: number) => void }[] = [];
     if (o.block > 0) {
-      const w = Math.ceil(medir(String(o.block))) + 6;
-      partes.push({ w, desenhar: (x) => { outlined(ctx, x, ty - 1, w, 10, C.blue); text(ctx, `${o.block}`, x + w / 2, ty, { align: "center", color: C.snow }); } });
-    }
-    if ((o.armadura ?? 0) > 0) {
-      // Armadura (Guerreiro): escudo de aço e o número, ao lado do bloqueio.
-      const w = Math.ceil(medir(String(o.armadura))) + 11;
-      partes.push({ w, desenhar: (x) => {
-        outlined(ctx, x, ty - 1, w, 10, C.slate);
-        this.glyph("shield", x + 1, ty - 1, ARMADURA_COR);
-        text(ctx, `${o.armadura}`, x + 9, ty, { color: C.snow });
-        this.hotspots.push({ key: "armadura", rect: { x, y: ty - 1, w, h: 10 }, title: `Armadura ${o.armadura}`, body: STATUSES["armadura"]!.description, color: ARMADURA_COR });
+      const w = Math.ceil(medir(String(o.block))) + 11;
+      itens.push({ w, desenhar: (x, yy) => {
+        outlined(ctx, x, yy, w, 9, C.blue);
+        this.glyph("shield", x + 1, yy + 1, C.snow);
+        text(ctx, `${o.block}`, x + 9, yy + 1, { color: C.snow });
+        this.hotspots.push({ key: `bloqueio:${o.owner}`, rect: { x, y: yy, w, h: 9 }, title: `Bloqueio ${o.block}`, body: "Absorve o dano dos ataques até acabar. Some no começo do próximo turno.", color: C.blue });
       } });
     }
-    if (o.ataque !== undefined) {
-      const w = Math.ceil(measurer(ctx, 8, true)(String(o.ataque)));
-      partes.push({ w, desenhar: (x) => text(ctx, `${o.ataque}`, x, ty, { color: C.gold, bold: true }) });
+    if ((o.armadura ?? 0) > 0) {
+      const w = Math.ceil(medir(String(o.armadura))) + 11;
+      itens.push({ w, desenhar: (x, yy) => {
+        outlined(ctx, x, yy, w, 9, C.slate);
+        this.glyph("shield", x + 1, yy + 1, ARMADURA_COR);
+        text(ctx, `${o.armadura}`, x + 9, yy + 1, { color: C.snow });
+        this.hotspots.push({ key: "armadura", rect: { x, y: yy, w, h: 9 }, title: `Armadura ${o.armadura}`, body: STATUSES["armadura"]!.description, color: ARMADURA_COR });
+      } });
     }
-    const vida = `${o.hp}/${o.maxHp}`;
-    partes.push({ w: Math.ceil(medir(vida)), desenhar: (x) => text(ctx, vida, x, ty, { color: C.snow }) });
-    if (o.turnos !== undefined) {
-      const t = `${o.turnos}t`;
-      const w = Math.ceil(measurer(ctx, 8, true)(t)) + 4;
-      partes.push({ w, desenhar: (x) => { rect(ctx, x, ty - 1, w, 10, ESPECTRAL_ESCURO); text(ctx, t, x + w / 2, ty, { align: "center", color: ESPECTRAL, bold: true, shadow: false }); } });
-    }
-    const total = partes.reduce((n, p) => n + p.w, 0) + 3 * (partes.length - 1);
-    let x = Math.round(cx - total / 2);
-    for (const p of partes) { p.desenhar(x); x += p.w + 3; }
-    // Linha de baixo: ícones de Provocação e Espinhos (aliados) e os status com número.
-    const yc = feet + STATUS_DY;
-    if (o.icones && o.icones.length > 0) {
-      let ix = Math.round(cx - (o.icones.length * 9 - 2) / 2);
-      for (const ic of o.icones) {
-        rect(ctx, ix, yc, 7, 7, ic === "taunt" ? C.blue : C.red);
-        this.glyph(ic === "taunt" ? "shield" : "spikes", ix, yc, C.snow);
-        ix += 9;
-      }
-    }
+    const largura = itens.reduce((n, it) => n + it.w + 2, 0);
+    const aoLado = itens.length > 0 && (o.espaco === undefined || o.espaco >= o.bw + largura + 6);
+    if (aoLado) { let x = bx + o.bw + 3; for (const it of itens) { it.desenhar(x, y); x += it.w + 2; } }
     // Status: ícones pequenos (símbolo na cor do tipo) com o número ao lado; a dica completa vem ao passar o mouse.
-    // A Sombra (Assassino) tem a própria caixa no canto: não repete como ícone.
+    // A Sombra e a Fúria têm caixa própria (junto da barra do herói) e a Armadura fica colada à barra: não repetem como ícone.
     const { umbra: _sombra, ...semSombra } = o.statuses;
-    // A Fúria (Guerreiro) também tem caixa própria no canto, e a Armadura fica junto da barra de vida.
     const { furia: _furia, armadura: _armadura, ...semGuerreiro } = o.statuses;
     const dosChips = o.owner === "p" && this.temFuria() ? semGuerreiro : o.owner === "p" && this.temSombras() ? semSombra : o.statuses;
-    const chips = layoutChips(dosChips, cx, yc, measurer(ctx, 8, false), 76);
-    // O herói do Necromante tem a caixa de Almas no canto: os status começam depois dela, com uma folga.
-    const folga = o.owner === "p" && (this.game.view.almas !== null || this.temSombras() || this.temFuria()) && chips.length > 0 ? (this.temSombras() ? SOMBRA_DIREITA : ALMAS_DIREITA) + 4 - Math.min(...chips.map((c) => c.rect.x)) : 0;
-    // Os ícones de status ficam por cima da mão (que cobre o piso): a mão os deixa visíveis, e a carta ampliada passa por cima deles.
-    for (const chip of chips) this.sobreMao.push(() => this.statusChip(folga > 0 ? { ...chip.rect, x: chip.rect.x + folga } : chip.rect, chip.id, chip.n, o.owner));
+    const desloc = !aoLado && itens.length > 0 ? largura : 0; // sem espaço ao lado: bloqueio e Armadura abrem a fileira de baixo
+    if (desloc > 0) { let x = Math.round(cx - (largura + this.larguraDosChips(dosChips)) / 2); for (const it of itens) { it.desenhar(x, CHIPS_Y); x += it.w + 2; } }
+    const chips = layoutChips(dosChips, cx + desloc / 2, CHIPS_Y, medir, o.owner === "p" ? 62 : Math.max(60, Math.min(110, (o.espaco ?? 110) - 4)));
+    for (const chip of chips) this.statusChip(chip.rect, chip.id, chip.n, o.owner);
+  }
+
+  private larguraDosChips(statuses: Record<string, number>): number {
+    const medir = measurer(this.ctx, 8, false);
+    return Object.entries(statuses).filter(([, n]) => n !== 0).reduce((w, [, n]) => w + 9 + 2 + Math.ceil(medir(String(n))) + 2, 0);
+  }
+
+  /** O selo dos pés de um aliado: vida, ataque, os turnos (Espírito do Véu) e os ícones de Provocação e Espinhos; a barra completa vai na dica. */
+  private seloDoAliado(a: ViewAlly, lugar: AllyPlace, visado: number): void {
+    const { ctx } = this;
+    const medir = measurer(ctx, 8, true);
+    const partes: { w: number; desenhar: (x: number, y: number) => void }[] = [];
+    const coracao = ["01010", "11111", "11111", "01110", "00100"];
+    partes.push({ w: 6 + Math.ceil(medir(String(a.hp))), desenhar: (x, y) => {
+      coracao.forEach((row, ry) => [...row].forEach((c, rx) => { if (c === "1") rect(ctx, x + rx, y + 1 + ry, 1, 1, C.red); }));
+      text(ctx, `${a.hp}`, x + 6, y, { bold: true, color: C.snow });
+    } });
+    partes.push({ w: 8 + Math.ceil(medir(String(a.attack))), desenhar: (x, y) => {
+      this.glyph("up", x, y, C.gold);
+      text(ctx, `${a.attack}`, x + 8, y, { bold: true, color: C.gold });
+    } });
+    if (a.turns !== undefined) {
+      const t = `${a.turns}t`, w = Math.ceil(medir(t));
+      partes.push({ w, desenhar: (x, y) => text(ctx, t, x, y, { bold: true, color: ESPECTRAL }) });
+    }
+    if (a.taunt) partes.push({ w: 7, desenhar: (x, y) => { rect(ctx, x, y + 1, 7, 7, C.blue); this.glyph("shield", x, y + 1, C.snow); } });
+    if (a.thorns > 0) partes.push({ w: 7, desenhar: (x, y) => { rect(ctx, x, y + 1, 7, 7, C.red); this.glyph("spikes", x, y + 1, C.snow); } });
+    const total = partes.reduce((n, p) => n + p.w, 0) + 3 * (partes.length - 1);
+    const x0 = Math.round(lugar.cx - total / 2), y = lugar.feet - 10; // nos pés, sobre a base do corpo (a mão cobre o piso)
+    outlined(ctx, x0 - 2, y - 1, total + 4, 10, visado > 0 ? C.coral : C.night);
+    let x = x0;
+    for (const p of partes) { p.desenhar(x, y); x += p.w + 3; }
   }
 
   /** Um ícone de status: moldura e símbolo na cor do tipo, fundo escuro (contraste), o número em branco ao lado. */
@@ -1701,7 +1710,7 @@ export class Renderer {
     const cx = r.x + r.w / 2;
     const tw = Math.ceil(measurer(ctx, 8, true)(info.label));
     const total = 9 + tw;
-    const { x, y } = ajustarIntencao(Math.round(cx - total / 2), r.y - 12, total);
+    const x = Math.round(Math.min(W - 2 - total, Math.max(2, cx - total / 2))), y = r.y + 1; // a linha fixa de intenção
     // Ícone 7x7 em pixels: espada, escudo, seta para cima, seta para baixo.
     const icon = {
       attack: ["0000011", "0000110", "0001100", "1011000", "0110000", "1111000", "1001100"],
@@ -1775,7 +1784,7 @@ export class Renderer {
     const fase = game.view.fase;
     if (fase === null) return;
     const lado = LUA_PX / UNIT; // 12 unidades
-    const x0 = 6, y0 = INDICADOR_Y;
+    const x0 = CONTADOR.x, y0 = CONTADOR.y;
     const eclipse = (game.view.player.statuses["eclipseTotal"] ?? 0) > 0;
     for (let f = 0; f < 3; f++) {
       const x = x0 + f * (lado + 4);
@@ -1810,7 +1819,7 @@ export class Renderer {
     const inst = game.view.instabilidade;
     if (inst === null) return;
     const limite = (game.view.player.statuses["philosopherStone"] ?? 0) > 0 ? 4 : 5;
-    const lado = 9, x0 = 6, y0 = INDICADOR_Y;
+    const lado = 9, x0 = CONTADOR.x, y0 = CONTADOR.y;
     for (let i = 0; i < 5; i++) {
       const x = x0 + i * (lado + 3);
       const cheio = i < inst;
@@ -1841,7 +1850,7 @@ export class Renderer {
     const { ctx, game } = this;
     const almas = game.view.almas;
     if (almas === null) return;
-    const x0 = 6, y0 = INDICADOR_Y, h = 16;
+    const x0 = CONTADOR.x, y0 = CONTADOR.y, h = 16;
     const numero = `${almas}`;
     const larguraDoNumero = Math.ceil(measurer(ctx, 12, true)(numero)), larguraDaPalavra = Math.ceil(measurer(ctx, 8, false)("Almas"));
     // Chama, número e palavra lado a lado (como o contador de frascos do Alquimista): a caixa cresce com o número.
@@ -1875,7 +1884,7 @@ export class Renderer {
     const { ctx, game } = this;
     if (!this.temFuria()) return;
     const n = game.view.player.statuses["furia"] ?? 0;
-    const x0 = 6, y0 = INDICADOR_Y, h = 16;
+    const x0 = CONTADOR.x, y0 = CONTADOR.y, h = 16;
     const numero = `${n}`;
     const larguraDoNumero = Math.ceil(measurer(ctx, 12, true)(numero)), larguraDaPalavra = Math.ceil(measurer(ctx, 8, false)("Fúria"));
     const w = 14 + larguraDoNumero + 3 + larguraDaPalavra + 4;
@@ -1909,7 +1918,7 @@ export class Renderer {
     const { ctx, game } = this;
     if (!this.temSombras()) return;
     const n = game.view.player.statuses["umbra"] ?? 0;
-    const x0 = 6, y0 = INDICADOR_Y, h = 16;
+    const x0 = CONTADOR.x, y0 = CONTADOR.y, h = 16;
     const numero = `${n}`;
     const larguraDoNumero = Math.ceil(measurer(ctx, 12, true)(numero)), larguraDaPalavra = Math.ceil(measurer(ctx, 8, false)("Sombra"));
     const w = 6 + larguraDoNumero + 3 + larguraDaPalavra + 4 + 3 * 8;
@@ -1972,7 +1981,7 @@ export class Renderer {
   private info(): void {
     // Com uma carta da mão sob o mouse, a carta ampliada já mostra o texto dela.
     if (this.game.hoverCard >= 0 && !this.game.busy && this.game.discardPending === 0) return;
-    this.infoAt(52, 172, 140); // no céu entre o herói e os inimigos, acima dos aliados
+    this.infoAt(100, 172, 140); // no céu entre o herói e os inimigos, acima dos aliados
   }
 
   private infoAt(y: number, cx: number, maxW = W - 12): void {
@@ -3347,7 +3356,7 @@ export class Renderer {
     const t = (game.time - this.banner.t0) / 1000;
     if (t >= 1) { this.banner = null; return; }
     ctx.globalAlpha = t < 0.15 ? t / 0.15 : t > 0.65 ? 1 - (t - 0.65) / 0.35 : 1;
-    text(ctx, this.banner.text, W / 2, 40, { size: 16, bold: true, align: "center", color: C.gold });
+    text(ctx, this.banner.text, W / 2, 96, { size: 16, bold: true, align: "center", color: C.gold });
     ctx.globalAlpha = 1;
   }
 

@@ -8,7 +8,7 @@ import { carregarSprite, limparCacheDeSprites, type DepsDeCarregamento, type Fon
 import { SPRITES_INIMIGOS } from "../src/render/catalogo";
 import { App } from "../src/ui/app";
 import { Game } from "../src/ui/game";
-import { CHAO_Y, ESCALA_BASE, UNIT, enemyPlace, enemyRect, intentRect } from "../src/ui/layout";
+import { CHAO_Y, INTENCAO_Y, ESCALA_BASE, UNIT, enemyPlace, enemyRect, intentRect } from "../src/ui/layout";
 import { Renderer } from "../src/ui/render";
 
 const json = (folha: string) => JSON.parse(readFileSync(new URL(`../public${folha}`, import.meta.url), "utf8"));
@@ -66,11 +66,11 @@ describe("área do inimigo = o corpo visível", () => {
     expect(m.y + m.h).toBe(CHAO_Y);
   });
 
-  it("o morcego voa: a área sobe do chão (a âncora é a do chão) e a intenção vem logo acima do corpo", () => {
+  it("o morcego voa: a área sobe do chão (a âncora é a do chão) e a intenção fica na linha fixa do alto", () => {
     const b = enemyRect(0, 1, "morcego");
     expect(b.y + b.h).toBe(CHAO_Y - Math.round(40 * k(1)));
     expect(b.h).toBe(Math.round(82 * k(1)) - Math.round(40 * k(1)));
-    expect(intentRect(0, 1, "morcego").y + 13).toBe(b.y);
+    expect(intentRect(0, 1, "morcego").y).toBe(INTENCAO_Y);
   });
 });
 
@@ -143,10 +143,10 @@ describe("inimigos grandes: espaçamento e posição", () => {
   it("a intenção de cada grande fica acima da cabeça e dentro da tela (só o rei e o brutamontes são reduzidos para isso)", () => {
     for (const id of ["ogro", "ogro-brutamontes", "rei-ogro"]) {
       const r = enemyRect(0, 1, id, [id]), i = intentRect(0, 1, id, [id]);
-      expect(i.y, id).toBeGreaterThanOrEqual(0);
+      expect(i.y, id).toBe(INTENCAO_Y);
       expect(i.y + i.h, id).toBeLessThanOrEqual(r.y + 1);
     }
-    expect(SPRITES_INIMIGOS["ogro"]!.escala).toBe(1);
+    expect(SPRITES_INIMIGOS["ogro"]!.escala).toBeGreaterThan(SPRITES_INIMIGOS["ogro-brutamontes"]!.escala);
     expect(SPRITES_INIMIGOS["rei-ogro"]!.escala).toBeLessThan(SPRITES_INIMIGOS["ogro-brutamontes"]!.escala);
   });
 });

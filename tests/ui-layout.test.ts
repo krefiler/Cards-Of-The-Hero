@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  canvasOffset, CARD_W, HAND_CARD_W, PREVIEW_W, H, HAND_Y, INTERNAL_H, INTERNAL_W, UNIT, W, displayMetrics, enemyRect, enemyPlace, CHAO_Y, PROFUNDIDADE, STATUS_DY, handIndexAt, handRects, inside, integerScale, toGameCoords, HERO, DRAW_PILE,
+  canvasOffset, INTENCAO_Y, INTENCAO_H, CARD_W, HAND_CARD_W, PREVIEW_W, H, HAND_Y, INTERNAL_H, INTERNAL_W, UNIT, W, displayMetrics, enemyRect, enemyPlace, CHAO_Y, PROFUNDIDADE, STATUS_DY, handIndexAt, handRects, inside, integerScale, toGameCoords, HERO, DRAW_PILE,
   DISCARD_PILE, EXHAUST_PILE, END_TURN,
 } from "../src/ui/layout";
 
@@ -204,7 +204,8 @@ describe("espaços de inimigo com invocação", () => {
       const r = er(i, 5);
       expect(r.x + r.w).toBeLessThanOrEqual(480);
       expect(r.y + r.h).toBeLessThan(end.y);
-      expect(ep(i, 5).feet + STATUS_DY).toBeLessThanOrEqual(HAND_Y + 2); // barra e número terminam na mão (os ícones de status passam por cima dela)
+      expect(r.y).toBeGreaterThanOrEqual(INTENCAO_Y + INTENCAO_H); // o corpo começa abaixo dos andares da barra, dos ícones e da intenção
+      expect(ep(i, 5).feet).toBeLessThanOrEqual(HAND_Y + 2); // os pés ficam na linha da mão
     }
   });
 });

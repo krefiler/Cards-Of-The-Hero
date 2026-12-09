@@ -6,7 +6,7 @@ import { content as C } from "../src/data";
 import { App } from "../src/ui/app";
 import {
   DISCARD_PILE, END_TURN, EXHAUST_PILE, H, HERO, HAND_Y, CHAO_Y, STATUS_DY, enemyPlace, PREVIEW_H, PREVIEW_W, W, enemyRect, handRects, intentRect, placeTooltip, potionSlotRect,
-  OPCOES_COMBAT_BUTTON, powerRect, previewRect, relicCombatRect, POWER_ICON, CARD_W, CARD_H, type Rect,
+  OPCOES_COMBAT_BUTTON, CHIPS_Y, powerRect, previewRect, relicCombatRect, POWER_ICON, CARD_W, CARD_H, type Rect,
 } from "../src/ui/layout";
 import { Renderer } from "../src/ui/render";
 import {
@@ -160,7 +160,7 @@ describe("carta ampliada", () => {
     const p = previewRect(handRects(5, 2)[2]!);
     expect(p.y + p.h).toBe(H);
     expect(p.y).toBeLessThan(HAND_Y);
-    expect(HAND_Y).toBeGreaterThan(CHAO_Y); // as cartas começam abaixo da linha do chão
+    expect(HAND_Y).toBeGreaterThanOrEqual(CHAO_Y - 2); // as cartas começam na linha do chão (só tocam nos pés)
   });
 });
 
@@ -308,7 +308,7 @@ describe("dicas", () => {
     g.view.enemies[0]!.statuses = { mark: 3 };
     frames(3);
     const lugar = enemyPlace(0, g.state.enemies.length);
-    const chips = layoutChips({ mark: 3 }, lugar.cx, lugar.feet + STATUS_DY, textWidth);
+    const chips = layoutChips({ mark: 3 }, lugar.cx, CHIPS_Y, textWidth);
     const c = chips[0]!.rect;
     app.pointerMove(c.x + 2, c.y + 2);
     texts.length = 0;

@@ -116,11 +116,11 @@ export const SPRITES_INIMIGOS: Record<string, SpriteDeInimigo> = {
   "goblin-menor": { ...GOBLIN, escala: 0.85 },
   esqueleto: sp("esqueleto", 124, 86),
   cultista: sp("cultista", 117, 74),
-  ogro: sp("ogro", 158, 106),
+  ogro: { ...sp("ogro", 158, 106), escala: 0.9 }, // reduzidos o mínimo para a cabeça ficar abaixo da linha da intenção
   "capitao-esqueleto": sp("capitao_esqueleto", 126, 125),
-  "ogro-brutamontes": { ...sp("ogro_brutamontes", 182, 156), escala: 0.89 }, // reduzido o mínimo para a intenção caber acima da cabeça
+  "ogro-brutamontes": { ...sp("ogro_brutamontes", 182, 156), escala: 0.78 }, // reduzido o mínimo para a intenção caber acima da cabeça
   "mago-sombrio": sp("mago_sombrio", 132, 97, 7), // já flutua no desenho
-  "rei-ogro": { ...sp("rei_ogro", 218, 176), escala: 0.74, morteMs: 1000, aDireita: true }, // 8 quadros a 8 fps; reduzido o mínimo para caber na tela
+  "rei-ogro": { ...sp("rei_ogro", 218, 176), escala: 0.65, morteMs: 1000, aDireita: true }, // 8 quadros a 8 fps; reduzido o mínimo para caber na tela
 };
 
 /** Caminhos do sprite `nome` (o campo `spriteAnimado` do personagem), ou undefined se não existe no catálogo. */

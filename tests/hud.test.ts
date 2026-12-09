@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CHAO_Y, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EXHAUST_PILE, H, HAND_Y, INDICADOR_Y, OPCOES_COMBAT_BUTTON, OURO_POS, STATUS_DY, W,
-  HAND_CARD_H, HAND_CARD_W, HAND_ESCALA, HUD_DIREITA, ajustarIntencao, handRects, previewRect, PREVIEW_W, PREVIEW_H, CARD_W, enemyRect, intentRect, potionSlotRect, type Rect,
+  HAND_CARD_H, HAND_CARD_W, HAND_ESCALA, INTENCAO_Y, INTENCAO_H, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, handRects, previewRect, PREVIEW_W, PREVIEW_H, CARD_W, enemyRect, intentRect, potionSlotRect, type Rect,
 } from "../src/ui/layout";
 import { SPRITES_INIMIGOS } from "../src/render/catalogo";
 
@@ -31,22 +31,21 @@ describe("HUD enxuta", () => {
     }
     expect(ENERGY_ORB.cx + ENERGY_ORB.r).toBeLessThan(60);
     expect(OURO_POS.y).toBeLessThan(ENERGY_ORB.cy - ENERGY_ORB.r);
-    expect(OURO_POS.y).toBeGreaterThan(INDICADOR_Y);
+    expect(OURO_POS.y).toBeGreaterThan(CHAO_Y);
     expect(toca({ x: ENERGY_ORB.cx - ENERGY_ORB.r, y: ENERGY_ORB.cy - ENERGY_ORB.r, w: 2 * ENERGY_ORB.r, h: 2 * ENERGY_ORB.r }, DRAW_PILE)).toBe(false);
   });
 
   it("o chão desceu e a mão cobre o piso; a linha do chão fica acima das cartas", () => {
-    expect(CHAO_Y).toBeGreaterThanOrEqual(170);
-    expect(HAND_Y).toBeGreaterThan(CHAO_Y);
-    expect(INDICADOR_Y).toBe(CHAO_Y + STATUS_DY); // os indicadores de recurso ficam na linha dos ícones de status
+    expect(CHAO_Y).toBeGreaterThanOrEqual(190);
+    expect(HAND_Y).toBeGreaterThanOrEqual(CHAO_Y - 2);
+    expect(HAND_Y).toBeLessThanOrEqual(CHAO_Y + 4); // a mão só toca nos pés
   });
 
   it("os inimigos grandes têm a intenção acima da cabeça, dentro da tela; só o rei e o brutamontes são reduzidos", () => {
-    for (const [id, ator] of [["ogro", 1], ["ogro-brutamontes", 0.89], ["rei-ogro", 0.74]] as const) {
+    for (const [id, ator] of [["ogro", 0.9], ["ogro-brutamontes", 0.78], ["rei-ogro", 0.65]] as const) {
       expect(SPRITES_INIMIGOS[id]!.escala).toBe(ator);
       const r = enemyRect(0, 1, id, [id]);
-      expect(r.y).toBeGreaterThanOrEqual(13);
-      expect(intentRect(0, 1, id, [id]).y).toBeGreaterThanOrEqual(0);
+      expect(r.y).toBeGreaterThanOrEqual(INTENCAO_Y + INTENCAO_H);
     }
   });
 
@@ -67,15 +66,19 @@ describe("HUD enxuta", () => {
     expect(p.x).toBeGreaterThanOrEqual(0);
   });
 
-  it("a intenção nunca fica sobre as poções e o menu do canto: desliza para a esquerda, ao lado da cabeça", () => {
-    const a = ajustarIntencao(440, 3, 30);
-    expect(a.x + 30).toBeLessThanOrEqual(HUD_DIREITA.x);
-    expect(ajustarIntencao(200, -8, 30)).toEqual({ x: 200, y: 2 }); // fora do alto da tela: sobe até o limite
-    expect(ajustarIntencao(440, 40, 30)).toEqual({ x: 440, y: 40 }); // abaixo da faixa: não mexe
-    for (const slots of [2, 3, 4]) expect(potionSlotRect(0, slots).x).toBeGreaterThanOrEqual(HUD_DIREITA.x);
-    const dois = ["ogro-brutamontes", "ogro-brutamontes"];
-    const dir = enemyRect(1, 2, dois[1], dois);
-    expect(intentRect(1, 2, dois[1], dois).y).toBeGreaterThanOrEqual(0);
-    expect(dir.y).toBeGreaterThanOrEqual(13);
+  it("andares do alto: poções/menu, barra de vida, ícones de status, intenção (linha fixa) e só então as cabeças; sem nada por cima das poções", () => {
+    const menu = OPCOES_COMBAT_BUTTON;
+    expect(menu.y + menu.h).toBeLessThan(BARRA_Y); // a barra (e tudo abaixo) fica sempre abaixo do menu e das poções
+    for (let i = 0; i < 4; i++) expect(potionSlotRect(i, 4).y + potionSlotRect(i, 4).h).toBeLessThan(BARRA_Y);
+    expect(BARRA_Y + BARRA_H).toBeLessThanOrEqual(CHIPS_Y);
+    expect(CHIPS_Y + 11).toBeLessThanOrEqual(INTENCAO_Y);
+    for (const id of ["ogro", "ogro-brutamontes", "rei-ogro", "goblin", "morcego", "slime-verde"]) {
+      const i = intentRect(0, 1, id, [id]);
+      expect(i.y, id).toBe(INTENCAO_Y); // a mesma altura para todos
+      expect(i.y + INTENCAO_H, id).toBeLessThanOrEqual(enemyRect(0, 1, id, [id]).y);
+      expect(i.x, id).toBeGreaterThanOrEqual(0);
+      expect(i.x + i.w, id).toBeLessThanOrEqual(W);
+    }
+    expect(CONTADOR.y).toBe(BARRA_Y); // os contadores de classe ficam no andar da barra do herói
   });
 });
