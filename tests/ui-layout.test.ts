@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  canvasOffset, CARD_W, H, HAND_Y, INTERNAL_H, INTERNAL_W, UNIT, W, displayMetrics, enemyRect, enemyPlace, CHAO_Y, PROFUNDIDADE, STATUS_DY, handIndexAt, handRects, inside, integerScale, toGameCoords, HERO, DRAW_PILE,
+  canvasOffset, CARD_W, HAND_CARD_W, PREVIEW_W, H, HAND_Y, INTERNAL_H, INTERNAL_W, UNIT, W, displayMetrics, enemyRect, enemyPlace, CHAO_Y, PROFUNDIDADE, STATUS_DY, handIndexAt, handRects, inside, integerScale, toGameCoords, HERO, DRAW_PILE,
   DISCARD_PILE, EXHAUST_PILE, END_TURN,
 } from "../src/ui/layout";
 
@@ -118,22 +118,21 @@ describe("mão de cartas", () => {
 
   it("até 5 cartas (a mão inicial) não se sobrepõem; com 10 se sobrepõem mas todas continuam à mostra", () => {
     const five = handRects(5);
-    for (let i = 1; i < 5; i++) expect(five[i]!.x).toBeGreaterThanOrEqual(five[i - 1]!.x + CARD_W);
+    for (let i = 1; i < 5; i++) expect(five[i]!.x).toBeGreaterThanOrEqual(five[i - 1]!.x + HAND_CARD_W - 1);
     const six = handRects(6);
     expect(six[1]!.x).toBeLessThan(six[0]!.x + CARD_W);
     const ten = handRects(10);
     for (let i = 1; i < 10; i++) expect(ten[i]!.x).toBeGreaterThan(ten[i - 1]!.x + 20);
   });
 
-  it("a carta sob o mouse cresce para ~1,3x, sobe e não cobre os inimigos nem as intenções", () => {
+  it("a carta sob o mouse cresce para ~1,3x e sobe (por cima de tudo, enquanto o mouse está nela)", () => {
     for (const n of [1, 5, 10]) for (let i = 0; i < n; i++) {
       const base = handRects(n)[i]!;
       const zoom = handRects(n, i)[i]!;
-      expect(zoom.w / base.w).toBeGreaterThan(1.2);
-      expect(zoom.w / base.w).toBeLessThan(1.4);
+      expect(zoom.w / base.w).toBeGreaterThan(1.5); // a ampliada (84x118) é bem maior que a carta da mão (80%)
+      expect(zoom.w).toBe(PREVIEW_W);
       expect(zoom.y).toBeLessThan(base.y);
       expect(zoom.y + zoom.h).toBeLessThanOrEqual(H);
-      expect(zoom.y).toBeGreaterThanOrEqual(enemyRect(0, 5).y + enemyRect(0, 5).h); // abaixo do corpo dos inimigos (a carta só encobre as barras, e só enquanto o mouse está nela)
       expect(base.y - zoom.y).toBeGreaterThanOrEqual(26 - 1); // sobe além de só crescer
     }
   });
@@ -205,7 +204,7 @@ describe("espaços de inimigo com invocação", () => {
       const r = er(i, 5);
       expect(r.x + r.w).toBeLessThanOrEqual(480);
       expect(r.y + r.h).toBeLessThan(end.y);
-      expect(ep(i, 5).feet + STATUS_DY + 11).toBeLessThanOrEqual(HAND_Y - 1); // barra, número e a 1ª fileira de ícones (11 de altura) terminam antes da mão
+      expect(ep(i, 5).feet + STATUS_DY).toBeLessThanOrEqual(HAND_Y + 2); // barra e número terminam na mão (os ícones de status passam por cima dela)
     }
   });
 });

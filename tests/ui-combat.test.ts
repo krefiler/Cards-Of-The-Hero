@@ -6,7 +6,7 @@ import { content as C } from "../src/data";
 import { App } from "../src/ui/app";
 import {
   DISCARD_PILE, END_TURN, EXHAUST_PILE, H, HERO, HAND_Y, CHAO_Y, STATUS_DY, enemyPlace, PREVIEW_H, PREVIEW_W, W, enemyRect, handRects, intentRect, placeTooltip, potionSlotRect,
-  powerRect, previewRect, relicCombatRect, POWER_ICON, CARD_W, CARD_H, type Rect,
+  OPCOES_COMBAT_BUTTON, powerRect, previewRect, relicCombatRect, POWER_ICON, CARD_W, CARD_H, type Rect,
 } from "../src/ui/layout";
 import { Renderer } from "../src/ui/render";
 import {
@@ -143,7 +143,7 @@ describe("carta ampliada", () => {
     expect(texts.join("|")).not.toMatch(/triplo/i);
   });
 
-  it("fica na base da tela: não cobre personagens, inimigos, intenções nem o botão de encerrar o turno", () => {
+  it("fica na base da tela, por cima de tudo, mas sem cobrir o botão de encerrar o turno nem o do menu", () => {
     for (const n of [1, 3, 5, 8, 10]) {
       for (let i = 0; i < n; i++) {
         const p = previewRect(handRects(n, i)[i]!);
@@ -151,17 +151,16 @@ describe("carta ampliada", () => {
         expect(p.h).toBe(PREVIEW_H);
         expect(p.x).toBeGreaterThanOrEqual(0);
         expect(p.y + p.h).toBeLessThanOrEqual(H);
-        for (const other of [HERO, END_TURN, ...[0, 1, 2, 3, 4].flatMap((e) => [enemyRect(e, 5), intentRect(e, 5)])]) {
-          expect(overlap(p, other), `mão ${n}, carta ${i}`).toBe(false);
-        }
+        for (const other of [END_TURN, OPCOES_COMBAT_BUTTON]) expect(overlap(p, other), `mão ${n}, carta ${i}`).toBe(false);
       }
     }
   });
 
-  it("só encobre as barras de vida dos inimigos (nunca o corpo), e só enquanto o mouse está na carta", () => {
+  it("sobe sobre o piso (só enquanto o mouse está na carta): a base fica na borda de baixo e a mão fica por cima do piso", () => {
     const p = previewRect(handRects(5, 2)[2]!);
-    for (let e = 0; e < 5; e++) expect(p.y).toBeGreaterThanOrEqual(enemyRect(e, 5).y + enemyRect(e, 5).h - 13); // (a fileira de trás termina 13 acima)
-    expect(p.y).toBeGreaterThanOrEqual(enemyRect(0, 5).y + enemyRect(0, 5).h);
+    expect(p.y + p.h).toBe(H);
+    expect(p.y).toBeLessThan(HAND_Y);
+    expect(HAND_Y).toBeGreaterThan(CHAO_Y); // as cartas começam abaixo da linha do chão
   });
 });
 

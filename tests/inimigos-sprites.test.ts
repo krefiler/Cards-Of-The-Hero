@@ -1,4 +1,4 @@
-// Sprites dos inimigos (slime-verde, morcego, goblin, goblin-menor): catálogo, área do corpo visível, mira e animações no combate.
+// Sprites dos inimigos do Ato 1 (slime, morcego, goblins, esqueleto, cultista, ogros, capitão, mago sombrio, rei ogro): catálogo, área do corpo visível, mira e animações no combate.
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import { fullProfile } from "../src/engine";
@@ -16,8 +16,12 @@ const json = (folha: string) => JSON.parse(readFileSync(new URL(`../public${folh
 beforeEach(() => limparCacheDeSprites());
 
 describe("catálogo dos inimigos", () => {
-  it("liga os ids aos quatro inimigos; o goblin-menor é o goblin a 85%", () => {
-    expect(Object.keys(SPRITES_INIMIGOS).sort()).toEqual(["goblin", "goblin-menor", "morcego", "slime-verde"]);
+  it("liga os ids aos 11 inimigos do Ato 1; o goblin-menor é o goblin a 85%", () => {
+    expect(Object.keys(SPRITES_INIMIGOS).sort()).toEqual([
+      "capitao-esqueleto", "cultista", "esqueleto", "goblin", "goblin-menor", "mago-sombrio", "morcego", "ogro", "ogro-brutamontes", "rei-ogro", "slime-verde",
+    ]);
+    expect(SPRITES_INIMIGOS["rei-ogro"]!.folha).toMatch(/rei_ogro\/inimigo_rei_ogro_v1\.json$/);
+    expect(SPRITES_INIMIGOS["capitao-esqueleto"]!.folha).toMatch(/capitao_esqueleto\/inimigo_capitao_esqueleto_v1\.json$/);
     expect(SPRITES_INIMIGOS["slime-verde"]!.folha).toMatch(/slime_verde\/inimigo_slime_verde_v1\.json$/);
     expect(SPRITES_INIMIGOS["morcego"]!.folha).toMatch(/morcego\/inimigo_morcego_v1\.json$/);
     expect(SPRITES_INIMIGOS["goblin-menor"]!.folha).toBe(SPRITES_INIMIGOS["goblin"]!.folha);
@@ -31,10 +35,12 @@ describe("catálogo dos inimigos", () => {
   it("as folhas têm as quatro animações, âncora no chão e a duração do morrer bate com o catálogo", () => {
     for (const [id, arte] of Object.entries(SPRITES_INIMIGOS)) {
       const j = json(arte.folha);
-      expect(Object.keys(j.animacoes).sort(), id).toEqual(["atacar", "dano", "morrer", "parado"]);
+      expect(Object.keys(j.animacoes).sort(), id).toEqual(id === "rei-ogro" ? ["atacar", "dano", "morrer", "parado", "rugido"] : ["atacar", "dano", "morrer", "parado"]);
       expect(j.animacoes.parado.loop).toBe(true);
       for (const n of ["atacar", "dano", "morrer"]) expect(j.animacoes[n].loop, `${id} ${n}`).toBe(false);
-      expect(j.ancora).toEqual({ x: j.frame.largura / 2, y: 152 });
+      // Âncora: no meio do quadro (±1) e nos pés, 8 pixels acima da borda de baixo (160 → 152, 229 → 221, 274 → 266).
+      expect(Math.abs(j.ancora.x - j.frame.largura / 2), id).toBeLessThanOrEqual(1);
+      expect(j.ancora.y, id).toBe(j.frame.altura - 8);
       expect(arte.morteMs, id).toBe(Math.round((j.animacoes.morrer.quadros.length / j.animacoes.morrer.fps) * 1000));
       expect(arte.altura, id).toBeLessThanOrEqual(j.ancora.y);
     }
@@ -49,7 +55,7 @@ describe("área do inimigo = o corpo visível", () => {
     expect(slime.h).toBe(Math.round(34 * k(1)));
     expect(slime.y + slime.h).toBe(CHAO_Y);
     expect(Math.abs(slime.x + slime.w / 2 - enemyPlace(0, 1).cx)).toBeLessThanOrEqual(1);
-    expect(enemyRect(0, 1, "ogro")).toEqual(enemyRect(0, 1)); // sem arte
+    expect(enemyRect(0, 1, "rato-gigante")).toEqual(enemyRect(0, 1)); // sem arte
     expect(enemyRect(0, 1).h).toBe(92);
   });
 
@@ -105,6 +111,45 @@ async function combate(encounter: string) {
 }
 
 const dispatch = (g: Game, a: unknown) => (g as unknown as { dispatch(a: unknown): void }).dispatch(a);
+
+describe("inimigos grandes: espaçamento e posição", () => {
+  const noAlto = (r: { x: number; w: number }) => [r.x, r.x + r.w];
+  it("os ogros ficam com o corpo na escala única e os pés no chão", () => {
+    for (const id of ["ogro", "ogro-brutamontes", "rei-ogro"]) {
+      const a = SPRITES_INIMIGOS[id]!, r = enemyRect(0, 1, id);
+      expect(r.y + r.h, id).toBe(CHAO_Y);
+      expect(r.h, id).toBe(Math.round(a.altura * a.escala * ESCALA_BASE / UNIT));
+    }
+  });
+
+  it("o rei sozinho fica bem à direita; os outros sozinhos continuam no meio da zona", () => {
+    const rei = enemyRect(0, 1, "rei-ogro", ["rei-ogro"]);
+    expect(rei.x + rei.w).toBeGreaterThan(460);
+    expect(rei.x + rei.w).toBeLessThanOrEqual(480);
+    const slime = enemyRect(0, 1, "slime-verde", ["slime-verde"]);
+    expect(Math.abs(slime.x + slime.w / 2 - 360)).toBeLessThanOrEqual(1);
+  });
+
+  it("dois ogros grandes não se sobrepõem; sem ids, o espaçamento antigo é o mesmo", () => {
+    const ids = ["ogro-brutamontes", "ogro-brutamontes"];
+    const a = enemyRect(0, 2, ids[0], ids), b = enemyRect(1, 2, ids[1], ids);
+    expect(noAlto(a)[1]! - noAlto(b)[0]!).toBeLessThanOrEqual(20); // 2 x 156 não cabem em 232: a zona se abre e quase não se tocam
+    expect(noAlto(a)[0]).toBeGreaterThanOrEqual(180);
+    expect(noAlto(b)[1]).toBeLessThanOrEqual(480);
+    expect(enemyPlace(0, 2).cx).toBe(244 + 58);
+    expect(enemyRect(0, 2, "goblin", ["goblin", "goblin"])).toEqual(enemyRect(0, 2, "goblin")); // goblins já cabem: nada muda
+  });
+
+  it("a intenção de cada grande fica acima da cabeça e dentro da tela (só o rei e o brutamontes são reduzidos para isso)", () => {
+    for (const id of ["ogro", "ogro-brutamontes", "rei-ogro"]) {
+      const r = enemyRect(0, 1, id, [id]), i = intentRect(0, 1, id, [id]);
+      expect(i.y, id).toBeGreaterThanOrEqual(0);
+      expect(i.y + i.h, id).toBeLessThanOrEqual(r.y + 1);
+    }
+    expect(SPRITES_INIMIGOS["ogro"]!.escala).toBe(1);
+    expect(SPRITES_INIMIGOS["rei-ogro"]!.escala).toBeLessThan(SPRITES_INIMIGOS["ogro-brutamontes"]!.escala);
+  });
+});
 
 describe("inimigos com sprite no combate", () => {
   it("cada inimigo tem o seu sprite parado em loop, desenhado como sprite (não como caixa)", async () => {

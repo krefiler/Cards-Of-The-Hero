@@ -140,10 +140,12 @@ describe("desenho", () => {
     texts.length = 0;
     frames(2);
     expect(texts).toContain("5/8");
-    expect(texts).toContain("14/14");
+    // O 2º aliado fica na fileira de trás: só a barra (sem número); a vida dele vai na dica, ao passar o mouse.
+    expect(texts).not.toContain("14/14");
     const hot = (renderer as unknown as { hotspots: { key: string; title: string; body: string }[] }).hotspots;
     const musgo = hot.find((h) => h.key === "a:91")!;
     expect(musgo.title).toBe("Guardião de Musgo");
+    expect(musgo.body).toContain("Vida 14/14");
     expect(musgo.body).toContain("Provocação");
     expect(musgo.body).toContain("Adulto");
     expect(hot.find((h) => h.key === "a:90")!.body).toContain("crescimento 1/3");

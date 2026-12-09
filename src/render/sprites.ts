@@ -53,7 +53,7 @@ export const AJUSTE_Y_POR_ANIMACAO: Record<string, number> = {};
 export const TREMOR_DANO_PX = 2;
 
 /** Animações que voltam sozinhas para "parado" quando terminam. "morrer" fica congelada no último quadro. */
-const VOLTA_AO_PARADO = new Set(["atacar", "dano", "defesa", "habilidade"]);
+const VOLTA_AO_PARADO = new Set(["atacar", "dano", "defesa", "habilidade", "rugido"]);
 
 /** Quantos quadros já passaram em `ms` (com uma folga para a imprecisão da soma de frações de milissegundo). */
 function quadrosPassados(ms: number, fps: number): number {
@@ -197,6 +197,11 @@ export class SpriteAnimado {
   }
 
   /** Nome da animação que está tocando. */
+  /** Se a folha tem a animação `nome` (nem todo inimigo tem "rugido"). */
+  tem(nome: string): boolean {
+    return this.recursos.def.animacoes[nome] !== undefined;
+  }
+
   get nome(): string {
     return this.atual;
   }

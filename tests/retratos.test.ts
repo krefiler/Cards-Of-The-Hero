@@ -334,8 +334,8 @@ describe("HUD de combate: o rosto no canto superior esquerdo", () => {
     const turno = c.calls.filter((x) => x.fn === "fillText" && String(x.args[0]).startsWith("Turno"));
     expect(turno.length).toBeGreaterThan(0);
     for (const t of turno) expect(t.args[1] as number).toBeGreaterThan(r.x + r.w + 1); // depois da moldura do rosto
-    // E o texto do ouro e do baralho (no centro da barra) continua onde estava.
-    expect(c.calls.some((x) => x.fn === "fillText" && String(x.args[0]).startsWith("Ouro"))).toBe(true);
+    // Sem a faixa de cima: o ouro é um número junto da energia (não mais "Ouro N" no centro).
+    expect(c.calls.some((x) => x.fn === "fillText" && String(x.args[0]).startsWith("Ouro"))).toBe(false);
     expect(powerRect(0).x).toBeGreaterThan(r.x + r.w + 1); // os poderes ficam à direita do herói, longe do rosto
   });
 

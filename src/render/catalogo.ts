@@ -97,18 +97,30 @@ export interface SpriteDeInimigo {
   largura: number;
   escala: number;
   morteMs: number;
+  /** Sozinho em campo, fica bem à direita da zona dos inimigos (o rei ogro), em vez de no meio dela. */
+  aDireita?: true;
 }
 
 const PASTA_INIMIGOS = "/assets/sprites/inimigos/";
 
 const GOBLIN: SpriteDeInimigo = { folha: `${PASTA_INIMIGOS}goblin/inimigo_goblin_v1.json`, altura: 76, baixo: 0, largura: 53, escala: 1, morteMs: 750 };
 
-/** Inimigos com arte animada, pelo id do inimigo (`enemies.json`). Os demais continuam como caixas. */
+const sp = (pasta: string, altura: number, largura: number, baixo = 0): SpriteDeInimigo =>
+  ({ folha: `${PASTA_INIMIGOS}${pasta}/inimigo_${pasta}_v1.json`, altura, baixo, largura, escala: 1, morteMs: 750 });
+
+/** Inimigos com arte animada, pelo id do inimigo (`enemies.json`). Os demais continuam como caixas. Medidas: corpo parado, em pixels da arte. */
 export const SPRITES_INIMIGOS: Record<string, SpriteDeInimigo> = {
   "slime-verde": { folha: `${PASTA_INIMIGOS}slime_verde/inimigo_slime_verde_v1.json`, altura: 34, baixo: 0, largura: 49, escala: 1, morteMs: 750 },
   morcego: { folha: `${PASTA_INIMIGOS}morcego/inimigo_morcego_v1.json`, altura: 82, baixo: 40, largura: 50, escala: 1, morteMs: 750 },
   goblin: GOBLIN,
   "goblin-menor": { ...GOBLIN, escala: 0.85 },
+  esqueleto: sp("esqueleto", 124, 86),
+  cultista: sp("cultista", 117, 74),
+  ogro: sp("ogro", 158, 106),
+  "capitao-esqueleto": sp("capitao_esqueleto", 126, 125),
+  "ogro-brutamontes": { ...sp("ogro_brutamontes", 182, 156), escala: 0.89 }, // reduzido o mínimo para a intenção caber acima da cabeça
+  "mago-sombrio": sp("mago_sombrio", 132, 97, 7), // já flutua no desenho
+  "rei-ogro": { ...sp("rei_ogro", 218, 176), escala: 0.74, morteMs: 1000, aDireita: true }, // 8 quadros a 8 fps; reduzido o mínimo para caber na tela
 };
 
 /** Caminhos do sprite `nome` (o campo `spriteAnimado` do personagem), ou undefined se não existe no catálogo. */

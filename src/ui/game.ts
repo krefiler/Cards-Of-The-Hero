@@ -402,8 +402,13 @@ export class Game {
   // ---------- Entrada ----------
 
   /** A área do inimigo `i` na tela: o corpo visível do sprite, ou a caixa antiga se ele não tem arte. */
+  /** Os `defId` dos inimigos, na ordem: o layout os usa para espaçar sprites largos. */
+  idsDosInimigos(): string[] {
+    return this.state.enemies.map((e) => e.defId);
+  }
+
   areaDoInimigo(i: number): Rect {
-    return enemyRect(i, this.state.enemies.length, this.state.enemies[i]?.defId);
+    return enemyRect(i, this.state.enemies.length, this.state.enemies[i]?.defId, this.idsDosInimigos());
   }
 
   private enemyAt(x: number, y: number): number {
@@ -412,7 +417,7 @@ export class Game {
     let achado = -1;
     this.state.enemies.forEach((e, i) => {
       if (e.hp <= 0 || !inside(this.areaDoInimigo(i), x, y)) return;
-      if (achado < 0 || enemyPlace(i, n).feet >= enemyPlace(achado, n).feet) achado = i;
+      if (achado < 0 || enemyPlace(i, n, this.idsDosInimigos()).feet >= enemyPlace(achado, n, this.idsDosInimigos()).feet) achado = i;
     });
     return achado;
   }

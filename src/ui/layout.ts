@@ -20,8 +20,15 @@ export interface Rect { x: number; y: number; w: number; h: number }
 /** A carta montada tem 132x184 pixels internos = 66x92 unidades. */
 export const CARD_W = 66;
 export const CARD_H = 92;
-export const HAND_Y = 178;
-export const HAND_CENTER_X = 218;
+/** As cartas da mão são desenhadas a 80% (a ampliada, ao passar o mouse ou tocar, volta ao tamanho cheio e mais): a mão cabe inteira na tela. */
+export const HAND_ESCALA = 0.8;
+export const HAND_CARD_W = CARD_W * HAND_ESCALA;
+export const HAND_CARD_H = CARD_H * HAND_ESCALA;
+/** A mão fica inteira na tela, encostada embaixo (só a margem de 1 unidade), e cobre um pouco do piso. */
+export const HAND_Y = 195;
+/** Altura (y) em que começam os indicadores de recurso de cada herói (luas, frascos, Almas...), na coluna à esquerda da mão. */
+export const INDICADOR_Y = 194;
+export const HAND_CENTER_X = 230;
 export const HAND_MAX_W = 330;
 
 /**
@@ -30,20 +37,37 @@ export const HAND_MAX_W = 330;
  * Quem está na "fileira de trás" (aliados e inimigos nas posições pares, contando de 1) tem os pés `PROFUNDIDADE` unidades acima
  * do chão, escala `ESCALA_TRAS` (90%) e é desenhado antes, um pouco escurecido. O céu/parede fica acima da linha e o piso abaixo dela.
  */
-export const CHAO_Y = 150;
+export const CHAO_Y = 178;
 export const PROFUNDIDADE = 13;
 export const ESCALA_TRAS = 0.9;
 
 /** O herói: perto da borda esquerda. Os pés (o chão) ficam em `HERO.y + HERO.h - 2` = `CHAO_Y`. */
 export const HERO_CX = 62;
+/** Faixa do canto superior direito (poções e menu): x a partir de 380 (cabem 4 poções), até y = 24. */
+export const HUD_DIREITA = { x: 380, h: 24 };
+
+/**
+ * A intenção de largura `w` com o canto (x, y): nunca fora da tela e nunca sobre as poções e o menu do canto superior direito;
+ * se a cabeça do inimigo está ali, a intenção desliza para a esquerda, ao lado da cabeça.
+ */
+export function ajustarIntencao(x: number, y: number, w: number): { x: number; y: number } {
+  const yy = Math.max(2, y);
+  if (yy < HUD_DIREITA.h && x + w > HUD_DIREITA.x) return { x: Math.max(2, HUD_DIREITA.x - w - 2), y: yy };
+  return { x, y: yy };
+}
+
 /** Embaixo dos pés: a barra de vida (4 de altura) a 2 unidades, o número a 8 e a 1ª fileira de ícones de status a 16 (termina em 27, antes da mão, que começa em 178). */
 export const STATUS_DY = 16;
 export const HERO: Rect = { x: HERO_CX - 32, y: CHAO_Y + 2 - 102, w: 64, h: 102 };
-export const END_TURN: Rect = { x: 384, y: 180, w: 90, h: 20 };
-export const DRAW_PILE: Rect = { x: 4, y: 226, w: 50, h: 40 };
-export const DISCARD_PILE: Rect = { x: 426, y: 226, w: 50, h: 40 };
-export const EXHAUST_PILE: Rect = { x: 374, y: 226, w: 50, h: 40 };
-export const ENERGY_ORB = { cx: 24, cy: 202, r: 16 };
+/** Encerrar turno: pequeno, no canto inferior direito, acima das pilhas. */
+export const END_TURN: Rect = { x: 400, y: 228, w: 76, h: 18 };
+/** Pilhas: montinhos de carta nos cantos de baixo (compra à esquerda, descarte à direita); o exaurido, um ícone menor junto do descarte. */
+export const DRAW_PILE: Rect = { x: 4, y: 252, w: 28, h: 16 };
+export const DISCARD_PILE: Rect = { x: 448, y: 252, w: 28, h: 16 };
+export const EXHAUST_PILE: Rect = { x: 424, y: 252, w: 20, h: 16 };
+/** A energia: orbe ao lado da mão, acima da pilha de compra. O ouro fica logo acima dela. */
+export const ENERGY_ORB = { cx: 24, cy: 239, r: 11 };
+export const OURO_POS = { x: 6, y: 218 };
 
 /** Onde um personagem do campo está: centro e pé (chão) em unidades, escala relativa e fileira. */
 export interface Lugar {
@@ -63,9 +87,44 @@ export const ENEMY_H = 92;
 /** A partir de quantos inimigos entra a segunda profundidade. */
 export const INIMIGOS_EM_DUAS_FILEIRAS = 4;
 
-export function enemyPlace(index: number, total = 3): Lugar {
+/** Largura (unidades) do corpo do inimigo `defId`: a do sprite na escala única, ou a da caixa. */
+function larguraDoInimigo(defId: string | undefined): number {
+  const arte = defId !== undefined ? SPRITES_INIMIGOS[defId] : undefined;
+  return arte ? Math.round((arte.largura * ESCALA_BASE * arte.escala) / UNIT) : ENEMY_W;
+}
+
+const MARGEM_DIREITA = 6;
+/** Com sprites largos que não cabem na zona dos inimigos, ela se abre para a esquerda (sobre a faixa dos aliados) até aqui. */
+const ZONA_LARGA_X0 = 180;
+
+/**
+ * Posição do centro do inimigo `index` quando são menos de 4 e os sprites são largos: os corpos ficam lado a lado, com folgas iguais
+ * (negativas se não cabem: aí se sobrepõem o mínimo). Null se a distribuição normal (partes iguais da zona) já os separa.
+ */
+function centroPorLargura(index: number, ids: (string | undefined)[]): number | null {
+  const n = ids.length;
+  const larg = ids.map(larguraDoInimigo);
+  const zona = ENEMY_ZONA.x1 - ENEMY_ZONA.x0;
+  const zonaLarga = ENEMY_ZONA.x1 - ZONA_LARGA_X0;
+  if (n === 1) return ids[0] !== undefined && SPRITES_INIMIGOS[ids[0]]?.aDireita ? ENEMY_ZONA.x1 - MARGEM_DIREITA - larg[0]! / 2 : null;
+  const normal = (i: number) => ENEMY_ZONA.x0 + ((i + 0.5) * zona) / n;
+  let separa = true;
+  for (let i = 0; i + 1 < n; i++) if (normal(i + 1) - normal(i) < (larg[i]! + larg[i + 1]!) / 2 + 2) separa = false;
+  if (separa) return null;
+  const soma = larg.reduce((a, b) => a + b, 0);
+  const x0 = soma > zona ? ZONA_LARGA_X0 : ENEMY_ZONA.x0;
+  const folga = ((soma > zona ? zonaLarga : zona) - soma) / (n - 1);
+  let x = x0;
+  for (let i = 0; i < index; i++) x += larg[i]! + folga;
+  return x + larg[index]! / 2;
+}
+
+/** `ids`: os `defId` de todos os inimigos, para espaçar os sprites largos (sem ele, partes iguais da zona). */
+export function enemyPlace(index: number, total = 3, ids?: (string | undefined)[]): Lugar {
   const n = Math.max(1, total);
   const duas = n >= INIMIGOS_EM_DUAS_FILEIRAS;
+  const porLargura = !duas && ids !== undefined && ids.length === n ? centroPorLargura(index, ids) : null;
+  if (porLargura !== null) return { cx: porLargura, feet: CHAO_Y, escala: 1, fileira: "frente" };
   const tras = duas && index % 2 === 1;
   const largura = ENEMY_ZONA.x1 - ENEMY_ZONA.x0;
   const cx = duas
@@ -75,8 +134,8 @@ export function enemyPlace(index: number, total = 3): Lugar {
 }
 
 /** Caixa do inimigo `index` (de `total`): o corpo, do alto até 2 unidades abaixo dos pés. */
-export function enemyRect(index: number, total = 3, defId?: string): Rect {
-  const p = enemyPlace(index, total);
+export function enemyRect(index: number, total = 3, defId?: string, ids?: (string | undefined)[]): Rect {
+  const p = enemyPlace(index, total, ids);
   const arte = defId !== undefined ? SPRITES_INIMIGOS[defId] : undefined;
   if (arte) {
     // Com arte: o corpo visível (do topo até a base, que sobe do chão para quem voa), na escala única do jogo.
@@ -143,9 +202,10 @@ export function allyRect(index: number, total = index + 1, altura = ALLY_ALTURA_
 }
 
 /** Faixa da intenção do inimigo `index`: logo acima dele. */
-export function intentRect(index: number, total = 3, defId?: string): Rect {
-  const r = enemyRect(index, total, defId);
-  return { x: r.x - 4, y: r.y - 13, w: r.w + 8, h: 13 };
+export function intentRect(index: number, total = 3, defId?: string, ids?: (string | undefined)[]): Rect {
+  const r = enemyRect(index, total, defId, ids);
+  // Corpo que passa do alto da tela (ogros, rei): a intenção fica no alto da tela, por cima dele.
+  return { x: r.x - 4, y: Math.max(2, r.y - 13), w: r.w + 8, h: 13 };
 }
 
 // ---------- Carta ampliada (só ao passar o mouse na mão) ----------
@@ -213,8 +273,8 @@ export function placeTooltip(anchor: Rect, size: { w: number; h: number }, avoid
   return best ?? candidates.find(fits) ?? candidates[0]!;
 }
 
-export function entityRect(ref: "player" | number, totalDeInimigos = 3, defId?: string): Rect {
-  return ref === "player" ? HERO : enemyRect(ref, totalDeInimigos, defId);
+export function entityRect(ref: "player" | number, totalDeInimigos = 3, defId?: string, ids?: (string | undefined)[]): Rect {
+  return ref === "player" ? HERO : enemyRect(ref, totalDeInimigos, defId, ids);
 }
 
 export function inside(r: Rect, x: number, y: number): boolean {
@@ -227,10 +287,10 @@ export function insideCircle(c: { cx: number; cy: number; r: number }, x: number
 
 /** Posição das cartas da mão. Com muitas cartas elas se sobrepõem; a carta sob o mouse sobe. */
 export function handRects(count: number, hover = -1): Rect[] {
-  const step = count <= 1 ? 0 : Math.min(CARD_W + 4, (HAND_MAX_W - CARD_W) / (count - 1));
-  const total = CARD_W + step * (count - 1);
+  const step = count <= 1 ? 0 : Math.min(HAND_CARD_W + 4, (HAND_MAX_W - HAND_CARD_W) / (count - 1));
+  const total = HAND_CARD_W + step * (count - 1);
   const x0 = Math.round(HAND_CENTER_X - total / 2);
-  const base = Array.from({ length: count }, (_, i): Rect => ({ x: Math.round(x0 + step * i), y: HAND_Y, w: CARD_W, h: CARD_H }));
+  const base = Array.from({ length: count }, (_, i): Rect => ({ x: Math.round(x0 + step * i), y: HAND_Y, w: HAND_CARD_W, h: HAND_CARD_H }));
   // A carta sob o mouse ocupa o espaço da ampliada (cresce, sobe e vai para a frente das vizinhas).
   if (hover >= 0 && hover < count) base[hover] = previewRect(base[hover]!);
   return base;
@@ -447,9 +507,9 @@ export function relicIndexAt(count: number, rectOf: (i: number) => Rect, x: numb
 
 /** Espaços de poção no combate: canto superior direito, sob a barra do topo. */
 export function potionSlotRect(index: number, slots: number): Rect {
-  const w = 18, gap = 4;
-  const x0 = W - 6 - (slots * w + (slots - 1) * gap);
-  return { x: x0 + index * (w + gap), y: 17, w, h: 18 };
+  const w = 16, gap = 3;
+  const x0 = OPCOES_COMBAT_BUTTON.x - 4 - (slots * w + (slots - 1) * gap);
+  return { x: x0 + index * (w + gap), y: 4, w, h: 16 };
 }
 
 export function potionSlotAt(slots: number, held: number, x: number, y: number): number {
@@ -533,7 +593,7 @@ export const SELECT_PLAY_BUTTON: Rect = { x: 372, y: 218, w: 96, h: 18 };
 
 /** Botão "Opções" no canto de cima da tela inicial e logo abaixo do "Encerrar turno" no combate. */
 export const OPCOES_TITLE_BUTTON: Rect = { x: 4, y: 4, w: 84, h: 14 };
-export const OPCOES_COMBAT_BUTTON: Rect = { x: 384, y: 206, w: 90, h: 14 };
+export const OPCOES_COMBAT_BUTTON: Rect = { x: 458, y: 4, w: 18, h: 16 };
 /** Linhas da tela de Opções (as mesmas das listas de desbloqueios e do Santuário do Herói). */
 export const OPCOES_LINHAS = 2;
 

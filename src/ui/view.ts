@@ -84,7 +84,8 @@ export type Fx =
   | { type: "float"; target: FxTarget; text: string; color: FxColor }
   /** `propria`: perda de vida que a carta cobra (Sangue, veneno): não interrompe o gesto de habilidade do herói com a animação de dano. */
   | { type: "shake"; target: FxTarget; propria?: true }
-  | { type: "lunge"; enemy: number }
+  /** `intencao`: o tipo da ação (ataque, buff...), para escolher o gesto do sprite. */
+  | { type: "lunge"; enemy: number; intencao?: "attack" | "defend" | "buff" | "debuff" }
   /** O aliado `uid` avança sobre os inimigos para atacar. */
   | { type: "allyLunge"; uid: number }
   /** O aliado morreu: some em fade no lugar `index` em que estava. */
@@ -499,7 +500,8 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
       const e = view.enemies[ev.enemy]!;
       if (!keepsBlockAmong(e.statuses)) e.block = 0; // o bloqueio some no começo do turno do inimigo
       e.intentHidden = true;
-      return { delay: 480, fx: [{ type: "lunge", enemy: ev.enemy }] };
+      const intencao = content.enemies[e.defId]?.actions.find((a) => a.id === ev.action)?.intent;
+      return { delay: 480, fx: [{ type: "lunge", enemy: ev.enemy, intencao }] };
     }
 
     case "combatEnd":

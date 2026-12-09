@@ -13,11 +13,11 @@ import {
 import { ROOM_NAMES, type App } from "./app";
 import { POTION_KEYS, type Game } from "./game";
 import {
-  CARD_H, CARD_W, CAMP_REST, CAMP_UPGRADE, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EVENT_CONTINUE, EXHAUST_PILE, GRID,
+  CARD_H, CARD_W, HAND_ESCALA, HAND_CARD_W, HAND_CARD_H, CAMP_REST, CAMP_UPGRADE, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EVENT_CONTINUE, EXHAUST_PILE, GRID,
   H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, RESET_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
   ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, characterTileRect, LIST_VIEW, TALENT_VIEW, TALENT_ROW_H, talentChipRect, TREE_ROW_H, TREE_NODE_H, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
-  shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
+  shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, ajustarIntencao, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
 } from "./layout";
 import { SpriteStore } from "./sprites";
 import { tipoDeJogada } from "../render/animacao";
@@ -299,6 +299,8 @@ export class Renderer {
   private flying: { card: CardInstance; from: Pt; to: Pt; t0: number; dur: number; shrink: number }[] = [];
   /** Elementos com dica, montados a cada quadro (o que a tela desenhou e o mouse pode apontar). */
   private hotspots: Hotspot[] = [];
+  /** Desenhos que vão por cima das cartas da mão (os ícones de status sob os pés), montados a cada quadro. */
+  private sobreMao: (() => void)[] = [];
   /** Desenhos que vão por cima de todos os corpos do campo (barras de vida e intenções): guardados durante `entities` e rodados no fim. */
   private sobre: (() => void)[] = [];
   private tip = new TooltipTimer();
@@ -425,6 +427,7 @@ export class Renderer {
     this.bib?.atualizar(dt);
     this.forgetCardsOutsideHand();
     this.hotspots = [];
+    this.sobreMao = [];
     // Tremor de tela do golpe (3 px; nada com "reduzir movimento"): a cena inteira se desloca.
     const tremor = tremorDeTela(g.time - this.tremorTelaT0, this.app.opcoes.reduzirMovimento);
     if (tremor !== 0) ctx.translate(tremor / UNIT, 0);
@@ -444,9 +447,9 @@ export class Renderer {
     this.info();
     this.hand(dt);
     this.drawFlying();
-    this.drawBanner();
     this.discardPrompt();
     this.tooltip();
+    this.drawBanner(); // por cima de tudo (some sozinho em ~1 s)
     if (tremor !== 0) ctx.translate(-tremor / UNIT, 0);
     this.resultOverlay();
   }
@@ -620,7 +623,12 @@ export class Renderer {
           else if (fx.target !== "player") this.tocarDoInimigo(fx.target, "dano");
           if (fx.target === "player" && this.heroAnim && !(fx.propria && this.heroAnim.nome === "habilidade")) this.iniciarDano();
           break;
-        case "lunge": this.lunges.set(this.key(fx.enemy), entry.t); this.tocarDoInimigo(fx.enemy, "atacar"); break;
+        case "lunge":
+          this.lunges.set(this.key(fx.enemy), entry.t);
+          // Gesto do sprite: ataque → "atacar"; buff → "rugido" (se a folha tem); as demais ações ficam paradas.
+          if (fx.intencao === "attack") this.tocarDoInimigo(fx.enemy, "atacar");
+          else if (fx.intencao === "buff") this.tocarDoInimigo(fx.enemy, "rugido");
+          break;
         case "allyLunge":
           this.lunges.set(`a${fx.uid}`, entry.t);
           this.aliadoAnims.get(fx.uid)?.tocar("atacar");
@@ -1076,19 +1084,18 @@ export class Renderer {
     rect(ctx, 0, 0, W, 48, C.sky1);
     rect(ctx, 0, 48, W, 48, C.sky2);
     rect(ctx, 0, 96, W, CHAO_Y - 96, C.sky3);
-    rect(ctx, 0, CHAO_Y, W, 188 - CHAO_Y, C.floor);
+    rect(ctx, 0, CHAO_Y, W, H - CHAO_Y, C.floor); // o piso desce até a borda: a mão fica por cima dele
     rect(ctx, 0, CHAO_Y, W, 1, C.slate);
     rect(ctx, 0, CHAO_Y + 13, W, 1, "rgba(26,28,44,0.35)"); // juntas do piso, para dar profundidade
     rect(ctx, 0, CHAO_Y + 28, W, 1, "rgba(26,28,44,0.35)");
-    rect(ctx, 0, 188, W, 82, C.dusk);
-    rect(ctx, 0, 188, W, 1, C.ink);
+    rect(ctx, 0, CHAO_Y + 46, W, 1, "rgba(26,28,44,0.35)");
   }
 
   private topBar(): void {
     const { ctx, game } = this;
     text(ctx, `Turno ${game.view.turn}`, 6 + this.recuoDoRosto(), 4, { color: C.gold });
-    text(ctx, `Semente ${game.seed}`, W - 6, 4, { align: "right", color: C.mist });
-    text(ctx, `Ouro ${this.app.run.gold}   Baralho ${this.app.run.deck.length}${this.app.opcoes.reduzirMovimento ? "   Mov. reduzido" : ""}`, W / 2, 4, { align: "center", color: C.gold });
+    // O botão de menu/opções no canto superior direito (a semente fica só nessa tela).
+    this.menuButton();
     // Relíquias (esquerda) e espaços de poção (direita)
     game.state.relics.forEach((id, i) => {
       const def = this.app.content.relics[id]!;
@@ -1110,6 +1117,16 @@ export class Renderer {
       text(ctx, def.name.charAt(0), r.x + r.w / 2, r.y + 5, { bold: true, align: "center", color: active ? C.ink : C.snow, shadow: !active });
       text(ctx, POTION_KEYS[i]!.toUpperCase(), r.x + r.w / 2, r.y + r.h + 2, { align: "center", color: C.mist });
     }
+  }
+
+  /** Botão de menu (três risquinhos) no canto superior direito. */
+  private menuButton(): void {
+    const { ctx, game } = this;
+    const r = OPCOES_COMBAT_BUTTON;
+    const hover = this.app.hoverBotaoOpcoes && !game.busy;
+    outlined(ctx, r.x, r.y, r.w, r.h, hover ? C.green : C.teal);
+    for (let i = 0; i < 3; i++) rect(ctx, r.x + 4, r.y + 4 + i * 3, r.w - 8, 1, C.snow);
+    this.hotspots.push({ key: "menu", rect: r, title: "Menu e opções (O)", body: `Semente ${game.seed}${this.app.opcoes.reduzirMovimento ? ". Movimento reduzido." : ""}`, color: C.teal });
   }
 
   /** Barra de Poderes ativos: um ícone de 16 unidades (32 pixels internos) por Poder, sob o contador de turno. */
@@ -1150,6 +1167,7 @@ export class Renderer {
     const { view, state, content } = game;
     const now = game.time;
     const n = view.enemies.length;
+    const ids = this.game.idsDosInimigos();
     this.sobre = [];
 
     // Herói (a barra de vida vai embaixo dos pés, por cima de todos os corpos)
@@ -1161,11 +1179,11 @@ export class Renderer {
     this.rostoDoHeroi(now);
 
     // Inimigos: de trás para a frente (a fileira de trás primeiro).
-    const ordem = view.enemies.map((_, i) => i).sort((a, b) => enemyPlace(a, n).feet - enemyPlace(b, n).feet || a - b);
+    const ordem = view.enemies.map((_, i) => i).sort((a, b) => enemyPlace(a, n, ids).feet - enemyPlace(b, n, ids).feet || a - b);
     for (const i of ordem) {
       const en = view.enemies[i]!;
       const r = this.game.areaDoInimigo(i);
-      const lugar = enemyPlace(i, n);
+      const lugar = enemyPlace(i, n, ids);
       const def = content.enemies[en.defId]!;
       const arte = SPRITES_INIMIGOS[en.defId];
       if (en.dead) {
@@ -1345,6 +1363,7 @@ export class Renderer {
     const k = lugar.escala * fator;
     this.barraDoPe(lugar.cx, lugar.feet, {
       hp: a.hp, maxHp: a.maxHp, block: 0, statuses: {}, bw: Math.round(40 * k), inimigo: false, owner: `a${a.uid}`,
+      compacta: lugar.fileira === "tras",
       ataque: a.attack, ...(a.turns !== undefined ? { turnos: a.turns } : {}), visado, icones: [...(a.taunt ? ["taunt" as const] : []), ...(a.thorns > 0 ? ["thorns" as const] : [])],
     });
   }
@@ -1525,7 +1544,7 @@ export class Renderer {
   private tocarDoInimigo(i: number, nome: string): void {
     const en = this.game.view.enemies[i];
     const anim = en ? this.inimigoAnims.get(en.uid) : undefined;
-    if (!en || !anim || this.inimigoMorrendo.has(en.uid) || anim.nome === "morrer") return;
+    if (!en || !anim || !anim.tem(nome) || this.inimigoMorrendo.has(en.uid) || anim.nome === "morrer") return;
     anim.tocar(nome);
   }
 
@@ -1591,6 +1610,8 @@ export class Renderer {
   private barraDoPe(cx: number, feet: number, o: {
     hp: number; maxHp: number; block: number; statuses: Record<string, number>; bw: number; inimigo: boolean; owner: string;
     ataque?: number; turnos?: number; visado?: number; icones?: ("taunt" | "thorns")[]; armadura?: number;
+    /** Só a barra de vida (sem número nem ícones): os números da fileira de trás não se sobrepõem aos da frente; a dica mostra tudo. */
+    compacta?: boolean;
   }): void {
     const { ctx } = this;
     const y = feet + 2;
@@ -1598,6 +1619,7 @@ export class Renderer {
     rect(ctx, bx - 1, y - 1, o.bw + 2, 6, (o.visado ?? 0) > 0 ? C.coral : o.block > 0 ? C.ice : C.ink);
     rect(ctx, bx, y, o.bw, 4, C.plum);
     rect(ctx, bx, y, Math.round((o.bw * Math.max(0, o.hp)) / o.maxHp), 4, o.inimigo ? C.red : C.green);
+    if (o.compacta) return;
     // Linha do número: [bloqueio] [ataque] vida/máx [turnos].
     const medir = measurer(ctx, 8, false);
     const ty = y + 6;
@@ -1649,7 +1671,8 @@ export class Renderer {
     const chips = layoutChips(dosChips, cx, yc, measurer(ctx, 8, false), 76);
     // O herói do Necromante tem a caixa de Almas no canto: os status começam depois dela, com uma folga.
     const folga = o.owner === "p" && (this.game.view.almas !== null || this.temSombras() || this.temFuria()) && chips.length > 0 ? (this.temSombras() ? SOMBRA_DIREITA : ALMAS_DIREITA) + 4 - Math.min(...chips.map((c) => c.rect.x)) : 0;
-    for (const chip of chips) this.statusChip(folga > 0 ? { ...chip.rect, x: chip.rect.x + folga } : chip.rect, chip.id, chip.n, o.owner);
+    // Os ícones de status ficam por cima da mão (que cobre o piso): a mão os deixa visíveis, e a carta ampliada passa por cima deles.
+    for (const chip of chips) this.sobreMao.push(() => this.statusChip(folga > 0 ? { ...chip.rect, x: chip.rect.x + folga } : chip.rect, chip.id, chip.n, o.owner));
   }
 
   /** Um ícone de status: moldura e símbolo na cor do tipo, fundo escuro (contraste), o número em branco ao lado. */
@@ -1678,8 +1701,7 @@ export class Renderer {
     const cx = r.x + r.w / 2;
     const tw = Math.ceil(measurer(ctx, 8, true)(info.label));
     const total = 9 + tw;
-    const x = Math.round(cx - total / 2);
-    const y = r.y - 12;
+    const { x, y } = ajustarIntencao(Math.round(cx - total / 2), r.y - 12, total);
     // Ícone 7x7 em pixels: espada, escudo, seta para cima, seta para baixo.
     const icon = {
       attack: ["0000011", "0000110", "0001100", "1011000", "0110000", "1111000", "1001100"],
@@ -1714,13 +1736,18 @@ export class Renderer {
     this.pile(EXHAUST_PILE, "Exaur.", v.exhaustCount, C.plum);
   }
 
+  /** Um montinho de cartas (até 3 camadas, conforme a quantidade) com o número no topo. */
   private pile(r: Rect, label: string, count: number, color: string): void {
     const { ctx } = this;
     ctx.globalAlpha = count > 0 ? 1 : 0.55;
-    outlined(ctx, r.x, r.y, r.w, r.h, color);
-    text(ctx, label, r.x + r.w / 2, r.y + 4, { align: "center", color: C.snow, maxW: r.w - 2 });
-    text(ctx, `${count}`, r.x + r.w / 2, r.y + 20, { size: 12, bold: true, align: "center", color: C.snow });
+    const camadas = count >= 10 ? 3 : count >= 3 ? 2 : 1;
+    const lado = r.w <= 22; // o ícone menor do exaurido
+    const w = r.w - 2 * (camadas - 1), h = r.h - 2 * (camadas - 1);
+    for (let k = camadas - 1; k >= 0; k--) outlined(ctx, r.x + 2 * (camadas - 1 - k), r.y + 2 * (camadas - 1 - k), w, h, k === 0 ? color : C.ink);
+    const topo = { x: r.x + 2 * (camadas - 1), y: r.y + 2 * (camadas - 1) };
+    text(ctx, `${count}`, topo.x + w / 2, topo.y + Math.floor((h - (lado ? 8 : 12)) / 2), { size: lado ? 8 : 12, bold: true, align: "center", color: C.snow });
     ctx.globalAlpha = 1;
+    this.hotspots.push({ key: `pilha:${label}`, rect: r, title: label, body: `${count} carta${count === 1 ? "" : "s"}`, color });
   }
 
   private energy(): void {
@@ -1730,6 +1757,13 @@ export class Renderer {
     disc(ctx, cx, cy, r, C.gold);
     disc(ctx, cx, cy, r - 3, C.coral);
     text(ctx, `${game.view.energy}/${game.view.maxEnergy}`, cx, cy - 4, { bold: true, align: "center", color: C.ink, shadow: false });
+    // Ouro: moedinha e número, logo acima da energia.
+    const o = OURO_POS;
+    disc(ctx, o.x + 4, o.y + 4, 4, C.ink);
+    disc(ctx, o.x + 4, o.y + 4, 3, C.gold);
+    rect(ctx, o.x + 3, o.y + 2, 1, 4, C.ink);
+    text(ctx, `${this.app.run.gold}`, o.x + 11, o.y, { bold: true, color: C.gold });
+    this.hotspots.push({ key: "ouro", rect: { x: o.x - 1, y: o.y - 1, w: 40, h: 11 }, title: "Ouro", body: `${this.app.run.gold} de ouro. Baralho: ${this.app.run.deck.length} cartas.`, color: C.gold });
   }
 
   /**
@@ -1741,7 +1775,7 @@ export class Renderer {
     const fase = game.view.fase;
     if (fase === null) return;
     const lado = LUA_PX / UNIT; // 12 unidades
-    const x0 = 6, y0 = 168;
+    const x0 = 6, y0 = INDICADOR_Y;
     const eclipse = (game.view.player.statuses["eclipseTotal"] ?? 0) > 0;
     for (let f = 0; f < 3; f++) {
       const x = x0 + f * (lado + 4);
@@ -1776,7 +1810,7 @@ export class Renderer {
     const inst = game.view.instabilidade;
     if (inst === null) return;
     const limite = (game.view.player.statuses["philosopherStone"] ?? 0) > 0 ? 4 : 5;
-    const lado = 9, x0 = 6, y0 = 172;
+    const lado = 9, x0 = 6, y0 = INDICADOR_Y;
     for (let i = 0; i < 5; i++) {
       const x = x0 + i * (lado + 3);
       const cheio = i < inst;
@@ -1807,7 +1841,7 @@ export class Renderer {
     const { ctx, game } = this;
     const almas = game.view.almas;
     if (almas === null) return;
-    const x0 = 6, y0 = 166, h = 16;
+    const x0 = 6, y0 = INDICADOR_Y, h = 16;
     const numero = `${almas}`;
     const larguraDoNumero = Math.ceil(measurer(ctx, 12, true)(numero)), larguraDaPalavra = Math.ceil(measurer(ctx, 8, false)("Almas"));
     // Chama, número e palavra lado a lado (como o contador de frascos do Alquimista): a caixa cresce com o número.
@@ -1841,7 +1875,7 @@ export class Renderer {
     const { ctx, game } = this;
     if (!this.temFuria()) return;
     const n = game.view.player.statuses["furia"] ?? 0;
-    const x0 = 6, y0 = 166, h = 16;
+    const x0 = 6, y0 = INDICADOR_Y, h = 16;
     const numero = `${n}`;
     const larguraDoNumero = Math.ceil(measurer(ctx, 12, true)(numero)), larguraDaPalavra = Math.ceil(measurer(ctx, 8, false)("Fúria"));
     const w = 14 + larguraDoNumero + 3 + larguraDaPalavra + 4;
@@ -1875,7 +1909,7 @@ export class Renderer {
     const { ctx, game } = this;
     if (!this.temSombras()) return;
     const n = game.view.player.statuses["umbra"] ?? 0;
-    const x0 = 6, y0 = 166, h = 16;
+    const x0 = 6, y0 = INDICADOR_Y, h = 16;
     const numero = `${n}`;
     const larguraDoNumero = Math.ceil(measurer(ctx, 12, true)(numero)), larguraDaPalavra = Math.ceil(measurer(ctx, 8, false)("Sombra"));
     const w = 6 + larguraDoNumero + 3 + larguraDaPalavra + 4 + 3 * 8;
@@ -1909,9 +1943,8 @@ export class Renderer {
       rect(ctx, bx, by, Math.floor(bw * preenchido), 3, C.gold);
       text(ctx, "Encerrando...", END_TURN.x + END_TURN.w / 2, END_TURN.y + 3, { align: "center", color: C.gold });
     } else {
-      text(ctx, "Encerrar turno", END_TURN.x + END_TURN.w / 2, END_TURN.y + 6, { align: "center", color: C.snow });
+      text(ctx, "Encerrar turno", END_TURN.x + END_TURN.w / 2, END_TURN.y + 5, { align: "center", color: C.snow });
     }
-    this.button(OPCOES_COMBAT_BUTTON, "Opções (O)", this.app.hoverBotaoOpcoes && !game.busy ? "hover" : "normal");
   }
 
   /** Tela de Opções: duas linhas que ligam e desligam (a primeira é guardada no perfil, a segunda no aparelho). */
@@ -1932,13 +1965,14 @@ export class Renderer {
       text(ctx, l.ligado ? "LIGADO" : "DESLIGADO", r.x + r.w - 6, r.y + 3, { align: "right", color: l.ligado ? C.lime : C.mist });
       text(ctx, l.ajuda, r.x + 6, r.y + 14, { color: C.mist, maxW: r.w - 12 });
     });
+    text(ctx, `Semente ${app.run.seed}`, W / 2, 226, { align: "center", color: C.mist });
     if (app.notice) text(ctx, app.notice, W / 2, 244, { align: "center", color: C.gold });
   }
 
   private info(): void {
     // Com uma carta da mão sob o mouse, a carta ampliada já mostra o texto dela.
     if (this.game.hoverCard >= 0 && !this.game.busy && this.game.discardPending === 0) return;
-    this.infoAt(52, 172, 140); // no céu entre o herói e os inimigos, acima dos aliados (o chão e as barras ocupam o resto)
+    this.infoAt(52, 172, 140); // no céu entre o herói e os inimigos, acima dos aliados
   }
 
   private infoAt(y: number, cx: number, maxW = W - 12): void {
@@ -1977,7 +2011,10 @@ export class Renderer {
     const afasta = ease(progresso[foco] ?? 0) * ZOOM_AFASTA;
     // Quem está mais ampliado desenha por último (à frente).
     const order = hand.map((_, i) => i).sort((a, b) => progresso[a]! - progresso[b]! || a - b);
+    let chipsDesenhados = false;
+    const chipsPorCima = () => { if (!chipsDesenhados) { chipsDesenhados = true; for (const f of this.sobreMao) f(); } };
     for (const i of order) {
+      if (progresso[i]! > 0) chipsPorCima(); // a carta ampliada passa por cima dos ícones
       const card = hand[i]!;
       const p = this.cardPos.get(card.uid)!;
       const def = game.cardDef(card.id);
@@ -1987,9 +2024,9 @@ export class Renderer {
       const o = { dim: !playable && !discarding, selected: game.selected === i || (discarding && game.hoverCard === i), index: i, cost };
       const t = ease(progresso[i]!);
       const lado = i === foco || afasta === 0 ? 0 : Math.sign(i - foco) * afasta;
-      const base: Rect = { x: p.x + lado, y: p.y, w: CARD_W, h: CARD_H };
+      const base: Rect = { x: p.x + lado, y: p.y, w: HAND_CARD_W, h: HAND_CARD_H };
       if (t <= 0) {
-        this.card(def, Math.round(base.x), Math.round(base.y), o);
+        this.cartaNaMao(def, Math.round(base.x), Math.round(base.y), o);
         continue;
       }
       const fim = previewRect(rects[i]!);
@@ -1997,7 +2034,7 @@ export class Renderer {
       const r = { x: de(base.x, fim.x), y: de(base.y, fim.y), w: de(base.w, fim.w), h: de(base.h, fim.h) };
       const imgs = this.montagem(def);
       if (!imgs && t < 1) {
-        this.card(def, Math.round(base.x), Math.round(base.y), o);
+        this.cartaNaMao(def, Math.round(base.x), Math.round(base.y), o);
         continue;
       }
       const sil = imgs ? silhuetasDaMoldura(def.rarity, imgs) : null;
@@ -2006,6 +2043,18 @@ export class Renderer {
       else this.previewAntigo(def, fim, cost);
       if (!o.selected) this.brilhoDaCarta(r, t, !o.dim, sil); // se também está selecionada, vale a seleção
     }
+    chipsPorCima();
+  }
+
+  /** A carta na mão: a 80% do tamanho cheio (montada ou no desenho antigo). */
+  private cartaNaMao(def: CardDef, x: number, y: number, o: { dim: boolean; selected: boolean; index?: number; cost?: number }): void {
+    if (this.montagem(def)) { this.card(def, x, y, { ...o, escala: HAND_ESCALA }); return; }
+    const { ctx } = this;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(HAND_ESCALA, HAND_ESCALA);
+    this.card(def, 0, 0, o);
+    ctx.restore();
   }
 
   /** Desenha uma imagem pré-calculada da carta (132x184 com 2 pixels de margem) na posição e escala dela, sem suavização. */
@@ -2124,7 +2173,7 @@ export class Renderer {
     const height = 8 + 9 * (1 + body.length) + 2;
     const avoid: Rect[] = [
       HERO, ...(this.heroAnim ? [this.areaDoSprite()] : []),
-      ...(this.temRosto() ? [this.rostoRect()] : []), ...game.state.enemies.flatMap((_, i) => [game.areaDoInimigo(i), intentRect(i, game.state.enemies.length, game.state.enemies[i]!.defId)]),
+      ...(this.temRosto() ? [this.rostoRect()] : []), ...game.state.enemies.flatMap((_, i) => [game.areaDoInimigo(i), intentRect(i, game.state.enemies.length, game.state.enemies[i]!.defId, game.idsDosInimigos())]),
       // A barra de Poderes e as relíquias também ficam à vista.
       ...powerIcons(this.app.content, game.view.powers, game.view.player.statuses).map((_, i) => powerRect(i)),
       ...game.state.relics.map((_, i) => relicCombatRect(i)),
@@ -3295,7 +3344,7 @@ export class Renderer {
   private drawBanner(): void {
     const { ctx, game } = this;
     if (!this.banner) return;
-    const t = (game.time - this.banner.t0) / 900;
+    const t = (game.time - this.banner.t0) / 1000;
     if (t >= 1) { this.banner = null; return; }
     ctx.globalAlpha = t < 0.15 ? t / 0.15 : t > 0.65 ? 1 - (t - 0.65) / 0.35 : 1;
     text(ctx, this.banner.text, W / 2, 40, { size: 16, bold: true, align: "center", color: C.gold });
