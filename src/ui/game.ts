@@ -42,6 +42,8 @@ export class Game {
   /** Último inimigo mirado neste combate: é o primeiro destacado na próxima mira. */
   private ultimoAlvo = -1;
   hoverCard = -1;
+  /** Toque: a carta que o dedo escolheu (ampliada); um segundo toque nela a joga. -1 se nenhuma. */
+  cartaTocada = -1;
   hoverEnemy = -1;
   hoverHero = false;
   hoverEnd = false;
@@ -418,6 +420,49 @@ export class Game {
       if (achado < 0 || allyPlace(i, n).feet >= allyPlace(achado, n).feet) achado = i;
     });
     return achado;
+  }
+
+  /** Zera tudo o que depende do ponteiro (a carta tocada continua ampliada). */
+  limparHover(): void {
+    this.hoverCard = this.cartaTocada;
+    this.hoverEnemy = -1;
+    this.hoverHero = false;
+    this.hoverEnd = false;
+    this.hoverEnergy = false;
+    this.hoverRelic = -1;
+    this.hoverPotion = -1;
+    this.hoverPile = null;
+  }
+
+  /** Há algo sob o ponteiro (carta, inimigo, botão, relíquia, poção...)? */
+  algoSobre(): boolean {
+    return this.hoverCard >= 0 || this.hoverEnemy >= 0 || this.hoverHero || this.hoverEnd || this.hoverEnergy
+      || this.hoverRelic >= 0 || this.hoverPotion >= 0 || this.hoverPile !== null;
+  }
+
+  /** A carta pede escolher um alvo (mais de um inimigo vivo, ou aliado à escolha)? Então jogá-la entra no modo de mirar. */
+  private pedeMira(index: number): boolean {
+    const card = this.state.hand[index];
+    const def = card && this.content.cards[card.id];
+    if (!def || def.keywords?.includes("unplayable")) return false;
+    if (exigeSacrificio(def) && pedeEscolhaDeAliado(def)) return aliadosVivos(this.state).length > 1;
+    return def.target === "enemy" && this.livingEnemies().length > 1;
+  }
+
+  /**
+   * Toque numa carta da mão: o 1º toque a escolhe e amplia (se pede alvo, já entra no modo de mirar e o toque no alvo joga);
+   * um 2º toque numa carta sem alvo a joga. Devolve true se o toque foi tratado aqui (senão segue o clique normal).
+   */
+  toque(x: number, y: number): boolean {
+    if (this.busy || this.result || this.discardPending > 0) { this.cartaTocada = -1; return false; }
+    const card = handIndexAt(this.view.hand.length, x, y, this.hoverCard);
+    if (card < 0) { this.cartaTocada = -1; return false; }
+    if (this.cartaTocada === card && !this.mirando) { this.cartaTocada = -1; return false; } // 2º toque: joga
+    this.cartaTocada = card;
+    this.hoverCard = card;
+    if (this.pedeMira(card)) this.selectCard(card);
+    else if (this.mirando) this.cancelarMira();
+    return true;
   }
 
   pointerMove(x: number, y: number): void {

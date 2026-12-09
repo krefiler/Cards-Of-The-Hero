@@ -9,7 +9,7 @@ import { ContaSupabase } from "../nuvem/conta";
 import { SavesSupabase } from "../nuvem/saves";
 import { ContaIndisponivel, SavesIndisponivel } from "../nuvem/indisponivel";
 import type { RepositorioDeSaves, ServicoDeConta } from "../nuvem/tipos";
-import { W, canvasOffset, displayMetrics, toGameCoords } from "./layout";
+import { W, areaUtil, canvasOffset, displayMetrics, pedeGirar, toGameCoords, type Margens } from "./layout";
 import { Renderer } from "./render";
 import { MemoryStore } from "./storage";
 
@@ -79,24 +79,47 @@ const app = new App(content, {
 const renderer = new Renderer(ctx, app);
 
 /**
+ * Aparelho de toque (celular/tablet): o jogo ocupa a tela toda, deitada, com escala fracionária (vizinho mais próximo,
+ * sem suavização) e respeitando o entalhe e as barras do sistema. `?toque` força este modo (para testar no computador).
+ */
+const toque = params.has("toque") || (window.matchMedia?.("(pointer: coarse) and (hover: none)").matches ?? false);
+
+/** Margens de segurança do sistema (entalhe, cantos arredondados, barras), em pixels CSS. */
+function margensDoSistema(): Margens {
+  const sonda = document.createElement("div");
+  sonda.style.cssText = "position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)";
+  document.body.appendChild(sonda);
+  const c = getComputedStyle(sonda);
+  const m = { topo: parseFloat(c.paddingTop) || 0, direita: parseFloat(c.paddingRight) || 0, baixo: parseFloat(c.paddingBottom) || 0, esquerda: parseFloat(c.paddingLeft) || 0 };
+  sonda.remove();
+  return m;
+}
+
+const avisoGirar = document.getElementById("girar")!;
+
+/**
  * Tamanho do canvas: 960x540 pixels internos vezes a maior escala que caiba na janela, medida em pixels *físicos*
  * (janela × devicePixelRatio). A escala é inteira quando a sobra é pequena (cada pixel interno vira um bloco inteiro,
  * sem borrar) e fracionada, com vizinho mais próximo, quando a inteira deixaria mais de ~15% vazio. O CSS devolve o
- * canvas ao tamanho da janela; o que sobrar vira barra.
+ * canvas ao tamanho da janela; o que sobrar vira barra. No celular a escala é sempre a maior que cabe (fracionária).
  */
 function resize(): void {
-  const m = displayMetrics(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
+  const dpr = window.devicePixelRatio || 1;
+  const margens = toque ? margensDoSistema() : { topo: 0, direita: 0, baixo: 0, esquerda: 0 };
+  const area = areaUtil(window.innerWidth, window.innerHeight, margens);
+  const m = displayMetrics(area.w, area.h, dpr, !toque);
   if (canvas.width !== m.width || canvas.height !== m.height) {
     canvas.width = m.width;
     canvas.height = m.height;
   }
   canvas.style.width = `${m.cssWidth}px`;
   canvas.style.height = `${m.cssHeight}px`;
-  const o = canvasOffset(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
+  const o = canvasOffset(area.w, area.h, dpr, !toque, margens);
   canvas.style.left = `${o.left}px`;
   canvas.style.top = `${o.top}px`;
   ctx.imageSmoothingEnabled = false; // mudar o tamanho do canvas devolve o contexto ao padrão (com suavização)
   renderer.setScale(m.scale);
+  avisoGirar.style.display = pedeGirar(toque, window.innerWidth, window.innerHeight) ? "flex" : "none";
 }
 
 /** Posição do mouse na grade de 480x270 unidades de tela (cada unidade = 2 pixels internos). */
@@ -132,6 +155,8 @@ const guarded = <A extends unknown[]>(fn: (...args: A) => void) => (...args: A):
 };
 
 window.addEventListener("resize", resize);
+window.addEventListener("orientationchange", () => { setTimeout(resize, 120); setTimeout(resize, 500); }); // a janela demora a assentar
+window.visualViewport?.addEventListener("resize", resize);
 
 /** Tela cheia: botão discreto no canto e a tecla F (Esc sai, pelo próprio navegador). */
 function alternarTelaCheia(): void {
@@ -148,12 +173,95 @@ botaoTelaCheia.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" fill
 botaoTelaCheia.onmouseenter = () => { botaoTelaCheia.style.opacity = "1"; };
 botaoTelaCheia.onmouseleave = () => { botaoTelaCheia.style.opacity = "0.45"; };
 botaoTelaCheia.onclick = () => { alternarTelaCheia(); botaoTelaCheia.blur(); };
-if (document.fullscreenEnabled) document.body.appendChild(botaoTelaCheia);
+if (document.fullscreenEnabled && !toque) document.body.appendChild(botaoTelaCheia); // no celular a tela cheia vem sozinha ao começar a run
 document.addEventListener("fullscreenchange", resize);
 canvas.addEventListener("mousemove", guarded((e: MouseEvent) => { const p = toGame(e); app.pointerMove(p.x, p.y); }));
 canvas.addEventListener("mousedown", guarded((e: MouseEvent) => { const p = toGame(e); app.pointerMove(p.x, p.y); app.pointerDown(p.x, p.y, e.button); }));
 canvas.addEventListener("wheel", (e) => { e.preventDefault(); guarded(() => app.wheel(e.deltaY))(); }, { passive: false });
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+// ---------- Toque ----------
+// Toque curto = clique; segurar ~0,4 s = a dica (soltar esconde); arrastar rola listas, baralho e a árvore de talentos.
+const SEGURAR_MS = 400;
+const MOVIMENTO_MIN_PX = 8;
+const TOQUE_MIN_PX = 22; // meia largura de um alvo de ~44 px reais
+const campoDeTexto = document.getElementById("teclado") as HTMLInputElement;
+const SENTINELA = "x";
+
+/** Tela cheia (e paisagem travada, onde o sistema deixa) ao começar a run. */
+function telaCheiaDoToque(): void {
+  if (document.fullscreenElement || !document.fullscreenEnabled) return;
+  void document.documentElement.requestFullscreen({ navigationUI: "hide" })
+    .then(() => (screen.orientation as unknown as { lock?(o: string): Promise<void> }).lock?.("landscape"))
+    .catch(() => undefined);
+}
+
+function pedirTecladoSeprecisar(): void {
+  if (app.querTeclado()) {
+    if (document.activeElement !== campoDeTexto) { campoDeTexto.value = SENTINELA; campoDeTexto.focus(); }
+  } else campoDeTexto.blur();
+}
+
+if (toque) {
+  let dedo: { id: number; x: number; y: number; ultimoY: number; segurou: boolean; arrastou: boolean; timer: number } | null = null;
+  let tentouTelaCheia = false;
+  const unidade = () => canvas.getBoundingClientRect().width / W; // pixels CSS por unidade de tela
+  const folga = () => Math.min(16, TOQUE_MIN_PX / unidade());
+  const ponto = (t: Touch) => { const r = canvas.getBoundingClientRect(); return toGameCoords(t.clientX, t.clientY, r.left, r.top, r.width / W); };
+  const achar = (e: TouchEvent) => (dedo ? Array.from(e.changedTouches).find((t) => t.identifier === dedo!.id) : undefined);
+  const encerrar = (tocou: boolean) => {
+    if (!dedo) return;
+    clearTimeout(dedo.timer);
+    const d = dedo;
+    dedo = null;
+    if (d.segurou) app.soltar();
+    else if (tocou && !d.arrastou) {
+      const p = toGameCoords(d.x, d.y, canvas.getBoundingClientRect().left, canvas.getBoundingClientRect().top, unidade());
+      app.tocar(p.x, p.y, folga());
+      pedirTecladoSeprecisar();
+      if (app.mode === null) { if (!tentouTelaCheia) { tentouTelaCheia = true; telaCheiaDoToque(); } } else tentouTelaCheia = false;
+    }
+    app.fimDoArrasto();
+  };
+  canvas.addEventListener("touchstart", guarded((e: TouchEvent) => {
+    e.preventDefault();
+    if (dedo) return; // só o primeiro dedo vale
+    const t = e.changedTouches[0]!;
+    const novo = { id: t.identifier, x: t.clientX, y: t.clientY, ultimoY: t.clientY, segurou: false, arrastou: false, timer: 0 };
+    novo.timer = window.setTimeout(guarded(() => {
+      if (dedo !== novo || novo.arrastou) return;
+      novo.segurou = true;
+      const p = toGameCoords(novo.x, novo.y, canvas.getBoundingClientRect().left, canvas.getBoundingClientRect().top, unidade());
+      app.segurar(p.x, p.y, folga());
+    }), SEGURAR_MS);
+    dedo = novo;
+  }), { passive: false });
+  canvas.addEventListener("touchmove", guarded((e: TouchEvent) => {
+    e.preventDefault();
+    const t = achar(e);
+    if (!dedo || !t) return;
+    if (!dedo.arrastou && Math.hypot(t.clientX - dedo.x, t.clientY - dedo.y) > MOVIMENTO_MIN_PX) {
+      dedo.arrastou = true;
+      clearTimeout(dedo.timer);
+      if (dedo.segurou) { dedo.segurou = false; app.soltar(); }
+    }
+    if (dedo.arrastou) { app.arrastar((t.clientY - dedo.ultimoY) / unidade()); dedo.ultimoY = t.clientY; }
+  }), { passive: false });
+  canvas.addEventListener("touchend", guarded((e: TouchEvent) => { e.preventDefault(); if (achar(e)) encerrar(true); }), { passive: false });
+  canvas.addEventListener("touchcancel", guarded((e: TouchEvent) => { if (achar(e)) encerrar(false); }));
+  for (const nome of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(nome, (e) => e.preventDefault());
+  document.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false }); // sem rolagem nem zoom por pinça
+  document.addEventListener("dblclick", (e) => e.preventDefault());
+
+  // O teclado do celular escreve num campo escondido; o que chega vira teclas para o jogo. O "x" fixo garante que apagar sempre gere evento.
+  campoDeTexto.addEventListener("input", guarded(() => {
+    const v = campoDeTexto.value;
+    if (v.length < SENTINELA.length) app.keyDown("Backspace");
+    else for (const c of v.slice(SENTINELA.length)) app.keyDown(c);
+    campoDeTexto.value = SENTINELA;
+    campoDeTexto.setSelectionRange(SENTINELA.length, SENTINELA.length);
+  }));
+}
 /**
  * Depuração dos sprites e efeitos: abra o jogo com `?debug` no endereço e, no combate (nesse modo estas teclas não
  * escolhem cartas nem mexem no resto):
@@ -167,6 +275,7 @@ const EFEITOS_DEBUG: Record<string, "corte_arcano" | "impacto" | "aura" | "estoc
   q: "corte_arcano", w: "impacto", e: "aura", r: "estocada",
 };
 window.addEventListener("keydown", guarded((e: KeyboardEvent) => {
+  if (e.target === campoDeTexto && (e.key.length === 1 || e.key === "Backspace" || e.key === "Unidentified" || e.key === "Process")) return; // o campo do celular escreve pelo evento "input"
   if (e.key.toLowerCase() === "f" && !e.ctrlKey && !e.metaKey && !e.altKey && !app.digitando()) {
     e.preventDefault();
     alternarTelaCheia();

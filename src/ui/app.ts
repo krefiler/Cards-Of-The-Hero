@@ -17,7 +17,7 @@ import type { RepositorioDeSaves, ServicoDeConta } from "../nuvem/tipos";
 import {
   CAMP_REST, CAMP_UPGRADE, EVENT_CONTINUE, MAP_POTION, MAP_RELIC, REWARD_POTION, REWARD_RELIC, REWARD_RELIC_TAKE, TREASURE_TAKE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
   GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_LINHAS, DECK_CLOSE, REWARD_DECK, RESET_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, SELECT_PLAY_BUTTON, listRowIndexAt, talentChipAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
-  inside, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
+  inside, type Rect, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
 import { carregarOpcoes, guardarOpcoes, type Opcoes } from "./opcoes";
 import { Persistence, type KeyValueStore } from "./storage";
@@ -93,6 +93,11 @@ export class App {
   /** Texto do campo de semente (vazio: semente aleatória) e se o campo está recebendo teclas. */
   seedText = "";
   seedFocus = false;
+
+  /** Há um campo de texto em foco (o celular abre o teclado)? */
+  querTeclado(): boolean {
+    return this.seedFocus || (this.mode === "conta" && (this.conta?.campos.length ?? 0) > 0);
+  }
 
   /** O jogador está digitando num campo de texto (conta, semente): teclas como F não são atalhos. */
   digitando(): boolean {
@@ -872,6 +877,89 @@ export class App {
         break;
     }
   }
+
+  // ---------- Toque (celular) ----------
+
+  /** Zera as dicas de passar o mouse (a carta tocada no combate continua ampliada). */
+  private limparHover(): void {
+    this.hoverShop = null; this.hoverRelic = -1; this.hoverOption = -1; this.hoverCard = -1; this.hoverButton = null;
+    this.hoverPotion = -1; this.hoverRoom = null; this.hoverOpcao = -1; this.hoverBotaoOpcoes = false; this.hoverCharacter = -1;
+    this.hoverPlay = false; this.hoverTitle = -1; this.hoverBack = false; this.hoverConta = false; this.hoverUnlock = -1;
+    this.hoverRow = -1; this.hoverAction = -1;
+    (this.game as Game | undefined)?.limparHover(); // fora de uma run (menus) ainda não há combate
+  }
+
+  /** Áreas tocáveis que não têm dica de mouse (campos e botões pequenos), para a folga do dedo. */
+  private areasExtras(): Rect[] {
+    if (this.mode === "select") return [ASC_MINUS, ASC_PLUS, SEED_FIELD, BALANCED_BUTTON];
+    if (this.mode === "conta" && this.conta) { const l = this.conta.layout; return [...l.campos, ...l.botoes]; }
+    return [];
+  }
+
+  private algoEm(x: number, y: number): boolean {
+    this.limparHover();
+    this.pointerMove(x, y);
+    if (this.areasExtras().some((r) => inside(r, x, y))) return true;
+    if (this.mode === "conta") return this.hoverConta;
+    return this.hoverShop !== null || this.hoverRelic >= 0 || this.hoverOption >= 0 || this.hoverCard >= 0 || this.hoverButton !== null
+      || this.hoverPotion >= 0 || this.hoverRoom !== null || this.hoverOpcao >= 0 || this.hoverBotaoOpcoes || this.hoverCharacter >= 0
+      || this.hoverPlay || this.hoverTitle >= 0 || this.hoverBack || this.hoverConta || this.hoverUnlock >= 0 || this.hoverRow >= 0
+      || this.hoverAction >= 0 || (this.mode === null && !!this.game && this.screen === "combat" && this.game.algoSobre());
+  }
+
+  /**
+   * Onde o toque vale: o próprio ponto, ou (se ali não há nada) o ponto mais próximo, até `folga` unidades, em que há algo.
+   * Assim botões pequenos ficam com ~44 px reais de toque sem mudar o desenho.
+   */
+  pontoDoToque(x: number, y: number, folga = 0): { x: number; y: number } {
+    if (this.algoEm(x, y)) return { x, y };
+    for (let r = 3; r <= folga; r += 3) {
+      for (let k = 0; k < 8; k++) {
+        const a = (k * Math.PI) / 4;
+        const px = Math.round(x + Math.cos(a) * r), py = Math.round(y + Math.sin(a) * r);
+        if (this.algoEm(px, py)) return { x: px, y: py };
+      }
+    }
+    return { x, y };
+  }
+
+  /** Dedo encostado e parado: mostra a dica do que está sob ele (como o mouse parado). */
+  segurar(x: number, y: number, folga = 0): void {
+    const p = this.pontoDoToque(x, y, folga);
+    this.limparHover();
+    this.pointerMove(p.x, p.y);
+  }
+
+  /** Dedo solto depois de segurar: a dica some. */
+  soltar(): void {
+    this.limparHover();
+    this.pointerMove(-1, -1);
+  }
+
+  /** Toque curto: o clique do mouse, sem passar o mouse antes. */
+  tocar(x: number, y: number, folga = 0): void {
+    const p = this.pontoDoToque(x, y, folga);
+    this.pointerMove(p.x, p.y);
+    if (this.mode === null && this.screen === "combat" && !this.combatEnded && this.game.toque(p.x, p.y)) return;
+    this.pointerDown(p.x, p.y, 0);
+    this.limparHover();
+    this.pointerMove(-1, -1);
+  }
+
+  /** Dedo arrastado `dy` unidades (positivo = para baixo): rola listas, o baralho e a árvore de talentos. */
+  arrastar(dy: number): void {
+    this.arrasto += dy;
+    const passo = this.mode === "talents" ? 20 : this.mode === "unlocks" || this.mode === "workshop" ? LIST_ROW_H : GRID.dy;
+    while (Math.abs(this.arrasto) >= passo) {
+      const sinal = Math.sign(this.arrasto);
+      this.wheel(-sinal); // o conteúdo acompanha o dedo: arrastar para cima rola para baixo
+      this.arrasto -= sinal * passo;
+    }
+  }
+
+  private arrasto = 0;
+  /** Fim do arrasto. */
+  fimDoArrasto(): void { this.arrasto = 0; }
 
   pointerDown(x: number, y: number, button = 0): void {
     const from = this.mode;

@@ -259,12 +259,12 @@ export interface DisplayMetrics {
  * o canvas tem exatamente esse tamanho físico e o CSS o reduz de volta ao tamanho da janela. Sobra de espaço
  * vira barra nas bordas (o fundo da página), sem esticar a imagem. A proporção 16:9 é sempre mantida.
  */
-export function displayMetrics(windowW: number, windowH: number, dpr = 1): DisplayMetrics {
+export function displayMetrics(windowW: number, windowH: number, dpr = 1, inteiraPreferida = true): DisplayMetrics {
   const ratio = dpr > 0 ? dpr : 1;
   const fit = Math.min((windowW * ratio) / INTERNAL_W, (windowH * ratio) / INTERNAL_H);
   const whole = Math.floor(fit);
   // Escala inteira quando a sobra é pequena; senão a fracionada (vizinho mais próximo) para o jogo ocupar a janela.
-  const inteira = whole >= 1 && (whole / fit) ** 2 >= 1 - SOBRA_MAXIMA;
+  const inteira = inteiraPreferida && whole >= 1 && (whole / fit) ** 2 >= 1 - SOBRA_MAXIMA;
   const scale = Math.max(MENOR_ESCALA, inteira ? whole : fit);
   const width = Math.floor(INTERNAL_W * scale);
   const height = Math.floor(INTERNAL_H * scale);
@@ -280,12 +280,29 @@ export const MENOR_ESCALA = 0.25;
  * Onde pôr o canvas na janela, em pixels CSS: centrado, mas com o canto em pixel *físico* inteiro. Centralizar por CSS
  * (flex) pode cair em meio pixel físico, e o navegador reamostra o canvas inteiro, o que borra tudo.
  */
-export function canvasOffset(windowW: number, windowH: number, dpr = 1): { left: number; top: number } {
+export function canvasOffset(windowW: number, windowH: number, dpr = 1, inteiraPreferida = true, margens: Margens = SEM_MARGENS): { left: number; top: number } {
   const ratio = dpr > 0 ? dpr : 1;
-  const m = displayMetrics(windowW, windowH, ratio);
+  const m = displayMetrics(windowW, windowH, ratio, inteiraPreferida);
   const left = Math.max(0, Math.floor((Math.floor(windowW * ratio) - m.width) / 2));
   const top = Math.max(0, Math.floor((Math.floor(windowH * ratio) - m.height) / 2));
-  return { left: left / ratio, top: top / ratio };
+  return { left: left / ratio + margens.esquerda, top: top / ratio + margens.topo };
+}
+
+/** Margens do sistema (entalhe, barras), em pixels CSS: o jogo ocupa só o que sobra. */
+export interface Margens { topo: number; direita: number; baixo: number; esquerda: number }
+export const SEM_MARGENS: Margens = { topo: 0, direita: 0, baixo: 0, esquerda: 0 };
+
+/**
+ * Celular deitado ocupa a tela toda (menos as margens do sistema) com escala fracionária; em retrato o jogo pede para girar.
+ * `pe` é a janela cheia; devolve o tamanho útil para `displayMetrics`.
+ */
+export function areaUtil(windowW: number, windowH: number, margens: Margens): { w: number; h: number } {
+  return { w: Math.max(1, windowW - margens.esquerda - margens.direita), h: Math.max(1, windowH - margens.topo - margens.baixo) };
+}
+
+/** Em retrato num aparelho de toque o jogo não cabe: mostra "Gire o celular". */
+export function pedeGirar(toque: boolean, windowW: number, windowH: number): boolean {
+  return toque && windowH > windowW;
 }
 
 /** Converte coordenadas da janela em pixels internos. */
