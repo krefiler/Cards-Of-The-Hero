@@ -22,6 +22,8 @@ const PASTA_GUARDIAO = "/assets/sprites/herois/guardiao_silvestre/";
 
 const PASTA_NECROMANTE = "/assets/sprites/herois/necromante/";
 
+const PASTA_ASSASSINO = "/assets/sprites/herois/assassino/";
+
 export const SPRITES: Record<string, CaminhosDoSprite> = {
   alquimista_errante: {
     folha: `${PASTA_ALQUIMISTA}alquimista_errante_160_v2.json`,
@@ -42,6 +44,8 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
     retratos: `${PASTA_NECROMANTE}retratos/necromante_retratos.json`,
     rostoCombate: `${PASTA_NECROMANTE}retratos/necromante_rosto_expressoes_pixel_48.png`,
   },
+  // Sem efeitos, retratos nem rostoCombate por enquanto.
+  assassino: { folha: `${PASTA_ASSASSINO}assassino_160_v1.json` },
   guardiao_silvestre: {
     folha: `${PASTA_GUARDIAO}guardiao_silvestre_160_v1.json`,
     efeitos: `${PASTA_GUARDIAO}efeitos/guardiao_efeitos.json`,
