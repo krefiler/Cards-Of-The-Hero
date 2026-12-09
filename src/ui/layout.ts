@@ -204,6 +204,7 @@ export function allyRect(index: number, total = index + 1, altura = ALLY_ALTURA_
 /** Faixa da intenção do inimigo `index`: na linha fixa do alto (a mesma altura para todos), centrada na coluna dele. */
 export function intentRect(index: number, total = 3, defId?: string, ids?: (string | undefined)[]): Rect {
   const r = enemyRect(index, total, defId, ids);
+  if (defId !== undefined && SPRITES_INIMIGOS[defId]?.intencaoAoLado) return { x: Math.max(2, r.x - 44), y: r.y + 2, w: 40, h: INTENCAO_H }; // ao lado da cabeça, à esquerda
   const cx = r.x + r.w / 2, w = Math.max(r.w + 8, 40);
   return { x: Math.round(Math.min(W - 2 - w, Math.max(2, cx - w / 2))), y: INTENCAO_Y, w, h: INTENCAO_H };
 }

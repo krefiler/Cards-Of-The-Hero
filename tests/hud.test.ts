@@ -42,10 +42,10 @@ describe("HUD enxuta", () => {
   });
 
   it("os inimigos grandes têm a intenção acima da cabeça, dentro da tela; só o rei e o brutamontes são reduzidos", () => {
-    for (const [id, ator] of [["ogro", 0.9], ["ogro-brutamontes", 0.78], ["rei-ogro", 0.65]] as const) {
+    for (const [id, ator] of [["ogro", 0.9], ["ogro-brutamontes", 0.78], ["rei-ogro", 0.7]] as const) {
       expect(SPRITES_INIMIGOS[id]!.escala).toBe(ator);
       const r = enemyRect(0, 1, id, [id]);
-      expect(r.y).toBeGreaterThanOrEqual(INTENCAO_Y + INTENCAO_H);
+      expect(r.y).toBeGreaterThanOrEqual(id === "rei-ogro" ? CHIPS_Y + 11 : INTENCAO_Y + INTENCAO_H);
     }
   });
 
@@ -74,8 +74,16 @@ describe("HUD enxuta", () => {
     expect(CHIPS_Y + 11).toBeLessThanOrEqual(INTENCAO_Y);
     for (const id of ["ogro", "ogro-brutamontes", "rei-ogro", "goblin", "morcego", "slime-verde"]) {
       const i = intentRect(0, 1, id, [id]);
-      expect(i.y, id).toBe(INTENCAO_Y); // a mesma altura para todos
-      expect(i.y + INTENCAO_H, id).toBeLessThanOrEqual(enemyRect(0, 1, id, [id]).y);
+      const corpo = enemyRect(0, 1, id, [id]);
+      if (id === "rei-ogro") { // a intenção do rei fica à esquerda da cabeça, na altura dela
+        expect(i.x + i.w, id).toBeLessThanOrEqual(corpo.x);
+        expect(i.y, id).toBeGreaterThanOrEqual(corpo.y);
+        expect(corpo.y, id).toBeGreaterThanOrEqual(CHIPS_Y + 11); // a coroa fica logo abaixo das barras do topo
+        expect(corpo.y, id).toBeLessThanOrEqual(INTENCAO_Y + 6);
+      } else {
+        expect(i.y, id).toBe(INTENCAO_Y); // a mesma altura para todos
+        expect(i.y + INTENCAO_H, id).toBeLessThanOrEqual(corpo.y);
+      }
       expect(i.x, id).toBeGreaterThanOrEqual(0);
       expect(i.x + i.w, id).toBeLessThanOrEqual(W);
     }

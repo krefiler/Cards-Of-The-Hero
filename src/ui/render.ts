@@ -1678,7 +1678,7 @@ export class Renderer {
     if (a.taunt) partes.push({ w: 7, desenhar: (x, y) => { rect(ctx, x, y + 1, 7, 7, C.blue); this.glyph("shield", x, y + 1, C.snow); } });
     if (a.thorns > 0) partes.push({ w: 7, desenhar: (x, y) => { rect(ctx, x, y + 1, 7, 7, C.red); this.glyph("spikes", x, y + 1, C.snow); } });
     const total = partes.reduce((n, p) => n + p.w, 0) + 3 * (partes.length - 1);
-    const x0 = Math.round(lugar.cx - total / 2), y = lugar.feet - 10; // nos pés, sobre a base do corpo (a mão cobre o piso)
+    const x0 = Math.round(lugar.cx - total / 2), y = lugar.feet - (lugar.fileira === "tras" ? 15 : 10); // nos pés; os de trás um pouco mais acima, para nunca tocarem os da frente
     outlined(ctx, x0 - 2, y - 1, total + 4, 10, visado > 0 ? C.coral : C.night);
     let x = x0;
     for (const p of partes) { p.desenhar(x, y); x += p.w + 3; }

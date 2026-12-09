@@ -143,8 +143,11 @@ describe("inimigos grandes: espaçamento e posição", () => {
   it("a intenção de cada grande fica acima da cabeça e dentro da tela (só o rei e o brutamontes são reduzidos para isso)", () => {
     for (const id of ["ogro", "ogro-brutamontes", "rei-ogro"]) {
       const r = enemyRect(0, 1, id, [id]), i = intentRect(0, 1, id, [id]);
-      expect(i.y, id).toBe(INTENCAO_Y);
-      expect(i.y + i.h, id).toBeLessThanOrEqual(r.y + 1);
+      if (id === "rei-ogro") expect(i.x + i.w, id).toBeLessThanOrEqual(r.x); // ao lado da cabeça (à esquerda)
+      else {
+        expect(i.y, id).toBe(INTENCAO_Y);
+        expect(i.y + i.h, id).toBeLessThanOrEqual(r.y + 1);
+      }
     }
     expect(SPRITES_INIMIGOS["ogro"]!.escala).toBeGreaterThan(SPRITES_INIMIGOS["ogro-brutamontes"]!.escala);
     expect(SPRITES_INIMIGOS["rei-ogro"]!.escala).toBeLessThan(SPRITES_INIMIGOS["ogro-brutamontes"]!.escala);

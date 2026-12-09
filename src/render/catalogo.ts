@@ -99,6 +99,8 @@ export interface SpriteDeInimigo {
   morteMs: number;
   /** Sozinho em campo, fica bem à direita da zona dos inimigos (o rei ogro), em vez de no meio dela. */
   aDireita?: true;
+  /** A intenção fica à esquerda da cabeça, na altura dela, em vez de na linha fixa do alto (o rei ogro, que quase toca as barras). */
+  intencaoAoLado?: true;
 }
 
 const PASTA_INIMIGOS = "/assets/sprites/inimigos/";
@@ -120,7 +122,7 @@ export const SPRITES_INIMIGOS: Record<string, SpriteDeInimigo> = {
   "capitao-esqueleto": sp("capitao_esqueleto", 126, 125),
   "ogro-brutamontes": { ...sp("ogro_brutamontes", 182, 156), escala: 0.78 }, // reduzido o mínimo para a intenção caber acima da cabeça
   "mago-sombrio": sp("mago_sombrio", 132, 97, 7), // já flutua no desenho
-  "rei-ogro": { ...sp("rei_ogro", 218, 176), escala: 0.65, morteMs: 1000, aDireita: true }, // 8 quadros a 8 fps; reduzido o mínimo para caber na tela
+  "rei-ogro": { ...sp("rei_ogro", 218, 176), escala: 0.7, morteMs: 1000, aDireita: true, intencaoAoLado: true }, // 8 quadros a 8 fps; reduzido o mínimo para caber na tela
 };
 
 /** Caminhos do sprite `nome` (o campo `spriteAnimado` do personagem), ou undefined se não existe no catálogo. */
