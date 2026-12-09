@@ -1,6 +1,7 @@
 // Modelo de visão: o que a tela mostra *agora*. Ele é atualizado evento por evento,
 // na velocidade da animação, e nunca decide nada: só espelha o que o motor já decidiu.
 import { volatilAtivo } from "./lua";
+import { SPRITES_INIMIGOS } from "../render/catalogo";
 import {
   NOMES_DAS_FASES, STATUSES, keepsBlockAmong, type CardInstance, type CombatEvent, type CombatState, type Content, type EntityRef, type Statuses,
 } from "../engine";
@@ -264,6 +265,7 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
       const fx: Fx[] = [
         { type: "float", target: ev.target, text: ev.hpLost > 0 ? `-${ev.hpLost}` : "0", color: "damage" },
       ];
+      if (ev.armored) fx.push({ type: "float", target: ev.target, text: `ARMADURA -${ev.armored}`, color: "block" });
       if (ev.hpLost > 0) fx.push({ type: "shake", target: ev.target });
       return { delay: 260, fx };
     }
@@ -479,7 +481,9 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
 
     case "death":
       if (ev.target !== "player") view.enemies[ev.target]!.dead = true;
-      return { delay: ev.target === "player" && tempo ? Math.max(320, tempo.morteMs) : 320, fx: [{ type: "death", target: ev.target }] };
+      // Inimigo com arte: o "morrer" toca inteiro antes de o combate seguir.
+      const morteDoInimigo = ev.target !== "player" ? SPRITES_INIMIGOS[view.enemies[ev.target]!.defId]?.morteMs : undefined;
+      return { delay: ev.target === "player" && tempo ? Math.max(320, tempo.morteMs) : Math.max(320, morteDoInimigo ?? 0), fx: [{ type: "death", target: ev.target }] };
 
     case "discardHand": {
       // Cartas com Reter ficam; com um status que guarda a mão (Sombra da Floresta), todas ficam.

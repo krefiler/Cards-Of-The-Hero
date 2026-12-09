@@ -71,6 +71,12 @@ const STYLES: Record<string, StatusStyle> = {
   openVeins: { glyph: "crack", color: "#d6203a" },
   livingShadow: { glyph: "eye", color: "#b37bff" },
   bladeDance: { glyph: "arrow", color: "#b4cddc" },
+  // Guerreiro: Fúria vermelha, Armadura em aço
+  furia: { glyph: "flame", color: "#ff6a4d" },
+  armadura: { glyph: "shield", color: "#b4cddc" },
+  peleDeFerro: { glyph: "shield", color: "#ff6a4d" },
+  sangueFervendo: { glyph: "flame", color: "#ffcd75" },
+  inabalavel: { glyph: "shield", color: "#ffcd75" },
   // Poderes e outros bônus
   flameAura: { glyph: "flame", color: "#ffcd75" },
   overload: { glyph: "bolt", color: "#ffcd75" },

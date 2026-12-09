@@ -20,8 +20,8 @@ function conteudoCom9(): Content {
   const chars = { ...C0.characters };
   const talents = [...C0.progression.talents];
   for (const id of ["extra_um"]) {
-    chars[id] = { ...structuredClone(C0.characters["guerreiro"]!), id, name: id === "extra_um" ? "Extra Um" : "Extra Dois" };
-    for (const t of C0.progression.talents.filter((x) => x.character === "guerreiro")) talents.push({ ...structuredClone(t), id: `${t.id}-${id}`, character: id });
+    chars[id] = { ...structuredClone(C0.characters["mago"]!), id, name: id === "extra_um" ? "Extra Um" : "Extra Dois" };
+    for (const t of C0.progression.talents.filter((x) => x.character === "mago")) talents.push({ ...structuredClone(t), id: `${t.id}-${id}`, character: id });
   }
   return { ...C0, characters: chars, progression: { ...C0.progression, talents } };
 }
@@ -261,14 +261,14 @@ describe("árvore de talentos: rolagem", () => {
   });
 
   it("Tab leva o foco ao talento seguinte; Enter compra o focado", () => {
-    const p = { ...fullProfile(C9), xp: { guerreiro: 100000 } };
-    const app = abre(C9, p);
-    app.keyDown("1");
+    const p = { ...fullProfile(C9), xp: { mago: 100000 } };
+    const app = abre(C9, p, { character: "mago" });
+    app.keyDown("2"); // o Mago é o 2º da grade
     app.keyDown("t");
     for (let i = 0; i < 5; i++) app.keyDown("Tab");
     expect(app.talentFocus).toBe(5);
     app.keyDown("Enter");
-    expect(app.profile.talents["guerreiro"]?.[talentsOf(C9, "guerreiro")[5]!.id]).toBe(1);
+    expect(app.profile.talents["mago"]?.[talentsOf(C9, "mago")[5]!.id]).toBe(1);
     app.keyDown("Tab");
     expect(app.talentFocus).toBe(0);
   });

@@ -431,7 +431,7 @@ Lista inicial com itens originais. Os números são ponto de partida.
 
 | # | Relíquia | Raridade | Gatilho | Efeito |
 | --- | --- | --- | --- | --- |
-| 1 | Medalha de Ferro | Inicial (Guerreiro) | Fim do combate | Cura 6 de vida |
+| 1 | Medalha de Ferro | Comum | Fim do combate | Cura 6 de vida |
 | 2 | Pedra de Amolar | Comum | Primeiro ataque do combate | Causa 4 de dano a mais |
 | 3 | Amuleto de Bronze | Comum | Início do combate | Ganha 6 de bloqueio |
 | 4 | Lanterna do Viajante | Comum | Primeiro turno do combate | Compre 1 carta extra |
@@ -1453,3 +1453,74 @@ Rascunho; números provisórios. Seguindo a lição do Guardião, nenhum talento
 Vitória acumulada por andar (tronco + ramo até o andar): Sangria 32, 34, 35, 35, 45, 55, 68; Sombra 32, 35, 36, 38, 38, 38, 45; Lâminas 37, 37, 37, 37, 38, 40, 44. Pendente: Sombra e Lâminas ficaram abaixo da faixa de 62 a 72%, e o talento final da Sangria soma mais que os +2 a +6 pretendidos.
 
 **Ajuste dos ramos fracos (1 rodada, genérico, 300 runs).** Sombra: Golpe pelas Costas +75%, Sombra Protetora 4 de bloqueio, Reflexo na 1ª esquiva de cada turno e Senhor da Noite aplica 2 Sangramento. Lâminas: Fio Afiado e Mil Cortes Afiados +2 por golpe, Ritmo no 2º ataque, Mil Lâminas a cada 3 ataques. Vitória acumulada por andar: Sombra 32, 35, 36, 46, 47, 48, 71; Lâminas 38, 38, 38, 39, 46, 46, 65 (Sangria segue em 68%).
+
+
+## Guerreiro (rework: tanque)
+
+Substitui o Guerreiro antigo (bloqueio + Força, parecido demais com o personagem inicial de Slay the Spire). Continua sendo o personagem de entrada (dificuldade 1), agora com identidade própria: **aguenta os golpes e devolve**. O Guardião protege com aliados, o Assassino desvia; o Guerreiro absorve e transforma o dano absorvido em força de ataque.
+
+**Base.** 92 de vida, 3 de energia, 5 cartas por turno. Baralho inicial: 4 Golpe, 4 Defesa, 1 Erguer Escudo e 1 Golpe de Fúria. Relíquia inicial: **Ombreira do Veterano** (começa cada combate com 3 de Armadura). Substitui a Medalha de Ferro, que vira relíquia comum para todos.
+
+**Fúria (status do herói, máximo 10).** Cada 3 de dano de ataque que o bloqueio ou a Armadura do Guerreiro absorvem viram 1 de Fúria (o resto acumula entre golpes, dentro do combate). Não some no fim do turno; zera no fim do combate. Cartas com **Fúria X:** gastam X de Fúria para um efeito extra; algumas gastam toda a Fúria.
+
+**Armadura (status do herói, máximo 8).** Reduz em X o dano de cada golpe de ataque recebido (mínimo 0), antes do bloqueio. A Armadura diminui em 1 por turno inimigo em que o herói for atingido (o 1º golpe do turno desgasta; os outros, não). Não some no fim do turno. Diferente do bloqueio (que absorve uma quantidade e some): a Armadura dura a luta, é ótima contra golpes médios e se desgasta aos poucos.
+
+| # | Carta | Tipo, raridade e custo | Efeito |
+| --- | --- | --- | --- |
+| 1 | Golpe | Ataque, inicial, 1 | Cause 6 de dano. |
+| 2 | Defesa | Habilidade, inicial, 1 | Ganhe 5 de bloqueio. |
+| 3 | Erguer Escudo | Habilidade, inicial, 1 | Ganhe 2 de Armadura. |
+| 4 | Golpe de Fúria | Ataque, inicial, 1 | Cause 6 de dano. Fúria 2: cause +7. |
+| 5 | Escudada | Ataque, comum, 1 | Cause dano igual ao seu bloqueio atual. |
+| 6 | Muralha de Ferro | Habilidade, comum, 2 | Ganhe 12 de bloqueio. |
+| 7 | Aparar | Habilidade, comum, 1 | Ganhe 6 de bloqueio. Compre 1 carta. |
+| 8 | Placa de Aço | Habilidade, comum, 1 | Ganhe 3 de Armadura. |
+| 9 | Grito de Guerra | Habilidade, comum, 0 | Ganhe 2 de Fúria. Exaurir. |
+| 10 | Retaliar | Ataque, comum, 1 | Cause 8 de dano. Se o alvo pretende atacar, ganhe 4 de bloqueio. |
+| 11 | Pancada | Ataque, comum, 2 | Cause 14 de dano. |
+| 12 | Provocação | Habilidade, comum, 1 | Ganhe 4 de bloqueio. Aplique 2 Vulnerável. |
+| 13 | Golpe Pesado | Ataque, comum, 2 | Cause 10 de dano. Fúria 3: o dano dobra. |
+| 14 | Postura Firme | Habilidade, comum, 1 | Ganhe 7 de bloqueio. Reter. |
+| 15 | Contragolpe | Ataque, comum, 1 | Cause dano igual a 2x a sua Fúria (não gasta). |
+| 16 | Ira Contida | Habilidade, incomum, 1 | Ganhe 8 de bloqueio e 1 de Fúria. |
+| 17 | Couraça de Espinhos | Poder, incomum, 1 | Ganhe 3 de Espinhos. |
+| 18 | Fortaleza | Habilidade, incomum, 2 | Ganhe 4 de Armadura e 6 de bloqueio. |
+| 19 | Explosão de Fúria | Ataque, incomum, 1 | Gaste toda a Fúria: cause 6 de dano por Fúria a um inimigo. |
+| 20 | Pele de Ferro | Poder, incomum, 1 | Sempre que perder Armadura, ganhe 2 de bloqueio. |
+| 21 | Desarmar | Ataque, incomum, 1 | Cause 7 de dano. Aplique 2 Fraco. |
+| 22 | Brado | Habilidade, incomum, 1 | Aplique 1 Fraco a todos os inimigos. Ganhe 2 de Fúria. |
+| 23 | Investida | Ataque, incomum, 2 | Cause 8 de dano. Ganhe bloqueio igual ao dano causado. |
+| 24 | Sangue Fervendo | Poder, incomum, 1 | No início do turno, se tiver 5 ou mais de Fúria, ganhe 1 de energia. |
+| 25 | Baluarte | Poder, rara, 2 | Seu bloqueio não some no início do turno. |
+| 26 | Inabalável | Poder, rara, 2 | Sua Armadura só cai a cada 2 turnos inimigos em que você for atingido. |
+| 27 | Esmagar Bastião | Ataque, rara, 3 | Cause dano igual a 2x o seu bloqueio atual. Exaurir. |
+| 28 | Vingança | Ataque, rara, 2 | Cause dano igual a 2x o dano que você absorveu e recebeu no último turno inimigo. |
+| 29 | Fúria Final | Ataque, rara, 2 | Gaste toda a Fúria: cause 8 de dano por Fúria a todos os inimigos. Exaurir. |
+| 30 | Último Bastião | Habilidade, rara, 2 | Ganhe bloqueio igual a 3x a sua Armadura. |
+
+**Cartas melhoradas.** Regra provisória: +30% nos números (arredondando), Poderes custam 1 a menos (mínimo 1 para Baluarte e Inabalável), cartas de Fúria X exigem 1 de Fúria a menos.
+
+### Guerreiro (árvore de talentos)
+
+Rascunho; números provisórios. Segue as lições do Guardião e do Assassino: nada de status grátis forte no início do combate, e a força espalhada pelos andares, não concentrada no talento final.
+
+**Tronco (4 pontos):** Pele Grossa (+3 de vida máxima por nível, 3 níveis) e Herança de Guerra (escolhe 1 entre 3 cartas incomuns no início da run).
+
+| Andar (custo) | Muralha (bloqueio) | Aço (Armadura) | Fúria (devolver o dano) |
+| --- | --- | --- | --- |
+| 1 (1), fixo | Escudo Treinado: Defesa dá +1 de bloqueio | Ombreira Reforçada: Erguer Escudo dá +1 de Armadura | Sangue Quente: Golpe de Fúria causa +1 de dano |
+| 2 (1) | Aparar Ágil: Aparar compra +1 carta **ou** Muralha Sólida: Muralha de Ferro dá +3 | Placa Dupla: Placa de Aço dá +1 de Armadura **ou** Forja Rápida: a 1ª Fortaleza de cada combate custa 1 a menos | Raiva Rápida: Grito de Guerra dá +1 de Fúria **ou** Contragolpe Duro: Contragolpe causa 3x a Fúria |
+| 3 (1) | Postura Veterana: Postura Firme dá +2 **ou** Escudada Afiada: Escudada causa +3 | Rebites Firmes: a 1ª vez em cada turno que ganhar Armadura, ganhe 1 de bloqueio **ou** Liga Resistente: Armadura máxima 9 | Grito Ameaçador: Brado aplica +1 Fraco **ou** Raiva Contida: Ira Contida dá +1 de Fúria |
+| 4 (2) | Bloqueio Firme: a 1ª carta de bloqueio de cada turno dá +2 **ou** Retaliação: Retaliar dá +3 de bloqueio | Couraça Viva: Pele de Ferro dá +1 de bloqueio **ou** Espinhos de Aço: com 4 ou mais de Armadura, você tem +1 Espinho | Golpe Furioso: Golpe Pesado dobra com Fúria 2 **ou** Explosão Cruel: Explosão de Fúria causa +1 de dano por Fúria |
+| 5 (2) | Peso do Escudo: Escudada também aplica 1 Fraco **ou** Muralha Viva: no fim do turno, com 15 ou mais de bloqueio, ganhe 1 de Fúria | Rebites: a cada 6 golpes recebidos, ganhe 1 de Armadura **ou** Bastião Leve: Último Bastião custa 1 | Fúria Duradoura: no fim do combate, cure 1 por Fúria não gasta (até 2) **ou** Dor Fortalece: perder vida dá 1 de Fúria (1 vez por turno) |
+| 6 (2) | Guarda Alta: com 20 ou mais de bloqueio, ganhe 1 Espinho **ou** Reflexo de Escudo: o 1º golpe de cada turno inimigo causa 2 a menos | Martelo e Bigorna: seus ataques causam +1 de dano a cada 3 de Armadura (até +1) **ou** Placas Soltas: ao perder Armadura, cause 1 de dano ao atacante | Rancor: cada 2 de dano absorvido vira 1 de Fúria (em vez de 3) **ou** Fervor: Sangue Fervendo ativa com 4 de Fúria |
+| 7 (3), final | **Fortaleza Viva:** no fim do turno, até 3 de bloqueio passa para o turno seguinte | **Colosso:** Armadura máxima 10 e, no início do combate, 1 de Armadura por 10% de vida máxima que falta (até 1) | **Berserker:** o 1º ataque que gasta Fúria em cada turno custa 1 a menos |
+
+**Ajuste da base (genérico, 300 runs, vitória na run; dados em `relatorios/guerreiro/ajuste1` a `ajuste5`).** Mudanças pedidas: Fúria a cada 3 de dano absorvido (era 5), Armadura perde 1 por turno inimigo em que o herói é atingido (era por golpe), Explosão de Fúria 6 por Fúria, Fúria Final 8 por Fúria, Rancor 1 a cada 2 e novo Colosso; o Inabalável passou a poupar a Armadura em 1 de cada 2 turnos atingidos (o antigo "1 por turno" virou a regra base). Rodadas (perfil novo; vitória acumulada do ramo completo, andar 7):
+1. Só as mudanças pedidas: novo 5%; Muralha 61, Aço 86, Fúria 69.
+2. Vida 80→90: novo 9%; Muralha 68, Aço 90, Fúria 74.
+3. Vida 95, Ombreira com 3 de Armadura, Rebites a cada 4 golpes, Colosso com até 2: novo 18%; Muralha 76, Aço 90, Fúria 82.
+4. Vida 92; Rebites a cada 5, Colosso máx. 11, Martelo e Bigorna até +2, Fortaleza Viva 3, Sangue Quente +1, Fúria Duradoura até 4, Golpe de Fúria +7/+9: novo 16%; Muralha 68, Aço 86, Fúria 79.
+5. Liga Resistente 9, Rebites a cada 6, Martelo a cada 3 de Armadura, Colosso máx. 10 e até 1, Placas Soltas 1 de dano, Fúria Duradoura até 3, Dor Fortalece 1 vez por turno: novo 16%; Muralha 68, Aço 75, Fúria 78.
+Resultado após a rodada 5: novo 16% (meta 15–25), Muralha 68 (meta 62–72); Aço 75 e Fúria 78 acima de 72.
+6. (rodada extra pedida) Só Aço e Fúria: Berserker passa a reduzir o custo em 1 (em vez de 0), Fúria Duradoura até 2, Martelo e Bigorna até +1, Rebites Firmes 1 de bloqueio: novo 16%; Muralha 68, Aço 74, Fúria 75 (ainda 2–3 pontos acima de 72).

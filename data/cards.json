@@ -17,10 +17,10 @@
       "effects": [
         {
           "type": "damage",
-          "amount": 9
+          "amount": 8
         }
       ],
-      "description": "Causa 9 de dano."
+      "description": "Causa 8 de dano."
     },
     "character": "guerreiro"
   },
@@ -42,255 +42,104 @@
       "effects": [
         {
           "type": "block",
-          "amount": 8
+          "amount": 7
         }
       ],
-      "description": "Ganha 8 de bloqueio."
+      "description": "Ganha 7 de bloqueio."
     },
     "character": "guerreiro"
   },
   {
-    "id": "provocacao",
-    "name": "Provocação",
+    "id": "erguer-escudo",
+    "name": "Erguer Escudo",
     "type": "skill",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "armadura",
+        "amount": 2,
+        "to": "self"
+      }
+    ],
+    "description": "Ganha 2 de Armadura.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "armadura",
+          "amount": 3,
+          "to": "self"
+        }
+      ],
+      "description": "Ganha 3 de Armadura."
+    },
+    "character": "guerreiro"
+  },
+  {
+    "id": "golpe-de-furia",
+    "name": "Golpe de Fúria",
+    "type": "attack",
     "rarity": "basic",
     "cost": 1,
     "target": "enemy",
     "effects": [
       {
-        "type": "applyStatus",
-        "status": "vulnerable",
-        "amount": 2
-      }
-    ],
-    "description": "Aplica 2 de Vulnerável.",
-    "upgrade": {
-      "effects": [
-        {
-          "type": "applyStatus",
-          "status": "vulnerable",
-          "amount": 3
-        }
-      ],
-      "description": "Aplica 3 de Vulnerável."
-    },
-    "character": "guerreiro"
-  },
-  {
-    "id": "estocada",
-    "name": "Estocada",
-    "type": "attack",
-    "rarity": "common",
-    "cost": 0,
-    "target": "enemy",
-    "effects": [
-      {
         "type": "damage",
-        "amount": 4
-      }
-    ],
-    "description": "Causa 4 de dano.",
-    "upgrade": {
-      "effects": [
-        {
-          "type": "damage",
-          "amount": 6
+        "amount": 6,
+        "bonus": {
+          "amount": 7,
+          "if": {
+            "type": "hasStatus",
+            "who": "self",
+            "status": "furia",
+            "min": 2
+          }
         }
-      ],
-      "description": "Causa 6 de dano."
-    },
-    "character": "guerreiro",
-    "animacao": "estocada"
-  },
-  {
-    "id": "golpe-duplo",
-    "name": "Golpe Duplo",
-    "type": "attack",
-    "rarity": "common",
-    "cost": 1,
-    "target": "enemy",
-    "effects": [
-      {
-        "type": "damage",
-        "amount": 4,
-        "hits": 2
-      }
-    ],
-    "description": "Causa 4 de dano 2 vezes.",
-    "upgrade": {
-      "effects": [
-        {
-          "type": "damage",
-          "amount": 5,
-          "hits": 2
-        }
-      ],
-      "description": "Causa 5 de dano 2 vezes."
-    },
-    "character": "guerreiro"
-  },
-  {
-    "id": "postura-firme",
-    "name": "Postura Firme",
-    "type": "skill",
-    "rarity": "common",
-    "cost": 1,
-    "target": "self",
-    "effects": [
-      {
-        "type": "block",
-        "amount": 7
-      }
-    ],
-    "keywords": [
-      "retain"
-    ],
-    "description": "Ganha 7 de bloqueio. Reter.",
-    "upgrade": {
-      "effects": [
-        {
-          "type": "block",
-          "amount": 10
-        }
-      ],
-      "description": "Ganha 10 de bloqueio. Reter."
-    },
-    "character": "guerreiro"
-  },
-  {
-    "id": "respirar",
-    "name": "Respirar",
-    "type": "skill",
-    "rarity": "common",
-    "cost": 0,
-    "target": "self",
-    "effects": [
-      {
-        "type": "draw",
-        "amount": 2
-      }
-    ],
-    "keywords": [
-      "exhaust"
-    ],
-    "description": "Compra 2 cartas. Exaurir.",
-    "upgrade": {
-      "keywords": [],
-      "description": "Compra 2 cartas."
-    },
-    "character": "guerreiro"
-  },
-  {
-    "id": "pancada",
-    "name": "Pancada",
-    "type": "attack",
-    "rarity": "common",
-    "cost": 2,
-    "target": "enemy",
-    "effects": [
-      {
-        "type": "damage",
-        "amount": 14
-      }
-    ],
-    "description": "Causa 14 de dano.",
-    "upgrade": {
-      "effects": [
-        {
-          "type": "damage",
-          "amount": 18
-        }
-      ],
-      "description": "Causa 18 de dano."
-    },
-    "character": "guerreiro"
-  },
-  {
-    "id": "desarmar",
-    "name": "Desarmar",
-    "type": "attack",
-    "rarity": "uncommon",
-    "cost": 1,
-    "target": "enemy",
-    "effects": [
-      {
-        "type": "damage",
-        "amount": 7
       },
       {
-        "type": "applyStatus",
-        "status": "weak",
-        "amount": 2
+        "type": "spendStatus",
+        "status": "furia",
+        "amount": 2,
+        "if": {
+          "type": "hasStatus",
+          "who": "self",
+          "status": "furia",
+          "min": 2
+        }
       }
     ],
-    "description": "Causa 7 de dano. Aplica 2 de Fraco.",
+    "description": "Causa 6 de dano. Fúria 2: causa +7.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
-          "amount": 9
+          "amount": 8,
+          "bonus": {
+            "amount": 9,
+            "if": {
+              "type": "hasStatus",
+              "who": "self",
+              "status": "furia",
+              "min": 1
+            }
+          }
         },
         {
-          "type": "applyStatus",
-          "status": "weak",
-          "amount": 3
+          "type": "spendStatus",
+          "status": "furia",
+          "amount": 1,
+          "if": {
+            "type": "hasStatus",
+            "who": "self",
+            "status": "furia",
+            "min": 1
+          }
         }
       ],
-      "description": "Causa 9 de dano. Aplica 3 de Fraco."
-    },
-    "character": "guerreiro"
-  },
-  {
-    "id": "adrenalina",
-    "name": "Adrenalina",
-    "type": "skill",
-    "rarity": "uncommon",
-    "cost": 0,
-    "target": "self",
-    "effects": [
-      {
-        "type": "gainEnergy",
-        "amount": 1
-      }
-    ],
-    "keywords": [
-      "exhaust"
-    ],
-    "description": "Ganha 1 de energia. Exaurir.",
-    "upgrade": {
-      "effects": [
-        {
-          "type": "gainEnergy",
-          "amount": 1
-        },
-        {
-          "type": "draw",
-          "amount": 1
-        }
-      ],
-      "description": "Ganha 1 de energia. Compra 1 carta. Exaurir."
-    },
-    "character": "guerreiro"
-  },
-  {
-    "id": "foco-tatico",
-    "name": "Foco Tático",
-    "type": "power",
-    "rarity": "uncommon",
-    "cost": 1,
-    "target": "self",
-    "effects": [
-      {
-        "type": "applyStatus",
-        "status": "tactical",
-        "amount": 1,
-        "to": "self"
-      }
-    ],
-    "description": "No início de cada turno, compra 1 carta.",
-    "upgrade": {
-      "cost": 0,
-      "description": "Custa 0. No início de cada turno, compra 1 carta."
+      "description": "Causa 8 de dano. Fúria 1: causa +9."
     },
     "character": "guerreiro"
   },
@@ -312,16 +161,12 @@
     "upgrade": {
       "effects": [
         {
-          "type": "block",
-          "amount": 4
-        },
-        {
           "type": "damage",
           "amount": 0,
-          "scaleBlock": 1
+          "scaleBlock": 1.3
         }
       ],
-      "description": "Ganha 4 de bloqueio. Causa dano igual ao seu bloqueio atual."
+      "description": "Causa dano igual a 130% do seu bloqueio atual."
     },
     "character": "guerreiro"
   },
@@ -372,41 +217,75 @@
       "effects": [
         {
           "type": "block",
-          "amount": 9
+          "amount": 8
         },
         {
           "type": "draw",
           "amount": 1
         }
       ],
-      "description": "Ganha 9 de bloqueio. Compra 1 carta."
+      "description": "Ganha 8 de bloqueio. Compra 1 carta."
     },
     "character": "guerreiro"
   },
   {
-    "id": "escudo-vivo",
-    "name": "Escudo Vivo",
+    "id": "placa-de-aco",
+    "name": "Placa de Aço",
     "type": "skill",
     "rarity": "common",
     "cost": 1,
     "target": "self",
     "effects": [
       {
-        "type": "block",
-        "amount": 2,
-        "per": "hand"
+        "type": "applyStatus",
+        "status": "armadura",
+        "amount": 3,
+        "to": "self"
       }
     ],
-    "description": "Ganha 2 de bloqueio por carta na sua mão.",
+    "description": "Ganha 3 de Armadura.",
     "upgrade": {
       "effects": [
         {
-          "type": "block",
-          "amount": 3,
-          "per": "hand"
+          "type": "applyStatus",
+          "status": "armadura",
+          "amount": 4,
+          "to": "self"
         }
       ],
-      "description": "Ganha 3 de bloqueio por carta na sua mão."
+      "description": "Ganha 4 de Armadura."
+    },
+    "character": "guerreiro"
+  },
+  {
+    "id": "grito-de-guerra",
+    "name": "Grito de Guerra",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 0,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "furia",
+        "amount": 2,
+        "to": "self"
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "description": "Ganha 2 de Fúria. Exaurir.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "furia",
+          "amount": 3,
+          "to": "self"
+        }
+      ],
+      "description": "Ganha 3 de Fúria. Exaurir."
     },
     "character": "guerreiro"
   },
@@ -414,7 +293,7 @@
     "id": "retaliar",
     "name": "Retaliar",
     "type": "attack",
-    "rarity": "uncommon",
+    "rarity": "common",
     "cost": 1,
     "target": "enemy",
     "effects": [
@@ -435,17 +314,240 @@
       "effects": [
         {
           "type": "damage",
-          "amount": 11
+          "amount": 10
         },
         {
           "type": "block",
-          "amount": 6,
+          "amount": 5,
           "if": {
             "type": "intendsAttack"
           }
         }
       ],
-      "description": "Causa 11 de dano. Se o alvo pretende atacar, ganha 6 de bloqueio."
+      "description": "Causa 10 de dano. Se o alvo pretende atacar, ganha 5 de bloqueio."
+    },
+    "character": "guerreiro"
+  },
+  {
+    "id": "pancada",
+    "name": "Pancada",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 2,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 14
+      }
+    ],
+    "description": "Causa 14 de dano.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 18
+        }
+      ],
+      "description": "Causa 18 de dano."
+    },
+    "character": "guerreiro"
+  },
+  {
+    "id": "provocacao",
+    "name": "Provocação",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 4
+      },
+      {
+        "type": "applyStatus",
+        "status": "vulnerable",
+        "amount": 2
+      }
+    ],
+    "description": "Ganha 4 de bloqueio. Aplica 2 de Vulnerável.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 5
+        },
+        {
+          "type": "applyStatus",
+          "status": "vulnerable",
+          "amount": 3
+        }
+      ],
+      "description": "Ganha 5 de bloqueio. Aplica 3 de Vulnerável."
+    },
+    "character": "guerreiro"
+  },
+  {
+    "id": "golpe-pesado",
+    "name": "Golpe Pesado",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 2,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 10,
+        "bonus": {
+          "amount": 10,
+          "if": {
+            "type": "hasStatus",
+            "who": "self",
+            "status": "furia",
+            "min": 3
+          }
+        }
+      },
+      {
+        "type": "spendStatus",
+        "status": "furia",
+        "amount": 3,
+        "if": {
+          "type": "hasStatus",
+          "who": "self",
+          "status": "furia",
+          "min": 3
+        }
+      }
+    ],
+    "description": "Causa 10 de dano. Fúria 3: o dano dobra.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 13,
+          "bonus": {
+            "amount": 13,
+            "if": {
+              "type": "hasStatus",
+              "who": "self",
+              "status": "furia",
+              "min": 2
+            }
+          }
+        },
+        {
+          "type": "spendStatus",
+          "status": "furia",
+          "amount": 2,
+          "if": {
+            "type": "hasStatus",
+            "who": "self",
+            "status": "furia",
+            "min": 2
+          }
+        }
+      ],
+      "description": "Causa 13 de dano. Fúria 2: o dano dobra."
+    },
+    "character": "guerreiro"
+  },
+  {
+    "id": "postura-firme",
+    "name": "Postura Firme",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 7
+      }
+    ],
+    "keywords": [
+      "retain"
+    ],
+    "description": "Ganha 7 de bloqueio. Reter.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 9
+        }
+      ],
+      "description": "Ganha 9 de bloqueio. Reter."
+    },
+    "character": "guerreiro"
+  },
+  {
+    "id": "contragolpe",
+    "name": "Contragolpe",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 0,
+        "scaleSelfStatus": {
+          "status": "furia",
+          "mult": 2
+        }
+      }
+    ],
+    "description": "Causa dano igual a 2x a sua Fúria (não gasta).",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 0,
+          "scaleSelfStatus": {
+            "status": "furia",
+            "mult": 3
+          }
+        }
+      ],
+      "description": "Causa dano igual a 3x a sua Fúria (não gasta)."
+    },
+    "character": "guerreiro"
+  },
+  {
+    "id": "ira-contida",
+    "name": "Ira Contida",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 8
+      },
+      {
+        "type": "applyStatus",
+        "status": "furia",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "description": "Ganha 8 de bloqueio e 1 de Fúria.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 10
+        },
+        {
+          "type": "applyStatus",
+          "status": "furia",
+          "amount": 1,
+          "to": "self"
+        }
+      ],
+      "description": "Ganha 10 de bloqueio e 1 de Fúria."
     },
     "character": "guerreiro"
   },
@@ -466,39 +568,234 @@
     ],
     "description": "Ganha 3 de Espinhos.",
     "upgrade": {
-      "effects": [
-        {
-          "type": "applyStatus",
-          "status": "thorns",
-          "amount": 4,
-          "to": "self"
-        }
-      ],
-      "description": "Ganha 4 de Espinhos."
+      "cost": 0,
+      "description": "Custa 0. Ganha 3 de Espinhos."
     },
     "character": "guerreiro"
   },
   {
-    "id": "dobrar-defesa",
-    "name": "Dobrar Defesa",
+    "id": "fortaleza",
+    "name": "Fortaleza",
     "type": "skill",
-    "rarity": "rare",
+    "rarity": "uncommon",
     "cost": 2,
     "target": "self",
     "effects": [
       {
+        "type": "applyStatus",
+        "status": "armadura",
+        "amount": 4,
+        "to": "self"
+      },
+      {
         "type": "block",
-        "amount": 1,
-        "per": "block"
+        "amount": 6
       }
     ],
-    "keywords": [
-      "exhaust"
-    ],
-    "description": "Dobra o seu bloqueio atual. Exaurir.",
+    "description": "Ganha 4 de Armadura e 6 de bloqueio.",
     "upgrade": {
-      "cost": 1,
-      "description": "Custa 1. Dobra o seu bloqueio atual. Exaurir."
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "armadura",
+          "amount": 5,
+          "to": "self"
+        },
+        {
+          "type": "block",
+          "amount": 8
+        }
+      ],
+      "description": "Ganha 5 de Armadura e 8 de bloqueio."
+    },
+    "character": "guerreiro"
+  },
+  {
+    "id": "explosao-de-furia",
+    "name": "Explosão de Fúria",
+    "type": "attack",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 0,
+        "scaleSelfStatus": {
+          "status": "furia",
+          "mult": 6
+        }
+      },
+      {
+        "type": "spendStatus",
+        "status": "furia",
+        "all": true
+      }
+    ],
+    "description": "Gasta toda a Fúria: causa 6 de dano por Fúria.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 0,
+          "scaleSelfStatus": {
+            "status": "furia",
+            "mult": 8
+          }
+        },
+        {
+          "type": "spendStatus",
+          "status": "furia",
+          "all": true
+        }
+      ],
+      "description": "Gasta toda a Fúria: causa 8 de dano por Fúria."
+    },
+    "character": "guerreiro"
+  },
+  {
+    "id": "pele-de-ferro",
+    "name": "Pele de Ferro",
+    "type": "power",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "peleDeFerro",
+        "amount": 2,
+        "to": "self"
+      }
+    ],
+    "description": "Sempre que perder Armadura, ganha 2 de bloqueio.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Custa 0. Sempre que perder Armadura, ganha 2 de bloqueio."
+    },
+    "character": "guerreiro"
+  },
+  {
+    "id": "desarmar",
+    "name": "Desarmar",
+    "type": "attack",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 7
+      },
+      {
+        "type": "applyStatus",
+        "status": "weak",
+        "amount": 2
+      }
+    ],
+    "description": "Causa 7 de dano. Aplica 2 de Fraco.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 9
+        },
+        {
+          "type": "applyStatus",
+          "status": "weak",
+          "amount": 3
+        }
+      ],
+      "description": "Causa 9 de dano. Aplica 3 de Fraco."
+    },
+    "character": "guerreiro"
+  },
+  {
+    "id": "brado",
+    "name": "Brado",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "weak",
+        "amount": 1
+      },
+      {
+        "type": "applyStatus",
+        "status": "furia",
+        "amount": 2,
+        "to": "self"
+      }
+    ],
+    "description": "Aplica 1 de Fraco a todos os inimigos. Ganha 2 de Fúria.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "weak",
+          "amount": 1
+        },
+        {
+          "type": "applyStatus",
+          "status": "furia",
+          "amount": 3,
+          "to": "self"
+        }
+      ],
+      "description": "Aplica 1 de Fraco a todos os inimigos. Ganha 3 de Fúria."
+    },
+    "character": "guerreiro"
+  },
+  {
+    "id": "investida",
+    "name": "Investida",
+    "type": "attack",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 8,
+        "blockFromDamage": true
+      }
+    ],
+    "description": "Causa 8 de dano. Ganha bloqueio igual ao dano causado.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 10,
+          "blockFromDamage": true
+        }
+      ],
+      "description": "Causa 10 de dano. Ganha bloqueio igual ao dano causado."
+    },
+    "character": "guerreiro",
+    "animacao": "estocada"
+  },
+  {
+    "id": "sangue-fervendo",
+    "name": "Sangue Fervendo",
+    "type": "power",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "sangueFervendo",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "description": "No início do turno, se tiver 5 ou mais de Fúria, ganha 1 de energia.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Custa 0. No início do turno, se tiver 5 ou mais de Fúria, ganha 1 de energia."
     },
     "character": "guerreiro"
   },
@@ -525,6 +822,28 @@
     "character": "guerreiro"
   },
   {
+    "id": "inabalavel",
+    "name": "Inabalável",
+    "type": "power",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "inabalavel",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "description": "Sua Armadura só cai a cada 2 turnos inimigos em que você for atingido.",
+    "upgrade": {
+      "cost": 1,
+      "description": "Custa 1. Sua Armadura só cai a cada 2 turnos inimigos em que você for atingido."
+    },
+    "character": "guerreiro"
+  },
+  {
     "id": "esmagar-bastiao",
     "name": "Esmagar Bastião",
     "type": "attack",
@@ -541,279 +860,43 @@
     "keywords": [
       "exhaust"
     ],
-    "description": "Causa dano igual ao dobro do seu bloqueio atual. Exaurir.",
-    "upgrade": {
-      "cost": 2,
-      "description": "Custa 2. Causa dano igual ao dobro do seu bloqueio atual. Exaurir."
-    },
-    "character": "guerreiro"
-  },
-  {
-    "id": "rugido",
-    "name": "Rugido",
-    "type": "skill",
-    "rarity": "common",
-    "cost": 1,
-    "target": "self",
-    "effects": [
-      {
-        "type": "applyStatus",
-        "status": "strength",
-        "amount": 1,
-        "to": "self"
-      }
-    ],
-    "keywords": [
-      "exhaust"
-    ],
-    "description": "Ganha 1 de Força. Exaurir.",
-    "upgrade": {
-      "effects": [
-        {
-          "type": "applyStatus",
-          "status": "strength",
-          "amount": 2,
-          "to": "self"
-        }
-      ],
-      "description": "Ganha 2 de Força. Exaurir."
-    },
-    "character": "guerreiro"
-  },
-  {
-    "id": "frenesi",
-    "name": "Frenesi",
-    "type": "attack",
-    "rarity": "common",
-    "cost": 0,
-    "target": "enemy",
-    "effects": [
-      {
-        "type": "damage",
-        "amount": 3
-      },
-      {
-        "type": "draw",
-        "amount": 1,
-        "if": {
-          "type": "hasStatus",
-          "who": "self",
-          "status": "strength"
-        }
-      }
-    ],
-    "description": "Causa 3 de dano. Se você tem Força, compra 1 carta.",
+    "description": "Causa dano igual a 2x o seu bloqueio atual. Exaurir.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
-          "amount": 5
-        },
-        {
-          "type": "draw",
-          "amount": 1,
-          "if": {
-            "type": "hasStatus",
-            "who": "self",
-            "status": "strength"
-          }
+          "amount": 0,
+          "scaleBlock": 3
         }
       ],
-      "description": "Causa 5 de dano. Se você tem Força, compra 1 carta."
+      "description": "Causa dano igual a 3x o seu bloqueio atual. Exaurir."
     },
     "character": "guerreiro"
   },
   {
-    "id": "machadada",
-    "name": "Machadada",
+    "id": "vinganca",
+    "name": "Vingança",
     "type": "attack",
-    "rarity": "common",
-    "cost": 1,
-    "target": "enemy",
-    "effects": [
-      {
-        "type": "damage",
-        "amount": 9
-      },
-      {
-        "type": "loseHp",
-        "amount": 2
-      }
-    ],
-    "description": "Causa 9 de dano. Perde 2 de vida.",
-    "upgrade": {
-      "effects": [
-        {
-          "type": "damage",
-          "amount": 12
-        },
-        {
-          "type": "loseHp",
-          "amount": 2
-        }
-      ],
-      "description": "Causa 12 de dano. Perde 2 de vida."
-    },
-    "character": "guerreiro"
-  },
-  {
-    "id": "sede-de-sangue",
-    "name": "Sede de Sangue",
-    "type": "attack",
-    "rarity": "common",
-    "cost": 1,
-    "target": "enemy",
-    "effects": [
-      {
-        "type": "damage",
-        "amount": 7,
-        "bonus": {
-          "amount": 5,
-          "if": {
-            "type": "hasStatus",
-            "who": "target",
-            "status": "vulnerable"
-          }
-        }
-      }
-    ],
-    "description": "Causa 7 de dano. Se o alvo tem Vulnerável, causa 5 a mais.",
-    "upgrade": {
-      "effects": [
-        {
-          "type": "damage",
-          "amount": 9,
-          "bonus": {
-            "amount": 5,
-            "if": {
-              "type": "hasStatus",
-              "who": "target",
-              "status": "vulnerable"
-            }
-          }
-        }
-      ],
-      "description": "Causa 9 de dano. Se o alvo tem Vulnerável, causa 5 a mais."
-    },
-    "character": "guerreiro"
-  },
-  {
-    "id": "ira",
-    "name": "Ira",
-    "type": "attack",
-    "rarity": "uncommon",
+    "rarity": "rare",
     "cost": 2,
     "target": "enemy",
     "effects": [
       {
         "type": "damage",
-        "amount": 5,
-        "hits": 3
+        "amount": 0,
+        "perUltimoDano": 2
       }
     ],
-    "description": "Causa 5 de dano 3 vezes.",
+    "description": "Causa dano igual a 2x o dano que você absorveu e recebeu no último turno inimigo.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
-          "amount": 7,
-          "hits": 3
+          "amount": 0,
+          "perUltimoDano": 3
         }
       ],
-      "description": "Causa 7 de dano 3 vezes."
-    },
-    "character": "guerreiro"
-  },
-  {
-    "id": "dor-fortalece",
-    "name": "Dor Fortalece",
-    "type": "power",
-    "rarity": "uncommon",
-    "cost": 1,
-    "target": "self",
-    "effects": [
-      {
-        "type": "applyStatus",
-        "status": "pain",
-        "amount": 1,
-        "to": "self"
-      }
-    ],
-    "description": "Sempre que você perde vida, ganha 1 de Força.",
-    "upgrade": {
-      "cost": 0,
-      "description": "Custa 0. Sempre que você perde vida, ganha 1 de Força."
-    },
-    "character": "guerreiro"
-  },
-  {
-    "id": "berserker",
-    "name": "Berserker",
-    "type": "skill",
-    "rarity": "uncommon",
-    "cost": 1,
-    "target": "self",
-    "effects": [
-      {
-        "type": "loseHp",
-        "amount": 3
-      },
-      {
-        "type": "gainEnergy",
-        "amount": 2
-      }
-    ],
-    "keywords": [
-      "exhaust"
-    ],
-    "description": "Perde 3 de vida. Ganha 2 de energia. Exaurir.",
-    "upgrade": {
-      "effects": [
-        {
-          "type": "loseHp",
-          "amount": 2
-        },
-        {
-          "type": "gainEnergy",
-          "amount": 2
-        }
-      ],
-      "description": "Perde 2 de vida. Ganha 2 de energia. Exaurir."
-    },
-    "character": "guerreiro"
-  },
-  {
-    "id": "massacre",
-    "name": "Massacre",
-    "type": "attack",
-    "rarity": "uncommon",
-    "cost": 2,
-    "target": "allEnemies",
-    "effects": [
-      {
-        "type": "damage",
-        "amount": 6
-      },
-      {
-        "type": "applyStatus",
-        "status": "vulnerable",
-        "amount": 1
-      }
-    ],
-    "description": "Causa 6 de dano a todos os inimigos. Aplica 1 de Vulnerável a todos.",
-    "upgrade": {
-      "effects": [
-        {
-          "type": "damage",
-          "amount": 9
-        },
-        {
-          "type": "applyStatus",
-          "status": "vulnerable",
-          "amount": 1
-        }
-      ],
-      "description": "Causa 9 de dano a todos os inimigos. Aplica 1 de Vulnerável a todos."
+      "description": "Causa dano igual a 3x o dano que você absorveu e recebeu no último turno inimigo."
     },
     "character": "guerreiro"
   },
@@ -823,50 +906,70 @@
     "type": "attack",
     "rarity": "rare",
     "cost": 2,
-    "target": "enemy",
-    "costIf": {
-      "if": {
-        "type": "hpBelowHalf"
-      },
-      "cost": 0
-    },
+    "target": "allEnemies",
     "effects": [
       {
         "type": "damage",
-        "amount": 18
+        "amount": 0,
+        "scaleSelfStatus": {
+          "status": "furia",
+          "mult": 8
+        }
+      },
+      {
+        "type": "spendStatus",
+        "status": "furia",
+        "all": true
       }
     ],
-    "description": "Causa 18 de dano. Custa 0 se sua vida está abaixo da metade.",
+    "keywords": [
+      "exhaust"
+    ],
+    "description": "Gasta toda a Fúria: causa 8 de dano por Fúria a todos os inimigos. Exaurir.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
-          "amount": 24
+          "amount": 0,
+          "scaleSelfStatus": {
+            "status": "furia",
+            "mult": 10
+          }
+        },
+        {
+          "type": "spendStatus",
+          "status": "furia",
+          "all": true
         }
       ],
-      "description": "Causa 24 de dano. Custa 0 se sua vida está abaixo da metade."
+      "description": "Gasta toda a Fúria: causa 10 de dano por Fúria a todos os inimigos. Exaurir."
     },
     "character": "guerreiro"
   },
   {
-    "id": "lamina-sedenta",
-    "name": "Lâmina Sedenta",
-    "type": "power",
+    "id": "ultimo-bastiao",
+    "name": "Último Bastião",
+    "type": "skill",
     "rarity": "rare",
     "cost": 2,
     "target": "self",
     "effects": [
       {
-        "type": "applyStatus",
-        "status": "bloodthirst",
-        "amount": 1,
-        "to": "self"
+        "type": "block",
+        "amount": 3,
+        "per": "armor"
       }
     ],
-    "description": "No início do seu turno, ganha 1 de Força e perde 1 de vida.",
+    "description": "Ganha bloqueio igual a 3x a sua Armadura.",
     "upgrade": {
-      "cost": 1,
-      "description": "Custa 1. No início do seu turno, ganha 1 de Força e perde 1 de vida."
+      "effects": [
+        {
+          "type": "block",
+          "amount": 4,
+          "per": "armor"
+        }
+      ],
+      "description": "Ganha bloqueio igual a 4x a sua Armadura."
     },
     "character": "guerreiro"
   },

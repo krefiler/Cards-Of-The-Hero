@@ -212,8 +212,8 @@ describe("relíquia: fim do combate (Medalha de Ferro)", () => {
   });
 
   it("a vida curada é a que a run guarda", () => {
-    const run = inCombat(createRun(real, { seed: 1, character: "guerreiro" }));
-    const s = createCombat(real, { seed: 1, character: "guerreiro", encounter: "slime-verde", hp: 40, maxHp: 75, relics: run.relics }).state;
+    const run = { ...inCombat(createRun(real, { seed: 1, character: "guerreiro" })), relics: ["medalha-de-ferro"] };
+    const s = createCombat(real, { seed: 1, character: "guerreiro", encounter: "slime-verde", hp: 40, maxHp: 80, relics: run.relics }).state;
     s.enemies[0]!.hp = 1;
     const i = s.hand.findIndex((c) => c.id === "golpe");
     const won = playCard(real, s, i, 0).state;
@@ -266,8 +266,8 @@ describe("relíquias: dados e validação", () => {
   const by = (id: string) => real.relics[id]!;
 
   it("as 8 relíquias do documento (mais o Cristal Arcano, do Mago), com raridade e gatilho", () => {
-    expect(Object.keys(real.relics)).toHaveLength(18); // + Capa da Meia-Noite (Assassino), Lanterna Fantasma (Necromante), Semente Ancestral (Guardião), Astrolábio de Prata (Bruxa), Bússola Arcana (Espadachim), Aljava Antiga (Elfa), Coração Teimoso e Bolsa Sem Fundo (desbloqueáveis)
-    expect(by("medalha-de-ferro").rarity).toBe("starter");
+    expect(Object.keys(real.relics)).toHaveLength(19); // + Ombreira do Veterano (Guerreiro), Capa da Meia-Noite (Assassino), Lanterna Fantasma (Necromante), Semente Ancestral (Guardião), Astrolábio de Prata (Bruxa), Bússola Arcana (Espadachim), Aljava Antiga (Elfa), Coração Teimoso e Bolsa Sem Fundo (desbloqueáveis)
+    expect(by("medalha-de-ferro").rarity).toBe("common"); // virou relíquia comum com o rework do Guerreiro
     expect(by("medalha-de-ferro").triggers).toEqual([{ on: "combatEnd", effects: [{ type: "heal", amount: 6 }] }]);
     expect(by("pedra-de-amolar").triggers[0]).toMatchObject({ on: "cardPlayed", cardType: "attack", once: "combat", effects: [{ type: "damage", amount: 4 }] });
     expect(by("amuleto-de-bronze").triggers).toEqual([{ on: "combatStart", effects: [{ type: "block", amount: 6 }] }]);
@@ -278,12 +278,12 @@ describe("relíquias: dados e validação", () => {
     expect(by("nucleo-instavel").rarity).toBe("rare");
     expect(by("nucleo-instavel").triggers.map((t) => t.on)).toEqual(["turnStart", "combatStart"]);
     const countOf = (r: string) => Object.values(real.relics).filter((x) => x.rarity === r).length;
-    expect([countOf("common"), countOf("uncommon"), countOf("rare")]).toEqual([4, 4, 1]);
+    expect([countOf("common"), countOf("uncommon"), countOf("rare")]).toEqual([5, 4, 1]);
   });
 
-  it("o Guerreiro começa com a Medalha de Ferro", () => {
-    expect(real.characters.guerreiro!.startingRelic).toBe("medalha-de-ferro");
-    expect(createRun(real, { seed: 1, character: "guerreiro" }).relics).toEqual(["medalha-de-ferro"]);
+  it("o Guerreiro começa com a Ombreira do Veterano", () => {
+    expect(real.characters.guerreiro!.startingRelic).toBe("ombreira-do-veterano");
+    expect(createRun(real, { seed: 1, character: "guerreiro" }).relics).toEqual(["ombreira-do-veterano"]);
   });
 
   const invalid = (relics: unknown, msg: RegExp) =>
@@ -398,7 +398,7 @@ describe("poções em combate", () => {
     s = usePotion(C, s, 0).state;
     expect(s.enemies.map((e) => e.statuses.weak)).toEqual([3, 3]);
     s = usePotion(C, s, 0).state;
-    expect(s.player.hp).toBe(40 + 11); // 15% de 75 = 11,25
+    expect(s.player.hp).toBe(40 + 13); // 15% de 92 = 13,8
     expect(s.potions).toEqual([]);
   });
 

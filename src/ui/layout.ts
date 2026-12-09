@@ -4,7 +4,7 @@
 // desenho e os cliques usam uma grade de 480x270 "unidades de tela" (W x H), em que 1 unidade = 2 pixels
 // internos. Texto, sombras e posições são arredondados para meia unidade, ou seja, para pixels internos inteiros.
 
-import { SPRITES_ALIADOS } from "../render/catalogo";
+import { SPRITES_ALIADOS, SPRITES_INIMIGOS } from "../render/catalogo";
 
 /** Resolução interna do canvas (16:9). */
 export const INTERNAL_W = 960;
@@ -75,8 +75,15 @@ export function enemyPlace(index: number, total = 3): Lugar {
 }
 
 /** Caixa do inimigo `index` (de `total`): o corpo, do alto até 2 unidades abaixo dos pés. */
-export function enemyRect(index: number, total = 3): Rect {
+export function enemyRect(index: number, total = 3, defId?: string): Rect {
   const p = enemyPlace(index, total);
+  const arte = defId !== undefined ? SPRITES_INIMIGOS[defId] : undefined;
+  if (arte) {
+    // Com arte: o corpo visível (do topo até a base, que sobe do chão para quem voa), na escala única do jogo.
+    const k = (ESCALA_BASE * p.escala * arte.escala) / UNIT;
+    const w = Math.round(arte.largura * k), topo = Math.round(arte.altura * k), base = Math.round(arte.baixo * k);
+    return { x: Math.round(p.cx - w / 2), y: Math.round(p.feet - topo), w, h: topo - base };
+  }
   const w = Math.round(ENEMY_W * p.escala), h = Math.round(ENEMY_H * p.escala);
   return { x: Math.round(p.cx - w / 2), y: Math.round(p.feet + 2 - h), w, h };
 }
@@ -136,8 +143,8 @@ export function allyRect(index: number, total = index + 1, altura = ALLY_ALTURA_
 }
 
 /** Faixa da intenção do inimigo `index`: logo acima dele. */
-export function intentRect(index: number, total = 3): Rect {
-  const r = enemyRect(index, total);
+export function intentRect(index: number, total = 3, defId?: string): Rect {
+  const r = enemyRect(index, total, defId);
   return { x: r.x - 4, y: r.y - 13, w: r.w + 8, h: 13 };
 }
 
@@ -206,8 +213,8 @@ export function placeTooltip(anchor: Rect, size: { w: number; h: number }, avoid
   return best ?? candidates.find(fits) ?? candidates[0]!;
 }
 
-export function entityRect(ref: "player" | number, totalDeInimigos = 3): Rect {
-  return ref === "player" ? HERO : enemyRect(ref, totalDeInimigos);
+export function entityRect(ref: "player" | number, totalDeInimigos = 3, defId?: string): Rect {
+  return ref === "player" ? HERO : enemyRect(ref, totalDeInimigos, defId);
 }
 
 export function inside(r: Rect, x: number, y: number): boolean {

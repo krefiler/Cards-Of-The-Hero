@@ -85,6 +85,32 @@ export const SPRITES_ALIADOS: Record<string, SpriteDeAliado> = {
   "raiz-espinhosa": { folha: `${PASTA_ALIADOS}raiz_espinhosa/aliado_raiz_espinhosa_160_v1.json`, altura: 67, largura: 67 },
 };
 
+/**
+ * Sprite de um inimigo: a folha (frame e âncora vêm do JSON; as folhas já olham para a esquerda, não se espelha) e o corpo visível
+ * parado, em pixels da arte, medido a partir da âncora (os pés): `altura` até o topo, `baixo` até a base (0 para quem pisa no chão;
+ * o morcego voa) e `largura`. `escala` é um fator sobre a escala única do jogo e `morteMs` a duração do "morrer" (6 quadros a 8 fps).
+ */
+export interface SpriteDeInimigo {
+  folha: string;
+  altura: number;
+  baixo: number;
+  largura: number;
+  escala: number;
+  morteMs: number;
+}
+
+const PASTA_INIMIGOS = "/assets/sprites/inimigos/";
+
+const GOBLIN: SpriteDeInimigo = { folha: `${PASTA_INIMIGOS}goblin/inimigo_goblin_v1.json`, altura: 76, baixo: 0, largura: 53, escala: 1, morteMs: 750 };
+
+/** Inimigos com arte animada, pelo id do inimigo (`enemies.json`). Os demais continuam como caixas. */
+export const SPRITES_INIMIGOS: Record<string, SpriteDeInimigo> = {
+  "slime-verde": { folha: `${PASTA_INIMIGOS}slime_verde/inimigo_slime_verde_v1.json`, altura: 34, baixo: 0, largura: 49, escala: 1, morteMs: 750 },
+  morcego: { folha: `${PASTA_INIMIGOS}morcego/inimigo_morcego_v1.json`, altura: 82, baixo: 40, largura: 50, escala: 1, morteMs: 750 },
+  goblin: GOBLIN,
+  "goblin-menor": { ...GOBLIN, escala: 0.85 },
+};
+
 /** Caminhos do sprite `nome` (o campo `spriteAnimado` do personagem), ou undefined se não existe no catálogo. */
 export function caminhosDoSprite(nome: string | undefined): CaminhosDoSprite | undefined {
   return nome === undefined ? undefined : SPRITES[nome];

@@ -234,9 +234,9 @@ describe("Ascensão", () => {
       const run = createRun(content, { seed: 1, character: "guerreiro", ascension: n });
       return campfireHealAmount(content, { ...run, hp: 1 });
     };
-    expect(rest(5)).toBe(Math.floor(75 * 0.3));
-    expect(rest(6)).toBe(Math.floor(75 * 0.25));
-    expect(rest(8)).toBe(Math.floor(67 * 0.25)); // com o nível 8 a vida máxima é 67
+    expect(rest(5)).toBe(Math.floor(92 * 0.3));
+    expect(rest(6)).toBe(Math.floor(92 * 0.25));
+    expect(rest(8)).toBe(Math.floor(82 * 0.25)); // com o nível 8 a vida máxima é 82
   });
 
   it("nível 7: inimigos causam +10% de dano (a escala de dano entra pelo mesmo ponto da escala por ato)", () => {
@@ -251,7 +251,7 @@ describe("Ascensão", () => {
   });
 
   it("nível 8: o jogador começa com 10% menos de vida máxima", () => {
-    for (const [character, maxHp, expected] of [["guerreiro", 75, 67], ["mago", 70, 63]] as const) {
+    for (const [character, maxHp, expected] of [["guerreiro", 92, 82], ["mago", 70, 63]] as const) {
       expect(createRun(content, { seed: 1, character, ascension: 7 }).maxHp).toBe(maxHp);
       const run = createRun(content, { seed: 1, character, ascension: 8 });
       expect(run.maxHp).toBe(expected);
@@ -371,7 +371,7 @@ describe("os marcos de desbloqueio (dados)", () => {
   it("o Mago e as recompensas começam bloqueados; o Guerreiro e o resto, não", () => {
     const locked = lockedIds(content, createProfile());
     expect(locked).toEqual(expect.arrayContaining([
-      "mago", "elfa", "couraca-de-espinhos", "trovao", "coracao-teimoso", "bolsa-sem-fundo", "lamina-sedenta", "ressonancia",
+      "mago", "elfa", "couraca-de-espinhos", "trovao", "coracao-teimoso", "bolsa-sem-fundo", "vinganca", "ressonancia",
       "santuario-esquecido", "vendedor-de-pocoes",
     ]));
     expect(locked).toHaveLength(10);
@@ -450,8 +450,8 @@ describe("os marcos de desbloqueio (dados)", () => {
 
   it("4. vencer com menos de 30% de vida libera o Coração Teimoso", () => {
     const end = (hp: number, won = true) => ids(evaluateRunEnd(content, createProfile(), { run: { ...createRun(content, { seed: 1, character: "guerreiro" }), hp, phase: "won" }, won }));
-    expect(end(22)).toContain("vitoria-no-limite"); // 22/75 = 29,3%
-    expect(end(23)).not.toContain("vitoria-no-limite"); // 30,7%
+    expect(end(27)).toContain("vitoria-no-limite"); // 27/92 = 29,3%
+    expect(end(29)).not.toContain("vitoria-no-limite"); // 31,5%
     expect(end(15, false)).not.toContain("vitoria-no-limite"); // perder não vale
     expect(unlock("vitoria-no-limite").reward).toEqual({ type: "relic", ids: ["coracao-teimoso"] });
   });
@@ -476,8 +476,8 @@ describe("os marcos de desbloqueio (dados)", () => {
     expect(state.stats.maxCardsInTurn).toBe(10);
     expect(ids(evaluateCombatEnd(content, createProfile(), { run, combat: { ...state, phase: "won" } }))).toContain("dez-cartas-em-um-turno");
     const reward = unlock("dez-cartas-em-um-turno").reward;
-    expect(reward).toEqual({ type: "card", ids: ["lamina-sedenta"] });
-    expect(content.cards["lamina-sedenta"]).toMatchObject({ rarity: "rare", character: "guerreiro" });
+    expect(reward).toEqual({ type: "card", ids: ["vinganca"] });
+    expect(content.cards["vinganca"]).toMatchObject({ rarity: "rare", character: "guerreiro" });
   });
 
   it("6b. a contagem de cartas por turno zera a cada turno, e o recorde fica", () => {
@@ -548,7 +548,7 @@ describe("o que está bloqueado não aparece", () => {
       expect(cardPool(content, mage).map((c) => c.id)).not.toContain(id);
     }
     const open = createRun(content, { seed: 1, character: "guerreiro", locked: [] });
-    expect(cardPool(content, open).map((c) => c.id)).toContain("lamina-sedenta");
+    expect(cardPool(content, open).map((c) => c.id)).toContain("vinganca");
     expect(cardPool(content, open).map((c) => c.id)).toContain("couraca-de-espinhos");
     expect(cardPool(content, createRun(content, { seed: 1, character: "mago", locked: [] })).map((c) => c.id)).toContain("ressonancia");
   });
@@ -595,7 +595,7 @@ describe("o que está bloqueado não aparece", () => {
     }
     expect(lockedEvents.some((id) => appeared.has(id))).toBe(true);
     expect(lockedRelics.some((id) => appeared.has(id))).toBe(true);
-    expect(["couraca-de-espinhos", "lamina-sedenta"].some((id) => appeared.has(id))).toBe(true);
+    expect(["couraca-de-espinhos", "vinganca"].some((id) => appeared.has(id))).toBe(true);
   });
 
   it("o conjunto bloqueado é fixado quando a run começa: um marco cumprido no meio dela só vale na próxima", () => {
@@ -629,7 +629,7 @@ describe("validação dos dados de desbloqueio e Ascensão", () => {
     expect(build({ unlocks: [{ ...by("tres-elites"), hook: "runEnd" }] })).toThrow(/gancho/);
     expect(build({ unlocks: [by("tres-elites"), { ...by("dez-cartas-em-um-turno"), reward: by("tres-elites").reward }] })).toThrow(/já é recompensa/);
     expect(build({ unlocks: [by("chefe-do-ato-1"), by("chefe-do-ato-1")] })).toThrow(/duplicado/);
-    expect(build({ unlocks: [{ ...by("chefe-do-ato-1"), reward: { type: "relic", ids: ["medalha-de-ferro"] } }] })).toThrow(/inicial/);
+    expect(build({ unlocks: [{ ...by("chefe-do-ato-1"), reward: { type: "relic", ids: ["ombreira-do-veterano"] } }] })).toThrow(/inicial/);
     expect(build({ unlocks: [{ ...by("vencer-o-ato-3"), reward: { type: "ascension", level: 9 } }] })).toThrow(/Ascensão/);
   });
 
@@ -969,7 +969,7 @@ describe("seleção de personagem com Ascensão e semente", () => {
     app.keyDown("1");
     app.keyDown("Enter");
     expect(app.run.ascension).toBe(2);
-    expect(app.run.maxHp).toBe(75);
+    expect(app.run.maxHp).toBe(92);
   });
 
   it("sem Ascensão liberada o seletor fica em 0", () => {

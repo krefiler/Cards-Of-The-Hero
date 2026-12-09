@@ -6,7 +6,7 @@ import {
 } from "../engine";
 import {
   DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EXHAUST_PILE, HERO, allyRect, allyPlace, alturaDoAliado, fatorDoAliado, enemyRect, enemyPlace, handIndexAt, inside, insideCircle,
-  potionSlotAt, relicCombatRect, relicIndexAt,
+  potionSlotAt, relicCombatRect, relicIndexAt, type Rect,
 } from "./layout";
 import { caminhosDoSprite } from "../render/catalogo";
 import { KEYWORD_NAMES, cardSummary, intentInfo, statusName } from "./text";
@@ -401,12 +401,17 @@ export class Game {
 
   // ---------- Entrada ----------
 
+  /** A área do inimigo `i` na tela: o corpo visível do sprite, ou a caixa antiga se ele não tem arte. */
+  areaDoInimigo(i: number): Rect {
+    return enemyRect(i, this.state.enemies.length, this.state.enemies[i]?.defId);
+  }
+
   private enemyAt(x: number, y: number): number {
     // Se duas caixas se sobrepõem (duas fileiras), vale a da frente (a de pés mais baixos).
     const n = this.state.enemies.length;
     let achado = -1;
     this.state.enemies.forEach((e, i) => {
-      if (e.hp <= 0 || !inside(enemyRect(i, n), x, y)) return;
+      if (e.hp <= 0 || !inside(this.areaDoInimigo(i), x, y)) return;
       if (achado < 0 || enemyPlace(i, n).feet >= enemyPlace(achado, n).feet) achado = i;
     });
     return achado;

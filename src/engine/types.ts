@@ -68,13 +68,19 @@ export type Effect = Conditional &
         onKillSouls?: number;
         /** Se este golpe matar o alvo, o herói ganha esta energia (Execução). */
         onKillEnergy?: number;
+        /** Soma `mult` × o dano de ataque que o herói recebeu no último turno inimigo (Guerreiro: Vingança), medido antes da carta. */
+        perUltimoDano?: number;
+        /** O herói ganha bloqueio igual ao dano causado por este golpe (Guerreiro: Investida). */
+        blockFromDamage?: boolean;
       }
+    /** Gasta `amount` do status de quem age (ou todo ele, com `all`): "Fúria X:" e "gaste toda a Fúria" (Guerreiro). */
+    | { type: "spendStatus"; status: string; amount?: number; all?: boolean }
     /** Repete `times` vezes os efeitos de dentro ("Duas vezes: cause 3 de dano e aplique 1 Sangramento"). */
     | { type: "repeat"; times: number; effects: Effect[] }
     /** Cada alvo perde agora vida igual ao próprio Sangramento (ignora o bloqueio). */
     | { type: "bleedBurst" }
     /** `per`: o ganho é `amount` × (cartas na mão | bloqueio atual), medido na hora. */
-    | { type: "block"; amount: number; per?: "hand" | "block" | "retained" | "instability" | "ally" }
+    | { type: "block"; amount: number; per?: "hand" | "block" | "retained" | "instability" | "ally" | "armor" }
     | { type: "draw"; amount: number }
     | { type: "gainEnergy"; amount: number }
     /** Perde vida direto, ignorando o bloqueio. */
@@ -253,6 +259,8 @@ export interface CharacterDef {
   instabilidade?: boolean;
   /** O herói joga com Almas e Sacrifício (Necromante): a luta começa com 0 Almas. */
   almas?: boolean;
+  /** O herói joga com Fúria e Armadura (Guerreiro): o dano de ataque que o bloqueio e a Armadura absorvem vira Fúria. */
+  furia?: boolean;
   /** O herói joga com Sombra, Esquiva e Sangramento (Assassino): a tela mostra o contador de Sombra. */
   sombras?: boolean;
   /** Nome do sprite animado no catálogo da tela (`SPRITES`); sem ele, vale `sprite` ou o retângulo com o nome. */
@@ -749,6 +757,8 @@ export interface CombatState {
   instabilidade: number | null;
   /** Almas do herói (Necromante); sem o campo nas outras classes. */
   almas?: number;
+  /** O herói é o Guerreiro: o dano de ataque absorvido pelo bloqueio e pela Armadura vira Fúria. */
+  furia?: true;
   /** Gatilhos "uma vez por turno" já usados neste turno (zeram no início do turno). */
   turnUsed: string[];
   /** Contadores por combate dos talentos do Necromante (aliados invocados, Almas gastas, vida perdida por Sangue no turno...). */
@@ -793,7 +803,7 @@ export type CombatEvent =
   | { type: "cardPlayed"; card: CardInstance; targetIndex?: number }
   | { type: "energy"; amount: number; total: number }
   | { type: "block"; target: EntityRef; amount: number; total: number }
-  | { type: "damage"; target: EntityRef; amount: number; blocked: number; hpLost: number; hp: number }
+  | { type: "damage"; target: EntityRef; amount: number; blocked: number; hpLost: number; hp: number; /** Dano que a Armadura do herói reduziu antes do bloqueio (Guerreiro). */ armored?: number }
   | { type: "hpLoss"; target: EntityRef; amount: number; hp: number; /** Perdida por Sangramento. */ sangramento?: true }
   | { type: "status"; target: EntityRef; status: string; amount: number; total: number }
   | { type: "exhaust"; card: CardInstance; reason: "played" | "ethereal" }
@@ -878,6 +888,8 @@ export type GameAction =
       onKillEnergy?: number;
       /** Sombra (Assassino): o dano base do golpe sobe esta porcentagem (arredondado para cima). */
       sombra?: number;
+      /** O herói ganha bloqueio igual ao dano causado por este golpe (Investida). */
+      blocoPeloDano?: boolean;
       /** Golpe de alvo único sorteado no anúncio: se o aliado alvo (`allyUid`) já morreu, o golpe cai no herói (ou no aliado com Provocação). */
       escolhido?: boolean;
     }
@@ -886,7 +898,8 @@ export type GameAction =
       /** Vida perdida por Sangramento (Sede de Sangue cura com ela). */ sangramento?: true;
       /** A vida perdida é o contador deste status no alvo, medido na hora (`amount` é ignorado). */ perStatus?: string;
     }
-  | { type: "gainBlock"; target: EntityRef; amount: number; per?: "hand" | "block" | "retained" | "instability" | "ally" }
+  | { type: "gainBlock"; target: EntityRef; amount: number; per?: "hand" | "block" | "retained" | "instability" | "ally" | "armor" }
+  | { type: "spendStatus"; target: EntityRef; status: string; amount: number; all: boolean }
   | { type: "draw"; amount: number }
   | { type: "gainEnergy"; amount: number }
   | { type: "gainCombo"; amount: number }

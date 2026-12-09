@@ -48,6 +48,11 @@ const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x)
 export const CARTAS_RENOMEADAS: Readonly<Record<string, string>> = {
   "poeira-cosmica": "lua-nova",
   "mare-noturna": "mare-crescente",
+  // Rework do Guerreiro (Fúria e Armadura): as cartas antigas que saíram do conjunto viram a mais parecida do novo.
+  estocada: "golpe", "golpe-duplo": "golpe", frenesi: "golpe", machadada: "pancada", ira: "golpe-pesado",
+  respirar: "aparar", adrenalina: "grito-de-guerra", berserker: "grito-de-guerra", rugido: "brado",
+  "foco-tatico": "sangue-fervendo", "escudo-vivo": "placa-de-aco", "dobrar-defesa": "ultimo-bastiao",
+  "sede-de-sangue": "retaliar", massacre: "desarmar", "dor-fortalece": "pele-de-ferro", "lamina-sedenta": "vinganca",
 };
 
 /** Troca, em todo o valor `v` (e dentro dele), os ids de cartas renomeadas pelos novos. Devolve o valor trocado. */

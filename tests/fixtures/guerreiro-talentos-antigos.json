@@ -1,0 +1,97 @@
+[
+  {
+    "id": "pele-grossa",
+    "character": "guerreiro",
+    "name": "Pele Grossa",
+    "description": "+3 de vida máxima por nível.",
+    "costs": [
+      1,
+      1
+    ],
+    "effects": [
+      {
+        "type": "maxHp",
+        "amount": 3
+      }
+    ]
+  },
+  {
+    "id": "maos-firmes",
+    "character": "guerreiro",
+    "name": "Mãos Firmes",
+    "description": "O Golpe inicial causa +1 de dano.",
+    "costs": [
+      1
+    ],
+    "effects": [
+      {
+        "type": "cardDamage",
+        "card": "golpe",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "escudo-treinado",
+    "character": "guerreiro",
+    "name": "Escudo Treinado",
+    "description": "A Defesa inicial dá +1 de bloqueio.",
+    "costs": [
+      1
+    ],
+    "effects": [
+      {
+        "type": "cardBlock",
+        "card": "defesa",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "veterano",
+    "character": "guerreiro",
+    "name": "Veterano",
+    "description": "Começa cada combate com 3 de bloqueio.",
+    "costs": [
+      1
+    ],
+    "effects": [
+      {
+        "type": "combatBlock",
+        "amount": 3
+      }
+    ]
+  },
+  {
+    "id": "folego-de-ferro",
+    "character": "guerreiro",
+    "name": "Fôlego de Ferro",
+    "description": "A Medalha de Ferro cura +3.",
+    "costs": [
+      1
+    ],
+    "effects": [
+      {
+        "type": "relicAmount",
+        "relic": "medalha-de-ferro",
+        "amount": 3
+      }
+    ]
+  },
+  {
+    "id": "heranca-de-guerra",
+    "character": "guerreiro",
+    "name": "Herança de Guerra",
+    "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
+    "costs": [
+      1
+    ],
+    "effects": [
+      {
+        "type": "heritage",
+        "rarity": "uncommon",
+        "choices": 3
+      }
+    ]
+  }
+]

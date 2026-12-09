@@ -798,7 +798,7 @@ describe("seleção de personagem (motor)", () => {
   it("cada personagem começa a run com a vida, o baralho e a relíquia dele", () => {
     const g = createRun(C, { seed: 1, character: "guerreiro" });
     const m = createRun(C, { seed: 1, character: "mago" });
-    expect([g.character, g.hp, g.maxHp, g.relics]).toEqual(["guerreiro", 75, 75, ["medalha-de-ferro"]]);
+    expect([g.character, g.hp, g.maxHp, g.relics]).toEqual(["guerreiro", 92, 92, ["ombreira-do-veterano"]]);
     expect([m.character, m.hp, m.maxHp, m.relics]).toEqual(["mago", 70, 70, ["cristal-arcano"]]);
     expect(g.deck.map((c) => c.id)).toEqual(C.characters["guerreiro"]!.starterDeck);
     expect(m.deck.map((c) => c.id)).toEqual(C.characters["mago"]!.starterDeck);
@@ -871,8 +871,8 @@ describe("tela de escolha do personagem", () => {
     expect(app.infoLines()[0]).toMatch(/^Mago: 70 PV, 10 cartas/);
     expect(app.infoLines()[1]).toContain("Cristal Arcano");
     app.pointerMove(...center(0));
-    expect(app.infoLines()[0]).toMatch(/^Guerreiro: 75 PV, 10 cartas/);
-    expect(app.infoLines()[1]).toContain("Medalha de Ferro");
+    expect(app.infoLines()[0]).toMatch(/^Guerreiro: 92 PV, 10 cartas/);
+    expect(app.infoLines()[1]).toContain("Ombreira do Veterano");
     app.pointerMove(0, 0);
     expect(app.hoverCharacter).toBe(-1);
   });
@@ -882,7 +882,7 @@ describe("tela de escolha do personagem", () => {
     g.pointerDown(...center(0));
     expect(g.screen).toBe("select");
     g.keyDown("Enter");
-    expect([g.screen, g.run.character, g.run.hp, g.run.relics]).toEqual(["map", "guerreiro", 75, ["medalha-de-ferro"]]);
+    expect([g.screen, g.run.character, g.run.hp, g.run.relics]).toEqual(["map", "guerreiro", 92, ["ombreira-do-veterano"]]);
     const m = newApp();
     m.pointerDown(...center(1));
     expect(m.selected).toBe(1);

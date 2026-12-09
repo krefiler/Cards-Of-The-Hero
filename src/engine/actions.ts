@@ -9,6 +9,7 @@ import { changeInstability, detonateNow, spendInstability } from "./alquimia";
 import { ALMAS_POR_INIMIGO, almasDe, aoMorrerAliado, aoPerderVidaPorSangue, gastarAlmas, imortalidade, limparAtaqueTemporario, mudarAlmas, passarTurnoDosTemporarios, sacrificar, talentosDeFimDeCombate, talentosDoInicioDoTurno } from "./necromante";
 import { somarContador, talento, umaVezPorCombate, umaVezPorTurno } from "./talentos";
 import { aoEsquivar, aoMorrerComSangramento, esquivasDe, limparEsquivas, sangrar, sedeDeSangue, sombraMaxima } from "./assassino";
+import { aoGanharArmadura, inicioDoCombate, aoReceberGolpe, bloqueioGuardado, bonusDeArmadura, depoisDoGolpe, fecharTurnoInimigo, fimDoCombate, fimDoTurno, limitarGanho, ultimoDanoRecebido } from "./guerreiro";
 import { alvoDoAtaque, aliadoProvocador, aliadosVivos, ataqueDosAliados, crescerTodos, crescerUm, curarAliados, fortalecerAliados, invocarAliados } from "./aliados";
 import { BLOQUEIO_DA_MINGUANTE, CARTAS_DA_CRESCENTE, CHEIA, CRESCENTE, DANO_DA_CHEIA, MINGUANTE, faseAtiva, proximaFase } from "./lua";
 import { relicEffects, takeFirstStatusBonus, takeOncePerCombat } from "./modifiers";
@@ -50,7 +51,7 @@ export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, 
           const porCartas = (e.perCombo ?? 0) * state.combo + (e.perCardPlayed ?? 0) * Math.min(state.stats.cardsThisTurn, e.perCardPlayedMax ?? Infinity)
             + (e.perInstability ?? 0) * (state.instabilidade ?? 0)
             + (e.perAlly ?? 0) * aliadosVivos(state).length + (e.perAllyAttack ?? 0) * ataqueDosAliados(state)
-            + (e.perSoul ?? 0) * almasDe(state);
+            + (e.perSoul ?? 0) * almasDe(state) + (e.perUltimoDano ?? 0) * ultimoDanoRecebido(state);
           const scale = actor === "player" ? 1 : state.enemies[actor]!.dmgScale;
           out.push({
             type: "damage", source: actor, target, amount: scaleDown(e.amount + bonus + porCartas, scale),
@@ -63,6 +64,7 @@ export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, 
             ...(e.area ? { area: true } : {}),
             ...(e.onKillSouls ? { onKillSouls: e.onKillSouls } : {}),
             ...(e.onKillEnergy ? { onKillEnergy: e.onKillEnergy } : {}),
+            ...(e.blockFromDamage ? { blocoPeloDano: true } : {}),
           });
           if (e.area && typeof actor === "number") {
             // Ataque "a todos": além do herói, cada aliado vivo leva o mesmo golpe (a Provocação não desvia).
@@ -90,6 +92,9 @@ export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, 
         break;
       case "block":
         out.push({ type: "gainBlock", target: actor, amount: e.amount, ...(e.per ? { per: e.per } : {}) });
+        break;
+      case "spendStatus":
+        out.push({ type: "spendStatus", target: actor, status: e.status, amount: e.amount ?? 0, all: e.all === true });
         break;
       case "loseHp":
         out.push({ type: "loseHp", target: actor, amount: e.amount, ...(actor === "player" && state.almas !== undefined ? { sangue: true as const } : {}) });
@@ -321,7 +326,7 @@ export function checkEnd(ctx: Ctx): void {
     ctx.events.push({ type: "combatEnd", result: "lost" });
   } else if (state.enemies.every((e) => e.hp <= 0)) {
     // Relíquias de "fim do combate" valem antes de fechar o combate (ex.: curar).
-    runNow(ctx, [...relicHooks(ctx, "combatEnd"), ...talentosDeFimDeCombate(state)]);
+    runNow(ctx, [...relicHooks(ctx, "combatEnd"), ...talentosDeFimDeCombate(state), ...fimDoCombate(state)]);
     state.phase = "won";
     ctx.events.push({ type: "combatEnd", result: "won" });
   }
@@ -395,11 +400,27 @@ function execute(ctx: Ctx, a: GameAction): void {
       if (playerAttack) amount += consumeDamageBonus(ctx, targetRef, a.card === true);
       // Veia Exposta: inimigos com Sangramento recebem +1 de dano de cada golpe de ataque.
       if (playerAttack && (target.statuses["bleed"] ?? 0) > 0 && amount > 0) amount += talento(state, "veia-exposta");
+      // Martelo e Bigorna (Guerreiro): os ataques causam mais dano com Armadura.
+      if (playerAttack && amount > 0) amount += bonusDeArmadura(state);
+      // Guerreiro: um golpe de ataque de inimigo no herói passa antes pela Armadura (e pelo Reflexo de Escudo); o dano absorvido vira Fúria.
+      const golpeNoGuerreiro = state.furia === true && targetRef === "player" && typeof a.source === "number" && !a.raw && a.amount > 0;
+      const antes = { bloqueio: target.block, armadura: state.player.statuses["armadura"] ?? 0 };
+      let armored = 0;
+      if (golpeNoGuerreiro) {
+        const g = aoReceberGolpe(ctx, amount);
+        amount = g.amount;
+        armored = g.armored;
+      }
       const blocked = Math.min(target.block, amount);
       const hpLost = amount - blocked;
       target.block -= blocked;
       target.hp = Math.max(0, target.hp - hpLost);
-      ctx.events.push({ type: "damage", target: targetRef, amount, blocked, hpLost, hp: target.hp });
+      ctx.events.push({ type: "damage", target: targetRef, amount, blocked, hpLost, hp: target.hp, ...(armored > 0 ? { armored } : {}) });
+      // Investida: o bloqueio é igual ao dano causado pelo golpe.
+      if (a.blocoPeloDano && a.source === "player" && amount > 0) {
+        state.player.block += amount;
+        ctx.events.push({ type: "block", target: "player", amount, total: state.player.block });
+      }
       if (target.hp === 0) onDeath(ctx, targetRef);
       if (target.hp === 0 && a.onKillSouls && a.source === "player") mudarAlmas(ctx, a.onKillSouls);
       if (target.hp === 0 && a.onKillEnergy && a.source === "player") {
@@ -415,6 +436,7 @@ function execute(ctx: Ctx, a: GameAction): void {
         ...cadeia,
         ...(a.raw ? [] : damageTakenHooks(ctx, targetRef, { source: a.source, amount, blocked, hpLost })),
         ...hpLostHooks(ctx, targetRef, hpLost),
+        ...(golpeNoGuerreiro ? depoisDoGolpe(ctx, a.source, { bloqueado: blocked, armored, hpLost, bloqueioAntes: antes.bloqueio, armaduraAntes: antes.armadura }) : []),
         ...(playerAttack ? relicHooks(ctx, "attackHit", { targetStatuses: hitStatuses }) : []),
         ...(playerAttack && primeiroGolpeNoAlvo(ctx, a.card === true, targetRef) ? sangrar(state, targetRef) : []), // Sangramento: o 1º golpe de cada carta custa vida ao alvo
       ]);
@@ -472,6 +494,7 @@ function execute(ctx: Ctx, a: GameAction): void {
       const target = entity(state, a.target);
       let gain = a.per === "hand" ? a.amount * state.hand.length : a.per === "block" ? a.amount * target.block
         : a.per === "instability" ? a.amount * (state.instabilidade ?? 0)
+        : a.per === "armor" ? a.amount * (state.player.statuses["armadura"] ?? 0)
         : a.per === "ally" ? a.amount * Math.max(1, aliadosVivos(state).length)
         : a.per === "retained" ? a.amount * retainedCount(ctx) : a.amount;
       // Raízes Seguras (Guardião): Raízes Profundas (bloqueio por aliado) dá no mínimo 9.
@@ -479,6 +502,17 @@ function execute(ctx: Ctx, a: GameAction): void {
       if (gain <= 0) return;
       target.block += gain;
       ctx.events.push({ type: "block", target: a.target, amount: gain, total: target.block });
+      return;
+    }
+    case "spendStatus": {
+      if (!isAlive(state, a.target)) return;
+      const statuses = entity(state, a.target).statuses;
+      const had = statuses[a.status] ?? 0;
+      const gasta = a.all ? had : Math.min(had, a.amount);
+      if (gasta <= 0) return;
+      if (had - gasta <= 0) delete statuses[a.status];
+      else statuses[a.status] = had - gasta;
+      ctx.events.push({ type: "status", target: a.target, status: a.status, amount: -gasta, total: Math.max(0, had - gasta) });
       return;
     }
     case "draw":
@@ -561,6 +595,11 @@ function execute(ctx: Ctx, a: GameAction): void {
         amount = Math.min(amount, sombraMaxima(state) - (statuses["umbra"] ?? 0));
         if (amount <= 0) return;
       }
+      // Fúria e Armadura (Guerreiro): não passam do máximo.
+      if (targetRef === "player" && amount > 0 && (a.status === "furia" || a.status === "armadura")) {
+        amount = limitarGanho(state, a.status, amount);
+        if (amount <= 0) return;
+      }
       // Quem aplica pode somar a mais (ex.: Aura Flamejante).
       if (a.source !== undefined && amount > 0) amount += appliedBonus(ctx, a.source, a.status);
       // Melhorias entre runs: a primeira aplicação do combate soma a mais (só quando é o jogador que aplica).
@@ -570,6 +609,7 @@ function execute(ctx: Ctx, a: GameAction): void {
       else statuses[a.status] = total;
       ctx.events.push({ type: "status", target: targetRef, status: a.status, amount, total });
       if (amount > 0) enqueue(ctx, statusAppliedHooks(ctx, targetRef, a.status, amount, a.source));
+      if (a.status === "armadura" && amount > 0 && targetRef === "player") enqueue(ctx, aoGanharArmadura(ctx));
       // Fúria Sangrenta: aplicar 3 ou mais Sangramento de uma vez dá 2 de bloqueio.
       if (a.status === "bleed" && amount >= 3 && a.source === "player" && umaVezPorTurno(state, "furia-sangrenta")) enqueue(ctx, [{ type: "gainBlock", target: "player", amount: 2 }]);
       // Raiz do Mundo (Guardião): sempre que o jogador aplica Enraizamento a um inimigo, causa dano a ele (o valor do talento).
@@ -645,8 +685,9 @@ function execute(ctx: Ctx, a: GameAction): void {
       if (!keepsBlock(state, "player")) {
         // Tronco Firme: o bloqueio do 1º turno passa para o 2º. Coração de Carvalho: até 5 de bloqueio passa de um turno para o outro.
         const guarda = state.turn === 2 && talento(state, "tronco-firme") > 0 ? state.player.block : Math.min(state.player.block, talento(state, "coracao-de-carvalho"));
-        state.player.block = guarda;
+        state.player.block = Math.max(guarda, bloqueioGuardado(state)); // Fortaleza Viva (Guerreiro) guarda até 4 de bloqueio
       }
+      fecharTurnoInimigo(ctx); // Guerreiro: o dano recebido no turno inimigo vira o "último turno" da Vingança
       limparEsquivas(ctx); // a Esquiva (e o Contra-Ataque) que sobrou some, como o bloqueio
       limparAtaqueTemporario(ctx); // Transfusão: o ataque extra dos aliados valia só no turno anterior
       state.player.energy = state.player.maxEnergy;
@@ -663,6 +704,7 @@ function execute(ctx: Ctx, a: GameAction): void {
         // Relíquias de início de combate entram depois de o bloqueio zerar e antes da compra.
         ...(state.turn === 1 ? relicHooks(ctx, "combatStart") : []),
         ...(state.turn === 1 ? startBlock(ctx) : []),
+        ...(state.turn === 1 ? inicioDoCombate(state) : []), // Colosso (Guerreiro)
         ...talentosDoInicioDoTurno(state), // Vanguarda (aliados atacam no 1º turno) e Pele de Cera
         ...porSi,
         { type: "draw", amount: count },
@@ -696,7 +738,7 @@ function execute(ctx: Ctx, a: GameAction): void {
       resetCombo(ctx); // o Combo não passa de um turno para o outro
       // Lua Minguante: ganha bloqueio ao encerrar o turno, antes de os inimigos agirem.
       const minguante: GameAction[] = faseAtiva(state, MINGUANTE) ? [{ type: "gainBlock", target: "player", amount: BLOQUEIO_DA_MINGUANTE }] : [];
-      enqueue(ctx, [...handEnd, ...minguante, ...turnEndHooks(ctx, "player")]);
+      enqueue(ctx, [...handEnd, ...minguante, ...fimDoTurno(ctx), ...turnEndHooks(ctx, "player")]);
       return;
     }
     case "startEnemyTurn": {

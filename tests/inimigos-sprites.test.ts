@@ -1,0 +1,178 @@
+// Sprites dos inimigos (slime-verde, morcego, goblin, goblin-menor): catálogo, área do corpo visível, mira e animações no combate.
+import { readFileSync } from "node:fs";
+import { beforeEach, describe, expect, it } from "vitest";
+import { fullProfile } from "../src/engine";
+import { content as C } from "../src/data";
+import { legacy } from "./fixtures/legacy";
+import { carregarSprite, limparCacheDeSprites, type DepsDeCarregamento, type Fonte, type SpriteAnimado } from "../src/render/sprites";
+import { SPRITES_INIMIGOS } from "../src/render/catalogo";
+import { App } from "../src/ui/app";
+import { Game } from "../src/ui/game";
+import { CHAO_Y, ESCALA_BASE, UNIT, enemyPlace, enemyRect, intentRect } from "../src/ui/layout";
+import { Renderer } from "../src/ui/render";
+
+const json = (folha: string) => JSON.parse(readFileSync(new URL(`../public${folha}`, import.meta.url), "utf8"));
+
+beforeEach(() => limparCacheDeSprites());
+
+describe("catálogo dos inimigos", () => {
+  it("liga os ids aos quatro inimigos; o goblin-menor é o goblin a 85%", () => {
+    expect(Object.keys(SPRITES_INIMIGOS).sort()).toEqual(["goblin", "goblin-menor", "morcego", "slime-verde"]);
+    expect(SPRITES_INIMIGOS["slime-verde"]!.folha).toMatch(/slime_verde\/inimigo_slime_verde_v1\.json$/);
+    expect(SPRITES_INIMIGOS["morcego"]!.folha).toMatch(/morcego\/inimigo_morcego_v1\.json$/);
+    expect(SPRITES_INIMIGOS["goblin-menor"]!.folha).toBe(SPRITES_INIMIGOS["goblin"]!.folha);
+    expect([SPRITES_INIMIGOS["goblin"]!.escala, SPRITES_INIMIGOS["goblin-menor"]!.escala]).toEqual([1, 0.85]);
+  });
+
+  it("todo id do catálogo é um inimigo do jogo", () => {
+    for (const id of Object.keys(SPRITES_INIMIGOS)) expect(C.enemies[id], id).toBeDefined();
+  });
+
+  it("as folhas têm as quatro animações, âncora no chão e a duração do morrer bate com o catálogo", () => {
+    for (const [id, arte] of Object.entries(SPRITES_INIMIGOS)) {
+      const j = json(arte.folha);
+      expect(Object.keys(j.animacoes).sort(), id).toEqual(["atacar", "dano", "morrer", "parado"]);
+      expect(j.animacoes.parado.loop).toBe(true);
+      for (const n of ["atacar", "dano", "morrer"]) expect(j.animacoes[n].loop, `${id} ${n}`).toBe(false);
+      expect(j.ancora).toEqual({ x: j.frame.largura / 2, y: 152 });
+      expect(arte.morteMs, id).toBe(Math.round((j.animacoes.morrer.quadros.length / j.animacoes.morrer.fps) * 1000));
+      expect(arte.altura, id).toBeLessThanOrEqual(j.ancora.y);
+    }
+  });
+});
+
+describe("área do inimigo = o corpo visível", () => {
+  const k = (escala: number, fx = 1) => (ESCALA_BASE * escala * fx) / UNIT;
+
+  it("com arte, a área é a do corpo (e termina nos pés); sem arte, é a caixa antiga", () => {
+    const slime = enemyRect(0, 1, "slime-verde");
+    expect(slime.h).toBe(Math.round(34 * k(1)));
+    expect(slime.y + slime.h).toBe(CHAO_Y);
+    expect(Math.abs(slime.x + slime.w / 2 - enemyPlace(0, 1).cx)).toBeLessThanOrEqual(1);
+    expect(enemyRect(0, 1, "ogro")).toEqual(enemyRect(0, 1)); // sem arte
+    expect(enemyRect(0, 1).h).toBe(92);
+  });
+
+  it("o goblin-menor tem 85% do goblin, na mesma escala única", () => {
+    const g = enemyRect(0, 1, "goblin"), m = enemyRect(0, 1, "goblin-menor");
+    expect(g.h).toBe(Math.round(76 * k(1)));
+    expect(m.h).toBe(Math.round(76 * k(1, 0.85)));
+    expect(m.y + m.h).toBe(CHAO_Y);
+  });
+
+  it("o morcego voa: a área sobe do chão (a âncora é a do chão) e a intenção vem logo acima do corpo", () => {
+    const b = enemyRect(0, 1, "morcego");
+    expect(b.y + b.h).toBe(CHAO_Y - Math.round(40 * k(1)));
+    expect(b.h).toBe(Math.round(82 * k(1)) - Math.round(40 * k(1)));
+    expect(intentRect(0, 1, "morcego").y + 13).toBe(b.y);
+  });
+});
+
+/** Um combate com a tela de verdade e os sprites de inimigos carregados das folhas reais (a imagem é de mentira). */
+async function combate(encounter: string) {
+  const app = new App(legacy, { seed: 4, character: "guerreiro", profile: fullProfile(legacy) }, () => 1);
+  app.run = { ...app.run, relics: [], position: { floor: 1, index: 0 }, path: [{ floor: 1, index: 0 }], phase: "combat" };
+  (app as unknown as { afterChange(p: string): void }).afterChange("map");
+  const g = new Game(legacy, { seed: 4, character: "guerreiro", encounter }, () => 1);
+  g.update(100_000);
+  app.game = g;
+  g.state.enemies.forEach((e) => { e.hp = e.maxHp = 999; });
+  g.view.enemies.forEach((e) => { e.hp = 999; });
+  const draws: { nome: string }[] = [];
+  const store: Record<string | symbol, unknown> = {};
+  const ctx = new Proxy(store, {
+    get(t, p) {
+      if (p in t) return t[p];
+      if (p === "measureText") return (s: string) => ({ width: s.length * 6 });
+      return (...args: unknown[]) => { if (p === "drawImage") draws.push(args[0] as { nome: string }); };
+    },
+    set(t, p, v) { t[p] = v; return true; },
+  }) as unknown as CanvasRenderingContext2D;
+  const d: DepsDeCarregamento = {
+    json: async (url) => json(url),
+    imagem: async () => ({ width: 21 * 160, height: 160, nome: "folha" } as unknown as Fonte),
+    criarCanvas: (w, h) => ({ width: w, height: h, getContext: () => ctx, nome: "tinta" } as never),
+  };
+  const renderer = new Renderer(ctx, app, 1, (u) => carregarSprite(u, d));
+  const frames = (n: number, ms = 16) => { for (let i = 0; i < n; i++) { app.update(ms); renderer.frame(); } };
+  frames(1);
+  await new Promise((r) => setTimeout(r, 20));
+  frames(1);
+  const anims = () => (renderer as unknown as { inimigoAnims: Map<number, SpriteAnimado> }).inimigoAnims;
+  const nomes = () => g.view.enemies.map((e) => anims().get(e.uid)?.nome);
+  const folhas = () => { draws.length = 0; frames(1); return draws.filter((x) => x.nome === "folha").length; };
+  return { g, frames, anims, nomes, folhas, app };
+}
+
+const dispatch = (g: Game, a: unknown) => (g as unknown as { dispatch(a: unknown): void }).dispatch(a);
+
+describe("inimigos com sprite no combate", () => {
+  it("cada inimigo tem o seu sprite parado em loop, desenhado como sprite (não como caixa)", async () => {
+    const c = await combate("dupla-de-goblins");
+    expect(c.anims().size).toBe(2);
+    expect(c.nomes()).toEqual(["parado", "parado"]);
+    expect(c.folhas()).toBe(2);
+  });
+
+  it("inimigo sem sprite continua como caixa", async () => {
+    const c = await combate("duo-inicial"); // os inimigos de treino do conjunto de teste não têm arte
+    const comArte = c.g.state.enemies.filter((e) => SPRITES_INIMIGOS[e.defId]).length;
+    expect(c.anims().size).toBe(comArte);
+    expect(c.folhas()).toBe(comArte);
+  });
+
+  it("a mira por clique e por mouse usa a área do corpo, não a caixa antiga", async () => {
+    const c = await combate("dupla-de-goblins");
+    const { g } = c;
+    const corpo = g.areaDoInimigo(0);
+    const antiga = enemyRect(0, 2);
+    expect(corpo.w).toBeLessThan(antiga.w);
+    g.state.hand = [{ uid: 9000, id: "golpe" }];
+    g.view.hand = [{ uid: 9000, id: "golpe" }] as never;
+    g.state.player.energy = 5;
+    g.keyDown("1");
+    const outro = g.areaDoInimigo(1);
+    g.pointerMove(outro.x + outro.w / 2, outro.y + outro.h / 2);
+    expect(g.mira).toBe(1);
+    g.pointerMove(corpo.x + corpo.w / 2, corpo.y + corpo.h / 2);
+    expect(g.mira).toBe(0);
+    g.pointerMove(outro.x + outro.w / 2, outro.y + outro.h / 2);
+    g.pointerMove(antiga.x + 1, antiga.y + antiga.h / 2); // dentro da caixa antiga, fora do corpo
+    expect(g.mira).toBe(1); // o mouse não pegou o inimigo 0
+  });
+
+  it("atacar quando o inimigo ataca, dano ao levar dano", async () => {
+    const c = await combate("dupla-de-goblins");
+    c.g.state.hand = [{ uid: 9000, id: "golpe" }];
+    c.g.view.hand = [{ uid: 9000, id: "golpe" }] as never;
+    c.g.state.player.energy = 5;
+    dispatch(c.g, { type: "playCard", handIndex: 0, targetIndex: 0 });
+    let visto = false;
+    for (let i = 0; i < 100 && !visto; i++) { c.frames(1); visto = c.nomes()[0] === "dano"; }
+    expect(visto).toBe(true);
+    dispatch(c.g, { type: "endTurn" });
+    let atacou = false;
+    for (let i = 0; i < 300 && !atacou; i++) { c.frames(1); atacou = c.nomes().includes("atacar"); }
+    expect(atacou).toBe(true);
+  });
+
+  it("morrer: toca inteiro e só então some; o outro inimigo continua na tela", async () => {
+    const c = await combate("dupla-de-goblins");
+    c.g.state.enemies[0]!.hp = 1;
+    c.g.view.enemies[0]!.hp = 1;
+    c.g.state.hand = [{ uid: 9000, id: "golpe" }];
+    c.g.view.hand = [{ uid: 9000, id: "golpe" }] as never;
+    c.g.state.player.energy = 5;
+    dispatch(c.g, { type: "playCard", handIndex: 0, targetIndex: 0 });
+    const uid = c.g.view.enemies[0]!.uid;
+    let morrendo = false;
+    for (let i = 0; i < 200 && !morrendo; i++) { c.frames(1); morrendo = c.anims().get(uid)?.nome === "morrer"; }
+    expect(morrendo).toBe(true);
+    expect(c.g.view.enemies[0]!.dead).toBe(true);
+    expect(c.folhas()).toBe(2); // ainda desenhado enquanto toca
+    c.frames(80, 16); // passa dos 750 ms do morrer
+    expect(c.anims().get(uid)!.terminou).toBe(true);
+    c.frames(20, 16);
+    expect(c.folhas()).toBe(1); // sumiu; sobra só o vivo
+  });
+});

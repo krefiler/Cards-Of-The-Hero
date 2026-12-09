@@ -63,6 +63,7 @@ async function combate() {
     state: { hand: { uid: number; id: string }[]; player: { energy: number; hp: number }; enemies: { hp: number; maxHp: number }[] };
     view: { hand: unknown[]; enemies: { hp: number }[] };
     dispatch(a: unknown): void;
+    areaDoInimigo(i: number): { x: number; y: number; w: number; h: number };
   };
   g.state.enemies.forEach((e) => { e.hp = e.maxHp = 999; });
   g.view.enemies.forEach((e) => { e.hp = 999; });
@@ -104,7 +105,7 @@ describe("efeitos do Necromante no combate", () => {
     c.joga("toque-sombrio", 0);
     expect(c.ate(() => c.efeitos().includes("toque_espectral"))).toBe(true);
     const p = c.r.bib!.ativos.find((e) => e.nome === "toque_espectral")!;
-    const alvo = enemyRect(0, c.g.view.enemies.length);
+    const alvo = c.g.areaDoInimigo(0);
     expect(p.ate).toEqual({ x: alvo.x + alvo.w / 2, y: alvo.y + alvo.h / 2 });
     expect(c.ate(() => c.efeitos().includes("impacto_espectral"))).toBe(true);
     const i = c.r.bib!.ativos.find((e) => e.nome === "impacto_espectral")!;
@@ -251,7 +252,7 @@ describe("efeitos do Necromante no combate", () => {
     c.joga("toque-sombrio", 0);
     expect(c.ate(() => c.efeitos().includes("impacto_espectral"))).toBe(true);
     const i = c.r.bib!.ativos.find((e) => e.nome === "impacto_espectral")!;
-    const alvo = enemyRect(0, c.g.view.enemies.length);
+    const alvo = c.g.areaDoInimigo(0);
     expect(i.escala).toBeDefined();
     expect(TAMANHO_VISIVEL_POR_EFEITO["impacto_espectral"]!.w * i.escala!).toBeLessThanOrEqual(alvo.w * 2 + 1e-6);
   });

@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { fullProfile, type CombatState } from "../src/engine";
 import { content as C } from "../src/data";
 import { App } from "../src/ui/app";
-import { enemyRect } from "../src/ui/layout";
 
 type G = {
   state: CombatState; view: { hand: unknown[]; enemies: unknown[] }; mira: number; mirando: boolean; selected: number | null;
@@ -165,13 +164,13 @@ describe("mira pelo teclado", () => {
 });
 
 describe("mira: teclado e mouse juntos", () => {
-  const centro = (i: number) => { const r = enemyRect(i); return { x: r.x + r.w / 2, y: r.y + r.h / 2 }; };
+  const centro = (g: unknown, i: number) => { const r = (g as { areaDoInimigo(i: number): { x: number; y: number; w: number; h: number } }).areaDoInimigo(i); return { x: r.x + r.w / 2, y: r.y + r.h / 2 }; };
 
   it("passar o mouse num inimigo move o destaque; as setas continuam a partir dele", () => {
     const { g, mao } = setup();
     mao(["golpe"]);
     g.keyDown("1");
-    const c = centro(2);
+    const c = centro(g, 2);
     g.pointerMove(c.x, c.y);
     expect(g.mira).toBe(2);
     g.keyDown("ArrowLeft");
@@ -182,7 +181,7 @@ describe("mira: teclado e mouse juntos", () => {
     const { g, mao, vida } = setup();
     mao(["golpe"]);
     g.keyDown("1");
-    const c = centro(1);
+    const c = centro(g, 1);
     g.pointerDown(c.x, c.y);
     expect(vida()[1]).toBeLessThan(999);
     expect(g.mirando).toBe(false);

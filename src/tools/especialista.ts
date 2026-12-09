@@ -15,6 +15,7 @@ import { botStepAntigo, chooseDiscard, staticCardValue } from "./bot";
 const NO_INIMIGO: Record<string, number> = { vulnerable: 3, weak: 2.5, mark: 5, burn: 1.6, chill: 2, shock: 1.8, stunned: 14, rooted: 3 };
 const NO_HEROI: Record<string, number> = {
   strength: 6, combo: 1.2, arcaneCharge: 2.5, instability: 0, thorns: 2, tactical: 3, barricade: 12, ritual: 6, hunter: 4, quiver: 2, calmAim: 3,
+  armadura: 4, furia: 2.5, peleDeFerro: 6, sangueFervendo: 8, inabalavel: 6,
 };
 
 /** Dano que as intenções causariam no herói (o golpe de alvo único desviado por uma Provocação não conta: vai no aliado). */
@@ -230,6 +231,7 @@ export function etiquetas(def: CardDef): Set<string> {
   for (const e of def.effects.flatMap((x) => (x.type === "repeat" ? x.effects : [x]))) {
     if (e.type === "damage" && (e.hits ?? 1) >= 3) t.add("multi");
     if (e.type === "bleedBurst") t.add("bleed");
+    if (e.type === "spendStatus") t.add("furia");
     switch (e.type) {
       case "damage": t.add("dmg"); break;
       case "block": t.add("block"); break;
@@ -244,6 +246,8 @@ export function etiquetas(def: CardDef): Set<string> {
         if (["poison", "mark", "burn", "chill", "shock", "vulnerable", "weak", "strength", "arcaneCharge", "rooted"].includes(st)) t.add(st === "arcaneCharge" ? "charge" : st);
         if (st === "bleed") t.add("bleed");
         if (st === "dodge") t.add("dodge");
+        if (st === "armadura") t.add("armor");
+        if (st === "furia") t.add("furia");
         if (st === "umbra") t.add("umbra");
         if (["symbiosis", "forestRage", "eternalSeeding", "motherTree", "ancientForest", "heartForest"].includes(st)) t.add("ally");
         break;
@@ -258,7 +262,7 @@ export function etiquetas(def: CardDef): Set<string> {
 }
 
 const ARQUETIPO: Record<string, Record<string, number>> = {
-  guerreiro: { block: 2, strength: 3, dmg: 1, vulnerable: 1.5 },
+  guerreiro: { block: 1.5, armor: 2.5, furia: 2.5, dmg: 1, vulnerable: 1 },
   mago: { burn: 2.5, chill: 2.5, shock: 2.5, aoe: 1.5, charge: 1.5 },
   elfa: { mark: 3, dmg: 1.2, poison: 1, draw: 1 },
   espadachim: { combo: 3, charge: 3, dmg: 1, draw: 1.5 },

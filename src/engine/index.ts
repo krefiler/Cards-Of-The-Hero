@@ -12,6 +12,7 @@ export * from "./alquimia";
 export * from "./aliados";
 export * from "./necromante";
 export * from "./assassino";
+export * from "./guerreiro";
 export * from "./events";
 export { actScale, scaleDown, spawnEnemy } from "./scaling";
 export { MAX_ENEMIES } from "./context";

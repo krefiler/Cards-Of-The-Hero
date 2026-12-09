@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { fullProfile } from "../src/engine";
 import { content as C } from "../src/data";
 import { App } from "../src/ui/app";
-import { BACK_BUTTON, END_TURN, areaUtil, canvasOffset, displayMetrics, enemyRect, handRects, pedeGirar } from "../src/ui/layout";
+import { BACK_BUTTON, END_TURN, areaUtil, canvasOffset, displayMetrics, handRects, pedeGirar, type Rect } from "../src/ui/layout";
 import { readFileSync } from "node:fs";
 
 const centro = (r: { x: number; y: number; w: number; h: number }) => ({ x: Math.round(r.x + r.w / 2), y: Math.round(r.y + r.h / 2) });
@@ -78,7 +78,7 @@ describe("toque no combate", () => {
     const app = combate();
     const g = app.game as unknown as {
       state: { hand: { uid: number; id: string }[]; player: { energy: number }; enemies: { hp: number; maxHp: number; defId: string; statuses: Record<string, number> }[] };
-      view: { hand: unknown[]; enemies: unknown[] }; mirando: boolean; busy: boolean;
+      view: { hand: unknown[]; enemies: unknown[] }; mirando: boolean; busy: boolean; areaDoInimigo(i: number): Rect;
     };
     while (g.state.enemies.length < 2) g.state.enemies.push({ ...g.state.enemies[0]!, statuses: {} });
     g.view.enemies = g.state.enemies.map((e) => ({ ...(g.view.enemies[0] as object), hp: e.hp }));
@@ -91,15 +91,15 @@ describe("toque no combate", () => {
     expect(g.mirando).toBe(false);
     app.tocar(centro(handRects(1)[0]!).x, centro(handRects(1)[0]!).y, 0);
     expect(g.mirando).toBe(true);
-    const e = centro(enemyRect(1, g.state.enemies.length));
+    const e = centro(g.areaDoInimigo(1));
     app.tocar(e.x, e.y, 0);
     expect(g.state.hand).toHaveLength(0);
   });
 
   it("segurar mostra a dica do inimigo e soltar a esconde", () => {
     const app = combate();
-    const g = app.game as unknown as { hoverEnemy: number; state: { enemies: unknown[] } };
-    const e = centro(enemyRect(0, g.state.enemies.length));
+    const g = app.game as unknown as { hoverEnemy: number; state: { enemies: unknown[] }; areaDoInimigo(i: number): Rect };
+    const e = centro(g.areaDoInimigo(0));
     app.segurar(e.x, e.y);
     expect(g.hoverEnemy).toBe(0);
     app.soltar();

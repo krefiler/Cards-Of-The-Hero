@@ -92,13 +92,13 @@ describe("save editado à mão", () => {
 
   it("melhorias legítimas, no máximo possível, não são confundidas com trapaça", () => {
     const maxed: Profile = {
-      ...createProfile(), xp: { guerreiro: 1e6 },
+      ...createProfile(), xp: { mago: 1e6 },
       workshop: Object.fromEntries(C.progression.workshop.map((w) => [w.id, w.costs.length])),
-      talents: { guerreiro: Object.fromEntries(C.progression.talents.filter((t) => t.character === "guerreiro").map((t) => [t.id, t.costs.length])) },
+      talents: { mago: Object.fromEntries(C.progression.talents.filter((t) => t.character === "mago").map((t) => [t.id, t.costs.length])) },
     };
-    const mods = activeModifiers(C, maxed, "guerreiro");
-    expect(restoreRun(C, serializeRun(createRun(C, { seed: 3, character: "guerreiro", ascension: 8, modifiers: mods }))).ok).toBe(true);
-    expect(restoreRun(C, serializeRun(createRun(C, { seed: 3, character: "guerreiro", modifiers: mods, balanced: true }))).ok).toBe(true);
+    const mods = activeModifiers(C, maxed, "mago");
+    expect(restoreRun(C, serializeRun(createRun(C, { seed: 3, character: "mago", ascension: 8, modifiers: mods }))).ok).toBe(true);
+    expect(restoreRun(C, serializeRun(createRun(C, { seed: 3, character: "mago", modifiers: mods, balanced: true }))).ok).toBe(true);
   });
 
   it("nenhuma run jogada de verdade vira 'impossível': o robô joga e cada passo é restaurado", () => {
@@ -131,7 +131,7 @@ describe("save editado à mão", () => {
 });
 
 describe("perfil editado à mão", () => {
-  const good: Profile = { ...createProfile(), runs: 3, essence: 200, xp: { guerreiro: 400 }, talents: { guerreiro: { "pele-grossa": 2 } }, workshop: { "corpo-forte": 1 } };
+  const good: Profile = { ...createProfile(), runs: 3, essence: 200, xp: { mago: 400 }, talents: { mago: { "pele-arcana": 2 } }, workshop: { "corpo-forte": 1 } };
 
   it("o perfil de verdade carrega; mudar a Essência, o XP ou os talentos no texto quebra a assinatura", () => {
     const text = serializeProfile(good);
@@ -143,7 +143,7 @@ describe("perfil editado à mão", () => {
     };
     for (const patch of [
       (p: Record<string, unknown>) => { p["essence"] = 999999; },
-      (p: Record<string, unknown>) => { p["xp"] = { guerreiro: 999999 }; },
+      (p: Record<string, unknown>) => { p["xp"] = { mago: 999999 }; },
       (p: Record<string, unknown>) => { p["workshop"] = { "segunda-chance": 1 }; },
       (p: Record<string, unknown>) => { p["unlocked"] = ["chefe-do-ato-1"]; },
     ]) {
@@ -160,12 +160,12 @@ describe("perfil editado à mão", () => {
     expect(forged({ runs: -1 })).toMatchObject({ ok: false });
     expect(forged({ workshop: { "corpo-forte": 99 } })).toMatchObject({ ok: false });
     expect(forged({ workshop: { inventada: 1 } })).toMatchObject({ ok: false });
-    expect(forged({ talents: { guerreiro: { "pele-grossa": 5 } } })).toMatchObject({ ok: false });
-    expect(forged({ talents: { guerreiro: { fantasma: 1 } } })).toMatchObject({ ok: false });
-    expect(forged({ talents: { guerreiro: { "pele-grossa": 2, veterano: 1, "maos-firmes": 1 } }, xp: { guerreiro: 100 } })).toMatchObject({ ok: false }); // mais talentos que pontos
+    expect(forged({ talents: { mago: { "pele-arcana": 5 } } })).toMatchObject({ ok: false });
+    expect(forged({ talents: { mago: { fantasma: 1 } } })).toMatchObject({ ok: false });
+    expect(forged({ talents: { mago: { "pele-arcana": 2, "mente-agucada": 1, "reserva-de-mana": 1 } }, xp: { mago: 100 } })).toMatchObject({ ok: false }); // mais talentos que pontos
     expect(forged({ ascension: { guerreiro: 99 } })).toMatchObject({ ok: false });
     expect(forged({ unlocked: ["marco-inventado"] })).toMatchObject({ ok: false });
-    expect(forged({ xp: { guerreiro: 999999 } })).toMatchObject({ ok: true }); // XP e Essência altos não dá para provar: só a assinatura os guarda
+    expect(forged({ xp: { mago: 999999 } })).toMatchObject({ ok: true }); // XP e Essência altos não dá para provar: só a assinatura os guarda
   });
 
   it("o navegador descarta o perfil alterado, guarda uma cópia e recomeça limpo (e volta a gravar)", () => {
@@ -202,7 +202,7 @@ describe("perfil editado à mão", () => {
     app.pressTitle(1);
     app.keyDown("1");
     app.keyDown("Enter");
-    expect(app.run.maxHp).toBe(75 + 6 + 2);
+    expect(app.run.maxHp).toBe(92 + 2); // Guerreiro + Corpo Forte (os talentos do perfil são do Mago)
     expect(restoreRun(C, store.getItem(SAVE_KEY)!).ok).toBe(true);
   });
 });

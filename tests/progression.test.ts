@@ -8,14 +8,29 @@ import {
   cappedHpBonus, claimHeritage, combatOptions, createCombat, createProfile, createRun, endTurn, enterRoom, essenceFor, evaluateCombatEnd,
   evaluateRunEnd, finishCombat, floorsCleared, levelFromXp, levelProgress, lockedIds, modifiedCard, playCard, potionSlotsOf, removalPrice,
   restoreProfile, restoreRun, serializeProfile, serializeRun, settleRun, sumModifiers, talentPoints, talentsOf, workshopCost,
-  type CombatEvent, type CombatState, type Modifier, type Profile, type RunState,
+  type CombatEvent, type CombatState, type Modifier, type RawContent, type Profile, type RunState,
 } from "../src/engine";
-import { content as C, rawContent } from "../src/data";
+import { rawContent as rawReal } from "../src/data";
+import talentosAntigos from "./fixtures/guerreiro-talentos-antigos.json";
 import { botStep } from "../src/tools/bot";
 import { App } from "../src/ui/app";
 import { MemoryStore, PROFILE_KEY, SAVE_KEY } from "../src/ui/storage";
 import { withHand, withStatus } from "./helpers";
 
+// Estes testes exercitam a mecânica dos talentos soltos (6 por personagem). O Guerreiro agora tem árvore
+// (tests/guerreiro.test.ts), então aqui ele volta a ter os 6 talentos soltos de antes, só neste conteúdo de teste.
+const progReal = rawReal.progression!;
+const rawContent: RawContent = {
+  ...rawReal,
+  // Vida 75 como nas contas deste arquivo (a vida real do Guerreiro é testada em tests/guerreiro.test.ts).
+  characters: rawReal.characters.map((c) => (c.id === "guerreiro" ? { ...c, maxHp: 75 } : c)),
+  progression: {
+    ...progReal,
+    talents: [...progReal.talents.filter((t) => t.character !== "guerreiro"), ...(talentosAntigos as unknown as typeof progReal.talents)],
+    trees: (progReal.trees ?? []).filter((t) => t.character !== "guerreiro"),
+  } as RawContent["progression"],
+};
+const C = buildContent(rawContent);
 const P = C.progression;
 const mk = (character = "guerreiro", extra: Parameters<typeof createRun>[1] extends infer O ? Partial<O> : never = {}) =>
   createRun(C, { seed: 5, character, ...extra });
@@ -387,7 +402,7 @@ describe("talentos no combate", () => {
     expect(s.player.block).toBe(3); // Veterano: começa o combate com 3 de bloqueio
     s = withHand(s, ["golpe", "golpe+", "defesa"], 5);
     expect(dmg(playCard(C, s, 0, 0).events)[0]!.amount).toBe(7);
-    expect(dmg(playCard(C, s, 1, 0).events)[0]!.amount).toBe(10); // a melhorada também
+    expect(dmg(playCard(C, s, 1, 0).events)[0]!.amount).toBe(9); // a melhorada também
     expect(playCard(C, s, 2).state.player.block).toBe(3 + 6);
     expect(dmg(playCard(C, withHand(fight("guerreiro", []), ["golpe"], 5), 0, 0).events)[0]!.amount).toBe(6);
   });
@@ -452,7 +467,7 @@ describe("talentos no combate", () => {
     expect(modifiedCard(def, [])).toBe(def);
     expect(modifiedCard(def, [{ type: "cardDamage", card: "centelha", amount: 5 }])).toBe(def);
     expect(modifiedCard(def, [{ type: "cardDamage", card: "golpe", amount: 2 }]).effects).toEqual([{ type: "damage", amount: 8 }]);
-    expect(modifiedCard(C.cards["golpe+"]!, [{ type: "cardDamage", card: "golpe", amount: 2 }]).effects).toEqual([{ type: "damage", amount: 11 }]);
+    expect(modifiedCard(C.cards["golpe+"]!, [{ type: "cardDamage", card: "golpe", amount: 2 }]).effects).toEqual([{ type: "damage", amount: 10 }]);
     expect(modifiedCard(C.cards["marcar-alvo"]!, [{ type: "cardStatus", card: "marcar-alvo", amount: 1, status: "poison" }])).toBe(C.cards["marcar-alvo"]);
   });
 });

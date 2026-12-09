@@ -41,11 +41,12 @@
   "hpBonusCap": 0.2,
   "talents": [
     {
-      "id": "pele-grossa",
+      "id": "gu-pele-grossa",
       "character": "guerreiro",
       "name": "Pele Grossa",
-      "description": "+3 de vida máxima por nível.",
+      "description": "+3 de vida máxima por nível (3 níveis).",
       "costs": [
+        1,
         1,
         1
       ],
@@ -54,73 +55,13 @@
           "type": "maxHp",
           "amount": 3
         }
-      ]
-    },
-    {
-      "id": "maos-firmes",
-      "character": "guerreiro",
-      "name": "Mãos Firmes",
-      "description": "O Golpe inicial causa +1 de dano.",
-      "costs": [
-        1
       ],
-      "effects": [
-        {
-          "type": "cardDamage",
-          "card": "golpe",
-          "amount": 1
-        }
-      ]
+      "branch": "tronco",
+      "floor": 0,
+      "slot": 0
     },
     {
-      "id": "escudo-treinado",
-      "character": "guerreiro",
-      "name": "Escudo Treinado",
-      "description": "A Defesa inicial dá +1 de bloqueio.",
-      "costs": [
-        1
-      ],
-      "effects": [
-        {
-          "type": "cardBlock",
-          "card": "defesa",
-          "amount": 1
-        }
-      ]
-    },
-    {
-      "id": "veterano",
-      "character": "guerreiro",
-      "name": "Veterano",
-      "description": "Começa cada combate com 3 de bloqueio.",
-      "costs": [
-        1
-      ],
-      "effects": [
-        {
-          "type": "combatBlock",
-          "amount": 3
-        }
-      ]
-    },
-    {
-      "id": "folego-de-ferro",
-      "character": "guerreiro",
-      "name": "Fôlego de Ferro",
-      "description": "A Medalha de Ferro cura +3.",
-      "costs": [
-        1
-      ],
-      "effects": [
-        {
-          "type": "relicAmount",
-          "relic": "medalha-de-ferro",
-          "amount": 3
-        }
-      ]
-    },
-    {
-      "id": "heranca-de-guerra",
+      "id": "gu-heranca-de-guerra",
       "character": "guerreiro",
       "name": "Herança de Guerra",
       "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
@@ -133,7 +74,706 @@
           "rarity": "uncommon",
           "choices": 3
         }
-      ]
+      ],
+      "branch": "tronco",
+      "floor": 0,
+      "slot": 1
+    },
+    {
+      "id": "gu-escudo-treinado",
+      "character": "guerreiro",
+      "name": "Escudo Treinado",
+      "description": "Defesa dá +1 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "defesa",
+          "amount": 1
+        }
+      ],
+      "branch": "muralha",
+      "floor": 1,
+      "slot": 0
+    },
+    {
+      "id": "gu-aparar-agil",
+      "character": "guerreiro",
+      "name": "Aparar Ágil",
+      "description": "Aparar compra +1 carta.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardAppend",
+          "card": "aparar",
+          "effect": {
+            "type": "draw",
+            "amount": 1
+          }
+        }
+      ],
+      "branch": "muralha",
+      "floor": 2,
+      "slot": 0
+    },
+    {
+      "id": "gu-muralha-solida",
+      "character": "guerreiro",
+      "name": "Muralha Sólida",
+      "description": "Muralha de Ferro dá +3 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "muralha-de-ferro",
+          "amount": 3
+        }
+      ],
+      "branch": "muralha",
+      "floor": 2,
+      "slot": 1
+    },
+    {
+      "id": "gu-postura-veterana",
+      "character": "guerreiro",
+      "name": "Postura Veterana",
+      "description": "Postura Firme dá +2 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "postura-firme",
+          "amount": 2
+        }
+      ],
+      "branch": "muralha",
+      "floor": 3,
+      "slot": 0
+    },
+    {
+      "id": "gu-escudada-afiada",
+      "character": "guerreiro",
+      "name": "Escudada Afiada",
+      "description": "Escudada causa +3 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "escudada",
+          "amount": 3
+        }
+      ],
+      "branch": "muralha",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "gu-bloqueio-firme",
+      "character": "guerreiro",
+      "name": "Bloqueio Firme",
+      "description": "A 1ª carta de bloqueio de cada turno dá +2 de bloqueio.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "bloqueio-firme",
+          "amount": 1
+        }
+      ],
+      "branch": "muralha",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "gu-retaliacao",
+      "character": "guerreiro",
+      "name": "Retaliação",
+      "description": "Retaliar dá +3 de bloqueio.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "retaliar",
+          "amount": 3
+        }
+      ],
+      "branch": "muralha",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "gu-peso-do-escudo",
+      "character": "guerreiro",
+      "name": "Peso do Escudo",
+      "description": "Escudada também aplica 1 de Fraco.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardAppend",
+          "card": "escudada",
+          "effect": {
+            "type": "applyStatus",
+            "status": "weak",
+            "amount": 1
+          }
+        }
+      ],
+      "branch": "muralha",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "gu-muralha-viva",
+      "character": "guerreiro",
+      "name": "Muralha Viva",
+      "description": "No fim do turno, com 15 ou mais de bloqueio, ganha 1 de Fúria.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "muralha-viva",
+          "amount": 1
+        }
+      ],
+      "branch": "muralha",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "gu-guarda-alta",
+      "character": "guerreiro",
+      "name": "Guarda Alta",
+      "description": "Com 20 ou mais de bloqueio, você tem +1 Espinho.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "guarda-alta",
+          "amount": 1
+        }
+      ],
+      "branch": "muralha",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "gu-reflexo-de-escudo",
+      "character": "guerreiro",
+      "name": "Reflexo de Escudo",
+      "description": "O 1º golpe de cada turno inimigo causa 2 a menos.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "reflexo-de-escudo",
+          "amount": 1
+        }
+      ],
+      "branch": "muralha",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "gu-fortaleza-viva",
+      "character": "guerreiro",
+      "name": "Fortaleza Viva",
+      "description": "No fim do turno, até 3 de bloqueio passa para o turno seguinte.",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "fortaleza-viva",
+          "amount": 1
+        }
+      ],
+      "branch": "muralha",
+      "floor": 7,
+      "slot": 0
+    },
+    {
+      "id": "gu-ombreira-reforcada",
+      "character": "guerreiro",
+      "name": "Ombreira Reforçada",
+      "description": "Erguer Escudo dá +1 de Armadura.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "erguer-escudo",
+          "amount": 1,
+          "status": "armadura"
+        }
+      ],
+      "branch": "aco",
+      "floor": 1,
+      "slot": 0
+    },
+    {
+      "id": "gu-placa-dupla",
+      "character": "guerreiro",
+      "name": "Placa Dupla",
+      "description": "Placa de Aço dá +1 de Armadura.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "placa-de-aco",
+          "amount": 1,
+          "status": "armadura"
+        }
+      ],
+      "branch": "aco",
+      "floor": 2,
+      "slot": 0
+    },
+    {
+      "id": "gu-forja-rapida",
+      "character": "guerreiro",
+      "name": "Forja Rápida",
+      "description": "A 1ª Fortaleza de cada combate custa 1 a menos.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "forja-rapida",
+          "amount": 1
+        }
+      ],
+      "branch": "aco",
+      "floor": 2,
+      "slot": 1
+    },
+    {
+      "id": "gu-rebites-firmes",
+      "character": "guerreiro",
+      "name": "Rebites Firmes",
+      "description": "A 1ª vez em cada turno que ganhar Armadura, ganha 1 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "rebites-firmes",
+          "amount": 1
+        }
+      ],
+      "branch": "aco",
+      "floor": 3,
+      "slot": 0
+    },
+    {
+      "id": "gu-liga-resistente",
+      "character": "guerreiro",
+      "name": "Liga Resistente",
+      "description": "Armadura máxima 9.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "liga-resistente",
+          "amount": 1
+        }
+      ],
+      "branch": "aco",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "gu-couraca-viva",
+      "character": "guerreiro",
+      "name": "Couraça Viva",
+      "description": "Pele de Ferro dá +1 de bloqueio.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "couraca-viva",
+          "amount": 1
+        }
+      ],
+      "branch": "aco",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "gu-espinhos-de-aco",
+      "character": "guerreiro",
+      "name": "Espinhos de Aço",
+      "description": "Com 4 ou mais de Armadura, você tem +1 Espinho.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "espinhos-de-aco",
+          "amount": 1
+        }
+      ],
+      "branch": "aco",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "gu-rebites",
+      "character": "guerreiro",
+      "name": "Rebites",
+      "description": "A cada 6 golpes recebidos, ganha 1 de Armadura.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "rebites",
+          "amount": 1
+        }
+      ],
+      "branch": "aco",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "gu-bastiao-leve",
+      "character": "guerreiro",
+      "name": "Bastião Leve",
+      "description": "Último Bastião custa 1 a menos.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "bastiao-leve",
+          "amount": 1
+        }
+      ],
+      "branch": "aco",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "gu-martelo-e-bigorna",
+      "character": "guerreiro",
+      "name": "Martelo e Bigorna",
+      "description": "Seus ataques causam +1 de dano a cada 3 de Armadura (até +1).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "martelo-e-bigorna",
+          "amount": 1
+        }
+      ],
+      "branch": "aco",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "gu-placas-soltas",
+      "character": "guerreiro",
+      "name": "Placas Soltas",
+      "description": "Ao perder Armadura, causa 1 de dano ao atacante.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "placas-soltas",
+          "amount": 1
+        }
+      ],
+      "branch": "aco",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "gu-colosso",
+      "character": "guerreiro",
+      "name": "Colosso",
+      "description": "Armadura máxima 10. No início do combate, ganha 1 de Armadura por 10% de vida máxima que falta (até 1).",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "colosso",
+          "amount": 1
+        }
+      ],
+      "branch": "aco",
+      "floor": 7,
+      "slot": 0
+    },
+    {
+      "id": "gu-sangue-quente",
+      "character": "guerreiro",
+      "name": "Sangue Quente",
+      "description": "Golpe de Fúria causa +1 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "golpe-de-furia",
+          "amount": 1
+        }
+      ],
+      "branch": "furia",
+      "floor": 1,
+      "slot": 0
+    },
+    {
+      "id": "gu-raiva-rapida",
+      "character": "guerreiro",
+      "name": "Raiva Rápida",
+      "description": "Grito de Guerra dá +1 de Fúria.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "grito-de-guerra",
+          "amount": 1,
+          "status": "furia"
+        }
+      ],
+      "branch": "furia",
+      "floor": 2,
+      "slot": 0
+    },
+    {
+      "id": "gu-contragolpe-duro",
+      "character": "guerreiro",
+      "name": "Contragolpe Duro",
+      "description": "Contragolpe causa 3x a Fúria.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "contragolpe-duro",
+          "amount": 1
+        }
+      ],
+      "branch": "furia",
+      "floor": 2,
+      "slot": 1
+    },
+    {
+      "id": "gu-grito-ameacador",
+      "character": "guerreiro",
+      "name": "Grito Ameaçador",
+      "description": "Brado aplica +1 de Fraco.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "brado",
+          "amount": 1,
+          "status": "weak"
+        }
+      ],
+      "branch": "furia",
+      "floor": 3,
+      "slot": 0
+    },
+    {
+      "id": "gu-raiva-contida",
+      "character": "guerreiro",
+      "name": "Raiva Contida",
+      "description": "Ira Contida dá +1 de Fúria.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "ira-contida",
+          "amount": 1,
+          "status": "furia"
+        }
+      ],
+      "branch": "furia",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "gu-golpe-furioso",
+      "character": "guerreiro",
+      "name": "Golpe Furioso",
+      "description": "Golpe Pesado dobra com 1 de Fúria a menos.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "golpe-furioso",
+          "amount": 1
+        }
+      ],
+      "branch": "furia",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "gu-explosao-cruel",
+      "character": "guerreiro",
+      "name": "Explosão Cruel",
+      "description": "Explosão de Fúria causa +1 de dano por Fúria.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "explosao-cruel",
+          "amount": 1
+        }
+      ],
+      "branch": "furia",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "gu-furia-duradoura",
+      "character": "guerreiro",
+      "name": "Fúria Duradoura",
+      "description": "No fim do combate, cura 1 por Fúria não gasta (até 2).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "furia-duradoura",
+          "amount": 1
+        }
+      ],
+      "branch": "furia",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "gu-dor-fortalece",
+      "character": "guerreiro",
+      "name": "Dor Fortalece",
+      "description": "Perder vida dá 1 de Fúria (1 vez por turno).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "dor-fortalece",
+          "amount": 1
+        }
+      ],
+      "branch": "furia",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "gu-rancor",
+      "character": "guerreiro",
+      "name": "Rancor",
+      "description": "Cada 2 de dano absorvido vira 1 de Fúria (em vez de 3).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "rancor",
+          "amount": 1
+        }
+      ],
+      "branch": "furia",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "gu-fervor",
+      "character": "guerreiro",
+      "name": "Fervor",
+      "description": "Sangue Fervendo ativa com 4 de Fúria.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "fervor",
+          "amount": 1
+        }
+      ],
+      "branch": "furia",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "gu-berserker",
+      "character": "guerreiro",
+      "name": "Berserker",
+      "description": "O 1º ataque que gasta Fúria em cada turno custa 1 a menos.",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "berserker",
+          "amount": 1
+        }
+      ],
+      "branch": "furia",
+      "floor": 7,
+      "slot": 0
     },
     {
       "id": "mente-agucada",
@@ -3065,6 +3705,35 @@
           "id": "laminas",
           "name": "Lâminas",
           "description": "Golpes múltiplos e cartas de custo 0: velocidade e volume de ataques."
+        }
+      ]
+    },
+    {
+      "character": "guerreiro",
+      "floorCosts": [
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        3
+      ],
+      "branches": [
+        {
+          "id": "muralha",
+          "name": "Muralha",
+          "description": "Bloqueio: mais bloqueio, mais duradouro, e Espinhos para quem bate."
+        },
+        {
+          "id": "aco",
+          "name": "Aço",
+          "description": "Armadura: reduz cada golpe, dura a luta e vira dano."
+        },
+        {
+          "id": "furia",
+          "name": "Fúria",
+          "description": "Devolver o dano: Fúria alimenta golpes grandes."
         }
       ]
     }

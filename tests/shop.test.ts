@@ -121,7 +121,7 @@ describe("estoque da loja", () => {
 
   it("não oferece relíquia que o herói já tem, nem a inicial", () => {
     for (let seed = 1; seed <= 60; seed++) {
-      const owned = ["medalha-de-ferro", "pedra-de-amolar", "amuleto-de-bronze"];
+      const owned = ["ombreira-do-veterano", "pedra-de-amolar", "amuleto-de-bronze"];
       const s = shopAt(seed, (r) => ({ ...r, relics: owned })).shop!;
       for (const r of s.relics) expect(owned).not.toContain(r.id);
     }
@@ -222,7 +222,7 @@ describe("compra: relíquias", () => {
     const item = run.shop!.relics[1]!;
     const next = buyRelic(run, 1);
     expect(next.gold).toBe(9999 - item.price);
-    expect(next.relics).toEqual(["medalha-de-ferro", item.id]);
+    expect(next.relics).toEqual(["ombreira-do-veterano", item.id]);
     expect(next.shop!.relics[1]!.sold).toBe(true);
     expect(() => buyRelic(next, 1)).toThrow(/já foi vendido/);
   });
@@ -230,14 +230,14 @@ describe("compra: relíquias", () => {
   it("ouro insuficiente", () => {
     const run = shopAt(2, (r) => ({ ...r, gold: 99 })); // a relíquia mais barata custa 140
     expect(() => buyRelic(run, 0)).toThrow(/Ouro insuficiente/);
-    expect(run.relics).toEqual(["medalha-de-ferro"]);
+    expect(run.relics).toEqual(["ombreira-do-veterano"]);
   });
 
   it("a relíquia comprada passa a valer no combate seguinte", () => {
     const run = buyRelic(rich(shopAt(2)), 0);
     const id = run.relics[1]!;
     const { state } = createCombat(content, { seed: 1, character: "guerreiro", encounter: "slime-verde", relics: run.relics });
-    expect(state.relics).toEqual(["medalha-de-ferro", id]);
+    expect(state.relics).toEqual(["ombreira-do-veterano", id]);
   });
 });
 
@@ -368,7 +368,7 @@ describe("relíquia de elite", () => {
   });
 
   it("nunca repete uma relíquia que o herói já tem", () => {
-    const owned = ["medalha-de-ferro", "pedra-de-amolar", "amuleto-de-bronze", "lanterna-do-viajante", "botas-de-couro", "dente-de-ogro", "coracao-teimoso", "bolsa-sem-fundo"];
+    const owned = ["ombreira-do-veterano", "medalha-de-ferro", "pedra-de-amolar", "amuleto-de-bronze", "lanterna-do-viajante", "botas-de-couro", "dente-de-ogro", "coracao-teimoso", "bolsa-sem-fundo"];
     for (let seed = 1; seed <= 40; seed++) {
       const { after } = winElite(seed, owned);
       expect(["ampulheta", "nucleo-instavel"]).toContain(after.reward!.relic);
@@ -378,7 +378,7 @@ describe("relíquia de elite", () => {
   it("com todas as relíquias na mão, a elite não dá nenhuma", () => {
     const { after } = winElite(3, Object.keys(content.relics));
     expect(after.reward!.relic).toBeNull();
-    expect(after.relics).toHaveLength(18);
+    expect(after.relics).toHaveLength(19);
   });
 
   it("combate comum e chefe não dão relíquia", () => {
@@ -389,7 +389,7 @@ describe("relíquia de elite", () => {
       const s = createCombat(content, { seed: 1, character: "guerreiro", encounter: room.encounter! }).state;
       const after = finishCombat(content, { ...run, position: pos, path: [pos], phase: "combat" }, { ...s, phase: "won" });
       expect(after.reward!.relic).toBeNull();
-      expect(after.relics).toEqual(["medalha-de-ferro"]);
+      expect(after.relics).toEqual(["ombreira-do-veterano"]);
     }
   });
 

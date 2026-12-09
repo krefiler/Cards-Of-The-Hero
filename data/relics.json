@@ -2,7 +2,7 @@
   {
     "id": "medalha-de-ferro",
     "name": "Medalha de Ferro",
-    "rarity": "starter",
+    "rarity": "common",
     "description": "Ao fim do combate, cura 6 de vida.",
     "triggers": [
       {
@@ -339,6 +339,25 @@
             "type": "applyStatus",
             "status": "umbra",
             "amount": 1,
+            "to": "self"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ombreira-do-veterano",
+    "name": "Ombreira do Veterano",
+    "rarity": "starter",
+    "description": "No início de cada combate, ganha 3 de Armadura.",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "armadura",
+            "amount": 3,
             "to": "self"
           }
         ]

@@ -157,9 +157,9 @@ describe("perfis antigos", () => {
   const antigo = (): Profile => {
     const p = createProfile();
     p.xp[NC] = 1000;
-    p.xp["guerreiro"] = 1000;
+    p.xp["mago"] = 1000;
     p.talents[NC] = { "pele-palida": 2, "toque-firme": 1, "ossos-grossos": 1 };
-    p.talents["guerreiro"] = { "pele-grossa": 1 };
+    p.talents["mago"] = { "mente-agucada": 1 };
     return p;
   };
 
@@ -169,7 +169,7 @@ describe("perfis antigos", () => {
     expect(novo.talents[NC]).toBeUndefined();
     const nivel = levelFromXp(C, 1000);
     expect(talentPoints(C, novo, NC)).toEqual({ earned: nivel - 1, spent: 0, free: nivel - 1 });
-    expect(novo.talents["guerreiro"]).toEqual({ "pele-grossa": 1 });
+    expect(novo.talents["mago"]).toEqual({ "mente-agucada": 1 });
     expect(adotarArvores(C, novo)).toEqual(novo); // rodar de novo não muda nada
   });
 

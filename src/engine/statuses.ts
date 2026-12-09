@@ -565,3 +565,31 @@ registerStatus({
     { type: "addCard", card: "as-adaga", count: stacks + (umaVezPorCombate(state, "arsenal") ? 1 : 0), to: "hand" }, // Arsenal: 1 Adaga extra na 1ª vez
   ],
 });
+
+// ---------- Fúria e Armadura (Guerreiro) ----------
+
+registerStatus({
+  id: "furia", name: "Fúria", debuff: false,
+  description: "Sobe quando o bloqueio e a Armadura absorvem dano de ataque (1 a cada 3). Máximo 10; dura o combate. Cartas com Fúria X: gastam X para um efeito extra.",
+});
+
+registerStatus({
+  id: "armadura", name: "Armadura", debuff: false,
+  description: "Reduz o dano de cada golpe de ataque recebido, antes do bloqueio. Perde 1 por turno inimigo em que você for atingido. Não some no fim do turno.",
+});
+
+registerStatus({
+  id: "peleDeFerro", name: "Pele de Ferro", debuff: false,
+  description: "Sempre que perder Armadura, ganha bloqueio.",
+});
+
+registerStatus({
+  id: "sangueFervendo", name: "Sangue Fervendo", debuff: false,
+  description: "No início do turno, com 5 ou mais de Fúria, ganha 1 de energia.",
+  onTurnStart: ({ state }) => ((state.player.statuses["furia"] ?? 0) >= 5 - talento(state, "fervor") ? [{ type: "gainEnergy", amount: 1 }] : []),
+});
+
+registerStatus({
+  id: "inabalavel", name: "Inabalável", debuff: false,
+  description: "A Armadura só cai a cada 2 turnos inimigos em que você for atingido.",
+});

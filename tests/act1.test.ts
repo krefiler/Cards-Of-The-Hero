@@ -47,8 +47,8 @@ describe("dados do Ato 1 conforme o documento", () => {
     expect(C.acts[0]!.boss).toBe("rei-ogro");
   });
 
-  it("o Guerreiro tem 75 de vida", () => {
-    expect(C.characters["guerreiro"]!.maxHp).toBe(75);
+  it("o Guerreiro tem 92 de vida", () => {
+    expect(C.characters["guerreiro"]!.maxHp).toBe(92);
   });
 
   it("recompensas: ouro por tipo de sala e 30% de poção nas lutas comuns", () => {
@@ -337,7 +337,7 @@ describe("Morcego foge", () => {
 describe("Rei Ogro: chefe em duas fases", () => {
   const boss = () => {
     const s = fight("rei-ogro");
-    s.hand = [{ uid: 9000, id: "estocada" }, { uid: 9001, id: "estocada" }, { uid: 9002, id: "pancada" }];
+    s.hand = [{ uid: 9000, id: "golpe" }, { uid: 9001, id: "golpe" }, { uid: 9002, id: "pancada" }];
     s.player.energy = 9;
     return s;
   };
@@ -352,17 +352,17 @@ describe("Rei Ogro: chefe em duas fases", () => {
 
   it("não muda de fase com 50% da vida ou mais", () => {
     const s = boss();
-    s.enemies[0]!.hp = 64;
-    const r = hit(s); // estocada: 64 → 60 (exatamente 50%: ainda não)
+    s.enemies[0]!.hp = 66;
+    const r = hit(s); // golpe: 66 → 60 (exatamente 50%: ainda não)
     expect(r.events.some((e) => e.type === "phase")).toBe(false);
     expect(r.state.enemies[0]!.phase).toBe(0);
   });
 
   it("abaixo de 50%: a fase muda no meio do combate e a nova intenção é anunciada na hora", () => {
     const s = boss();
-    s.enemies[0]!.hp = 63;
+    s.enemies[0]!.hp = 65;
     expect(s.enemies[0]!.nextAction).toBe("golpe");
-    const r = hit(s); // 63 → 59
+    const r = hit(s); // 65 → 59
     const kinds = r.events.map((e) => e.type);
     expect(kinds).toContain("phase");
     expect(kinds.indexOf("phase")).toBeGreaterThan(kinds.indexOf("damage"));
@@ -374,7 +374,7 @@ describe("Rei Ogro: chefe em duas fases", () => {
 
   it("fase 2: ganha 3 de Força, depois 8 três vezes duas vezes e um golpe de 20, em ciclo de 3 turnos (com a Força)", () => {
     let s = boss();
-    s.enemies[0]!.hp = 63;
+    s.enemies[0]!.hp = 65;
     s = hit(s).state; // entra na fase 2
     const { events, state } = turns(s, 7);
     expect(acts(events)).toEqual(["furia", "rajada", "rajada", "golpe-demolidor", "rajada", "rajada", "golpe-demolidor"]);
@@ -385,7 +385,7 @@ describe("Rei Ogro: chefe em duas fases", () => {
 
   it("a fase só muda uma vez, mesmo com a vida cada vez mais baixa", () => {
     let s = boss();
-    s.enemies[0]!.hp = 63;
+    s.enemies[0]!.hp = 65;
     s = hit(s).state;
     s.enemies[0]!.hp = 10;
     const r = hit(s, 0);

@@ -56,6 +56,7 @@ async function combate() {
     state: { hand: { uid: number; id: string }[]; player: { energy: number; hp: number; maxHp: number }; enemies: { hp: number; maxHp: number }[]; allies: { uid: number; hp: number; maxHp: number }[] };
     view: { hand: unknown[]; enemies: { hp: number }[]; player: { hp: number } };
     dispatch(a: unknown): void;
+    areaDoInimigo(i: number): { x: number; y: number; w: number; h: number };
   };
   g.state.enemies.forEach((e) => { e.hp = e.maxHp = 999; });
   g.view.enemies.forEach((e) => { e.hp = 999; });
@@ -96,7 +97,7 @@ describe("efeitos do Guardião no combate", () => {
     const c = await combate();
     c.joga("golpe-de-cajado", 0);
     expect(c.ate(() => c.efeitos().includes("rajada_folhas"))).toBe(true);
-    const alvo = enemyRect(0, c.g.view.enemies.length);
+    const alvo = c.g.areaDoInimigo(0);
     expect(c.r.bib!.ativos.find((e) => e.nome === "rajada_folhas")!.ate).toEqual({ x: alvo.x + alvo.w / 2, y: alvo.y + alvo.h / 2 });
     expect(c.ate(() => c.efeitos().includes("impacto_folhas"))).toBe(true);
     c.frames(30);
@@ -108,7 +109,7 @@ describe("efeitos do Guardião no combate", () => {
     c.joga("lancas-de-raiz", 0);
     expect(c.ate(() => c.efeitos().includes("lancas_raiz"))).toBe(true);
     const e = c.r.bib!.ativos.find((x) => x.nome === "lancas_raiz")!;
-    const alvo = enemyRect(0, c.g.view.enemies.length);
+    const alvo = c.g.areaDoInimigo(0);
     expect([e.x, e.y]).toEqual([alvo.x + alvo.w / 2, alvo.y + alvo.h / 2]);
   });
 

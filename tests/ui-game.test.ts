@@ -181,23 +181,31 @@ describe("tela: custo condicional e poderes", () => {
     g.view.hand = g.state.hand.map((c) => ({ ...c }));
   };
 
-  it("Fúria Final com vida baixa é jogável com 0 de energia pela tela", () => {
-    const g = make("goblin-solo");
-    setHand(g, ["furia-final"]);
-    g.state.player.hp = 30;
-    g.view.player.hp = 30; // a tela mostra o custo a partir da vida que ela exibe
-    g.state.player.energy = 0;
-    g.view.energy = 0;
+  // Custo condicional: o Corte Dimensional (Mago) custa 1 em vez de 2 com 3 ou mais de Carga Arcana.
+  const makeMago = () => {
+    const g = new Game(content, { seed: 5, character: "mago", encounter: "goblin-solo" }, () => 99);
+    g.update(100_000);
+    return g;
+  };
+
+  it("Corte Dimensional com 3 de Carga Arcana custa 1 e é jogável com 1 de energia pela tela", () => {
+    const g = makeMago();
+    setHand(g, ["corte-dimensional"]);
+    g.state.player.statuses["arcaneCharge"] = 3;
+    g.view.player.statuses["arcaneCharge"] = 3; // a tela mostra o custo a partir do que ela exibe
+    g.state.player.energy = 1;
+    g.view.energy = 1;
     const p = cardPoint(g, 0);
     g.pointerMove(p.x, p.y);
-    expect(g.infoLines()[0]).toContain("custo 0");
+    expect(g.infoLines()[0]).toContain("custo 1");
     g.pointerDown(p.x, p.y);
-    expect(g.state.enemies[0]!.hp).toBe(2);
+    expect(g.state.enemies[0]!.hp).toBeLessThan(20); // jogou com 1 de energia (custo 2 sem a Carga)
+    expect(g.state.player.energy).toBe(0);
   });
 
-  it("com vida cheia e sem energia, a mesma carta é ignorada", () => {
-    const g = make("goblin-solo");
-    setHand(g, ["furia-final"]);
+  it("sem a Carga Arcana e sem energia, a mesma carta é ignorada", () => {
+    const g = makeMago();
+    setHand(g, ["corte-dimensional"]);
     g.state.player.energy = 1;
     g.view.energy = 1;
     const p = cardPoint(g, 0);
@@ -315,7 +323,7 @@ describe("tela: poções e relíquias no combate", () => {
   });
 
   it("passar o mouse numa relíquia mostra o nome e o efeito", () => {
-    const g = withItems([], "duo-inicial", ["medalha-de-ferro", "ampulheta"]);
+    const g = withItems([], "duo-inicial", ["ombreira-do-veterano", "ampulheta"]);
     const r = relicCombatRect(1);
     g.pointerMove(r.x + 2, r.y + 2);
     expect(g.infoLines()).toEqual(["Ampulheta", "Ao embaralhar o descarte, ganha 3 de bloqueio."]);

@@ -109,6 +109,13 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
     if (e.if) validateCondition(e.if, where);
     return;
   }
+  if (e.type === "spendStatus") {
+    check(side === "card", `${where}: inimigos não gastam status`);
+    check(e.status in STATUSES, `${where}: status "${e.status}" não existe`);
+    check((e.all === true) !== (e.amount !== undefined) && (e.amount === undefined || (isInt(e.amount) && e.amount > 0)), `${where}: spendStatus precisa de amount inteiro > 0 ou de all`);
+    if (e.if) validateCondition(e.if, where);
+    return;
+  }
   if (e.type === "gainCombo") {
     check(side === "card", `${where}: inimigos não ganham Combo`);
     check(isInt(e.amount) && e.amount > 0, `${where}: gainCombo.amount deve ser inteiro > 0`);
@@ -142,7 +149,7 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
     return;
   }
   const scaled = e.type === "damage" && ((e.scaleBlock ?? 0) > 0 || e.scaleTargetStatus !== undefined || (e.perCombo ?? 0) > 0
-    || (e.perCardPlayed ?? 0) > 0 || e.scaleSelfStatus !== undefined || (e.perInstability ?? 0) > 0 || (e.perAllyAttack ?? 0) > 0 || (e.perAlly ?? 0) > 0 || (e.perSoul ?? 0) > 0);
+    || (e.perCardPlayed ?? 0) > 0 || e.scaleSelfStatus !== undefined || (e.perInstability ?? 0) > 0 || (e.perAllyAttack ?? 0) > 0 || (e.perAlly ?? 0) > 0 || (e.perSoul ?? 0) > 0 || (e.perUltimoDano ?? 0) > 0);
   check(isInt(e.amount) && (e.amount > 0 || (scaled && e.amount === 0)), `${where}: amount deve ser inteiro > 0`);
   if (e.if) validateCondition(e.if, where);
   if (e.type === "damage") {
@@ -156,7 +163,7 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
     if (e.perCardPlayedMax !== undefined) check(isInt(e.perCardPlayedMax) && e.perCardPlayedMax > 0 && (e.perCardPlayed ?? 0) > 0, `${where}: perCardPlayedMax deve ser inteiro > 0 e usado com perCardPlayed`);
     if (e.onKillOthers !== undefined) check(side === "card" && isInt(e.onKillOthers) && e.onKillOthers > 0, `${where}: onKillOthers deve ser inteiro > 0 (só cartas)`);
     if (e.area !== undefined) check(side === "enemy" && e.area === true, `${where}: area só vale em ataques de inimigo`);
-    for (const k of ["perCombo", "perCardPlayed", "perInstability", "perAlly", "perAllyAttack", "perSoul", "onKillSouls", "onKillEnergy"] as const) {
+    for (const k of ["perCombo", "perCardPlayed", "perInstability", "perAlly", "perAllyAttack", "perSoul", "onKillSouls", "onKillEnergy", "perUltimoDano"] as const) {
       if (e[k] !== undefined) check(side === "card" && e[k]! > 0, `${where}: ${k} deve ser > 0 (só cartas)`);
     }
     if (e.scaleSelfStatus) {
@@ -171,7 +178,7 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
     }
   }
   if (e.type === "block" && e.per !== undefined) {
-    check(e.per === "hand" || e.per === "block" || e.per === "retained" || e.per === "instability" || e.per === "ally", `${where}: "per" inválido`);
+    check(e.per === "hand" || e.per === "block" || e.per === "retained" || e.per === "instability" || e.per === "ally" || e.per === "armor", `${where}: "per" inválido`);
   }
   if (side === "enemy") {
     check(

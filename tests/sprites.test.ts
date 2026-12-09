@@ -366,7 +366,7 @@ async function combate(carregar?: (u: string) => Promise<SpriteAnimado>, charact
   g.state.enemies.forEach((e) => { e.hp = e.maxHp = 999; });
   g.view.enemies.forEach((e) => { e.hp = 999; });
   const { ctx, calls } = fakeCtx();
-  const renderer = new Renderer(ctx, app, 1, carregar ?? ((u) => carregarSprite(u, deps().d)), carregarFx ?? ((u) => carregarEfeitos(u, depsFx())));
+  const renderer = new Renderer(ctx, app, 1, carregar ?? ((u) => (u.includes("/inimigos/") ? Promise.reject(new Error("os sprites de inimigos têm testes próprios")) : carregarSprite(u, deps().d))), carregarFx ?? ((u) => carregarEfeitos(u, depsFx())));
   const frames = (n: number, ms = 16) => { for (let i = 0; i < n; i++) { app.update(ms); renderer.frame(); } };
   const mao = (...ids: string[]) => {
     g.state.hand = ids.map((id, i) => ({ uid: 9000 + i, id }));
@@ -672,7 +672,7 @@ describe("defesa e vitória no combate", () => {
 
   it("carta sem Bloqueio e sem ataque não anima o herói", async () => {
     const c = await combate();
-    c.mao("provocacao");
+    c.mao("marcar-alvo");
     c.g.dispatch({ type: "playCard", handIndex: 0, targetIndex: 0 });
     c.frames(3);
     expect(c.anim()!.nome).toBe("parado");

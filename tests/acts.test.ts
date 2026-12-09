@@ -467,9 +467,9 @@ describe("passagem entre atos", () => {
     deck: [...run.deck, { uid: 100, id: "pancada+" }, { uid: 101, id: "corrosao" }], nextUid: 102,
   });
 
-  it("vencer o chefe cura 30% da vida máxima (22 de 75), sem passar do máximo", () => {
-    expect(winBoss(rich(createRun(C, { seed: 2, character: "guerreiro" })), 40).hp).toBe(62);
-    expect(winBoss(createRun(C, { seed: 2, character: "guerreiro" }), 70).hp).toBe(75);
+  it("vencer o chefe cura 30% da vida máxima (27 de 92), sem passar do máximo", () => {
+    expect(winBoss(rich(createRun(C, { seed: 2, character: "guerreiro" })), 40).hp).toBe(67);
+    expect(winBoss(createRun(C, { seed: 2, character: "guerreiro" }), 70).hp).toBe(92);
   });
 
   it("ao resolver a recompensa, o ato seguinte começa: mapa novo, sem posição, andar 1 à escolha", () => {
@@ -491,7 +491,7 @@ describe("passagem entre atos", () => {
     expect(after.potions).toEqual(["pocao-de-cura", "frasco-de-fogo"]);
     expect(after.gold).toBe(before.gold);
     expect(after.hp).toBe(before.hp);
-    expect(after.maxHp).toBe(75);
+    expect(after.maxHp).toBe(92);
     expect(after.fights).toBe(before.fights);
     expect(after.seenEvents).toEqual(before.seenEvents);
     expect(after.removals).toBe(before.removals);
@@ -542,7 +542,7 @@ describe("passagem entre atos", () => {
     expect(done.reward!.gold).toBeLessThanOrEqual(100);
     expect(done.reward!.cards).toHaveLength(3);
     expect(done.reward!.cards.every((id) => C.cards[id]!.rarity === "rare")).toBe(true);
-    expect(done.hp).toBe(52);
+    expect(done.hp).toBe(57);
     const act3 = skipCard(done);
     expect([act3.act, act3.phase, act3.map.floors.length, act3.nextMaps.length]).toEqual([3, "map", 15, 0]);
   });

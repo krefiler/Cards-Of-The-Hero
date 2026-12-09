@@ -127,7 +127,7 @@ describe("fluxo: sala → combate → recompensa", () => {
     enter(app, "combat");
     const room = currentRoom(app.run)!;
     expect(app.game.encounter).toBe(room.encounter);
-    expect(app.game.state.player.hp).toBe(75);
+    expect(app.game.state.player.hp).toBe(92);
     winFight(app);
     app.pointerDown(5, 5);
     expect(app.run.phase).toBe("reward");
@@ -191,7 +191,7 @@ describe("fluxo: sala → combate → recompensa", () => {
     app.pointerDown(5, 5);
     expect(app.screen).toBe("map");
     expect(app.run.seed).toBe(1234);
-    expect([app.run.fights, app.run.hp, app.run.position]).toEqual([0, 75, null]);
+    expect([app.run.fights, app.run.hp, app.run.position]).toEqual([0, 92, null]);
     expect(JSON.stringify(app.run.map)).not.toBe(oldMap);
   });
 
@@ -217,15 +217,15 @@ describe("tela da fogueira", () => {
     app.run.hp = 40;
     app.pointerMove(...at(CAMP_REST));
     expect(app.hoverButton).toBe("rest");
-    expect(app.infoLines()[0]).toContain("recupera 22 de vida");
+    expect(app.infoLines()[0]).toContain("recupera 27 de vida");
     app.pointerDown(...at(CAMP_REST));
-    expect(app.run.hp).toBe(62);
+    expect(app.run.hp).toBe(67);
     expect(app.screen).toBe("map");
 
     const b = campApp();
     b.run.hp = 70;
     b.keyDown("r");
-    expect(b.run.hp).toBe(75);
+    expect(b.run.hp).toBe(92);
   });
 
   it("melhorar: botão, depois a carta; volta ao mapa e a vida não muda", () => {
@@ -305,7 +305,7 @@ describe("chefe e fim da run pela tela", () => {
     const left = app.game.state.player.hp;
     app.pointerDown(5, 5);
     expect(app.screen).toBe("reward");
-    expect(app.run.hp).toBe(Math.min(75, left + 22)); // 30% de 75, arredondado para baixo
+    expect(app.run.hp).toBe(Math.min(92, left + 27)); // 30% de 92, arredondado para baixo
     expect(app.run.reward!.cards.every((id) => content.cards[id]!.rarity === "rare")).toBe(true);
     expect(app.run.reward!.gold).toBeGreaterThanOrEqual(60);
     expect(app.run.gold).toBe(gold + app.run.reward!.gold);
@@ -559,11 +559,11 @@ describe("tela da loja", () => {
     toShop(app);
     const item = app.run.shop!.relics[0]!;
     app.pointerDown(...at(shopRelicRect(0)));
-    expect(app.run.relics).toEqual(["medalha-de-ferro", item.id]);
+    expect(app.run.relics).toEqual(["ombreira-do-veterano", item.id]);
     app.pointerMove(...at(relicBarRect(1)));
     expect(app.infoLines()).toEqual([content.relics[item.id]!.name, content.relics[item.id]!.description]);
     app.pointerMove(...at(relicBarRect(0)));
-    expect(app.infoLines()[0]).toBe("Medalha de Ferro");
+    expect(app.infoLines()[0]).toBe("Ombreira do Veterano");
   });
 
   it("poção: compra com espaço livre; com os 3 espaços cheios, o motor recusa e o ouro fica", () => {
@@ -723,9 +723,9 @@ describe("recompensa de elite na tela", () => {
 describe("combate com poções e relíquias da run", () => {
   it("o combate recebe as relíquias e poções da run, e a poção usada some da run ao vencer", () => {
     const app = newApp(3);
-    app.run = { ...app.run, potions: ["pocao-de-escudo", "pocao-de-energia"], relics: ["medalha-de-ferro", "amuleto-de-bronze"] };
+    app.run = { ...app.run, potions: ["pocao-de-escudo", "pocao-de-energia"], relics: ["ombreira-do-veterano", "amuleto-de-bronze"] };
     enter(app, "combat");
-    expect(app.game.state.relics).toEqual(["medalha-de-ferro", "amuleto-de-bronze"]);
+    expect(app.game.state.relics).toEqual(["ombreira-do-veterano", "amuleto-de-bronze"]);
     expect(app.game.state.player.block).toBe(6);
     app.update(100_000); // termina a animação de abertura
     app.keyDown("z");
@@ -738,13 +738,13 @@ describe("combate com poções e relíquias da run", () => {
 
   it("a Medalha de Ferro cura 6 ao vencer, e a run guarda a vida", () => {
     const app = newApp(3);
-    app.run = { ...app.run, hp: 40 };
+    app.run = { ...app.run, hp: 40, relics: ["medalha-de-ferro"] };
     enter(app, "combat");
     winFight(app);
     const hp = app.game.state.player.hp;
     app.pointerDown(5, 5);
     expect(app.run.hp).toBe(hp);
-    expect(hp).toBeGreaterThanOrEqual(46 - 20); // 40 menos o dano da luta, mais 6 (nunca passa de 75)
+    expect(hp).toBeGreaterThanOrEqual(46 - 20); // 40 menos o dano da luta, mais 6 (nunca passa de 92)
   });
 });
 
@@ -842,7 +842,7 @@ describe("tela de evento", () => {
     toRoom(app, "event", "forja-abandonada");
     app.run = { ...app.run, deck: app.run.deck.map((c, i) => (i === 0 ? { ...c, id: "golpe+" } : c)) };
     app.keyDown("1");
-    expect(app.run.hp).toBe(67);
+    expect(app.run.hp).toBe(84);
     app.pointerDown(...at(gridRect(0)));
     expect(app.infoLines()[0]).toMatch(/não pode ser melhorada/);
     expect(app.run.event!.done).toBe(false);
@@ -1046,21 +1046,21 @@ describe("ver o baralho e quantas cartas já tem, na hora de escolher a recompen
 
   it("ownedCount conta as cópias da carta no baralho (a base e a melhorada)", () => {
     const app = newApp();
-    expect(app.ownedCount("golpe")).toBe(5);
+    expect(app.ownedCount("golpe")).toBe(4);
     expect(app.ownedCount("defesa")).toBe(4);
-    expect(app.ownedCount("ira")).toBe(0);
+    expect(app.ownedCount("pancada")).toBe(0);
     app.run.deck[0]!.id = "golpe+";
-    expect(app.ownedCount("golpe")).toBe(5); // a melhorada também conta
-    app.run.deck.push({ uid: 777, id: "ira" });
-    expect(app.ownedCount("ira")).toBe(1);
+    expect(app.ownedCount("golpe")).toBe(4); // a melhorada também conta
+    app.run.deck.push({ uid: 777, id: "pancada" });
+    expect(app.ownedCount("pancada")).toBe(1);
   });
 
   it("a informação da carta oferecida avisa quando você já tem cópias", () => {
     const app = newApp();
     toReward(app);
-    app.run.reward!.cards = ["golpe", "ira", "golpe-duplo"];
+    app.run.reward!.cards = ["golpe", "pancada", "golpe-pesado"];
     app.pointerMove(...at(rewardCardRect(0, 3)));
-    expect(app.infoLines()[0]).toContain("você tem 5");
+    expect(app.infoLines()[0]).toContain("você tem 4");
     app.pointerMove(...at(rewardCardRect(1, 3)));
     expect(app.infoLines()[0]).not.toContain("você tem");
   });

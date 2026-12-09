@@ -17,14 +17,14 @@ import {
   H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, RESET_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
   ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, characterTileRect, LIST_VIEW, TALENT_VIEW, TALENT_ROW_H, talentChipRect, TREE_ROW_H, TREE_NODE_H, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
-  shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, type AllyPlace, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
+  shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
 } from "./layout";
 import { SpriteStore } from "./sprites";
 import { tipoDeJogada } from "../render/animacao";
 import { corDaFita, corDoTipo, desenharAnelDeExaurir, tingirFaixaDoNome, trocarPaletaDoOrbe } from "../render/tipos-de-carta";
 import { TAMANHO_VISIVEL_POR_EFEITO, carregarEfeitos, type BibliotecaDeEfeitos, type EfeitoAtivo } from "../render/efeitos";
 import { FLASH_ALVO_MS, HIT_STOP_MS, emFlash, recuoDoAlvo, tremorDeTela } from "../render/impacto";
-import { SPRITES_ALIADOS, caminhosDoSprite } from "../render/catalogo";
+import { SPRITES_ALIADOS, SPRITES_INIMIGOS, caminhosDoSprite, type SpriteDeInimigo } from "../render/catalogo";
 import { TEXTO_DE_PRIVACIDADE } from "./conta";
 import { carregarRetratos, expressaoAgora, type Retratos } from "../render/retratos";
 import { QUADRO_EFEITO, QUADRO_IMPACTO, QUADRO_LANCAMENTO, TREMOR_DANO_PX, carregarSprite, type SpriteAnimado } from "../render/sprites";
@@ -34,7 +34,7 @@ import {
   type CardDestination,
 } from "./statusicons";
 import { FONTE_DAS_CARTAS, FONT_FAMILY, TAMANHO_BASE_DAS_CARTAS, ellipsize, fitLine, snapPos, snapSize, wrapLines, type Measure } from "./typography";
-import type { FxColor, FxTarget, ViewAlly, ViewEntity } from "./view";
+import type { FxColor, FxTarget, ViewAlly, ViewEnemy, ViewEntity } from "./view";
 
 // Paleta de 22 cores; o contorno é um azul quase preto, não preto puro.
 // Texto: só tons claros (snow, mist, gold, ice...) sobre fundo escuro; `slate` fica para molduras e peças apagadas.
@@ -243,6 +243,8 @@ export const PACTO_DESLOCAMENTO_PX = 8;
 const ALMAS_DIREITA = 70;
 /** Borda direita da caixa de Sombra (o espaço máximo dela). */
 const SOMBRA_DIREITA = 84;
+/** Cores do Guerreiro: Fúria em brasa, Armadura em aço. */
+const FURIA_VIVA = "#ff6a4d", FURIA_APAGADA = "#4a2530", FURIA_ESCURA = "#2a1119", ARMADURA_COR = "#b4cddc";
 /** Cores da Sombra (Assassino): roxo vivo, apagado e o fundo da caixa. */
 const SOMBRA_VIVA = "#b37bff", SOMBRA_APAGADA = "#3a2a55", SOMBRA_ESCURA = "#1d1330";
 /** Quanto dura a mudança de tamanho do aliado do Guardião quando ele cresce (ms). */
@@ -311,6 +313,10 @@ export class Renderer {
   /** Tamanho de cada aliado que cresce (fator sobre a escala da arte): o atual e a transição de ~0,3 s quando o estágio muda. */
   private aliadoFatores = new Map<number, { de: number; para: number; t0: number }>();
   private posAliados = new Map<number, AllyPlace>();
+  /** Inimigos com arte: o sprite de cada um (por uid, com o relógio próprio), os pedidos de carga e quem já está tocando o "morrer" (uid → quando acabou). */
+  private inimigoAnims = new Map<number, SpriteAnimado>();
+  private inimigoPedidos = new Set<number>();
+  private inimigoMorrendo = new Map<number, { fimT?: number }>();
   private aliadosT = 0;
   /** Efeitos que esperam a hora de tocar (os ossos que se erguem depois do pacto): quando e o que fazer. */
   private agendados: { ate: number; fn: () => void }[] = [];
@@ -414,6 +420,7 @@ export class Renderer {
     g.telaOcupada = () => this.flying.length > 0 || (this.heroAnim !== null && this.heroAnim.nome !== "parado") || (this.bib?.ativos.length ?? 0) > 0 || this.agendados.length > 0;
     this.heroAnim?.atualizar(dt);
     for (const s of this.aliadoAnims.values()) s.atualizar(dt);
+    for (const s of this.inimigoAnims.values()) s.atualizar(dt);
     for (const f of this.fantasmas) f.anim?.atualizar(dt);
     this.bib?.atualizar(dt);
     this.forgetCardsOutsideHand();
@@ -432,6 +439,7 @@ export class Renderer {
     this.frascos();
     this.almas();
     this.sombras();
+    this.furia();
     this.endButton();
     this.info();
     this.hand(dt);
@@ -544,6 +552,9 @@ export class Renderer {
     this.fantasmas = [];
     this.aliadoAnims.clear();
     this.aliadoPedidos.clear();
+    this.inimigoAnims.clear();
+    this.inimigoPedidos.clear();
+    this.inimigoMorrendo.clear();
     this.aliadoFatores.clear();
     this.posAliados.clear();
     this.agendados = [];
@@ -565,7 +576,7 @@ export class Renderer {
 
   /** Onde o alvo de um efeito está agora na tela (o herói, um inimigo ou um aliado em campo). */
   private rectDoAlvo(ref: FxTarget): Rect {
-    if (typeof ref !== "object") return entityRect(ref, this.game.state.enemies.length);
+    if (typeof ref !== "object") return ref === "player" ? HERO : this.game.areaDoInimigo(ref);
     const i = this.game.view.allies.findIndex((a) => a.uid === ref.ally);
     return allyRect(Math.max(0, i), this.game.view.allies.length, this.alturaDoAliadoNaTela(this.game.view.allies[Math.max(0, i)]));
   }
@@ -606,9 +617,10 @@ export class Renderer {
           if (fx.target === "player") this.rostoDanoT0 = g.time;
           this.impactoEm(this.key(fx.target), true);
           if (typeof fx.target === "object") this.aliadoAnims.get(fx.target.ally)?.tocar("dano"); // aliado com arte: animação de dano
+          else if (fx.target !== "player") this.tocarDoInimigo(fx.target, "dano");
           if (fx.target === "player" && this.heroAnim && !(fx.propria && this.heroAnim.nome === "habilidade")) this.iniciarDano();
           break;
-        case "lunge": this.lunges.set(this.key(fx.enemy), entry.t); break;
+        case "lunge": this.lunges.set(this.key(fx.enemy), entry.t); this.tocarDoInimigo(fx.enemy, "atacar"); break;
         case "allyLunge":
           this.lunges.set(`a${fx.uid}`, entry.t);
           this.aliadoAnims.get(fx.uid)?.tocar("atacar");
@@ -628,6 +640,11 @@ export class Renderer {
           if (fx.target === "player") {
             this.heroAnim?.tocar("morrer");
             this.rostoMorto = true;
+          } else {
+            // Inimigo com arte: toca o "morrer" inteiro e só então some.
+            const en = this.game.view.enemies[fx.target];
+            const anim = en ? this.inimigoAnims.get(en.uid) : undefined;
+            if (en && anim) { anim.tocar("morrer"); this.inimigoMorrendo.set(en.uid, {}); }
           }
           break;
         case "victory":
@@ -815,7 +832,7 @@ export class Renderer {
   private efeitoSobreAlvos(alvos: number[], nome: string): void {
     if (!this.bib?.nomes.includes(nome)) return;
     for (const i of alvos) {
-      const r = enemyRect(i, this.nInimigos());
+      const r = this.game.areaDoInimigo(i);
       // Efeito em loop (a singularidade) precisa de uma duração, senão giraria até o fim do combate.
       this.bib.tocarEfeito(nome, r.x + r.w / 2, r.y + r.h / 2, this.bib.def(nome).loop ? { duracaoMs: DURACAO_LOOP_MS } : {});
     }
@@ -834,7 +851,7 @@ export class Renderer {
     const bib = this.bib;
     const mao = frasco ? this.maoDoArremesso() : this.pontosDoHeroi().mao;
     for (const i of alvos) {
-      const r = enemyRect(i, this.nInimigos());
+      const r = this.game.areaDoInimigo(i);
       const alvo = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
       bib.tocarEfeito(nome, mao.x, mao.y, {
         ate: alvo,
@@ -1029,7 +1046,7 @@ export class Renderer {
   private impactoEm(chave: string, completo: boolean): void {
     const g = this.game;
     const heroi = chave === "p";
-    const r = heroi ? HERO : chave.startsWith("a") ? this.rectDoAlvo({ ally: Number(chave.slice(1)) }) : enemyRect(Number(chave.slice(1)), this.nInimigos());
+    const r = heroi ? HERO : chave.startsWith("a") ? this.rectDoAlvo({ ally: Number(chave.slice(1)) }) : this.game.areaDoInimigo(Number(chave.slice(1)));
     if (this.bib?.nomes.includes("impacto")) this.bib.tocarEfeito("impacto", r.x + r.w / 2, r.y + r.h / 2, { espelhar: heroi }); // (a Bruxa não tem impacto: ficam o flash e o tremor)
     this.impactos.set(chave, { t0: g.time, dir: heroi || chave.startsWith("a") ? -1 : 1 });
     if (heroi && this.heroAnim) this.flashAte = g.time + FLASH_ALVO_MS;
@@ -1140,29 +1157,39 @@ export class Renderer {
     else this.sprite(this.offset("p", HERO, now, false), C.blue, game.heroName, game.heroSprite, false);
     // O Combo aparece junto dos status do herói (primeiro), mas só para quem joga com Combo e quando ele passa de 0.
     const statusDoHeroi = game.usaCombo && view.combo > 0 ? { combo: view.combo, ...view.player.statuses } : view.player.statuses;
-    this.sobre.push(() => this.barraDoPe(HERO_CX, CHAO_Y, { ...view.player, statuses: statusDoHeroi, bw: 56, inimigo: false, owner: "p" }));
+    this.sobre.push(() => this.barraDoPe(HERO_CX, CHAO_Y, { ...view.player, statuses: statusDoHeroi, bw: 56, inimigo: false, owner: "p", armadura: view.player.statuses["armadura"] ?? 0 }));
     this.rostoDoHeroi(now);
 
     // Inimigos: de trás para a frente (a fileira de trás primeiro).
     const ordem = view.enemies.map((_, i) => i).sort((a, b) => enemyPlace(a, n).feet - enemyPlace(b, n).feet || a - b);
     for (const i of ordem) {
       const en = view.enemies[i]!;
-      const r = enemyRect(i, n);
+      const r = this.game.areaDoInimigo(i);
       const lugar = enemyPlace(i, n);
       const def = content.enemies[en.defId]!;
+      const arte = SPRITES_INIMIGOS[en.defId];
       if (en.dead) {
-        ctx.globalAlpha = 0.25;
-        this.sprite(r, C.slate, en.name, def.sprite, false);
-        ctx.globalAlpha = 1;
+        if (arte) this.inimigoMorto(en, lugar, arte, now);
+        else {
+          ctx.globalAlpha = 0.25;
+          this.sprite(r, C.slate, en.name, def.sprite, false);
+          ctx.globalAlpha = 1;
+        }
         continue;
       }
       const pos = this.offset(`e${i}`, r, now, true);
-      const color = ENEMY_COLORS[(en.defId.length + en.defId.charCodeAt(0)) % ENEMY_COLORS.length]!;
-      this.sprite(pos, color, en.name, def.sprite, game.isTargetable(i), game.mira === i);
-      if (lugar.fileira === "tras") rect(ctx, pos.x, pos.y, pos.w, pos.h - 2, "rgba(10,12,28,0.22)"); // a fileira de trás, levemente escurecida
-      this.numeroDeMira(pos, game.numeroDoAlvo(i), game.mira === i);
       const golpe = this.impactos.get(`e${i}`);
-      if (golpe && emFlash(now - golpe.t0)) rect(ctx, pos.x, pos.y, pos.w, pos.h - 2, "rgba(255,255,255,0.9)"); // flash branco de 80 ms
+      const anim = arte ? this.animDoInimigo(en, arte) : null;
+      if (arte && anim) {
+        this.inimigoComArte(pos, lugar, arte, anim, golpe !== undefined && emFlash(now - golpe.t0), r);
+        if (game.isTargetable(i)) this.destaqueDeAlvo(pos, game.mira === i);
+      } else {
+        const color = ENEMY_COLORS[(en.defId.length + en.defId.charCodeAt(0)) % ENEMY_COLORS.length]!;
+        this.sprite(pos, color, en.name, def.sprite, game.isTargetable(i), game.mira === i);
+        if (lugar.fileira === "tras") rect(ctx, pos.x, pos.y, pos.w, pos.h - 2, "rgba(10,12,28,0.22)"); // a fileira de trás, levemente escurecida
+        if (golpe && emFlash(now - golpe.t0)) rect(ctx, pos.x, pos.y, pos.w, pos.h - 2, "rgba(255,255,255,0.9)"); // flash branco de 80 ms
+      }
+      this.numeroDeMira(pos, game.numeroDoAlvo(i), game.mira === i);
       this.sobre.push(() => {
         this.barraDoPe(lugar.cx, lugar.feet, { ...en, bw: Math.round(52 * lugar.escala), inimigo: true, owner: `e${i}` });
         if (!en.intentHidden) this.intent(r, intentInfo(content, state, i));
@@ -1195,7 +1222,7 @@ export class Renderer {
       if (en.dead || en.intentHidden) return;
       const info = intentInfo(content, state, i);
       if (info.kind !== "attack") return;
-      const de = enemyRect(i, view.enemies.length);
+      const de = this.game.areaDoInimigo(i);
       if (info.alvo === "aliado" && info.allyUid !== null) {
         const k = view.allies.findIndex((a) => a.uid === info.allyUid);
         if (k >= 0) { visados.set(info.allyUid, (visados.get(info.allyUid) ?? 0) + 1); setas.push({ de, para: allyRect(k, total, this.alturaDoAliadoNaTela(view.allies[k])) }); }
@@ -1479,6 +1506,65 @@ export class Renderer {
     text(ctx, `${n}`, x + 5, y + 2, { align: "center", color: destacado ? C.ink : C.snow });
   }
 
+  /** O sprite animado do inimigo (null se ele não tem arte ou se a folha ainda está carregando). Cada inimigo tem o seu, com o relógio próprio. */
+  private animDoInimigo(en: ViewEnemy, arte: SpriteDeInimigo): SpriteAnimado | null {
+    const feito = this.inimigoAnims.get(en.uid);
+    if (feito) return feito;
+    if (!this.inimigoPedidos.has(en.uid)) {
+      this.inimigoPedidos.add(en.uid);
+      this.carregar(arte.folha).then((s) => {
+        if (!this.inimigoPedidos.has(en.uid)) return; // o combate acabou
+        s.tocar("parado");
+        this.inimigoAnims.set(en.uid, s);
+      }).catch(() => { /* sem a arte, fica a caixa */ });
+    }
+    return null;
+  }
+
+  /** Toca `nome` (atacar, dano) no inimigo `i`, se ele tem arte carregada e não está morrendo. */
+  private tocarDoInimigo(i: number, nome: string): void {
+    const en = this.game.view.enemies[i];
+    const anim = en ? this.inimigoAnims.get(en.uid) : undefined;
+    if (!en || !anim || this.inimigoMorrendo.has(en.uid) || anim.nome === "morrer") return;
+    anim.tocar(nome);
+  }
+
+  /** O inimigo com arte: sombra no chão, o sprite na escala única do jogo (pés na linha do chão; a fileira de trás escurecida) e o flash do golpe. */
+  private inimigoComArte(pos: Rect, lugar: Lugar, arte: SpriteDeInimigo, anim: SpriteAnimado, flash: boolean, base: Rect): void {
+    const { ctx } = this;
+    const esc = this.escalaArte(lugar.fileira) * arte.escala;
+    const dx = pos.x - base.x; // tremor, recuo e investida
+    const larg = Math.round(arte.largura * esc / UNIT);
+    rect(ctx, Math.round(lugar.cx + dx - larg / 2), Math.round(lugar.feet - 1), larg, 3, "rgba(26,28,44,0.5)");
+    const escuro = lugar.fileira === "tras" && "filter" in ctx;
+    if (escuro) ctx.filter = "brightness(0.8)";
+    anim.desenhar(ctx, lugar.cx + dx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, flash });
+    if (escuro) ctx.filter = "none";
+  }
+
+  /** O inimigo com arte que morreu: toca o "morrer" inteiro (e segura o último quadro por um instante) e só então some. Se fugiu, some na hora. */
+  private inimigoMorto(en: ViewEnemy, lugar: Lugar, arte: SpriteDeInimigo, now: number): void {
+    const estado = this.inimigoMorrendo.get(en.uid);
+    const anim = this.inimigoAnims.get(en.uid);
+    if (!estado || !anim) return;
+    if (anim.terminou && estado.fimT === undefined) estado.fimT = now;
+    if (estado.fimT !== undefined && now - estado.fimT >= 140) return;
+    const { ctx } = this;
+    const esc = this.escalaArte(lugar.fileira) * arte.escala;
+    const escuro = lugar.fileira === "tras" && "filter" in ctx;
+    if (escuro) ctx.filter = "brightness(0.8)";
+    anim.desenhar(ctx, lugar.cx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale });
+    if (escuro) ctx.filter = "none";
+  }
+
+  /** O contorno de quem pode ser mirado (o destacado tem dois). */
+  private destaqueDeAlvo(r: Rect, destacado: boolean): void {
+    const { ctx } = this;
+    const pulse = Math.floor(this.game.time / 200) % 2;
+    strokeRect(ctx, r.x - 2 - pulse, r.y - 2 - pulse, r.w + 4 + pulse * 2, r.h + 2 + pulse * 2, destacado ? C.snow : C.gold);
+    if (destacado) strokeRect(ctx, r.x - 4 - pulse, r.y - 4 - pulse, r.w + 8 + pulse * 2, r.h + 6 + pulse * 2, C.gold);
+  }
+
   private sprite(r: Rect, color: string, name: string, path: string | undefined, targetable: boolean, destacado = false): void {
     const { ctx } = this;
     rect(ctx, r.x + 1, r.y + r.h - 3, r.w - 2, 4, "rgba(26,28,44,0.5)");
@@ -1504,7 +1590,7 @@ export class Renderer {
    */
   private barraDoPe(cx: number, feet: number, o: {
     hp: number; maxHp: number; block: number; statuses: Record<string, number>; bw: number; inimigo: boolean; owner: string;
-    ataque?: number; turnos?: number; visado?: number; icones?: ("taunt" | "thorns")[];
+    ataque?: number; turnos?: number; visado?: number; icones?: ("taunt" | "thorns")[]; armadura?: number;
   }): void {
     const { ctx } = this;
     const y = feet + 2;
@@ -1519,6 +1605,16 @@ export class Renderer {
     if (o.block > 0) {
       const w = Math.ceil(medir(String(o.block))) + 6;
       partes.push({ w, desenhar: (x) => { outlined(ctx, x, ty - 1, w, 10, C.blue); text(ctx, `${o.block}`, x + w / 2, ty, { align: "center", color: C.snow }); } });
+    }
+    if ((o.armadura ?? 0) > 0) {
+      // Armadura (Guerreiro): escudo de aço e o número, ao lado do bloqueio.
+      const w = Math.ceil(medir(String(o.armadura))) + 11;
+      partes.push({ w, desenhar: (x) => {
+        outlined(ctx, x, ty - 1, w, 10, C.slate);
+        this.glyph("shield", x + 1, ty - 1, ARMADURA_COR);
+        text(ctx, `${o.armadura}`, x + 9, ty, { color: C.snow });
+        this.hotspots.push({ key: "armadura", rect: { x, y: ty - 1, w, h: 10 }, title: `Armadura ${o.armadura}`, body: STATUSES["armadura"]!.description, color: ARMADURA_COR });
+      } });
     }
     if (o.ataque !== undefined) {
       const w = Math.ceil(measurer(ctx, 8, true)(String(o.ataque)));
@@ -1547,9 +1643,12 @@ export class Renderer {
     // Status: ícones pequenos (símbolo na cor do tipo) com o número ao lado; a dica completa vem ao passar o mouse.
     // A Sombra (Assassino) tem a própria caixa no canto: não repete como ícone.
     const { umbra: _sombra, ...semSombra } = o.statuses;
-    const chips = layoutChips(o.owner === "p" && this.temSombras() ? semSombra : o.statuses, cx, yc, measurer(ctx, 8, false), 76);
+    // A Fúria (Guerreiro) também tem caixa própria no canto, e a Armadura fica junto da barra de vida.
+    const { furia: _furia, armadura: _armadura, ...semGuerreiro } = o.statuses;
+    const dosChips = o.owner === "p" && this.temFuria() ? semGuerreiro : o.owner === "p" && this.temSombras() ? semSombra : o.statuses;
+    const chips = layoutChips(dosChips, cx, yc, measurer(ctx, 8, false), 76);
     // O herói do Necromante tem a caixa de Almas no canto: os status começam depois dela, com uma folga.
-    const folga = o.owner === "p" && (this.game.view.almas !== null || this.temSombras()) && chips.length > 0 ? (this.temSombras() ? SOMBRA_DIREITA : ALMAS_DIREITA) + 4 - Math.min(...chips.map((c) => c.rect.x)) : 0;
+    const folga = o.owner === "p" && (this.game.view.almas !== null || this.temSombras() || this.temFuria()) && chips.length > 0 ? (this.temSombras() ? SOMBRA_DIREITA : ALMAS_DIREITA) + 4 - Math.min(...chips.map((c) => c.rect.x)) : 0;
     for (const chip of chips) this.statusChip(folga > 0 ? { ...chip.rect, x: chip.rect.x + folga } : chip.rect, chip.id, chip.n, o.owner);
   }
 
@@ -1726,6 +1825,40 @@ export class Renderer {
       key: "almas", rect: { x: x0 - 2, y: y0 - 2, w: w + 4, h: h + 4 }, title: `Almas: ${almas}`,
       body: "Sobem 1 quando um aliado seu morre ou é sacrificado e 2 quando um inimigo morre. Cartas com \"Almas X:\" gastam X Almas para um efeito extra; sem Almas suficientes, fazem só o efeito base.",
       color: ESPECTRAL,
+    });
+  }
+
+  /** O herói joga com Fúria (Guerreiro)? Então a caixa de Fúria fica no canto, no lugar das luas e dos frascos. */
+  private temFuria(): boolean {
+    return this.app.content.characters[this.game.heroId]?.furia === true;
+  }
+
+  /**
+   * Contador de Fúria (Guerreiro), como a caixa de Almas: uma chama, o número e dez marcas (de 0 a 10) que acendem em brasa. A Fúria
+   * sobe com o dano de ataque que o bloqueio e a Armadura absorvem (1 a cada 3), não some no fim do turno e zera no fim do combate.
+   */
+  private furia(): void {
+    const { ctx, game } = this;
+    if (!this.temFuria()) return;
+    const n = game.view.player.statuses["furia"] ?? 0;
+    const x0 = 6, y0 = 166, h = 16;
+    const numero = `${n}`;
+    const larguraDoNumero = Math.ceil(measurer(ctx, 12, true)(numero)), larguraDaPalavra = Math.ceil(measurer(ctx, 8, false)("Fúria"));
+    const w = 14 + larguraDoNumero + 3 + larguraDaPalavra + 4;
+    outlined(ctx, x0, y0, w, h, FURIA_ESCURA);
+    const chama = ["...#...", "..##...", "..###..", ".#####.", ".#####.", ".#####.", "..###.."];
+    chama.forEach((linha, py) => {
+      for (let px = 0; px < linha.length; px++) if (linha[px] === "#") rect(ctx, x0 + 3 + px, y0 + 3 + py, 1, 1, py < 3 ? C.gold : FURIA_VIVA);
+    });
+    text(ctx, numero, x0 + 12, y0 + 2, { size: 12, bold: true, color: n > 0 ? FURIA_VIVA : C.mist });
+    text(ctx, "Fúria", x0 + 12 + larguraDoNumero + 3, y0 + 4, { color: C.mist, shadow: false });
+    // Dez marcas finas embaixo: acendem uma por ponto de Fúria.
+    const mw = Math.floor((w - 6) / 10);
+    for (let i = 0; i < 10; i++) rect(ctx, x0 + 3 + i * mw, y0 + h - 4, Math.max(1, mw - 1), 2, i < n ? FURIA_VIVA : FURIA_APAGADA);
+    this.hotspots.push({
+      key: "furia", rect: { x: x0 - 2, y: y0 - 2, w: w + 4, h: h + 4 }, title: `Fúria: ${n}`,
+      body: STATUSES["furia"]!.description,
+      color: FURIA_VIVA,
     });
   }
 
@@ -1991,7 +2124,7 @@ export class Renderer {
     const height = 8 + 9 * (1 + body.length) + 2;
     const avoid: Rect[] = [
       HERO, ...(this.heroAnim ? [this.areaDoSprite()] : []),
-      ...(this.temRosto() ? [this.rostoRect()] : []), ...game.state.enemies.flatMap((_, i) => [enemyRect(i, game.state.enemies.length), intentRect(i, game.state.enemies.length)]),
+      ...(this.temRosto() ? [this.rostoRect()] : []), ...game.state.enemies.flatMap((_, i) => [game.areaDoInimigo(i), intentRect(i, game.state.enemies.length, game.state.enemies[i]!.defId)]),
       // A barra de Poderes e as relíquias também ficam à vista.
       ...powerIcons(this.app.content, game.view.powers, game.view.player.statuses).map((_, i) => powerRect(i)),
       ...game.state.relics.map((_, i) => relicCombatRect(i)),

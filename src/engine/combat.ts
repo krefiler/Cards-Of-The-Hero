@@ -8,6 +8,7 @@ import { scaleDown, spawnEnemy } from "./scaling";
 import { calcDamage } from "./statuses";
 import { alvoDoAtaque, aliadosVivos } from "./aliados";
 import { cartaDoAssassino, custoDoAssassino, gastarPassoLeve, prepararSombra, talentosDaCarta } from "./assassino";
+import { cartaDoGuerreiro, custoDoGuerreiro, extrasDoGuerreiro, gastarTalentosDeCusto } from "./guerreiro";
 import { cartaEfetiva, custoDoNecromante, exigeSacrificio, gastarOssadaBarata, gastarPrimeiroCorte, pedeEscolhaDeAliado, vidaSuficiente } from "./necromante";
 import { custoEmAlmas, idBase, talento, umaVezPorCombate } from "./talentos";
 import type {
@@ -65,6 +66,7 @@ export function createCombat(content: Content, opts: CombatOptions): StepResult 
     modifiers: [...(opts.modifiers ?? [])], modsUsed: [], revive: opts.revive ?? null, reviveUsed: false,
     potionSlots: opts.potionSlots ?? content.run.potionSlots, spent: [], combo: 0, fase: character.fasesDaLua ? 0 : null, instabilidade: character.instabilidade ? 0 : null, turnUsed: [],
     ...(character.almas ? { almas: 0 } : {}),
+    ...(character.furia ? { furia: true as const } : {}),
   };
   // Almas Famintas (talento): o combate começa com Almas a mais.
   if (state.almas !== undefined) state.almas += talento(state, "almas-famintas");
@@ -97,7 +99,7 @@ export function createCombat(content: Content, opts: CombatOptions): StepResult 
 
 /** Custo em energia da carta agora, com os talentos que mexem no custo (Necromante e Assassino). */
 function custoComTalentos(state: CombatState, def: CardDef, custo: number): number {
-  return custoDoAssassino(state, def, custoDoNecromante(state, def, custo));
+  return custoDoGuerreiro(state, def, custoDoAssassino(state, def, custoDoNecromante(state, def, custo)));
 }
 
 /** Custo em energia da carta agora (considera `costIf`). */
@@ -140,9 +142,10 @@ export function playCard(
   if (sacrificeUid !== undefined) ctx.sacrificeUid = sacrificeUid;
   const s = ctx.state;
   // Talentos do Necromante que olham a carta jogada: a carta efetiva (Sangue Frio, Primeiro Corte) e os usos de "uma vez por combate".
-  const jogada = cartaDoAssassino(s, cartaEfetiva(s, def));
+  const jogada = cartaDoGuerreiro(s, cartaDoAssassino(s, cartaEfetiva(s, def)));
   gastarPrimeiroCorte(s, def);
   gastarPassoLeve(s, def);
+  gastarTalentosDeCusto(s, def);
   gastarOssadaBarata(s, def);
   // Fome do Véu: 1 vez por turno, uma carta "Almas X" custa 1 Alma a menos (só se der para pagar com o desconto).
   const custoAlmas = custoEmAlmas(def);
@@ -187,7 +190,7 @@ export function playCard(
     efeitos = efeitos.map((a) => (a.type === "damage" && a.source === "player"
       ? { ...a, amount: a.amount + talentosAss.danoMais, ...(sombra.bonus > 0 ? { sombra: sombra.bonus } : {}) } : a));
   }
-  efeitos = [...efeitos, ...sombra.extras, ...talentosAss.extras];
+  efeitos = [...efeitos, ...sombra.extras, ...talentosAss.extras, ...extrasDoGuerreiro(s, def)];
   // Ordem Feroz (Guardião): na Ordem da Floresta os aliados atacam com +2 de ataque.
   if (idBase(def) === "ordem-da-floresta" && talento(s, "ordem-feroz") > 0) {
     efeitos = efeitos.map((a) => (a.type === "alliesAttack" ? { ...a, bonus: talento(s, "ordem-feroz") } : a));

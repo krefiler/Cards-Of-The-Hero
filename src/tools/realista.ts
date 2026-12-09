@@ -81,7 +81,7 @@ export interface Contagens {
   venceAto: number[];
   /** Mortes por "ato:tipo". */
   mortes: Record<string, number>;
-  pocoesPegas: number; pocoesUsadas: Record<string, number>; pocoesSobraram: number;
+  travadas?: number; pocoesPegas: number; pocoesUsadas: Record<string, number>; pocoesSobraram: number;
   ouroGasto: number; melhoradas: number; baralho: number; reliquias: number;
   nivelMedioNoFim: number; ms: number;
   /** Essência total das runs (a média por run sai daqui: ela calibra a curva de XP). */
@@ -106,8 +106,18 @@ export function simular(content: Content, heroi: string, robo: Robo, perfil: Per
     for (let i = 0; i < maxPassos && run.phase !== "dead" && run.phase !== "won"; i++) {
       if (run.phase === "combat") {
         const opts = combatOptions(content, run);
-        const luta = robo === "generico" ? runBotCombat(content, opts) : lutaEspecialista(content, opts);
         const tipo = opts.kind ?? "normal";
+        let luta: ReturnType<typeof runBotCombat> | ReturnType<typeof lutaEspecialista>;
+        try {
+          luta = robo === "generico" ? runBotCombat(content, opts) : lutaEspecialista(content, opts);
+        } catch (e) {
+          // Luta sem fim (o robô não consegue matar o chefe que invoca sem parar): conta como derrota, e fica no relatório.
+          if (!(e instanceof Error) || e.message !== "Combate não terminou") throw e;
+          c.travadas = (c.travadas ?? 0) + 1;
+          ultimaLuta = { ato: run.act, tipo, venceu: false };
+          run = { ...run, phase: "dead" };
+          break;
+        }
         c.pocoesUsadas[tipo] = (c.pocoesUsadas[tipo] ?? 0) + (opts.potions?.length ?? 0) - luta.state.potions.length;
         ultimaLuta = { ato: run.act, tipo, venceu: luta.result === "won" };
         if (tipo === "boss" && luta.result === "won" && run.act >= 1 && run.act <= 3) c.venceAto[run.act - 1]!++;

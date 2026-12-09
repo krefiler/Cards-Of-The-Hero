@@ -338,15 +338,15 @@ describe("reduzir movimento", () => {
 describe("tipoDeJogada", () => {
   it("ataque comum, estocada (escolha da carta), defesa, buff, poder e carta sem animação", () => {
     expect(tipoDeJogada(C.cards["golpe"]!)).toBe("ataque");
-    expect(tipoDeJogada(C.cards["estocada"]!)).toBe("estocada");
-    expect(tipoDeJogada(C.cards["estocada+"]!)).toBe("estocada"); // a melhorada herda
+    expect(tipoDeJogada(C.cards["investida"]!)).toBe("estocada");
+    expect(tipoDeJogada(C.cards["investida+"]!)).toBe("estocada"); // a melhorada herda
     expect(tipoDeJogada(C.cards["defesa"]!)).toBe("defesa");
-    expect(tipoDeJogada(C.cards["rugido"]!)).toBe("buff"); // reforça o próprio herói
-    expect(tipoDeJogada(C.cards["foco-tatico"]!)).toBe("buff"); // poder
-    expect(tipoDeJogada(C.cards["respirar"]!)).toBeNull();
-    expect(tipoDeJogada(C.cards["provocacao"]!)).toBeNull(); // debuff no inimigo
-    expect(tipoDeJogada(C.cards["adrenalina"]!)).toBeNull();
-    expect(tipoDeJogada({ ...C.cards["respirar"]!, animacao: "habilidade" })).toBe("habilidade"); // carta especial
+    expect(tipoDeJogada(C.cards["grito-de-guerra"]!)).toBe("buff"); // ganha Fúria: reforça o próprio herói
+    expect(tipoDeJogada(C.cards["sangue-fervendo"]!)).toBe("buff"); // poder
+    expect(tipoDeJogada(C.cards["aparar"]!)).toBe("defesa");
+    expect(tipoDeJogada(C.cards["provocacao"]!)).toBe("defesa"); // dá bloqueio e debuff
+    
+    expect(tipoDeJogada({ ...C.cards["grito-de-guerra"]!, animacao: "habilidade" })).toBe("habilidade"); // carta especial
     expect(tipoDeJogada({ ...C.cards["golpe"]!, animacao: "estocada" })).toBe("estocada");
   });
 
@@ -433,7 +433,7 @@ describe("efeitos no combate", () => {
   it("estocada: a carta de investida faz a estocada sair da mão do herói (e depois o impacto)", async () => {
     expect(QUADRO_ESTOCADA).toBe(3); // posição em "atacar" (quadro 15 da v8)
     const c = await combate();
-    c.joga("estocada");
+    c.joga("investida");
     expect(c.ate(() => c.efeitos().includes("estocada"))).toBe(true);
     expect(c.efeitos()).not.toContain("corte_arcano");
     const e = c.r.bib!.ativos.find((x) => x.nome === "estocada")!;
@@ -448,7 +448,7 @@ describe("efeitos no combate", () => {
 
   it("buff: uma volta da aura (as duas camadas, juntas) em volta do herói, com a animação de habilidade", async () => {
     const c = await combate();
-    c.joga("rugido", undefined);
+    c.joga("grito-de-guerra", undefined);
     expect(c.ate(() => c.efeitos().includes("aura_atras"))).toBe(true);
     expect(c.r.heroAnim!.nome).toBe("habilidade");
     const [atras, frente] = ["aura_atras", "aura_frente"].map((n) => c.r.bib!.ativos.find((x) => x.nome === n)!);
@@ -469,7 +469,7 @@ describe("efeitos no combate", () => {
 
   it("ordem de desenho: a camada de trás vem antes do sprite do herói e a da frente, depois", async () => {
     const c = await combate();
-    c.joga("rugido", undefined);
+    c.joga("grito-de-guerra", undefined);
     c.ate(() => c.efeitos().includes("aura_atras"));
     c.calls.length = 0;
     c.frames(1);
@@ -500,7 +500,7 @@ describe("efeitos no combate", () => {
 
   it("um poder também é um buff (animação de habilidade e aura)", async () => {
     const c = await combate();
-    c.joga("foco-tatico", undefined);
+    c.joga("sangue-fervendo", undefined);
     c.frames(2);
     expect(c.r.heroAnim!.nome).toBe("habilidade");
     expect(c.efeitos()).toEqual(expect.arrayContaining(["aura_atras", "aura_frente"]));
@@ -530,7 +530,7 @@ describe("efeitos no combate", () => {
 
   it("biblioteca sem aura usa o redemoinho para reforço e vitória", async () => {
     const c = await combate({ semAura: true });
-    c.joga("rugido", undefined);
+    c.joga("grito-de-guerra", undefined);
     expect(c.ate(() => c.efeitos().includes("redemoinho"))).toBe(true);
     expect(c.r.bib!.ativos.find((e) => e.nome === "redemoinho")?.duracaoMs).toBe(DURACAO_BUFF_MS);
     c.frames(60);

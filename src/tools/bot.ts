@@ -5,8 +5,8 @@ import {
   openChest, removalPrice, restCampfire, claimPotion, claimRelic, relicPending, type RelicDef, buyCard, skipCard, upgradeCard, upgradedId, type EventEffect, type RunOptions, type RunState,
   applyAction, cardCost, createCombat, evalCondition, getIntent, legalActions,
   CHEIA, CRESCENTE, DANO_DA_CHEIA, FASE_POR_NOME, MINGUANTE, faseAtiva, proximaFase,
-  aliadosVivos, ataqueDosAliados, limiteDeAliados, almasDe, temAlmas,
-  type Action, type CardDef, type CombatEvent, type CombatOptions, type CombatState, type Content, type Effect,
+  aliadosVivos, ataqueDosAliados, limiteDeAliados, almasDe, temAlmas, ultimoDanoRecebido,
+  type Action, type CardDef, type CombatEnemy, type CombatEvent, type CombatOptions, type CombatState, type Content, type Effect,
 } from "../engine";
 
 /** Quanto vale 1 ponto de Carga Arcana agora: cada ponto soma +1 de dano em cada ataque que ainda vai ser jogado na luta. */
@@ -200,6 +200,44 @@ function valorDoAssassino(content: Content, state: CombatState, def: CardDef, ha
     else v -= 0.5 * (ataquesDaMao[sombra - 1]! - meu) + 1;
   }
   void alive;
+  return v;
+}
+
+// ---- Guerreiro: Fúria e Armadura ----
+//
+// Armadura: reduz cada golpe que chega (na ordem) e perde 1 por golpe; vale o dano a menos no próximo turno inimigo (simulado golpe a golpe)
+// mais um resto (~0,4 por ponto) porque ela sobra para os turnos seguintes. Fúria: cada ponto vale ~2,5 de dano (o que ele rende ao ser gasto).
+const PROPRIOS_DO_GUERREIRO = ["armadura", "furia", "peleDeFerro", "sangueFervendo", "inabalavel"];
+const VALOR_DA_FURIA = 2.5;
+
+/** Dano que a Armadura `a` corta de uma sequência de golpes (ela cai 1 por golpe). */
+function cortadoPelaArmadura(a: number, golpes: number[]): number {
+  let corta = 0;
+  golpes.forEach((g, k) => { corta += Math.min(Math.max(a - k, 0), g); });
+  return corta;
+}
+
+function valorDoGuerreiro(content: Content, state: CombatState, def: CardDef, alvoRef: number | undefined): number {
+  if (!state.furia) return 0;
+  const st = state.player.statuses;
+  let v = 0;
+  for (const e of efeitosPlanos(def)) {
+    if (e.if && !evalCondition(content, state, e.if, "player", alvoRef)) continue;
+    if (e.type === "applyStatus" && e.to === "self") {
+      if (e.status === "armadura") {
+        const a = st["armadura"] ?? 0;
+        const ganho = Math.min(e.amount, 8 - a);
+        const golpes = golpesQueChegam(content, state);
+        v += cortadoPelaArmadura(a + ganho, golpes) - cortadoPelaArmadura(a, golpes) + 0.4 * ganho;
+      } else if (e.status === "furia") v += Math.min(e.amount, 10 - (st["furia"] ?? 0)) * VALOR_DA_FURIA;
+      else if (e.status === "peleDeFerro") v += 6;
+      else if (e.status === "sangueFervendo") v += 8;
+      else if (e.status === "inabalavel") v += 7;
+    }
+    if (e.type === "spendStatus") v -= (e.all ? st["furia"] ?? 0 : Math.min(e.amount ?? 0, st["furia"] ?? 0)) * VALOR_DA_FURIA;
+    if (e.type === "damage" && e.perUltimoDano) v += e.perUltimoDano * ultimoDanoRecebido(state);
+    if (e.type === "damage" && e.blockFromDamage) v += Math.min(e.amount, Math.max(0, danoPrevisto(content, state) - state.player.block));
+  }
   return v;
 }
 
@@ -433,6 +471,7 @@ function bloqueioDaCarta(content: Content, state: CombatState, def: CardDef, alv
     if (e.if && !evalCondition(content, state, e.if, "player", alvoRef)) continue;
     gain += e.per === "ally" ? e.amount * Math.max(1, aliadosVivos(state).length)
       : e.per === "hand" ? e.amount * state.hand.length : e.per === "block" ? e.amount * block
+      : e.per === "armor" ? e.amount * (state.player.statuses["armadura"] ?? 0)
       : e.per === "retained" ? e.amount * state.hand.filter((c) => content.cards[c.id]?.keywords?.includes("retain")).length : e.amount;
   }
   return gain;
@@ -478,7 +517,7 @@ function cardValue(content: Content, state: CombatState, action: Action): number
     if (e.type === "damage") {
       const porCarta = (e.perCombo ?? 0) * state.combo + (e.perCardPlayed ?? 0) * Math.min(state.stats.cardsThisTurn + 1, e.perCardPlayedMax ?? Infinity);
       const carga = e.scaleSelfStatus ? e.scaleSelfStatus.mult * (state.player.statuses[e.scaleSelfStatus.status] ?? 0) : 0;
-      const base = e.amount + porCarta + carga + (e.raw || !faseAtiva(state, CHEIA) ? 0 : DANO_DA_CHEIA) + (e.scaleBlock ? block * e.scaleBlock : 0) + (e.bonus ? (alvoRef !== undefined ? (evalCondition(content, state, e.bonus.if, "player", alvoRef) ? e.bonus.amount : 0) : e.bonus.amount / 2) : 0);
+      const base = e.amount + porCarta + carga + (e.perUltimoDano ?? 0) * ultimoDanoRecebido(state) + (e.raw || !faseAtiva(state, CHEIA) ? 0 : DANO_DA_CHEIA) + (e.scaleBlock ? block * e.scaleBlock : 0) + (e.bonus ? (alvoRef !== undefined ? (evalCondition(content, state, e.bonus.if, "player", alvoRef) ? e.bonus.amount : 0) : e.bonus.amount / 2) : 0);
       score += base * (e.hits ?? 1) * (def.target === "allEnemies" ? alive : 1) + (e.others ? base * e.others * (alive - 1) : 0);
       // Alvo marcado: a carta consome 1 Marca e cada golpe dela causa +5; alvo com Choque: o primeiro dano causa +Choque.
       for (const i of inimigosAtingidos) {
@@ -501,7 +540,7 @@ function cardValue(content: Content, state: CombatState, action: Action): number
         : e.to === "otherEnemies" ? state.enemies.flatMap((_, i) => (viva(i) && i !== alvoRef ? [i] : []))
         : e.to === "randomEnemy" ? state.enemies.flatMap((_, i) => (viva(i) ? [i] : [])).slice(0, 1)
         : inimigosAtingidos;
-      if (PROPRIOS_DO_ASSASSINO.includes(e.status)) score += 0; // vale em `valorDoAssassino`
+      if (PROPRIOS_DO_ASSASSINO.includes(e.status) || (state.furia && PROPRIOS_DO_GUERREIRO.includes(e.status) && e.to === "self")) score += 0; // vale em `valorDoAssassino` e `valorDoGuerreiro`
       else if (e.to === "self" || alvos.length === 0) score += e.amount * 3;
       else for (const i of alvos) score += valorDeAplicarNoInimigo(content, state, e.status, e.amount, i, maisUma);
     }
@@ -525,6 +564,7 @@ function cardValue(content: Content, state: CombatState, action: Action): number
   score += valorAlquimista(content, state, def, alvoRef, alive);
   score += valorDeAliados(content, state, def, alvoRef, alive);
   score += valorDoNecromante(content, state, def, (action as { sacrificeUid?: number }).sacrificeUid, alvoRef, alive);
+  score += valorDoGuerreiro(content, state, def, alvoRef);
   if (state.player.statuses["umbra"] !== undefined || def.id.startsWith("as-") || state.relics.includes("capa-da-meia-noite")) {
     score += valorDoAssassino(content, state, def, action.handIndex, alvoRef, alive);
   }
@@ -586,6 +626,10 @@ export function staticCardValue(def: CardDef, andar = 6, contexto?: { content: C
     }
     else if (e.type === "applyStatus" && e.to === "self" && e.status === "dodge") v += e.amount * (defesa ? Math.max(3, defesa.ponderado / Math.max(1, defesa.golpes)) : 6) * 0.8 + 1.5 * e.amount;
     else if (e.type === "applyStatus" && e.to === "self" && e.status === "umbra") v += e.amount * 3.5;
+    else if (e.type === "applyStatus" && e.to === "self" && e.status === "armadura") v += e.amount * 4.5;
+    else if (e.type === "applyStatus" && e.to === "self" && e.status === "furia") v += e.amount * VALOR_DA_FURIA;
+    else if (e.type === "applyStatus" && e.to === "self" && PROPRIOS_DO_GUERREIRO.includes(e.status)) v += 7;
+    else if (e.type === "spendStatus") v -= 1;
     else if (e.type === "applyStatus" && e.to === "self" && PROPRIOS_DO_ASSASSINO.includes(e.status)) v += e.amount * 1.5;
     else if (e.type === "bleedBurst") v += 8;
     else if (e.type === "doubleStatus") v += 8; // dobra ~4 de Gelado/Queimar/Choque que o alvo já tem
@@ -647,6 +691,12 @@ export function chooseDiscard(content: Content, state: CombatState): Action {
   return { type: "discard", handIndex: best };
 }
 
+/** O inimigo (vivo, não invocado) tem ação que invoca outros. */
+function invocador(content: Content, e: CombatEnemy): boolean {
+  if (e.hp <= 0 || e.summoned) return false;
+  return content.enemies[e.defId]?.actions.some((a) => a.effects.some((x) => x.type === "summon")) ?? false;
+}
+
 export function chooseAction(content: Content, state: CombatState): Action {
   if (state.pending) return chooseDiscard(content, state);
   const actions = legalActions(content, state);
@@ -675,7 +725,10 @@ export function chooseAction(content: Content, state: CombatState): Action {
   for (const a of actions) {
     if (a.type !== "playCard") continue;
     // Entre alvos, prefere o inimigo com menos vida (desempate pela ordem).
-    const targetBonus = a.targetIndex === undefined ? 0 : 1 / (1 + state.enemies[a.targetIndex]!.hp);
+    // Luta que se arrasta: quem invoca vem primeiro. Matar só os servos não adianta, ele chama mais (Senhor da Cripta).
+    // Só depois do turno 12: nas lutas normais, matar os servos primeiro é melhor (focar sempre custou vitórias).
+    const alvo = a.targetIndex === undefined ? undefined : state.enemies[a.targetIndex]!;
+    const targetBonus = !alvo ? 0 : (state.turn > 12 && invocador(content, alvo) ? 1000 : 0) + 1 / (1 + alvo.hp);
     const score = cardValue(content, state, a) + targetBonus;
     if (score > bestScore) { best = a; bestScore = score; }
   }

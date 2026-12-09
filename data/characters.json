@@ -2,7 +2,7 @@
   {
     "id": "guerreiro",
     "name": "Guerreiro",
-    "maxHp": 75,
+    "maxHp": 92,
     "maxEnergy": 3,
     "handSize": 5,
     "starterDeck": [
@@ -10,18 +10,19 @@
       "golpe",
       "golpe",
       "golpe",
-      "golpe",
       "defesa",
       "defesa",
       "defesa",
       "defesa",
-      "provocacao"
+      "erguer-escudo",
+      "golpe-de-furia"
     ],
-    "startingRelic": "medalha-de-ferro",
-    "funcao": "Tanque e resistência",
+    "startingRelic": "ombreira-do-veterano",
+    "funcao": "Tanque e Fúria",
     "dificuldade": 1,
     "cor": "#b13e53",
-    "description": "Bloqueio e Força: aguente os golpes e devolva dano alto e constante."
+    "description": "Fúria e Armadura: aguente os golpes e devolva o dano.",
+    "furia": true
   },
   {
     "id": "mago",

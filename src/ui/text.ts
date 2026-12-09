@@ -38,13 +38,17 @@ export function cardSummary(def: CardDef): string[] {
       else if (e.perAlly) lines.push(`${e.amount}+${e.perAlly}/aliado dano`);
       else if (e.perSoul) lines.push(`${e.perSoul} dano/Alma`);
       else if (e.perAllyAttack) lines.push(`${e.perAllyAttack}x atq aliados`);
+      else if (e.perUltimoDano) lines.push(`${e.perUltimoDano}x dano recebido`);
+      else if (e.scaleSelfStatus && e.amount === 0) lines.push(`${e.scaleSelfStatus.mult} dano/${statusName(e.scaleSelfStatus.status).split(" ").pop()}`);
       else if (e.scaleSelfStatus) lines.push(`${e.amount}+${e.scaleSelfStatus.mult}/${statusName(e.scaleSelfStatus.status).split(" ").pop()} dano`);
       else if (e.scaleBlock) lines.push(`dano=bloq${e.scaleBlock > 1 ? ` x${e.scaleBlock}` : ""}${mark}`);
       else lines.push(`${e.amount}${hits} ${e.random ? "dano aleat." : "dano"}${mark}`);
+      if (e.blockFromDamage) lines.push("bloq=dano");
+      if (e.bonus?.if.type === "hasStatus" && e.bonus.if.who === "self") lines.push(`${statusName(e.bonus.if.status)} ${e.bonus.if.min ?? 1}: ${e.bonus.amount === e.amount ? "dobra" : `+${e.bonus.amount}`}`);
       if (e.others) lines.push(`${Math.floor(e.amount * e.others)} aos outros`);
       if (e.onKillOthers) lines.push(`morte: ${e.onKillOthers} aos outros`);
     } else if (e.type === "block") {
-      lines.push(e.per === "ally" ? `${e.amount} bloq/aliado` : e.per === "instability" ? `${e.amount} bloq/Instab.` : e.per === "hand" ? `${e.amount} bloq/carta${mark}` : e.per === "retained" ? `${e.amount} bloq/ret.` : e.per === "block" ? `dobra bloq${mark}` : `${e.amount} bloq${mark}`);
+      lines.push(e.per === "ally" ? `${e.amount} bloq/aliado` : e.per === "instability" ? `${e.amount} bloq/Instab.` : e.per === "hand" ? `${e.amount} bloq/carta${mark}` : e.per === "retained" ? `${e.amount} bloq/ret.` : e.per === "block" ? `dobra bloq${mark}` : e.per === "armor" ? `${e.amount}x Armadura bloq` : `${e.amount} bloq${mark}`);
     } else if (e.type === "gainInstability") lines.push(`+${e.amount} Instab.`);
     else if (e.type === "spendInstability") lines.push("gasta Instab.");
     else if (e.type === "detonate") lines.push(`Detona: ${e.perPoint}/Instab.`);
@@ -67,6 +71,7 @@ export function cardSummary(def: CardDef): string[] {
     else if (e.type === "healAllies") lines.push(`cura ${e.amount} aliados`);
     else if (e.type === "alliesAttack") lines.push("aliados atacam");
     else if (e.type === "gainSouls") lines.push(`+${e.amount} Alma${e.amount > 1 ? "s" : ""}`);
+    else if (e.type === "spendStatus") { if (e.all) lines.push(`gasta ${statusName(e.status)}`); }
     else if (e.type === "spendSouls") lines.push(e.all ? "gasta as Almas" : `gasta ${e.amount} Alma${(e.amount ?? 0) > 1 ? "s" : ""}`);
     else if (e.type === "sacrifice") lines.push(e.all ? "sacrifica todos" : "sacrifica 1 aliado");
     if (bonusDeFase && e.type === "damage") {
