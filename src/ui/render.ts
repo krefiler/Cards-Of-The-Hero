@@ -21,6 +21,7 @@ import {
 } from "./layout";
 import { SpriteStore } from "./sprites";
 import { tipoDeJogada } from "../render/animacao";
+import { corDaFita, corDoTipo, desenharAnelDeExaurir, tingirFaixaDoNome, trocarPaletaDoOrbe } from "../render/tipos-de-carta";
 import { TAMANHO_VISIVEL_POR_EFEITO, carregarEfeitos, type BibliotecaDeEfeitos, type EfeitoAtivo } from "../render/efeitos";
 import { FLASH_ALVO_MS, HIT_STOP_MS, emFlash, recuoDoAlvo, tremorDeTela } from "../render/impacto";
 import { SPRITES_ALIADOS, caminhosDoSprite } from "../render/catalogo";
@@ -46,7 +47,7 @@ const C = {
 const TYPE_NAME: Record<CardDef["type"], string> = { attack: "Ataque", skill: "Habilidade", power: "Poder", status: "Estado", curse: "Maldição" };
 const RARITY_NAME: Record<CardDef["rarity"], string> = { basic: "inicial", common: "comum", uncommon: "incomum", rare: "rara" };
 const RARITY: Record<CardDef["rarity"], string> = { basic: C.mist, common: C.snow, uncommon: C.sky, rare: C.gold };
-const TYPE_COLOR: Record<CardDef["type"], string> = { attack: C.red, skill: C.blue, power: C.plum, status: C.slate, curse: C.night };
+const TYPE_COLOR: Record<CardDef["type"], string> = { attack: C.red, skill: C.blue, power: "#a9791f", status: C.slate, curse: C.slate };
 const TYPE_LABEL: Record<CardDef["type"], string> = { attack: "ATQ", skill: "HAB", power: "PDR", status: "EST", curse: "MLD" };
 /** Carta montada (moldura pronta + ilustração): 132x184 pixels, 1 pixel da arte = 1 pixel interno. */
 const MONTADA = { w: 132, h: 184, arte: { x: 6, y: 8, w: 120, h: 90 }, orbe: { x: 13, y: 13 }, fita: { y: 96, h: 16, x: 12, w: 108 }, caixa: { x: 10, y: 116, w: 112, h: 58 } };
@@ -62,6 +63,39 @@ export function arteDaCarta(def: Pick<CardDef, "id" | "character" | "upgradeOf">
 }
 export function molduraDaCarta(rarity: CardDef["rarity"], sobreposicao: boolean): string {
   return `/assets/cartas/molduras/moldura_${MOLDURA_DA_RARIDADE[rarity]}${sobreposicao ? "_sobreposicao" : ""}.png`;
+}
+
+/**
+ * A moldura e a sobreposição da carta com a cor do tipo: o orbe troca de paleta (Ataque vermelho, Habilidade azul, Poder dourado,
+ * Maldição e Estado cinza), cartas que exaurem ganham o anel roxo em volta dele e a faixa do nome é tingida ~25% com a cor do tipo.
+ * Gerado uma vez por combinação (raridade, cor, exaurir) e guardado; sem canvas (testes), vale a imagem original.
+ */
+const camadasPorTipo = new Map<string, { moldura: CanvasImageSource; sobre: CanvasImageSource }>();
+function camadasDoTipo(def: CardDef, img: { moldura: HTMLImageElement; sobre: HTMLImageElement }): { moldura: CanvasImageSource; sobre: CanvasImageSource } {
+  if (typeof document === "undefined") return img;
+  const cor = corDoTipo(def.type);
+  const exaurir = def.keywords?.includes("exhaust") === true;
+  const chave = `${molduraDaCarta(def.rarity, false)}|${cor}|${exaurir}`;
+  const guardada = camadasPorTipo.get(chave);
+  if (guardada) return guardada;
+  const copia = (origem: HTMLImageElement, alterar: (d: Uint8ClampedArray, w: number) => void): CanvasImageSource => {
+    const c = document.createElement("canvas");
+    c.width = origem.naturalWidth;
+    c.height = origem.naturalHeight;
+    const cx = c.getContext("2d", { willReadFrequently: true });
+    if (!cx) return origem;
+    cx.drawImage(origem, 0, 0);
+    const dados = cx.getImageData(0, 0, c.width, c.height);
+    alterar(dados.data, c.width);
+    cx.putImageData(dados, 0, 0);
+    return c;
+  };
+  const feitas = {
+    moldura: copia(img.moldura, (d, w) => tingirFaixaDoNome(d, w, cor)),
+    sobre: copia(img.sobre, (d, w) => { trocarPaletaDoOrbe(d, cor); if (exaurir) desenharAnelDeExaurir(d, w); }),
+  };
+  camadasPorTipo.set(chave, feitas);
+  return feitas;
 }
 
 /** Duração da ampliação da carta sob o mouse e quanto as vizinhas se afastam (unidades). */
@@ -1971,8 +2005,9 @@ export class Renderer {
     ctx.scale(z / UNIT, z / UNIT); // daqui em diante, 1 = 1 pixel da carta
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(img.arte, M.arte.x, M.arte.y);
-    ctx.drawImage(img.moldura, 0, 0);
-    ctx.drawImage(img.sobre, 0, 0);
+    const camadas = camadasDoTipo(def, img);
+    ctx.drawImage(camadas.moldura, 0, 0);
+    ctx.drawImage(camadas.sobre, 0, 0);
     // Custo, no orbe (fonte do jogo, branco com sombra)
     const custo = `${o.cost ?? def.cost}`;
     ctx.textBaseline = "alphabetic";
@@ -2064,8 +2099,10 @@ export class Renderer {
       lines.forEach((l, i) => text(ctx, l, x + LEGADO_W / 2, top + i * 9, { align: "center", color: C.snow }));
     }
     // Custo e tipo
-    disc(ctx, x + 8, y + 7, 6, C.ink);
-    disc(ctx, x + 8, y + 7, 5, C.gold);
+    // O orbe do custo também leva a cor do tipo (e o roxo de Exaurir no contorno).
+    const [or, og, ob] = corDaFita(corDoTipo(def.type));
+    disc(ctx, x + 8, y + 7, 6, def.keywords?.includes("exhaust") ? "rgb(186,120,255)" : C.ink);
+    disc(ctx, x + 8, y + 7, 5, `rgb(${or},${og},${ob})`);
     text(ctx, `${o.cost ?? def.cost}`, x + 8, y + 3, { bold: true, align: "center", color: C.ink, shadow: false });
     text(ctx, TYPE_LABEL[def.type], x + LEGADO_W - 4, y + 3, { align: "right", color: C.snow });
     // Resumo dos efeitos
