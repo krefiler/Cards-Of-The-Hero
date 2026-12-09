@@ -397,6 +397,8 @@ export interface EventOption {
 export interface EventDef {
   id: string;
   name: string;
+  /** Uma linha sobre o que o evento oferece (dica na tela de Feitos do Herói). */
+  resumo?: string;
   text: string;
   options: EventOption[];
 }
@@ -792,7 +794,7 @@ export type CombatEvent =
   | { type: "energy"; amount: number; total: number }
   | { type: "block"; target: EntityRef; amount: number; total: number }
   | { type: "damage"; target: EntityRef; amount: number; blocked: number; hpLost: number; hp: number }
-  | { type: "hpLoss"; target: EntityRef; amount: number; hp: number }
+  | { type: "hpLoss"; target: EntityRef; amount: number; hp: number; /** Perdida por Sangramento. */ sangramento?: true }
   | { type: "status"; target: EntityRef; status: string; amount: number; total: number }
   | { type: "exhaust"; card: CardInstance; reason: "played" | "ethereal" }
   | { type: "power"; card: CardInstance }

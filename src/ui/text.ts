@@ -147,9 +147,22 @@ export function intentInfo(content: Content, state: CombatState, index: number):
 export function unlockRewardText(content: Content, reward: UnlockDef["reward"]): string {
   if (reward.type === "ascension") return `Ascensão ${reward.level}`;
   const names = reward.ids.map((id) => {
+    // Carta de personagem: "Couraça de Espinhos (Guerreiro)".
+    if (reward.type === "card") {
+      const dono = content.cards[id]?.character;
+      const quem = dono ? content.characters[dono]?.name : undefined;
+      return `${content.cards[id]?.name ?? id}${quem ? ` (${quem})` : ""}`;
+    }
     const table = { character: content.characters, card: content.cards, relic: content.relics, event: content.events }[reward.type] as Record<string, { name: string }>;
     return table[id]?.name ?? id;
   });
   const label = { character: "personagem", card: reward.ids.length > 1 ? "cartas" : "carta", relic: "relíquia", event: reward.ids.length > 1 ? "eventos" : "evento" }[reward.type];
+  if (reward.type === "event") return `${reward.ids.length > 1 ? "Novos eventos" : "Novo evento"}: ${names.join(", ")}`;
   return `${label}: ${names.join(", ")}`;
+}
+
+/** Dica de uma recompensa de evento: "Altar Esquecido: cure vida ou ...", uma por linha de texto. */
+export function eventRewardHint(content: Content, reward: UnlockDef["reward"]): string {
+  if (reward.type !== "event") return "";
+  return reward.ids.map((id) => { const e = content.events[id]; return e?.resumo ? `${e.name}: ${e.resumo}` : ""; }).filter(Boolean).join(" | ");
 }

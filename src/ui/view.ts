@@ -60,6 +60,8 @@ export interface View {
   instabilidade: number | null;
   /** Almas do herói (Necromante); null nas classes que não usam. */
   almas: number | null;
+  /** Inimigos que a última carta jogada atinge (para a Emboscada cair sobre eles quando ela gasta Sombra). */
+  alvosDaCarta?: number[];
   /** Poderes já jogados nesta luta. */
   powerCount: number;
   /** As cartas desses Poderes, em ordem (a barra de Poderes ativos). */
@@ -93,6 +95,8 @@ export type Fx =
   | { type: "efeitoNoAliado"; nome: "erguer_ossos" | "explosao_ossos" | "cura"; index: number }
   /** Um efeito visual da biblioteca do herói sobre o próprio herói (a cura do Guardião). */
   | { type: "efeitoNoHeroi"; nome: string }
+  /** O herói ataca `alvo` com o efeito `nome` (o dano do Contra-Ataque ao esquivar). */
+  | { type: "ataqueDoHeroi"; alvo: number; nome: string }
   | { type: "death"; target: EntityRef }
   | { type: "victory" }
   | { type: "cardGone"; card: CardInstance; to: "discard" | "exhaust" }
@@ -228,6 +232,8 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
       return { delay: 60, fx: [] };
 
     case "cardPlayed":
+      view.alvosDaCarta = ev.targetIndex !== undefined ? [ev.targetIndex]
+        : content.cards[ev.card.id]?.target === "allEnemies" ? view.enemies.flatMap((e, i) => (e.dead ? [] : [i])) : [];
       view.hand = view.hand.filter((c) => c.uid !== ev.card.uid);
       view.limbo.push(ev.card);
       // Com o herói animado, o ataque espera a estocada: o dano (e os números) só aparecem nesse quadro.
@@ -267,6 +273,7 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
       return {
         delay: 230,
         fx: [
+          ...(ev.sangramento && ev.target !== "player" ? [{ type: "efeitoSobreInimigos" as const, nome: "sangue", alvos: [ev.target] }] : []),
           { type: "float", target: ev.target, text: `-${ev.amount}`, color: "poison" },
           { type: "shake", target: ev.target, propria: true },
         ],
@@ -286,11 +293,16 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
         delay: positive ? 170 : 60,
         fx: positive
           ? [
+            // Todo Sangramento aplicado a um inimigo faz o sangue jorrar (o efeito só existe na biblioteca do Assassino).
+            ...(ev.status === "bleed" && ev.target !== "player" ? [{ type: "efeitoSobreInimigos" as const, nome: "sangue", alvos: [ev.target] }] : []),
             // Todo Enraizamento aplicado a um inimigo faz as raízes brotarem sob ele (o efeito só existe na biblioteca do Guardião).
             ...(ev.status === "rooted" && ev.target !== "player" ? [{ type: "efeitoSobreInimigos" as const, nome: "lancas_raiz", alvos: [ev.target] }] : []),
             { type: "float", target: ev.target, text: `${name} ${ev.amount > 0 ? "+" : ""}${ev.amount}`, color: debuff ? "debuff" : "buff" },
           ]
-          : [],
+          // Um ataque que gasta Sombra faz a Emboscada cair sobre o alvo.
+          : ev.status === "umbra" && ev.target === "player" && ev.amount < 0 && (view.alvosDaCarta?.length ?? 0) > 0
+            ? [{ type: "efeitoSobreInimigos" as const, nome: "emboscada", alvos: view.alvosDaCarta! }]
+            : [],
       };
     }
 
@@ -316,7 +328,15 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
     }
 
     case "dodge":
-      return { delay: 260, fx: [{ type: "float", target: "player", text: "ESQUIVOU!", color: "buff" }] };
+      return {
+        delay: 260,
+        fx: [
+          { type: "efeitoNoHeroi", nome: "esquiva" },
+          { type: "float", target: "player", text: "ESQUIVOU!", color: "buff" },
+          // Contra-Ataque: o herói revida o atacante.
+          ...((view.player.statuses["counter"] ?? 0) > 0 && typeof ev.enemy === "number" ? [{ type: "ataqueDoHeroi" as const, alvo: ev.enemy, nome: "corte" }] : []),
+        ],
+      };
 
     case "reaction":
       return { delay: 520, fx: [{ type: "banner", text: `${ev.name}!` }] };

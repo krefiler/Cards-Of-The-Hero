@@ -309,7 +309,8 @@
   },
   {
     "id": "santuario-esquecido",
-    "name": "Santuário Esquecido",
+    "name": "Altar Esquecido",
+    "resumo": "cure vida ou pague ouro para melhorar uma carta",
     "text": "Um altar coberto de musgo guarda velas ainda acesas. Alguém esteve aqui há pouco.",
     "options": [
       {
@@ -345,6 +346,7 @@
   {
     "id": "vendedor-de-pocoes",
     "name": "Vendedor de Poções",
+    "resumo": "pague ouro por uma poção ou arrisque vida para barganhar",
     "text": "Um vendedor ambulante balança frascos coloridos numa carroça torta.",
     "options": [
       {

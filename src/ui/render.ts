@@ -17,7 +17,7 @@ import {
   H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, RESET_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
   ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, characterTileRect, LIST_VIEW, TALENT_VIEW, TALENT_ROW_H, talentChipRect, TREE_ROW_H, TREE_NODE_H, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
-  shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, type AllyPlace, placeTooltip, powerRect, previewRect, POWER_ICON, type Rect,
+  shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, type AllyPlace, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
 } from "./layout";
 import { SpriteStore } from "./sprites";
 import { tipoDeJogada } from "../render/animacao";
@@ -233,7 +233,7 @@ export const MAO_DO_ARREMESSO_PX = { x: 52, y: -78 };
 /** Efeitos que caem sobre os inimigos mesmo quando a carta é de bloqueio, de habilidade ou de "si mesmo" (o veneno, a explosão, o frasco). */
 const EFEITOS_SOBRE_INIMIGOS: ReadonlySet<string> = new Set(["nuvem_toxica", "detonacao", "impacto_pocao", "pocao_arremessada"]);
 /** Efeitos de carta que ficam no herói mesmo quando a carta atinge inimigos (Ceifar e Apocalipse trazem a Legião do Véu). */
-const EFEITOS_NO_HEROI: ReadonlySet<string> = new Set(["pacto_funerario", "legiao_do_veu"]);
+const EFEITOS_NO_HEROI: ReadonlySet<string> = new Set(["pacto_funerario", "legiao_do_veu", "fumaca", "emboscada", "esquiva"]);
 /** Efeitos de carta que voam da mão do herói até o alvo e, ao chegar, tocam o impacto (nome do projétil → nome do impacto). */
 const IMPACTO_DO_PROJETIL: Record<string, string> = { pocao_arremessada: "impacto_pocao", toque_espectral: "impacto_espectral", rajada_folhas: "impacto_folhas" };
 /** Lápide do Pacto Funerário: quanto o ponto da base (o meio) fica à direita dos pés do herói, em pixels internos num sprite de 160 (a borda esquerda cai a ~21 px dele, fora do corpo). */
@@ -680,6 +680,10 @@ export class Renderer {
           this.efeitoSobreAlvos(fx.alvos, fx.nome);
           break;
         case "efeitoNoAliado": this.efeitoNoAliado(fx.nome, fx.index); break;
+        case "ataqueDoHeroi":
+          if (this.heroAnim) this.iniciarAtaque("ataque", [fx.alvo], 0, fx.nome);
+          else this.efeitoSobreAlvos([fx.alvo], fx.nome);
+          break;
         case "efeitoNoHeroi": if (this.bib?.nomes.includes(fx.nome)) this.efeitoNoCorpo(fx.nome, DURACAO_BUFF_MS); break;
         case "cardGone": {
           const from = this.cardPos.get(fx.card.uid) ?? { x: HAND_FALLBACK.x, y: HAND_FALLBACK.y };
@@ -825,7 +829,8 @@ export class Renderer {
     if (!this.bib) return;
     const frasco = nome === "pocao_arremessada";
     const impacto = IMPACTO_DO_PROJETIL[nome];
-    if ((nome !== "projetil_estelar" && impacto === undefined) || !this.bib.nomes.includes(nome)) return this.efeitoSobreAlvos(alvos, nome);
+    const adaga = nome === "adaga_arremessada"; // voa da mão até o alvo, sem impacto próprio (o corte do dano vem do golpe)
+    if ((nome !== "projetil_estelar" && impacto === undefined && !adaga) || !this.bib.nomes.includes(nome)) return this.efeitoSobreAlvos(alvos, nome);
     const bib = this.bib;
     const mao = frasco ? this.maoDoArremesso() : this.pontosDoHeroi().mao;
     for (const i of alvos) {
@@ -833,6 +838,7 @@ export class Renderer {
       const alvo = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
       bib.tocarEfeito(nome, mao.x, mao.y, {
         ate: alvo,
+        ...(adaga ? { duracaoMs: bib.duracaoMs(nome) } : {}),
         ...(impacto !== undefined ? {
           duracaoMs: bib.duracaoMs(nome), // o frasco e o toque espectral rodam em loop: uma volta é a viagem
           // O impacto cai sobre o inimigo na escala DELE (~a largura da caixa), não na do herói.
@@ -2197,7 +2203,7 @@ export class Renderer {
     });
   }
 
-  /** Tela inicial: Continuar, Nova run, Abandonar run, Desbloqueios, Exportar e Importar. */
+  /** Tela inicial: Continuar, Nova run, Abandonar run, Feitos do Herói, Exportar e Importar. */
   private titleScreen(): void {
     const { ctx, app } = this;
     rect(ctx, 0, 0, W, H, C.sky1);
@@ -2310,7 +2316,7 @@ export class Renderer {
     const { ctx, app } = this;
     const { content, profile } = app;
     rect(ctx, 0, 0, W, H, C.sky1);
-    text(ctx, "DESBLOQUEIOS", 16, 6, { size: 12, bold: true, color: C.gold });
+    text(ctx, "FEITOS DO HERÓI", 16, 6, { size: 12, bold: true, color: C.gold });
     this.button(BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
     this.rolavel(LIST_VIEW, content.unlocks.length * LIST_ROW_H, app.listScroll, () => content.unlocks.forEach((u, i) => {
       const r = unlockRowRect(i, app.listScroll);
@@ -2319,12 +2325,59 @@ export class Renderer {
       if (app.hoverUnlock === i) strokeRect(ctx, r.x, r.y, r.w, r.h, C.gold);
       text(ctx, u.name, r.x + 6, r.y + 3, { color: done ? C.gold : C.snow, maxW: 290 });
       const progress = unlockProgress(profile, u);
-      text(ctx, done ? "LIBERADO" : progress ? `${progress}` : "BLOQUEADO", r.x + r.w - 6, r.y + 3, {
+      text(ctx, done ? "CONCLUÍDO" : progress ? `${progress}` : "EM ABERTO", r.x + r.w - 6, r.y + 3, {
         align: "right", color: done ? C.lime : C.mist,
       });
-      text(ctx, `Recompensa: ${unlockRewardText(content, u.reward)}`, r.x + 6, r.y + 14, { color: C.mist, maxW: r.w - 12 });
+      if (u.reward.type === "card") this.recompensaDeCartas(u.reward.ids, r);
+      else text(ctx, `${u.reward.type === "event" ? "" : "Recompensa: "}${unlockRewardText(content, u.reward)}`, r.x + 6, r.y + 14, { color: C.mist, maxW: r.w - 12 });
     }));
+    this.dicaDaCartaDoMarco();
     this.infoAt(244, W / 2);
+  }
+
+  /** Cartas da recompensa de um marco (só as do desenho atual): o retângulo de cada uma, para a dica ao passar o mouse. */
+  private cartasDoMarco: { id: string; rect: Rect }[] = [];
+
+  /** "Recompensa: carta: [■] Nome (Personagem), ..." com o quadradinho na cor do personagem (cinza para carta incolor). */
+  private recompensaDeCartas(ids: string[], r: Rect): void {
+    const { ctx, app } = this;
+    const medir = measurer(ctx, 8, false);
+    const y = r.y + 14;
+    let x = r.x + 6;
+    const rotulo = ids.length > 1 ? "Recompensa: cartas: " : "Recompensa: carta: ";
+    text(ctx, rotulo, x, y, { color: C.mist });
+    x += Math.ceil(medir(rotulo));
+    ids.forEach((id, k) => {
+      const def = app.content.cards[id];
+      const dono = def?.character ? app.content.characters[def.character] : undefined;
+      const nome = `${def?.name ?? id}${dono ? ` (${dono.name})` : ""}${k < ids.length - 1 ? "," : ""}`;
+      const w = Math.ceil(medir(nome));
+      rect(ctx, x, y + 1, 5, 5, dono?.cor ?? C.slate);
+      text(ctx, nome, x + 8, y, { color: C.snow });
+      this.cartasDoMarco.push({ id, rect: { x, y: y - 1, w: w + 9, h: 10 } });
+      x += w + 12;
+    });
+  }
+
+  /** Dica da carta da recompensa sob o mouse: nome, personagem e o texto da carta. */
+  private dicaDaCartaDoMarco(): void {
+    const { ctx, app } = this;
+    const { x, y } = app.pointer;
+    const hot = inside(LIST_VIEW, x, y) ? this.cartasDoMarco.find((c) => inside(c.rect, x, y)) : undefined;
+    this.cartasDoMarco = [];
+    if (!hot) return;
+    const def = app.content.cards[hot.id]!;
+    const dono = def.character ? app.content.characters[def.character] : undefined;
+    const cor = dono?.cor ?? C.gold;
+    const bold = measurer(ctx, 8, true), plain = measurer(ctx, 8, false);
+    const titulo = `${def.name}${dono ? ` (${dono.name})` : ""} - custo ${def.cost}`;
+    const corpo = wrapLines(plain, def.description ?? cardSummary(def).join(", "), 150, 5);
+    const w = Math.ceil(Math.max(bold(titulo), ...corpo.map((l) => plain(l)))) + 10, h = 8 + 9 * (1 + corpo.length) + 2;
+    const box = placeTooltip(hot.rect, { w, h }, []);
+    rect(ctx, box.x - 1, box.y - 1, box.w + 2, box.h + 2, cor);
+    rect(ctx, box.x, box.y, box.w, box.h, C.ink);
+    text(ctx, titulo, box.x + 5, box.y + 4, { bold: true, color: cor });
+    corpo.forEach((l, k) => text(ctx, l, box.x + 5, box.y + 4 + 9 * (k + 1), { color: C.snow }));
   }
 
   /** Escolha do personagem: um painel por herói, com vida, relíquia inicial e o baralho com que ele começa. */
@@ -2341,7 +2394,7 @@ export class Renderer {
     this.button(ASC_PLUS, "+", "normal");
     text(ctx, "Semente", 12, 243, { color: C.snow });
     this.button(BALANCED_BUTTON, app.balancedMode ? "Equilibrado: SIM" : "Equilibrado: não", app.balancedMode ? "active" : "normal");
-    if (app.balancedMode) text(ctx, "MODO EQUILIBRADO: sem melhorias, Essência nem XP (conta para desbloqueios)", W / 2, 24, { align: "center", color: C.gold });
+    if (app.balancedMode) text(ctx, "MODO EQUILIBRADO: sem melhorias, Essência nem XP (conta para os Feitos do Herói)", W / 2, 24, { align: "center", color: C.gold });
     outlined(ctx, SEED_FIELD.x, SEED_FIELD.y, SEED_FIELD.w, SEED_FIELD.h, app.seedFocus ? C.dusk : C.ink);
     if (app.seedFocus) strokeRect(ctx, SEED_FIELD.x, SEED_FIELD.y, SEED_FIELD.w, SEED_FIELD.h, C.gold);
     const blink = app.seedFocus && Math.floor(app.time / 400) % 2 === 0 ? "_" : "";
@@ -2537,7 +2590,7 @@ export class Renderer {
     }
     text(ctx, `Essência total: ${app.profile.essence}`, 72, 182, { color: C.mist });
     const unlocked = app.lastUnlocked.map((u) => u.name);
-    if (unlocked.length > 0) text(ctx, `Liberado: ${unlocked.join(", ")}`, W / 2, 208, { align: "center", color: C.gold, maxW: W - 24 });
+    if (unlocked.length > 0) text(ctx, `Feito concluído: ${unlocked.join(", ")}`, W / 2, 208, { align: "center", color: C.gold, maxW: W - 24 });
     text(ctx, "Clique para continuar", W / 2, 236, { align: "center", color: C.mist });
   }
 

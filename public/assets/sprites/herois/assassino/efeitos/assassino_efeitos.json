@@ -1,0 +1,133 @@
+{
+  "frame": {
+    "largura": 192,
+    "altura": 192
+  },
+  "efeitos": {
+    "corte": {
+      "arquivo": "assassino_corte.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 16,
+      "loop": false
+    },
+    "mil_cortes": {
+      "arquivo": "assassino_mil_cortes.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 16,
+      "loop": false
+    },
+    "adaga_arremessada": {
+      "arquivo": "assassino_adaga_arremessada.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "fps": 14,
+      "loop": true
+    },
+    "sangue": {
+      "arquivo": "assassino_sangue.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "esquiva": {
+      "arquivo": "assassino_esquiva.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "emboscada": {
+      "arquivo": "assassino_emboscada.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "fumaca": {
+      "arquivo": "assassino_fumaca.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "aura_atras": {
+      "arquivo": "assassino_aura_atras.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": true
+    },
+    "aura_frente": {
+      "arquivo": "assassino_aura_frente.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": true
+    }
+  }
+}

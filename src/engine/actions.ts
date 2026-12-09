@@ -426,7 +426,7 @@ function execute(ctx: Ctx, a: GameAction): void {
       const perda = a.perStatus ? target.statuses[a.perStatus] ?? 0 : a.amount;
       if (perda <= 0) return;
       target.hp = Math.max(0, target.hp - perda);
-      ctx.events.push({ type: "hpLoss", target: a.target, amount: perda, hp: target.hp });
+      ctx.events.push({ type: "hpLoss", target: a.target, amount: perda, hp: target.hp, ...(a.sangramento ? { sangramento: true as const } : {}) });
       if (a.sangue) aoPerderVidaPorSangue(ctx, perda);
       if (target.hp === 0) onDeath(ctx, a.target);
       checkPhase(ctx, a.target);

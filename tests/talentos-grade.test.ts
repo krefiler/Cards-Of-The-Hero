@@ -359,3 +359,12 @@ describe("outras telas com listas", () => {
     for (const l of ["Sem carta jogável, termina o turno em ~0,5 s (clique no botão cancela)", "Sem tremor de tela, recuo dos golpes e barra suave (tecla M)"]) expect(larg(l)).toBeLessThanOrEqual(448 - 12);
   });
 });
+
+describe("recompensa de carta nos desbloqueios mostra o personagem", () => {
+  it("o texto traz o nome do personagem dono de cada carta", () => {
+    const u = C0.unlocks.find((x) => x.id === "tres-elites")!;
+    const dono = (id: string) => C0.characters[C0.cards[id]!.character ?? ""]?.name;
+    expect(unlockRewardText(C0, u.reward)).toBe(`carta${u.reward.type === "card" && u.reward.ids.length > 1 ? "s" : ""}: Couraça de Espinhos (${dono("couraca-de-espinhos")}), Trovão (${dono("trovao")})`);
+    expect(unlockRewardText(C0, u.reward)).toMatch(/Couraça de Espinhos \(Guerreiro\), Trovão \(Mago\)/);
+  });
+});

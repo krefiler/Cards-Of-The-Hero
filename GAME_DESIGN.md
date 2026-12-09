@@ -624,7 +624,7 @@ Proposta original para a meta-progressão. Números são ponto de partida.
 | Provocar 5 reações em um combate (Mago) | 1 carta rara do Mago |
 | Completar 5 runs | Mais 2 eventos no sorteio |
 
-As cartas e relíquias bloqueadas não aparecem nas recompensas nem na loja até serem liberadas. A tela de desbloqueios mostra o que falta para cada uma.
+As cartas e relíquias bloqueadas não aparecem nas recompensas nem na loja até serem liberadas. A tela **Feitos do Herói** (antiga tela de desbloqueios) mostra o que falta para cada uma, o personagem dono de cada carta da recompensa (com a cor dele) e a dica da carta ao passar o mouse; ao concluir um feito, o aviso mostra "Feito concluído: nome".
 
 **Ascensão (dificuldade).** 8 níveis por personagem, cumulativos: o nível N inclui todas as regras dos anteriores. Vencer a run em um nível libera o seguinte para aquele personagem.
 
@@ -755,7 +755,7 @@ Derrota paga o mesmo, sem o bônus de vitória. Assim até uma run ruim rende pr
 
 **Limites para não quebrar o jogo.** A soma de todos os bônus de vida não passa de 20% da vida inicial. Não há melhoria que dê energia ou compra de cartas fixa para sempre. A Ascensão aumenta a dificuldade na mesma medida em que o jogador evolui.
 
-**Modo Equilibrado.** Opção na tela de nova run que ignora nível, talentos e Santuário do Herói e começa todo mundo igual. Runs desse modo não dão Essência nem XP, mas contam para desbloqueios de conteúdo. A tela de nova run mostra um aviso quando o modo está ligado.
+**Modo Equilibrado.** Opção na tela de nova run que ignora nível, talentos e Santuário do Herói e começa todo mundo igual. Runs desse modo não dão Essência nem XP, mas contam para os Feitos do Herói (desbloqueios de conteúdo). A tela de nova run mostra um aviso quando o modo está ligado.
 
 **Telas novas.** Resumo da run (Essência e XP ganhos, subida de nível), árvore de talentos, Santuário do Herói e a tela de personagem, com nível, XP e talentos ativos.
 

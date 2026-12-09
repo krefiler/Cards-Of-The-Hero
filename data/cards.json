@@ -7630,7 +7630,8 @@
         }
       ],
       "description": "Cause 4 de dano 2 vezes."
-    }
+    },
+    "efeito": "corte"
   },
   {
     "id": "as-esquiva",
@@ -7663,7 +7664,8 @@
         }
       ],
       "description": "Ganhe 1 Esquiva e 3 de bloqueio."
-    }
+    },
+    "animacao": "defesa"
   },
   {
     "id": "as-corte-profundo",
@@ -7698,7 +7700,8 @@
         }
       ],
       "description": "Cause 5 de dano. Aplique 4 Sangramento."
-    }
+    },
+    "efeito": "corte"
   },
   {
     "id": "as-sumir-nas-sombras",
@@ -7735,7 +7738,8 @@
         }
       ],
       "description": "Ganhe 1 Sombra. Compre 2 cartas."
-    }
+    },
+    "efeito": "emboscada"
   },
   {
     "id": "as-adaga-arremessada",
@@ -7760,7 +7764,8 @@
         }
       ],
       "description": "Cause 5 de dano."
-    }
+    },
+    "efeito": "adaga_arremessada"
   },
   {
     "id": "as-estocada-rapida",
@@ -7787,7 +7792,8 @@
         }
       ],
       "description": "Cause 3 de dano 3 vezes."
-    }
+    },
+    "efeito": "mil_cortes"
   },
   {
     "id": "as-ferida-aberta",
@@ -7842,7 +7848,8 @@
         }
       ],
       "description": "Cause 7 de dano. Aplique 3 Sangramento (6 se o alvo já tinha Sangramento)."
-    }
+    },
+    "efeito": "corte"
   },
   {
     "id": "as-passo-sombrio",
@@ -7887,7 +7894,8 @@
         }
       ],
       "description": "Ganhe 1 Esquiva, 1 Sombra e 3 de bloqueio."
-    }
+    },
+    "animacao": "defesa"
   },
   {
     "id": "as-lamina-serrilhada",
@@ -7934,7 +7942,8 @@
         }
       ],
       "description": "Duas vezes: cause 4 de dano e aplique 1 Sangramento."
-    }
+    },
+    "efeito": "corte"
   },
   {
     "id": "as-bomba-de-fumaca",
@@ -7979,7 +7988,8 @@
         }
       ],
       "description": "Ganhe 1 Esquiva e 3 de bloqueio. Aplique 1 Fraco a todos os inimigos."
-    }
+    },
+    "efeito": "fumaca"
   },
   {
     "id": "as-golpe-traicoeiro",
@@ -8020,7 +8030,8 @@
         }
       ],
       "description": "Cause 12 de dano. Emboscada: aplique 5 Sangramento."
-    }
+    },
+    "efeito": "corte"
   },
   {
     "id": "as-preparacao",
@@ -8097,7 +8108,8 @@
         }
       ],
       "description": "Cause 5 de dano a todos os inimigos."
-    }
+    },
+    "efeito": "mil_cortes"
   },
   {
     "id": "as-rolamento",
@@ -8149,7 +8161,8 @@
         }
       ],
       "description": "Cause 3 de dano 5 vezes."
-    }
+    },
+    "efeito": "mil_cortes"
   },
   {
     "id": "as-hemorragia",
@@ -8201,7 +8214,8 @@
         }
       ],
       "description": "Ganhe 3 Esquiva."
-    }
+    },
+    "animacao": "defesa"
   },
   {
     "id": "as-marca-da-morte",
@@ -8309,7 +8323,8 @@
         }
       ],
       "description": "Cause 16 de dano; 31 se o alvo estiver abaixo da metade da vida."
-    }
+    },
+    "efeito": "corte"
   },
   {
     "id": "as-desaparecer",
@@ -8341,7 +8356,8 @@
         }
       ],
       "description": "Ganhe 3 Sombra. Exaurir."
-    }
+    },
+    "efeito": "emboscada"
   },
   {
     "id": "as-contra-ataque",
@@ -8398,7 +8414,8 @@
         }
       ],
       "description": "Ganhe 1 Esquiva e 3 de bloqueio. Ao esquivar neste turno, cause 8 de dano ao atacante e aplique 3 Sangramento."
-    }
+    },
+    "animacao": "defesa"
   },
   {
     "id": "as-veias-abertas",
@@ -8447,7 +8464,8 @@
         }
       ],
       "description": "Cause 26 de dano. Se matar, ganhe 3 de energia."
-    }
+    },
+    "efeito": "corte"
   },
   {
     "id": "as-tempestade-de-aco",
@@ -8474,7 +8492,8 @@
         }
       ],
       "description": "Cause 4 de dano 3 vezes a todos os inimigos."
-    }
+    },
+    "efeito": "mil_cortes"
   },
   {
     "id": "as-sombra-viva",
@@ -8496,7 +8515,8 @@
     "upgrade": {
       "cost": 2,
       "description": "No início do turno, ganhe 1 Sombra."
-    }
+    },
+    "efeito": "emboscada"
   },
   {
     "id": "as-banho-de-sangue",
@@ -8562,7 +8582,8 @@
         }
       ],
       "description": "Cause dano igual a 4x o Sangramento do alvo. Exaurir."
-    }
+    },
+    "efeito": "corte"
   },
   {
     "id": "as-adaga",
@@ -8590,6 +8611,7 @@
         }
       ],
       "description": "Cause 4 de dano. Exaurir."
-    }
+    },
+    "efeito": "adaga_arremessada"
   }
 ]

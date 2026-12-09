@@ -21,7 +21,7 @@ import {
 } from "./layout";
 import { carregarOpcoes, guardarOpcoes, type Opcoes } from "./opcoes";
 import { Persistence, type KeyValueStore } from "./storage";
-import { cardSummary, unlockRewardText } from "./text";
+import { cardSummary, eventRewardHint, unlockRewardText } from "./text";
 
 export type Screen = "title" | "unlocks" | "summary" | "character" | "talents" | "workshop" | "conta" | "opcoes" | "select" | "heritage" | "map" | "combat" | "reward" | "campfire" | "shop" | "event" | "treasure" | "won";
 export type Button = "skip" | "rest" | "upgrade" | "potion" | "relic" | "deck" | null;
@@ -86,6 +86,8 @@ export class App {
   hoverConta = false;
   /** Linha da tela de desbloqueios sob o mouse, ou -1. */
   hoverUnlock = -1;
+  /** Última posição do ponteiro (a tela de desbloqueios acha a carta da recompensa sob ele). */
+  pointer = { x: -1, y: -1 };
   /** Nível de Ascensão escolhido para a próxima run. */
   ascensionChoice = 0;
   /** Texto do campo de semente (vazio: semente aleatória) e se o campo está recebendo teclas. */
@@ -432,7 +434,7 @@ export class App {
       { id: "abandon", label: this.confirmAbandon ? "Confirmar abandono" : "Abandonar run", enabled: this.active },
       { id: "characters", label: "Personagens", enabled: true },
       { id: "workshop", label: "Santuário do Herói", enabled: true },
-      { id: "unlocks", label: "Desbloqueios", enabled: true },
+      { id: "unlocks", label: "Feitos do Herói", enabled: true },
       { id: "export", label: "Exportar save", enabled: hasSave },
       { id: "import", label: "Importar save", enabled: !this.active },
       ...(this.opts.exigirLogin && this.conta ? [{ id: "logout" as const, label: "Sair da conta", enabled: true }] : []),
@@ -772,6 +774,7 @@ export class App {
   // ---------- Entrada ----------
 
   pointerMove(x: number, y: number): void {
+    this.pointer = { x, y };
     if (this.mode === "conta") { this.conta?.mover(x, y); return; }
     if (this.mode === "title") {
       this.hoverTitle = titleButtonAt(this.titleButtons.length, x, y);
@@ -1461,7 +1464,7 @@ export class App {
       lines.push(`Run em andamento: ${ch.name}, ato ${this.run.act}, ${this.run.hp}/${this.run.maxHp} PV${this.run.ascension ? `, Ascensão ${this.run.ascension}` : ""}`);
       lines.push(`Semente ${this.run.seed}`);
     } else lines.push("Nenhuma run em andamento");
-    if (this.lastUnlocked.length > 0) lines[1] = `Liberado: ${this.lastUnlocked.map((u) => u.name).join(", ")}`;
+    if (this.lastUnlocked.length > 0) lines[1] = `Feito concluído: ${this.lastUnlocked.map((u) => u.name).join(", ")}`;
     return lines;
   }
 
@@ -1469,7 +1472,7 @@ export class App {
     const u = this.content.unlocks[this.hoverUnlock];
     if (u) {
       const done = this.profile.unlocked.includes(u.id);
-      return [`${u.name}${done ? " (liberado)" : ""}`, `${u.description} Recompensa: ${unlockRewardText(this.content, u.reward)}`];
+      return [`${u.name}${done ? " (concluído)" : ""}`, `${u.description} ${u.reward.type === "event" ? "" : "Recompensa: "}${unlockRewardText(this.content, u.reward)}`, ...(u.reward.type === "event" ? [eventRewardHint(this.content, u.reward)] : [])];
     }
     const asc = this.characters.map((c) => `${c.name} ${maxAscension(this.content, this.profile, c.id)}`).join(", ");
     return [`Ascensão liberada: ${asc}`, `Runs terminadas: ${this.profile.runs}`];
@@ -1522,11 +1525,11 @@ export class App {
       return [`${ch.name}: ${ch.maxHp} PV, ${ch.starterDeck.length} cartas. Ascensão liberada até ${maxAscension(this.content, this.profile, ch.id)}`,
         relic ? `${relic.name}: ${relic.description ?? ""}` : ""];
     }
-    if (this.balancedMode) return ["Modo Equilibrado: sem nível, talentos nem Santuário do Herói, e sem Essência nem XP", "Conta para os desbloqueios (tecla E liga e desliga)"];
+    if (this.balancedMode) return ["Modo Equilibrado: sem nível, talentos nem Santuário do Herói, e sem Essência nem XP", "Conta para os Feitos do Herói (tecla E liga e desliga)"];
     const levels = ascensionLevels(this.content, this.ascensionChoice);
     const top = levels[levels.length - 1];
     if (top) return [`Ascensão ${top.level}: ${top.description}`, top.level > 1 ? `Inclui as regras dos níveis 1 a ${top.level - 1}` : ""];
-    if (this.balancedMode) return ["Modo Equilibrado: sem nível, talentos nem Santuário do Herói, e sem Essência nem XP", "Conta para os desbloqueios (tecla E liga e desliga)"];
+    if (this.balancedMode) return ["Modo Equilibrado: sem nível, talentos nem Santuário do Herói, e sem Essência nem XP", "Conta para os Feitos do Herói (tecla E liga e desliga)"];
     return [`Escolha o seu herói (clique, teclas 1-${this.characters.length} ou setas; Enter joga)`, "Ascensão e semente são opcionais (teclas -/+ e S)"];
   }
 
@@ -1590,7 +1593,7 @@ export class App {
     const { run } = this;
     if (run.phase === "won") {
       return ["O Dragão do Cume caiu! Clique para continuar",
-        this.lastUnlocked.length > 0 ? `Liberado: ${this.lastUnlocked.map((u) => u.name).join(", ")}` : ""];
+        this.lastUnlocked.length > 0 ? `Feito concluído: ${this.lastUnlocked.map((u) => u.name).join(", ")}` : ""];
     }
     if (this.hoverRoom) {
       // O mapa pode ter mudado desde o último movimento do mouse (novo ato, nova run): a sala sob o mouse pode não existir mais.
