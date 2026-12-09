@@ -17,7 +17,7 @@ import {
   H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, RESET_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
   ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, characterTileRect, LIST_VIEW, TALENT_VIEW, TALENT_ROW_H, talentChipRect, TREE_ROW_H, TREE_NODE_H, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
-  shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, CHAO_Y, HERO_CX, STATUS_DY, type AllyPlace, placeTooltip, powerRect, previewRect, POWER_ICON, type Rect,
+  shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, type AllyPlace, placeTooltip, powerRect, previewRect, POWER_ICON, type Rect,
 } from "./layout";
 import { SpriteStore } from "./sprites";
 import { tipoDeJogada } from "../render/animacao";
@@ -184,6 +184,8 @@ export const ESCUDO_PX_POR_EFEITO: Record<string, { x: number; y: number }> = {
   // Costelas de ~77 px de largura e 111 de altura (a base fica 62 px abaixo do centro do quadro): o centro cai 30 px à frente e 62 px
   // acima do chão, para a base ficar nos pés e a borda esquerda (41 px à frente) livre do corpo.
   escudo_ossos: { x: 30, y: -62 },
+  // Escudo de folhas (~94x146 px, base 3 px acima da dos ossos): mesma posição, a base nos pés.
+  escudo_folha: { x: 27, y: -59 },
   escudo_arcano: ESCUDO_ARCANO_PX,
   cristal_astral: { x: 84, y: -66 },
   // Círculo alquímico de ~115 px (raio ~58): a mão estendida da defesa chega a ~50 px à frente e ~52 px acima do chão; o centro fica
@@ -199,12 +201,14 @@ const EFEITOS_SOBRE_INIMIGOS: ReadonlySet<string> = new Set(["nuvem_toxica", "de
 /** Efeitos de carta que ficam no herói mesmo quando a carta atinge inimigos (Ceifar e Apocalipse trazem a Legião do Véu). */
 const EFEITOS_NO_HEROI: ReadonlySet<string> = new Set(["pacto_funerario", "legiao_do_veu"]);
 /** Efeitos de carta que voam da mão do herói até o alvo e, ao chegar, tocam o impacto (nome do projétil → nome do impacto). */
-const IMPACTO_DO_PROJETIL: Record<string, string> = { pocao_arremessada: "impacto_pocao", toque_espectral: "impacto_espectral" };
+const IMPACTO_DO_PROJETIL: Record<string, string> = { pocao_arremessada: "impacto_pocao", toque_espectral: "impacto_espectral", rajada_folhas: "impacto_folhas" };
 /** Lápide do Pacto Funerário: quanto o ponto da base (o meio) fica à direita dos pés do herói, em pixels internos num sprite de 160 (a borda esquerda cai a ~21 px dele, fora do corpo). */
 export const PACTO_DESLOCAMENTO_PX = 8;
 /** Anel de ossos: largura em vezes a do aliado. */
 /** Borda direita da caixa de Almas (o espaço máximo dela), para os status do herói não a cobrirem. */
 const ALMAS_DIREITA = 70;
+/** Quanto dura a mudança de tamanho do aliado do Guardião quando ele cresce (ms). */
+export const DURACAO_CRESCIMENTO_MS = 300;
 export const ANEL_LARGURA = 1.8;
 /** Lápide do Pacto: altura máxima, como fração da altura do herói. */
 export const PACTO_ALTURA_MAX = 0.55;
@@ -215,6 +219,13 @@ export const LEGIAO_PX = { x: 24, y: -72 };
  * centro do corpo em (96, 96) e os pés em y = 152, ou seja, 56 px acima dos pés (o meio do corpo de 114 px de altura).
  */
 export const AURA_CENTRO_PX = 56;
+/**
+ * Lanterna Fantasma no cinto do Necromante (na frente do corpo, na cintura): onde as almas da vitória chegam, em pixels internos a
+ * partir do chão num sprite de 160 (1 px atrás e 49 px acima da âncora, no quadro de vitória).
+ */
+export const LANTERNA_PX = { x: -1, y: -49 };
+/** Quadros do loop de `vitoria_almas` em que uma alma chega à lanterna (a ponta esquerda do quadro): ela pulsa nesses. */
+const CHEGADAS_DAS_ALMAS = [2, 6, 9] as const;
 /** As duas camadas da aura do Arcano: a de trás (desenhada antes do sprite) e a da frente (depois). */
 const CAMADAS_DA_AURA = ["aura_atras", "aura_frente"] as const;
 /** Uma volta da aura quando ela reforça o herói (ms); na vitória ela gira até sair do combate. */
@@ -259,6 +270,8 @@ export class Renderer {
   /** Aliados com arte: o sprite de cada um (com o relógio próprio), os pedidos de carga (uid → quando) e a posição suavizada. */
   private aliadoAnims = new Map<number, SpriteAnimado>();
   private aliadoPedidos = new Map<number, number>();
+  /** Tamanho de cada aliado que cresce (fator sobre a escala da arte): o atual e a transição de ~0,3 s quando o estágio muda. */
+  private aliadoFatores = new Map<number, { de: number; para: number; t0: number }>();
   private posAliados = new Map<number, AllyPlace>();
   private aliadosT = 0;
   /** Efeitos que esperam a hora de tocar (os ossos que se erguem depois do pacto): quando e o que fazer. */
@@ -492,6 +505,7 @@ export class Renderer {
     this.fantasmas = [];
     this.aliadoAnims.clear();
     this.aliadoPedidos.clear();
+    this.aliadoFatores.clear();
     this.posAliados.clear();
     this.agendados = [];
     this.erguerDepoisDe = 0;
@@ -514,7 +528,7 @@ export class Renderer {
   private rectDoAlvo(ref: FxTarget): Rect {
     if (typeof ref !== "object") return entityRect(ref, this.game.state.enemies.length);
     const i = this.game.view.allies.findIndex((a) => a.uid === ref.ally);
-    return allyRect(Math.max(0, i), this.game.view.allies.length, alturaDoAliado(this.game.view.allies[Math.max(0, i)]?.defId));
+    return allyRect(Math.max(0, i), this.game.view.allies.length, this.alturaDoAliadoNaTela(this.game.view.allies[Math.max(0, i)]));
   }
 
   /**
@@ -565,6 +579,7 @@ export class Renderer {
           const anim = this.aliadoAnims.get(fx.ally.uid);
           this.aliadoAnims.delete(fx.ally.uid);
           this.aliadoPedidos.delete(fx.ally.uid);
+          // (o fator fica: o aliado some em fade no tamanho em que estava)
           anim?.tocar("morrer");
           this.fantasmas.push({ ally: fx.ally, index: fx.index, total: this.game.view.allies.length + 1, t0: entry.t, ...(anim ? { anim } : {}) });
           break;
@@ -626,6 +641,7 @@ export class Renderer {
           this.efeitoSobreAlvos(fx.alvos, fx.nome);
           break;
         case "efeitoNoAliado": this.efeitoNoAliado(fx.nome, fx.index); break;
+        case "efeitoNoHeroi": if (this.bib?.nomes.includes(fx.nome)) this.efeitoNoCorpo(fx.nome, DURACAO_BUFF_MS); break;
         case "cardGone": {
           const from = this.cardPos.get(fx.card.uid) ?? { x: HAND_FALLBACK.x, y: HAND_FALLBACK.y };
           this.cardPos.delete(fx.card.uid);
@@ -683,13 +699,17 @@ export class Renderer {
   }
 
   /**
-   * Efeito no aliado do lugar `index` da fila: os ossos se erguem (um anel de ~1,8x a largura do aliado, com a base nos pés, desenhado
-   * ATRÁS do sprite dele, depois do Pacto Funerário se foi ele quem invocou) e a explosão cobre o aliado sacrificado (~1,2x a altura
-   * dele, no meio do corpo). A escala vem do tamanho DAQUELE aliado, na escala dele (a mesma do herói, ou a da fileira de trás).
+   * Efeito no aliado do lugar `index` da fila. Invocação (`erguer_ossos`): as duas camadas da biblioteca (`erguer_ossos_atras/frente`
+   * do Necromante, `brotar_atras/frente` do Guardião) tocam no mesmo instante, com a base nos pés do aliado e ~1,8x a largura dele;
+   * a de trás é desenhada ATRÁS do sprite e a da frente NA FRENTE dele (depois do Pacto Funerário se foi ele quem invocou). Sem
+   * as camadas, vale o `erguer_ossos` antigo (atrás do sprite). `explosao_ossos` cobre o aliado sacrificado (~1,2x a altura, no
+   * meio do corpo) e `cura` o aliado curado (~1,2x a altura). A escala vem do tamanho DAQUELE aliado (a do herói, ou a da fileira de trás).
    */
-  private efeitoNoAliado(nome: "erguer_ossos" | "explosao_ossos", index: number): void {
+  private efeitoNoAliado(nome: "erguer_ossos" | "explosao_ossos" | "cura", index: number): void {
     const bib = this.bib;
-    if (!bib?.nomes.includes(nome)) return;
+    if (!bib) return;
+    const camadas = nome === "erguer_ossos" ? this.camadasDeInvocacao() : null;
+    if (camadas === null && !bib.nomes.includes(nome)) return;
     const alvo = this.game.view.allies[index];
     if (!alvo) return;
     const uid = alvo.uid;
@@ -699,19 +719,40 @@ export class Renderer {
       if (i < 0) return;
       const p = allyPlace(i, total);
       const arte = SPRITES_ALIADOS[alvo.defId];
-      const altura = arte?.altura ?? 56, largura = arte?.largura ?? 32;
-      const px = this.pxDeTelaPorPixelDaArte(p.fileira); // pixels de tela por pixel da arte do aliado
-      const visivel = TAMANHO_VISIVEL_POR_EFEITO[nome]!;
-      if (nome === "erguer_ossos") {
-        bib.tocarEfeito(nome, p.cx, p.feet, { escala: this.escalaDoEfeito(ANEL_LARGURA * largura * px, visivel.w), atrasDe: uid });
+      // Largura e altura do aliado em pixels de tela: o sprite (pixels da arte) ou a forma simples (os aliados sem arte).
+      let largura: number, altura: number;
+      if (arte) {
+        const px = this.pxDeTelaPorPixelDaArte(p.fileira) * fatorDoAliado(alvo.stage, alvo.noGrowth); // no tamanho do estágio dele
+        largura = arte.largura * px;
+        altura = arte.altura * px;
       } else {
-        const meioDoCorpo = p.feet - (altura * px) / this.scale / UNIT / 2;
-        bib.tocarEfeito(nome, p.cx, meioDoCorpo, { escala: this.escalaDoEfeito(1.2 * altura * px, visivel.h) });
+        const fk = ALLY_FORMA_ESCALA * p.escala;
+        largura = ALLY_FORMA_W * fk * UNIT * this.scale;
+        altura = 22 * fk * UNIT * this.scale;
+      }
+      const meioDoCorpo = p.feet - altura / this.scale / UNIT / 2;
+      if (camadas) {
+        const escala = this.escalaDoEfeito(ANEL_LARGURA * largura, TAMANHO_VISIVEL_POR_EFEITO[camadas.atras]!.w);
+        bib.tocarEfeito(camadas.atras, p.cx, p.feet, { escala, atrasDe: uid });
+        if (camadas.frente) bib.tocarEfeito(camadas.frente, p.cx, p.feet, { escala, frenteDe: uid });
+      } else if (nome === "erguer_ossos") {
+        bib.tocarEfeito(nome, p.cx, p.feet, { escala: this.escalaDoEfeito(ANEL_LARGURA * largura, TAMANHO_VISIVEL_POR_EFEITO[nome]!.w), atrasDe: uid });
+      } else {
+        bib.tocarEfeito(nome, p.cx, meioDoCorpo, { escala: this.escalaDoEfeito(1.2 * altura, TAMANHO_VISIVEL_POR_EFEITO[nome]!.h) });
       }
     };
     const agora = this.game.time;
     if (nome === "erguer_ossos" && this.erguerDepoisDe > agora) this.agendados.push({ ate: this.erguerDepoisDe, fn: tocar });
     else tocar();
+  }
+
+  /** As camadas de invocação da biblioteca do herói (trás e frente), ou o `erguer_ossos` de uma camada só (frente ausente); null sem nenhum. */
+  private camadasDeInvocacao(): { atras: string; frente: string | null } | null {
+    const nomes = this.bib?.nomes ?? [];
+    for (const base of ["erguer_ossos", "brotar"]) {
+      if (nomes.includes(`${base}_atras`) && nomes.includes(`${base}_frente`)) return { atras: `${base}_atras`, frente: `${base}_frente` };
+    }
+    return nomes.includes("erguer_ossos") ? { atras: "erguer_ossos", frente: null } : null;
   }
 
   /** Escala por alvo do impacto (só os que têm tamanho visível conhecido): do tamanho da caixa do inimigo. */
@@ -779,11 +820,12 @@ export class Renderer {
     const s = this.heroAnim;
     if (!s) return;
     const frasco = this.bib?.nomes.includes("pocao_arremessada") === true;
+    // Projéteis que viajam da mão ao alvo: o dano espera a chegada deles.
+    const voos = ["pocao_arremessada", "toque_espectral", "rajada_folhas"].filter((n) => this.bib?.nomes.includes(n)).map((n) => [n, this.bib!.duracaoMs(n)] as const);
     g.tempo = {
       impactoMs: s.duracaoMs("atacar", s.quadroDe("atacar", frasco ? QUADRO_LANCAMENTO : QUADRO_IMPACTO)),
       morteMs: s.duracaoMs("morrer"),
-      ...(frasco ? { voosMs: { pocao_arremessada: this.bib!.duracaoMs("pocao_arremessada") } } : {}),
-      ...(this.bib?.nomes.includes("toque_espectral") ? { voosMs: { toque_espectral: this.bib.duracaoMs("toque_espectral") } } : {}),
+      ...(voos.length > 0 ? { voosMs: Object.fromEntries(voos) } : {}),
     };
   }
 
@@ -822,6 +864,7 @@ export class Renderer {
   /** Os efeitos da aura em volta do herói: as duas camadas (atrás e frente) ou, sem elas, o redemoinho das bibliotecas antigas. */
   private auraDoHeroi(): string[] {
     const nomes = this.bib?.nomes ?? [];
+    if (nomes.includes("vitoria_almas")) return []; // o Necromante não usa a aura em espiral: a vitória dele são as almas
     if (CAMADAS_DA_AURA.every((n) => nomes.includes(n))) return [...CAMADAS_DA_AURA];
     if (nomes.includes("aura_alquimica")) return ["aura_alquimica"]; // uma camada só, por cima do herói
     return nomes.includes("redemoinho") ? ["redemoinho"] : [];
@@ -847,7 +890,39 @@ export class Renderer {
 
   private iniciarAuraVitoria(): void {
     this.pararAuraVitoria();
+    if (this.bib?.nomes.includes("vitoria_almas")) {
+      // As almas voam até a Lanterna Fantasma do cinto: o ponto de chegada do efeito cai sobre ela.
+      const { chao } = this.pontosDoHeroi();
+      const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaArte();
+      const px = (v: number) => Math.round(v * k) / UNIT;
+      this.auraVitoria = [this.bib.tocarEfeito("vitoria_almas", chao.x + px(LANTERNA_PX.x), chao.y + px(LANTERNA_PX.y))];
+      return;
+    }
     this.auraVitoria = this.tocarAura(this.auraDoHeroi());
+  }
+
+  /** A lanterna brilha mais forte (um pulso verde) a cada alma que chega a ela durante a vitória do Necromante. */
+  private brilhoDaLanterna(): void {
+    const e = this.auraVitoria.find((x) => x.nome === "vitoria_almas");
+    if (!e || e.terminou || !this.bib) return;
+    const quadro = (e.tempo / 1000) * 10 % 10; // 10 fps, 10 quadros: a posição (fracionada) dentro do loop
+    // Sobe na chegada e some em ~1,5 quadro; várias chegadas por volta.
+    const pulso = Math.max(...CHEGADAS_DAS_ALMAS.map((c) => Math.max(0, 1 - ((quadro - c + 10) % 10) / 1.5)));
+    if (pulso <= 0) return;
+    const { chao } = this.pontosDoHeroi();
+    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaArte();
+    const cx = chao.x + (LANTERNA_PX.x * k) / UNIT, cy = chao.y + (LANTERNA_PX.y * k) / UNIT;
+    const { ctx } = this;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    // Três quadrados concentrados (pixel art): o halo, o brilho e o núcleo, maiores e mais fortes quanto mais forte o pulso.
+    const lado = (v: number) => (v * k) / UNIT;
+    for (const [tam, forca] of [[12, 0.25], [8, 0.4], [4, 0.7]] as const) {
+      const l = lado(tam * (0.6 + 0.6 * pulso));
+      ctx.fillStyle = `rgba(110,255,185,${forca * pulso})`;
+      ctx.fillRect(cx - l / 2, cy - l / 2, l, l);
+    }
+    ctx.restore();
   }
 
   /**
@@ -1078,11 +1153,11 @@ export class Renderer {
       const de = enemyRect(i, view.enemies.length);
       if (info.alvo === "aliado" && info.allyUid !== null) {
         const k = view.allies.findIndex((a) => a.uid === info.allyUid);
-        if (k >= 0) { visados.set(info.allyUid, (visados.get(info.allyUid) ?? 0) + 1); setas.push({ de, para: allyRect(k, total, alturaDoAliado(view.allies[k]!.defId)) }); }
+        if (k >= 0) { visados.set(info.allyUid, (visados.get(info.allyUid) ?? 0) + 1); setas.push({ de, para: allyRect(k, total, this.alturaDoAliadoNaTela(view.allies[k])) }); }
       } else if (info.alvo === "todos") {
         miraNoHeroi++;
         setas.push({ de, para: HERO });
-        view.allies.forEach((a, k) => { visados.set(a.uid, (visados.get(a.uid) ?? 0) + 1); setas.push({ de, para: allyRect(k, total, alturaDoAliado(a.defId)) }); });
+        view.allies.forEach((a, k) => { visados.set(a.uid, (visados.get(a.uid) ?? 0) + 1); setas.push({ de, para: allyRect(k, total, this.alturaDoAliadoNaTela(a)) }); });
       } else {
         miraNoHeroi++;
         setas.push({ de, para: HERO });
@@ -1130,6 +1205,34 @@ export class Renderer {
     return atual;
   }
 
+  /** Altura (pixels da arte) com que o aliado é desenhado agora: a do sprite no tamanho do estágio dele (para a área do mouse). */
+  private alturaDoAliadoNaTela(a: ViewAlly | undefined): number {
+    return alturaDoAliado(a?.defId, a ? fatorDoAliado(a.stage, a.noGrowth) : 1);
+  }
+
+  /**
+   * O tamanho do aliado do Guardião agora: 100% recém-invocado, 110%, 120% e 120% de Adulto. Quando o estágio muda, o tamanho
+   * vai de um valor ao outro em ~0,3 s (sem pulo; com "reduzir movimento", na hora). Os aliados que não crescem ficam em 1.
+   */
+  private fatorAnimado(a: ViewAlly, now: number): number {
+    const alvo = fatorDoAliado(a.stage, a.noGrowth);
+    const e = this.aliadoFatores.get(a.uid);
+    if (!e) { this.aliadoFatores.set(a.uid, { de: alvo, para: alvo, t0: now }); return alvo; }
+    if (e.para !== alvo) {
+      const atual = this.valorDoFator(e, now);
+      e.de = this.app.opcoes.reduzirMovimento ? alvo : atual;
+      e.para = alvo;
+      e.t0 = now;
+    }
+    return this.valorDoFator(e, now);
+  }
+
+  private valorDoFator(e: { de: number; para: number; t0: number }, now: number): number {
+    const t = Math.max(0, Math.min(1, (now - e.t0) / DURACAO_CRESCIMENTO_MS));
+    const suave = t * t * (3 - 2 * t); // sobe e assenta devagar nas pontas
+    return e.de + (e.para - e.de) * suave;
+  }
+
   /** O sprite animado do aliado (null se ele não tem arte ou se a folha ainda está carregando). Cada aliado tem o seu, com o relógio próprio. */
   private animDoAliado(a: ViewAlly): SpriteAnimado | null {
     const arte = SPRITES_ALIADOS[a.defId];
@@ -1150,7 +1253,7 @@ export class Renderer {
   /** Um aliado: sprite animado (ou forma simples), barra de vida, ataque e ícones acima, e a dica ao passar o mouse. */
   private aliado(a: ViewAlly, lugar: AllyPlace, now: number, visado: number, comDica: boolean, indice: number, anim: SpriteAnimado | null, total: number): void {
     const arte = SPRITES_ALIADOS[a.defId];
-    if (arte && anim) { this.aliadoComArte(a, lugar, now, visado, comDica, indice, anim, arte.altura); }
+    if (arte && anim) { this.aliadoComArte(a, lugar, now, visado, comDica, indice, anim, arte.altura, this.fatorAnimado(a, now)); }
     else if (arte && comDica && this.game.time - (this.aliadoPedidos.get(a.uid) ?? -1e9) < 800) { /* carregando a folha: nada a mostrar por um instante */ }
     else this.aliadoForma(a, lugar, now, visado, comDica, indice);
     if (comDica) {
@@ -1159,15 +1262,15 @@ export class Renderer {
       const estagio = a.noGrowth ? "Não cresce" : a.stage >= 3 ? "Adulto" : `crescimento ${a.stage}/3`;
       const extras = [a.turns !== undefined ? `Some em ${a.turns} turno${a.turns > 1 ? "s" : ""} (sem dar Alma).` : "", a.ignoresBlock ? "O ataque ignora bloqueio." : "", a.taunt ? "Provocação: os ataques inimigos de alvo único vão nele." : "", a.thorns > 0 ? `Espinhos ${a.thorns}: quem o atacar leva ${a.thorns} de dano.` : "", def?.description && !a.taunt && a.thorns === 0 && a.turns === undefined && !a.ignoresBlock && !a.noGrowth ? def.description : ""].filter(Boolean);
       this.hotspots.push({
-        key: `a:${a.uid}`, rect: allyRect(indice, total, alturaDoAliado(a.defId)), title: a.name,
+        key: `a:${a.uid}`, rect: allyRect(indice, total, this.alturaDoAliadoNaTela(a)), title: a.name,
         body: [`Vida ${a.hp}/${a.maxHp}. Ataque ${a.attack}. ${estagio}.`, ...extras, "Ataca o primeiro inimigo no fim do seu turno."].join(" "), color: cor,
       });
     }
   }
 
   /** Embaixo do aliado: barra de vida, ataque (dourado), vida e, se tem, os turnos (Espírito do Véu) e os ícones de Provocação e Espinhos. */
-  private barraDoAliado(a: ViewAlly, lugar: AllyPlace, visado: number): void {
-    const k = lugar.escala;
+  private barraDoAliado(a: ViewAlly, lugar: AllyPlace, visado: number, fator = 1): void {
+    const k = lugar.escala * fator;
     this.barraDoPe(lugar.cx, lugar.feet, {
       hp: a.hp, maxHp: a.maxHp, block: 0, statuses: {}, bw: Math.round(40 * k), inimigo: false, owner: `a${a.uid}`,
       ataque: a.attack, ...(a.turns !== undefined ? { turnos: a.turns } : {}), visado, icones: [...(a.taunt ? ["taunt" as const] : []), ...(a.thorns > 0 ? ["thorns" as const] : [])],
@@ -1192,20 +1295,38 @@ export class Renderer {
   }
 
   /** O aliado com arte: sprite no chão do lugar (escurecido na fileira de trás), a barra embaixo, o "!" de quem vai ser atacado e a mira de sacrifício. */
-  private aliadoComArte(a: ViewAlly, lugar: AllyPlace, now: number, visado: number, comDica: boolean, indice: number, anim: SpriteAnimado, altura: number): void {
+  /** Aliado Adulto do Guardião: um brilho verde leve em volta do corpo, que pulsa devagar (um ciclo a cada ~2,4 s). */
+  private brilhoDoAdulto(cx: number, feet: number, h: number, larg: number, now: number): void {
     const { ctx } = this;
-    const esc = this.escalaArte(lugar.fileira);
+    const pulso = 0.5 + 0.5 * Math.sin((now / 2400) * Math.PI * 2);
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    const cy = feet - h * 0.5;
+    for (const [k, forca] of [[1.0, 0.07], [0.82, 0.08], [0.64, 0.09]] as const) {
+      ctx.fillStyle = `rgba(110,230,130,${forca * (0.6 + 0.8 * pulso)})`;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, larg * (0.8 + 0.25 * k) * (1 + 0.04 * pulso), h * 0.5 * (0.7 + 0.35 * k) * (1 + 0.04 * pulso), 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  private aliadoComArte(a: ViewAlly, lugar: AllyPlace, now: number, visado: number, comDica: boolean, indice: number, anim: SpriteAnimado, altura: number, fator = 1): void {
+    const { ctx } = this;
+    const esc = this.escalaArte(lugar.fileira) * fator;
     const h = (altura * esc) / UNIT; // altura do corpo, em unidades
     const larg = Math.round(h * 0.5);
     rect(ctx, Math.round(lugar.cx - larg / 2), Math.round(lugar.feet - 1), larg, 3, "rgba(26,28,44,0.5)"); // sombra
     const golpe = this.impactos.get(`a${a.uid}`);
+    if (a.stage >= 3 && !a.noGrowth) this.brilhoDoAdulto(lugar.cx, lugar.feet, h, larg, now);
     this.bib?.desenhar(ctx, esc, UNIT, "frente", { livre: true, pixelFisico: this.scale, atrasDe: a.uid }); // os ossos que se erguem ficam atrás dele
     const escuro = lugar.fileira === "tras" && "filter" in ctx;
     if (escuro) ctx.filter = "brightness(0.8)";
     anim.desenhar(ctx, lugar.cx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, flash: comDica && !!golpe && emFlash(now - golpe.t0) });
     if (escuro) ctx.filter = "none";
+    this.bib?.desenhar(ctx, esc, UNIT, "frente", { livre: true, pixelFisico: this.scale, frenteDe: a.uid }); // a camada da frente da invocação
     if (!comDica) return;
-    this.sobre.push(() => this.barraDoAliado(a, lugar, visado));
+    this.sobre.push(() => this.barraDoAliado(a, lugar, visado, fator));
     if (visado > 0) text(ctx, `!${visado > 1 ? visado : ""}`, lugar.cx, lugar.feet - h - 10, { bold: true, align: "center", color: C.coral });
     this.miraDoAliado(lugar, h, indice);
   }
@@ -1215,6 +1336,7 @@ export class Renderer {
     const { ctx } = this;
     const fk = ALLY_FORMA_ESCALA * lugar.escala; // razão de ampliação do desenho-base
     const W_ = ALLY_FORMA_W;
+    this.bib?.desenhar(ctx, this.escalaArte(lugar.fileira), UNIT, "frente", { livre: true, pixelFisico: this.scale, atrasDe: a.uid }); // a camada de trás da invocação
     // O desenho-base é feito em coordenadas de antes; a ampliação é em torno do pé (cx, feet). O corpo (21 unidades) apoia no chão.
     ctx.save();
     ctx.translate(lugar.cx, lugar.feet);
@@ -1232,6 +1354,7 @@ export class Renderer {
     // Crescimento: três pontos no pé do corpo (cheios = passos já dados; os três cheios = Adulto).
     if (!a.noGrowth) for (let k = 0; k < 3; k++) rect(ctx, r.x + 4 + k * 3, r.y + 16, 2, 2, k < a.stage ? C.gold : C.slate);
     ctx.restore();
+    this.bib?.desenhar(ctx, this.escalaArte(lugar.fileira), UNIT, "frente", { livre: true, pixelFisico: this.scale, frenteDe: a.uid }); // e a da frente
     if (!comDica) return;
     this.sobre.push(() => this.barraDoAliado(a, lugar, visado));
     const h = 22 * fk;
@@ -1279,6 +1402,7 @@ export class Renderer {
     const esc = this.escalaArte();
     this.bib?.desenhar(ctx, esc, UNIT, "tras", { livre: true, pixelFisico: this.scale });
     s.desenhar(ctx, chao.x, chao.y, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, flash: now < this.flashAte });
+    this.brilhoDaLanterna();
     // Escudos da defesa: na frente do herói, com a mesma âncora dele.
     this.escudos = this.escudos.filter((t0) => now - t0 < s.duracaoEscudoMs);
     for (const t0 of this.escudos) s.desenharEscudo(ctx, chao.x, chao.y, esc, now - t0, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale });

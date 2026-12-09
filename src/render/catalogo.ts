@@ -42,9 +42,10 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
     retratos: `${PASTA_NECROMANTE}retratos/necromante_retratos.json`,
     rostoCombate: `${PASTA_NECROMANTE}retratos/necromante_rosto_expressoes_pixel_48.png`,
   },
-  // Sem efeitos nem retratos por enquanto.
+  // Sem retratos por enquanto.
   guardiao_silvestre: {
     folha: `${PASTA_GUARDIAO}guardiao_silvestre_160_v1.json`,
+    efeitos: `${PASTA_GUARDIAO}efeitos/guardiao_efeitos.json`,
   },
   espadachim_arcano: {
     folha: `${PASTA_ESPADACHIM}espadachim_arcano_160_v8.json`,
@@ -64,11 +65,15 @@ export interface SpriteDeAliado {
 
 const PASTA_ALIADOS = "/assets/sprites/aliados/";
 
-/** Aliados com arte animada, pelo id do aliado (`allies.json`). Os demais (os do Guardião, por enquanto) usam as formas simples. */
+/** Aliados com arte animada, pelo id do aliado (`allies.json`). Os demais usam as formas simples. */
 export const SPRITES_ALIADOS: Record<string, SpriteDeAliado> = {
   esqueleto: { folha: `${PASTA_ALIADOS}esqueleto/aliado_esqueleto_160_v1.json`, altura: 82, largura: 42 },
   "cavaleiro-ossudo": { folha: `${PASTA_ALIADOS}cavaleiro_ossudo/aliado_cavaleiro_ossudo_160_v1.json`, altura: 114, largura: 69 },
   "espirito-do-veu": { folha: `${PASTA_ALIADOS}espirito_do_veu/aliado_espirito_do_veu_160_v1.json`, altura: 104, largura: 53 },
+  // Aliados do Guardião (altura e largura do corpo parado, em pixels do sprite).
+  "cogumelo-aliado": { folha: `${PASTA_ALIADOS}cogumelo_aliado/aliado_cogumelo_aliado_160_v1.json`, altura: 54, largura: 47 },
+  "guardiao-de-musgo": { folha: `${PASTA_ALIADOS}guardiao_de_musgo/aliado_guardiao_de_musgo_160_v1.json`, altura: 83, largura: 62 },
+  "raiz-espinhosa": { folha: `${PASTA_ALIADOS}raiz_espinhosa/aliado_raiz_espinhosa_160_v1.json`, altura: 67, largura: 67 },
 };
 
 /** Caminhos do sprite `nome` (o campo `spriteAnimado` do personagem), ou undefined se não existe no catálogo. */

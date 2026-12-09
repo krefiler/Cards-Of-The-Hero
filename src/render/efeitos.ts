@@ -26,6 +26,13 @@ export const ORIGEM_POR_EFEITO: Record<string, { x: number; y: number }> = {
   erguer_ossos: { x: 103, y: 180 }, // meio da base dos ossos: o ponto é o chão do aliado
   pacto_funerario: { x: 130, y: 180 }, // meio da base da lápide: o ponto é o chão do herói (deslocado para a direita)
   explosao_ossos: { x: 102, y: 112 }, // meio da explosão: o ponto é o centro do aliado sacrificado
+  // Invocação em camadas (a de trás e a da frente têm o mesmo quadro): o ponto é o chão do aliado.
+  erguer_ossos_atras: { x: 100, y: 174 },
+  erguer_ossos_frente: { x: 100, y: 174 },
+  brotar_atras: { x: 98, y: 174 },
+  brotar_frente: { x: 98, y: 174 },
+  // Almas da vitória: o ponto de chegada (a ponta esquerda do quadro, na altura da cintura) é onde o efeito se prende à lanterna.
+  vitoria_almas: { x: 30, y: 113 },
 };
 
 /**
@@ -37,6 +44,12 @@ export const TAMANHO_VISIVEL_POR_EFEITO: Record<string, { w: number; h: number }
   explosao_ossos: { w: 149, h: 155 },
   impacto_espectral: { w: 141, h: 134 },
   pacto_funerario: { w: 108, h: 174 },
+  // Invocação em camadas: as duas metades medem o mesmo (a união delas), para tocarem na mesma escala.
+  erguer_ossos_atras: { w: 174, h: 104 },
+  erguer_ossos_frente: { w: 174, h: 104 },
+  brotar_atras: { w: 166, h: 98 },
+  brotar_frente: { w: 166, h: 98 },
+  cura: { w: 119, h: 137 },
 };
 
 /** Efeitos desenhados ANTES (por trás) do sprite do herói; todos os outros são desenhados depois (na frente). */
@@ -63,6 +76,8 @@ export interface OpcoesDoEfeito {
   escala?: number;
   /** Desenha o efeito ATRÁS do sprite do aliado `uid`: só aparece em `desenhar(..., { atrasDe: uid })`. */
   atrasDe?: number;
+  /** Desenha o efeito NA FRENTE do sprite do aliado `uid`: só aparece em `desenhar(..., { frenteDe: uid })`. */
+  frenteDe?: number;
 }
 
 export interface EfeitoAtivo {
@@ -79,6 +94,7 @@ export interface EfeitoAtivo {
   readonly aoTerminar?: () => void;
   readonly escala?: number;
   readonly atrasDe?: number;
+  readonly frenteDe?: number;
   /** O efeito acabou (sem loop, no último quadro) ou foi parado. */
   terminou: boolean;
   /** Pára agora (para efeitos em loop, como o redemoinho da vitória). */
@@ -187,6 +203,7 @@ export class BibliotecaDeEfeitos {
       ...(opcoes.aoTerminar ? { aoTerminar: opcoes.aoTerminar } : {}),
       ...(opcoes.escala !== undefined ? { escala: opcoes.escala } : {}),
       ...(opcoes.atrasDe !== undefined ? { atrasDe: opcoes.atrasDe } : {}),
+      ...(opcoes.frenteDe !== undefined ? { frenteDe: opcoes.frenteDe } : {}),
       terminou: false,
       parar() {
         this.terminou = true;
@@ -234,15 +251,16 @@ export class BibliotecaDeEfeitos {
    */
   desenhar(
     ctx: CanvasRenderingContext2D, escala = 1, pixelsPorUnidade = 1, camada: Camada = "frente",
-    opcoes: { /** aceita escala fracionada (a tela escolhe a que dá pixels de tela inteiros) */ livre?: boolean; /** pixels físicos por pixel interno */ pixelFisico?: number; /** só os efeitos que vão atrás do sprite deste aliado (os demais ficam de fora) */ atrasDe?: number } = {},
+    opcoes: { /** aceita escala fracionada (a tela escolhe a que dá pixels de tela inteiros) */ livre?: boolean; /** pixels físicos por pixel interno */ pixelFisico?: number; /** só os efeitos que vão atrás do sprite deste aliado (os demais ficam de fora) */ atrasDe?: number; /** só os que vão na frente do sprite deste aliado */ frenteDe?: number } = {},
   ): void {
     if (opcoes.livre ? !(escala > 0) : !Number.isInteger(escala) || escala < 1) throw new Error(`A escala dos efeitos deve ser um inteiro >= 1 (veio ${escala})`);
     const { largura, altura } = this.recursos.def.frame;
     const fis = opcoes.pixelFisico ?? 1;
     const snap = (v: number) => Math.round(v * pixelsPorUnidade * fis) / (pixelsPorUnidade * fis);
     for (const e of this.tocando) {
-      if (opcoes.atrasDe !== undefined ? e.atrasDe !== opcoes.atrasDe : e.atrasDe !== undefined) continue;
-      if (e.atrasDe === undefined && camadaDoEfeito(e.nome) !== camada) continue;
+      const doAliado = e.atrasDe !== undefined || e.frenteDe !== undefined;
+      if (opcoes.atrasDe !== undefined || opcoes.frenteDe !== undefined ? e.atrasDe !== opcoes.atrasDe || e.frenteDe !== opcoes.frenteDe : doAliado) continue;
+      if (!doAliado && camadaDoEfeito(e.nome) !== camada) continue;
       const k = (e.escala ?? escala) / pixelsPorUnidade;
       const img = this.recursos.imagens[e.nome]!;
       ctx.save();

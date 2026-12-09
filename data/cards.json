@@ -5763,6 +5763,7 @@
   },
   {
     "id": "golpe-de-cajado",
+    "efeito": "rajada_folhas",
     "name": "Golpe de Cajado",
     "type": "attack",
     "rarity": "basic",
@@ -5848,6 +5849,7 @@
   },
   {
     "id": "esporos-aliados",
+    "animacao": "habilidade",
     "name": "Esporos Aliados",
     "type": "skill",
     "rarity": "basic",
@@ -5899,6 +5901,7 @@
   },
   {
     "id": "brotar",
+    "animacao": "habilidade",
     "name": "Brotar",
     "type": "skill",
     "rarity": "common",
@@ -5952,6 +5955,7 @@
   },
   {
     "id": "chicote-de-vinha",
+    "efeito": "rajada_folhas",
     "name": "Chicote de Vinha",
     "type": "attack",
     "rarity": "common",
@@ -6054,6 +6058,7 @@
   },
   {
     "id": "raizes-presas",
+    "animacao": "habilidade",
     "name": "Raízes Presas",
     "type": "skill",
     "rarity": "common",
@@ -6081,6 +6086,7 @@
   },
   {
     "id": "chuva-de-folhas",
+    "efeito": "esporos",
     "name": "Chuva de Folhas",
     "type": "attack",
     "rarity": "common",
@@ -6106,6 +6112,8 @@
   },
   {
     "id": "orvalho-da-manha",
+    "efeito": "cura",
+    "animacao": "habilidade",
     "name": "Orvalho da Manhã",
     "type": "skill",
     "rarity": "common",
@@ -6176,6 +6184,7 @@
   },
   {
     "id": "guardiao-de-musgo",
+    "animacao": "habilidade",
     "name": "Guardião de Musgo",
     "type": "skill",
     "rarity": "uncommon",
@@ -6202,6 +6211,7 @@
   },
   {
     "id": "ciclo-natural",
+    "animacao": "habilidade",
     "name": "Ciclo Natural",
     "type": "skill",
     "rarity": "uncommon",
@@ -6246,6 +6256,7 @@
   },
   {
     "id": "furia-da-floresta",
+    "efeito": "rajada_folhas",
     "name": "Fúria da Floresta",
     "type": "attack",
     "rarity": "uncommon",
@@ -6273,6 +6284,8 @@
   },
   {
     "id": "esporos-paralisantes",
+    "efeito": "esporos",
+    "animacao": "habilidade",
     "name": "Esporos Paralisantes",
     "type": "skill",
     "rarity": "uncommon",
@@ -6404,6 +6417,7 @@
   },
   {
     "id": "semeadura-eterna",
+    "animacao": "habilidade",
     "name": "Semeadura Eterna",
     "type": "power",
     "rarity": "uncommon",
@@ -6448,6 +6462,7 @@
   },
   {
     "id": "despertar-da-floresta",
+    "animacao": "habilidade",
     "name": "Despertar da Floresta",
     "type": "skill",
     "rarity": "rare",
@@ -6554,6 +6569,7 @@
   },
   {
     "id": "ira-do-guardiao",
+    "efeito": "esporos",
     "name": "Ira do Guardião",
     "type": "attack",
     "rarity": "rare",
@@ -6584,6 +6600,7 @@
   },
   {
     "id": "coracao-da-floresta",
+    "efeito": "cura",
     "name": "Coração da Floresta",
     "type": "power",
     "rarity": "rare",

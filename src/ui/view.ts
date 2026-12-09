@@ -90,7 +90,9 @@ export type Fx =
   /** Um efeito visual do herói sobre os inimigos vivos (a Detonação). */
   | { type: "efeitoSobreInimigos"; nome: string; alvos: number[] }
   /** Um efeito visual do herói no lugar `index` da fila de aliados (os ossos que se erguem, a explosão do sacrifício). */
-  | { type: "efeitoNoAliado"; nome: "erguer_ossos" | "explosao_ossos"; index: number }
+  | { type: "efeitoNoAliado"; nome: "erguer_ossos" | "explosao_ossos" | "cura"; index: number }
+  /** Um efeito visual da biblioteca do herói sobre o próprio herói (a cura do Guardião). */
+  | { type: "efeitoNoHeroi"; nome: string }
   | { type: "death"; target: EntityRef }
   | { type: "victory" }
   | { type: "cardGone"; card: CardInstance; to: "discard" | "exhaust" }
@@ -283,7 +285,11 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
       return {
         delay: positive ? 170 : 60,
         fx: positive
-          ? [{ type: "float", target: ev.target, text: `${name} ${ev.amount > 0 ? "+" : ""}${ev.amount}`, color: debuff ? "debuff" : "buff" }]
+          ? [
+            // Todo Enraizamento aplicado a um inimigo faz as raízes brotarem sob ele (o efeito só existe na biblioteca do Guardião).
+            ...(ev.status === "rooted" && ev.target !== "player" ? [{ type: "efeitoSobreInimigos" as const, nome: "lancas_raiz", alvos: [ev.target] }] : []),
+            { type: "float", target: ev.target, text: `${name} ${ev.amount > 0 ? "+" : ""}${ev.amount}`, color: debuff ? "debuff" : "buff" },
+          ]
           : [],
       };
     }
@@ -324,7 +330,13 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
 
     case "heal":
       entity(view, ev.target).hp = ev.hp;
-      return { delay: 200, fx: [{ type: "float", target: ev.target, text: `+${ev.amount}`, color: "heal" }] };
+      return {
+        delay: 200,
+        fx: [
+          ...(ev.target === "player" ? [{ type: "efeitoNoHeroi" as const, nome: "cura" }] : []),
+          { type: "float", target: ev.target, text: `+${ev.amount}`, color: "heal" },
+        ],
+      };
 
     case "combo":
       view.combo = ev.total;
@@ -401,7 +413,13 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
       const i = view.allies.findIndex((a) => a.uid === ev.ally.uid);
       if (i >= 0) view.allies[i] = viewAlly(ev.ally);
       const texto = ev.cause === "heal" ? "cura" : ev.cause === "grow" ? "cresce" : "+vida/ataque";
-      return { delay: ev.cause === "grow" ? 130 : 200, fx: [{ type: "float", target: { ally: ev.ally.uid }, text: texto, color: ev.cause === "heal" ? "heal" : "buff" }] };
+      return {
+        delay: ev.cause === "grow" ? 130 : 200,
+        fx: [
+          ...(ev.cause === "heal" && i >= 0 ? [{ type: "efeitoNoAliado" as const, nome: "cura" as const, index: i }] : []),
+          { type: "float", target: { ally: ev.ally.uid }, text: texto, color: ev.cause === "heal" ? "heal" : "buff" },
+        ],
+      };
     }
 
     case "allyAttack":

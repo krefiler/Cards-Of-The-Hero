@@ -1,0 +1,175 @@
+{
+  "frame": {
+    "largura": 192,
+    "altura": 192
+  },
+  "efeitos": {
+    "rajada_folhas": {
+      "arquivo": "guardiao_rajada_folhas.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 14,
+      "loop": true
+    },
+    "impacto_folhas": {
+      "arquivo": "guardiao_impacto_folhas.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "lancas_raiz": {
+      "arquivo": "guardiao_lancas_raiz.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "esporos": {
+      "arquivo": "guardiao_esporos.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "escudo_folha": {
+      "arquivo": "guardiao_escudo_folha.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "cura": {
+      "arquivo": "guardiao_cura.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "brotar": {
+      "arquivo": "guardiao_brotar.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "aura_atras": {
+      "arquivo": "guardiao_aura_atras.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": true
+    },
+    "aura_frente": {
+      "arquivo": "guardiao_aura_frente.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": true
+    },
+    "brotar_atras": {
+      "arquivo": "guardiao_brotar_atras.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "brotar_frente": {
+      "arquivo": "guardiao_brotar_frente.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "fps": 12,
+      "loop": false
+    }
+  }
+}

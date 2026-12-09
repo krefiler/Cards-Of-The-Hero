@@ -19,10 +19,10 @@ const fakeCtx = () => new Proxy({} as Record<string | symbol, unknown>, {
 }) as unknown as CanvasRenderingContext2D;
 
 describe("catálogo dos sprites de aliados", () => {
-  it("o Esqueleto, o Cavaleiro Ossudo e o Espírito do Véu têm folha, e os do Guardião seguem sem arte", () => {
-    expect(Object.keys(SPRITES_ALIADOS).sort()).toEqual(["cavaleiro-ossudo", "espirito-do-veu", "esqueleto"]);
+  it("os três aliados do Necromante e os três do Guardião têm folha", () => {
+    expect(Object.keys(SPRITES_ALIADOS).sort()).toEqual(["cavaleiro-ossudo", "cogumelo-aliado", "espirito-do-veu", "esqueleto", "guardiao-de-musgo", "raiz-espinhosa"]);
     for (const id of Object.keys(SPRITES_ALIADOS)) expect(C.allies[id], id).toBeDefined();
-    for (const id of ["cogumelo-aliado", "guardiao-de-musgo", "raiz-espinhosa"]) expect(SPRITES_ALIADOS[id]).toBeUndefined();
+    expect([SPRITES_ALIADOS["cogumelo-aliado"]!.altura, SPRITES_ALIADOS["guardiao-de-musgo"]!.altura, SPRITES_ALIADOS["raiz-espinhosa"]!.altura]).toEqual([54, 83, 67]);
   });
 
   it("cada folha tem quadros de 160x160, âncora 80,152, parado em loop e as animações atacar, dano e morrer", () => {

@@ -140,6 +140,57 @@
       ],
       "fps": 10,
       "loop": true
+    },
+    "erguer_ossos_atras": {
+      "arquivo": "necromante_erguer_ossos_atras.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "erguer_ossos_frente": {
+      "arquivo": "necromante_erguer_ossos_frente.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "vitoria_almas": {
+      "arquivo": "necromante_vitoria_almas.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "fps": 10,
+      "loop": true
     }
   }
 }

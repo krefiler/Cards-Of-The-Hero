@@ -100,8 +100,15 @@ export const ALLY_PASSO_MAX = 34;
 /** (Antigo) a partir de quantos aliados o campo aperta; hoje o espaçamento se ajusta sozinho. */
 export const ALLY_CAMPO_NORMAL = 5;
 
-/** Altura do corpo (pixels da arte) do aliado `defId`: a do sprite, ou a da forma simples. */
-export const alturaDoAliado = (defId: string | undefined): number => (defId !== undefined ? SPRITES_ALIADOS[defId]?.altura : undefined) ?? ALLY_ALTURA_FORMA;
+/** Tamanho do aliado do Guardião por estágio de crescimento (0 a 3; o Adulto, estágio 3, mantém os 120%). Os aliados que não crescem ficam em 100%. */
+export const FATOR_DE_CRESCIMENTO = [1, 1.1, 1.2, 1.2] as const;
+export const fatorDoAliado = (stage: number, noGrowth?: boolean): number => (noGrowth ? 1 : FATOR_DE_CRESCIMENTO[Math.max(0, Math.min(3, stage))]!);
+
+/** Altura do corpo (pixels da arte) do aliado `defId`: a do sprite (vezes o `fator` de crescimento), ou a da forma simples. */
+export const alturaDoAliado = (defId: string | undefined, fator = 1): number => {
+  const arte = defId !== undefined ? SPRITES_ALIADOS[defId]?.altura : undefined;
+  return arte !== undefined ? arte * fator : ALLY_ALTURA_FORMA;
+};
 
 export type AllyPlace = Lugar;
 

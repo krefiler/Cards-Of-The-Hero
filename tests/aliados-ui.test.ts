@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createCombat, endTurn, fullProfile, playCard, type CombatState } from "../src/engine";
 import { content as C } from "../src/data";
 import { App } from "../src/ui/app";
-import { alturaDoAliado, CHAO_Y, HAND_Y, HERO, PROFUNDIDADE, W, allyPlace, allyRect, enemyRect, intentRect, type Rect } from "../src/ui/layout";
+import { alturaDoAliado, fatorDoAliado, CHAO_Y, HAND_Y, HERO, PROFUNDIDADE, W, allyPlace, allyRect, enemyRect, intentRect, type Rect } from "../src/ui/layout";
 import { Renderer } from "../src/ui/render";
 import { intentInfo } from "../src/ui/text";
 import { applyEvent, initialView, snapView } from "../src/ui/view";
@@ -136,6 +136,7 @@ describe("desenho", () => {
       { uid: 91, defId: "guardiao-de-musgo", name: "Guardião de Musgo", hp: 14, maxHp: 14, attack: 1, stage: 3, taunt: true, thorns: 0, statuses: {} },
     ];
     snapView(g.view as never, g.state);
+    frames(60); // sem a folha carregada, a forma simples aparece depois de ~0,8 s
     texts.length = 0;
     frames(2);
     expect(texts).toContain("5/8");
@@ -146,6 +147,27 @@ describe("desenho", () => {
     expect(musgo.body).toContain("Provocação");
     expect(musgo.body).toContain("Adulto");
     expect(hot.find((h) => h.key === "a:90")!.body).toContain("crescimento 1/3");
+  });
+
+  it("crescimento visual: 100%, 110%, 120% e 120% de Adulto; os aliados que não crescem ficam em 100%", () => {
+    expect([0, 1, 2, 3].map((e) => fatorDoAliado(e))).toEqual([1, 1.1, 1.2, 1.2]);
+    expect(fatorDoAliado(3, true)).toBe(1);
+    expect(alturaDoAliado("guardiao-de-musgo", 1.2)).toBeCloseTo(83 * 1.2);
+    expect(alturaDoAliado("esqueleto", 1.2)).toBeCloseTo(98.4); // (o fator vale para quem a gente passa; o Necromante manda 1)
+  });
+
+  it("a mudança de tamanho leva ~0,3 s: passa por valores intermediários, sem pulo", () => {
+    const { renderer } = setup();
+    const r = renderer as unknown as { fatorAnimado(a: unknown, now: number): number };
+    const aliado = (stage: number) => ({ uid: 77, defId: "raiz-espinhosa", name: "Raiz", hp: 6, maxHp: 6, attack: 4, stage, taunt: false, thorns: 2 });
+    expect(r.fatorAnimado(aliado(0), 1000)).toBe(1);
+    expect(r.fatorAnimado(aliado(1), 1000)).toBeCloseTo(1); // acabou de crescer: começa do tamanho anterior
+    const meio = r.fatorAnimado(aliado(1), 1150);
+    expect(meio).toBeGreaterThan(1);
+    expect(meio).toBeLessThan(1.1);
+    expect(r.fatorAnimado(aliado(1), 1300)).toBeCloseTo(1.1);
+    r.fatorAnimado({ ...aliado(3), noGrowth: true }, 2000);
+    expect(r.fatorAnimado({ ...aliado(3), noGrowth: true }, 2400)).toBe(1);
   });
 
   it("o aviso do alvo considera a Provocação: a intenção diz em quem o golpe cai", () => {

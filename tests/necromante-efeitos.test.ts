@@ -10,7 +10,7 @@ import { App } from "../src/ui/app";
 import { CHAO_Y, HERO_CX, allyPlace, enemyRect } from "../src/ui/layout";
 import { TAMANHO_VISIVEL_POR_EFEITO, EFEITOS_ENTRE_HEROI_E_ALIADOS } from "../src/render/efeitos";
 import { SPRITES_ALIADOS } from "../src/render/catalogo";
-import { Renderer, ESCALA_SPRITE, ESCUDO_PX_POR_EFEITO, LEGIAO_PX, PACTO_DESLOCAMENTO_PX } from "../src/ui/render";
+import { Renderer, ESCALA_SPRITE, ESCUDO_PX_POR_EFEITO, LANTERNA_PX, LEGIAO_PX, PACTO_DESLOCAMENTO_PX } from "../src/ui/render";
 
 const DIR = new URL("../public/assets/sprites/herois/necromante/", import.meta.url);
 const lerJson = (rel: string) => JSON.parse(readFileSync(new URL(rel, DIR), "utf8"));
@@ -34,9 +34,9 @@ describe("arquivos e catálogo", () => {
     expect(C.characters["necromante"]!.spriteAnimado).toBe("necromante");
   });
 
-  it("as nove folhas existem com os quadros que o JSON declara", () => {
+  it("as doze folhas existem com os quadros que o JSON declara", () => {
     const j = lerJson("efeitos/necromante_efeitos.json");
-    expect(Object.keys(j.efeitos).sort()).toEqual(["aura_atras", "aura_frente", "erguer_ossos", "escudo_ossos", "explosao_ossos", "impacto_espectral", "legiao_do_veu", "pacto_funerario", "toque_espectral"]);
+    expect(Object.keys(j.efeitos).sort()).toEqual(["aura_atras", "aura_frente", "erguer_ossos", "erguer_ossos_atras", "erguer_ossos_frente", "escudo_ossos", "explosao_ossos", "impacto_espectral", "legiao_do_veu", "pacto_funerario", "toque_espectral", "vitoria_almas"]);
     for (const e of Object.values(j.efeitos) as { arquivo: string; quadros: number[] }[]) expect(pngW(`efeitos/${e.arquivo}`)).toBe(e.quadros.length * 192);
     expect(j.efeitos.toque_espectral.loop).toBe(true);
     expect(EFEITOS_POR_TRAS.has("legiao_do_veu")).toBe(true);
@@ -116,18 +116,29 @@ describe("efeitos do Necromante no combate", () => {
   it("invocar: os ossos se erguem no lugar do aliado que surge, com o herói em habilidade", async () => {
     const c = await combate();
     c.joga("erguer-esqueleto");
-    expect(c.ate(() => c.efeitos().includes("erguer_ossos"))).toBe(true);
+    expect(c.ate(() => c.efeitos().includes("erguer_ossos_atras"))).toBe(true);
     expect(c.r.heroAnim!.nome).toBe("habilidade");
-    const e = c.r.bib!.ativos.find((x) => x.nome === "erguer_ossos")!;
     const p = allyPlace(0, 1);
-    expect([e.x, e.y]).toEqual([p.cx, p.feet]);
+    // As duas camadas tocam no mesmo instante, com a base nos pés: a de trás atrás do aliado e a da frente na frente dele.
+    const atras = c.r.bib!.ativos.find((x) => x.nome === "erguer_ossos_atras")!;
+    const frente = c.r.bib!.ativos.find((x) => x.nome === "erguer_ossos_frente")!;
+    expect([atras.x, atras.y]).toEqual([p.cx, p.feet]);
+    expect([frente.x, frente.y]).toEqual([p.cx, p.feet]);
+    expect(atras.tempo).toBe(frente.tempo);
+    expect(atras.escala).toBe(frente.escala);
+    expect(atras.atrasDe).toBeDefined();
+    expect(atras.frenteDe).toBeUndefined();
+    expect(frente.frenteDe).toBe(atras.atrasDe);
+    expect(frente.atrasDe).toBeUndefined();
+    expect(c.efeitos()).not.toContain("erguer_ossos"); // o antigo de uma camada fica só de reserva
   });
 
   it("Horda: um efeito por aliado que surge", async () => {
     const c = await combate();
     c.joga("horda");
-    c.ate(() => c.efeitos().filter((n) => n === "erguer_ossos").length === 2, 200);
-    expect(c.efeitos().filter((n) => n === "erguer_ossos")).toHaveLength(2);
+    c.ate(() => c.efeitos().filter((n) => n === "erguer_ossos_atras").length === 2, 200);
+    expect(c.efeitos().filter((n) => n === "erguer_ossos_atras")).toHaveLength(2);
+    expect(c.efeitos().filter((n) => n === "erguer_ossos_frente")).toHaveLength(2);
   });
 
   it("Pacto Funerário: a lápide à direita do herói, com a base nos pés, e os ossos só depois dela", async () => {
@@ -141,8 +152,8 @@ describe("efeitos do Necromante no combate", () => {
     // No máximo ~60% da altura do herói (corpo de 113 px de arte) e desenhada entre o herói e os aliados.
     expect(TAMANHO_VISIVEL_POR_EFEITO["pacto_funerario"]!.h * e.escala!).toBeLessThanOrEqual(0.6 * 113 * c.r.escalaArte() + 1e-6);
     expect(EFEITOS_ENTRE_HEROI_E_ALIADOS.has("pacto_funerario")).toBe(true);
-    expect(c.efeitos()).not.toContain("erguer_ossos");
-    expect(c.ate(() => c.efeitos().includes("erguer_ossos"))).toBe(true);
+    expect(c.efeitos()).not.toContain("erguer_ossos_atras");
+    expect(c.ate(() => c.efeitos().includes("erguer_ossos_atras"))).toBe(true);
     expect(c.efeitos()).not.toContain("pacto_funerario"); // a lápide já acabou
   });
 
@@ -150,7 +161,7 @@ describe("efeitos do Necromante no combate", () => {
     const c = await combate();
     c.joga("coleta-de-almas");
     expect(c.ate(() => c.efeitos().includes("pacto_funerario"))).toBe(true);
-    expect(c.efeitos()).not.toContain("erguer_ossos");
+    expect(c.efeitos()).not.toContain("erguer_ossos_atras");
   });
 
   it("Legião do Véu: atrás do herói, um pouco acima e à direita, sem cair nos inimigos", async () => {
@@ -201,34 +212,38 @@ describe("efeitos do Necromante no combate", () => {
     for (let i = 0; i < 120; i++) { c.frames(1, 16); expect(c.efeitos()).not.toContain("explosao_ossos"); }
   });
 
-  it("erguer_ossos: o anel mede ~1,8x a largura do aliado que surge (Esqueleto pequeno, Cavaleiro maior) e fica ATRÁS do sprite dele", async () => {
+  it("invocação em camadas: o anel mede ~1,8x a largura do aliado que surge (Esqueleto pequeno, Cavaleiro maior)", async () => {
     const c = await combate();
     c.joga("erguer-esqueleto");
-    expect(c.ate(() => c.efeitos().includes("erguer_ossos"))).toBe(true);
-    const esq = c.r.bib!.ativos.find((x) => x.nome === "erguer_ossos")!;
-    const visivel = TAMANHO_VISIVEL_POR_EFEITO["erguer_ossos"]!;
+    expect(c.ate(() => c.efeitos().includes("erguer_ossos_atras"))).toBe(true);
+    const esq = c.r.bib!.ativos.find((x) => x.nome === "erguer_ossos_atras")!;
+    const visivel = TAMANHO_VISIVEL_POR_EFEITO["erguer_ossos_atras"]!;
     const larguraEsq = visivel.w * esq.escala!; // pixels internos
     expect(larguraEsq / (SPRITES_ALIADOS["esqueleto"]!.largura * 2)).toBeCloseTo(1.8, 1);
-    expect(esq.atrasDe).toBeDefined(); // vai antes do sprite do aliado
     // O anel do Cavaleiro (mais largo) é maior que o do Esqueleto.
     const c2 = await combate();
     c2.joga("pacto-funerario");
-    expect(c2.ate(() => c2.efeitos().includes("erguer_ossos"))).toBe(true);
-    const cav = c2.r.bib!.ativos.find((x) => x.nome === "erguer_ossos")!;
+    expect(c2.ate(() => c2.efeitos().includes("erguer_ossos_atras"))).toBe(true);
+    const cav = c2.r.bib!.ativos.find((x) => x.nome === "erguer_ossos_atras")!;
     expect(visivel.w * cav.escala!).toBeGreaterThan(larguraEsq);
   });
 
-  it("vitória: a aura (as duas camadas, juntas) gira em volta do Necromante até sair do combate", async () => {
+  it("vitória: as almas (vitoria_almas, em loop) chegam à Lanterna Fantasma do cinto, sem a aura em espiral", async () => {
     const c = await combate();
     c.g.state.enemies.forEach((e) => { e.hp = 1; });
     c.g.view.enemies.forEach((e) => { e.hp = 1; });
     c.joga("toque-sombrio", 0);
-    const camadas = () => c.r.bib!.ativos.filter((x) => x.nome === "aura_atras" || x.nome === "aura_frente");
-    expect(c.ate(() => camadas().length === 2, 600)).toBe(true);
+    const almas = () => c.r.bib!.ativos.filter((x) => x.nome === "vitoria_almas");
+    expect(c.ate(() => almas().length === 1, 600)).toBe(true);
     expect(c.r.heroAnim!.nome).toBe("vitoria");
     c.frames(200); // bem depois da animação: segue girando
-    expect(camadas()).toHaveLength(2);
-    for (const e of camadas()) expect(e.duracaoMs).toBeUndefined();
+    expect(almas()).toHaveLength(1);
+    expect(almas()[0]!.duracaoMs).toBeUndefined();
+    expect(c.efeitos()).not.toContain("aura_atras");
+    expect(c.efeitos()).not.toContain("aura_frente");
+    // O ponto de chegada do efeito (ORIGEM) cai na lanterna: 1 px atrás e 49 px acima dos pés do herói.
+    expect(ORIGEM_POR_EFEITO["vitoria_almas"]).toEqual({ x: 30, y: 113 });
+    expect([almas()[0]!.x, almas()[0]!.y]).toEqual([HERO_CX + (LANTERNA_PX.x * ESCALA_SPRITE) / 2, CHAO_Y + (LANTERNA_PX.y * ESCALA_SPRITE) / 2]);
   });
 
   it("o impacto espectral cai sobre o inimigo na escala dele (~a largura da caixa), não na do herói", async () => {

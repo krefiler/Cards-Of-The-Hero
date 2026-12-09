@@ -5,7 +5,7 @@ import {
   type Action, type CardDef, type CombatEvent, type CombatOptions, type CombatState, type Content,
 } from "../engine";
 import {
-  DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EXHAUST_PILE, HERO, allyRect, allyPlace, alturaDoAliado, enemyRect, enemyPlace, handIndexAt, inside, insideCircle,
+  DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EXHAUST_PILE, HERO, allyRect, allyPlace, alturaDoAliado, fatorDoAliado, enemyRect, enemyPlace, handIndexAt, inside, insideCircle,
   potionSlotAt, relicCombatRect, relicIndexAt,
 } from "./layout";
 import { caminhosDoSprite } from "../render/catalogo";
@@ -414,7 +414,7 @@ export class Game {
     const n = this.state.allies.length;
     let achado = -1;
     this.state.allies.forEach((a, i) => {
-      if (a.hp <= 0 || !inside(allyRect(i, n, alturaDoAliado(a.defId)), x, y)) return;
+      if (a.hp <= 0 || !inside(allyRect(i, n, alturaDoAliado(a.defId, fatorDoAliado(a.stage, a.noGrowth))), x, y)) return;
       if (achado < 0 || allyPlace(i, n).feet >= allyPlace(achado, n).feet) achado = i;
     });
     return achado;
