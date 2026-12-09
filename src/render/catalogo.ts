@@ -44,8 +44,12 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
     retratos: `${PASTA_NECROMANTE}retratos/necromante_retratos.json`,
     rostoCombate: `${PASTA_NECROMANTE}retratos/necromante_rosto_expressoes_pixel_48.png`,
   },
-  // Sem efeitos, retratos nem rostoCombate por enquanto.
-  assassino: { folha: `${PASTA_ASSASSINO}assassino_160_v1.json` },
+  // Sem efeitos por enquanto.
+  assassino: {
+    folha: `${PASTA_ASSASSINO}assassino_160_v1.json`,
+    retratos: `${PASTA_ASSASSINO}retratos/assassino_retratos.json`,
+    rostoCombate: `${PASTA_ASSASSINO}retratos/assassino_rosto_expressoes_pixel_48.png`,
+  },
   guardiao_silvestre: {
     folha: `${PASTA_GUARDIAO}guardiao_silvestre_160_v1.json`,
     efeitos: `${PASTA_GUARDIAO}efeitos/guardiao_efeitos.json`,
