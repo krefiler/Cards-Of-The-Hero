@@ -42,10 +42,11 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
     retratos: `${PASTA_NECROMANTE}retratos/necromante_retratos.json`,
     rostoCombate: `${PASTA_NECROMANTE}retratos/necromante_rosto_expressoes_pixel_48.png`,
   },
-  // Sem retratos por enquanto.
   guardiao_silvestre: {
     folha: `${PASTA_GUARDIAO}guardiao_silvestre_160_v1.json`,
     efeitos: `${PASTA_GUARDIAO}efeitos/guardiao_efeitos.json`,
+    retratos: `${PASTA_GUARDIAO}retratos/guardiao_silvestre_retratos.json`,
+    rostoCombate: `${PASTA_GUARDIAO}retratos/guardiao_silvestre_rosto_expressoes_pixel_48.png`,
   },
   espadachim_arcano: {
     folha: `${PASTA_ESPADACHIM}espadachim_arcano_160_v8.json`,

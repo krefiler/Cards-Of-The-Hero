@@ -22,10 +22,12 @@ const fakeCtx = () => new Proxy({} as Record<string | symbol, unknown>, {
 beforeEach(() => { limparCacheDeEfeitos(); limparCacheDeSprites(); });
 
 describe("arquivos e catálogo", () => {
-  it("o catálogo aponta a folha e os efeitos do Guardião", () => {
+  it("o catálogo aponta a folha, os efeitos e os retratos do Guardião", () => {
     expect(SPRITES["guardiao_silvestre"]).toEqual({
       folha: "/assets/sprites/herois/guardiao_silvestre/guardiao_silvestre_160_v1.json",
       efeitos: "/assets/sprites/herois/guardiao_silvestre/efeitos/guardiao_efeitos.json",
+      retratos: "/assets/sprites/herois/guardiao_silvestre/retratos/guardiao_silvestre_retratos.json",
+      rostoCombate: "/assets/sprites/herois/guardiao_silvestre/retratos/guardiao_silvestre_rosto_expressoes_pixel_48.png",
     });
   });
 
