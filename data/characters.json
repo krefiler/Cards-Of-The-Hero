@@ -150,6 +150,7 @@
   },
   {
     "id": "guardiao",
+    "spriteAnimado": "guardiao_silvestre",
     "name": "Guardião Silvestre",
     "maxHp": 72,
     "maxEnergy": 3,
