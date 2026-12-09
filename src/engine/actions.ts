@@ -7,7 +7,7 @@ import { nextFloat, nextInt, shuffle } from "./rng";
 import { enemyAscension } from "./ascension";
 import { changeInstability, detonateNow, spendInstability } from "./alquimia";
 import { ALMAS_POR_INIMIGO, almasDe, aoMorrerAliado, aoPerderVidaPorSangue, gastarAlmas, imortalidade, limparAtaqueTemporario, mudarAlmas, passarTurnoDosTemporarios, sacrificar, talentosDeFimDeCombate, talentosDoInicioDoTurno } from "./necromante";
-import { somarContador, talento, umaVezPorCombate } from "./talentos";
+import { somarContador, talento, umaVezPorCombate, umaVezPorTurno } from "./talentos";
 import { aoEsquivar, aoMorrerComSangramento, esquivasDe, limparEsquivas, sangrar, sedeDeSangue, sombraMaxima } from "./assassino";
 import { alvoDoAtaque, aliadoProvocador, aliadosVivos, ataqueDosAliados, crescerTodos, crescerUm, curarAliados, fortalecerAliados, invocarAliados } from "./aliados";
 import { BLOQUEIO_DA_MINGUANTE, CARTAS_DA_CRESCENTE, CHEIA, CRESCENTE, DANO_DA_CHEIA, MINGUANTE, faseAtiva, proximaFase } from "./lua";
@@ -416,7 +416,7 @@ function execute(ctx: Ctx, a: GameAction): void {
         ...(a.raw ? [] : damageTakenHooks(ctx, targetRef, { source: a.source, amount, blocked, hpLost })),
         ...hpLostHooks(ctx, targetRef, hpLost),
         ...(playerAttack ? relicHooks(ctx, "attackHit", { targetStatuses: hitStatuses }) : []),
-        ...(playerAttack ? sangrar(state, targetRef) : []), // Sangramento: cada golpe de ataque custa vida ao alvo
+        ...(playerAttack && primeiroGolpeNoAlvo(ctx, a.card === true, targetRef) ? sangrar(state, targetRef) : []), // Sangramento: o 1º golpe de cada carta custa vida ao alvo
       ]);
       return;
     }
@@ -571,7 +571,7 @@ function execute(ctx: Ctx, a: GameAction): void {
       ctx.events.push({ type: "status", target: targetRef, status: a.status, amount, total });
       if (amount > 0) enqueue(ctx, statusAppliedHooks(ctx, targetRef, a.status, amount, a.source));
       // Fúria Sangrenta: aplicar 3 ou mais Sangramento de uma vez dá 2 de bloqueio.
-      if (a.status === "bleed" && amount >= 3 && a.source === "player" && talento(state, "furia-sangrenta") > 0) enqueue(ctx, [{ type: "gainBlock", target: "player", amount: 2 }]);
+      if (a.status === "bleed" && amount >= 3 && a.source === "player" && umaVezPorTurno(state, "furia-sangrenta")) enqueue(ctx, [{ type: "gainBlock", target: "player", amount: 2 }]);
       // Raiz do Mundo (Guardião): sempre que o jogador aplica Enraizamento a um inimigo, causa dano a ele (o valor do talento).
       if (a.status === "rooted" && amount > 0 && targetRef !== "player" && a.source === "player") {
         const dano = talento(state, "raiz-do-mundo");
@@ -816,6 +816,19 @@ function alliesAttack(ctx: Ctx, bonus = 0): void {
     if (target.hp === 0) onDeath(ctx, index);
     checkPhase(ctx, index);
   }
+}
+
+/**
+ * Sangramento (Assassino): ativa só no PRIMEIRO golpe de cada carta em cada alvo (os golpes seguintes da mesma carta não cobram).
+ * Golpes que não são de carta (o Contra-Ataque) sempre cobram.
+ */
+function primeiroGolpeNoAlvo(ctx: Ctx, deCarta: boolean, alvo: EntityRef): boolean {
+  if (!deCarta) return true;
+  ctx.cardHits ??= [];
+  const chave = `sg:${alvo}`;
+  if (ctx.cardHits.includes(chave)) return false;
+  ctx.cardHits.push(chave);
+  return true;
 }
 
 /** Choque, Marca e afins: soma o dano extra de ataques do jogador no alvo e consome (parte d)o status. */

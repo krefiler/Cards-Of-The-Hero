@@ -176,7 +176,7 @@ export function playCard(
     : ["player"];
 
   // Assassino: o ataque jogado com Sombra a consome e causa mais dano; a Emboscada vale enquanto os efeitos viram ações.
-  const sombra = prepararSombra(ctx, def);
+  const sombra = prepararSombra(ctx, def, targets);
   const talentosAss = talentosDaCarta(s, def, cost);
   // Os efeitos viram ações com o Combo de antes desta carta (condições "Combo N+" e "dano por Combo"); depois o Combo sobe 1.
   // Os vários golpes de uma carta contam como UMA carta jogada.

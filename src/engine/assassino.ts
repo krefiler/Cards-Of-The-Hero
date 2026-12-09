@@ -35,18 +35,20 @@ function mudarStatus(ctx: Ctx, id: string, delta: number): void {
  * Ao jogar uma carta: se é ataque e o herói tem Sombra, consome 1 (o 1º ataque do turno com Senhor da Noite não consome) e marca a
  * Emboscada. Devolve o bônus de dano em % (0 sem Sombra) e as ações extras dos talentos (Sombra Protetora, Silêncio).
  */
-export function prepararSombra(ctx: Ctx, def: CardDef): { bonus: number; extras: GameAction[] } {
+export function prepararSombra(ctx: Ctx, def: CardDef, alvos: EntityRef[] = []): { bonus: number; extras: GameAction[] } {
   const s = ctx.state;
   if (def.type !== "attack" || sombrasDe(s) <= 0) return { bonus: 0, extras: [] };
   const extras: GameAction[] = [];
   s.emboscada = true;
   const grátis = umaVezPorTurno(s, "senhor-da-noite");
+  // Senhor da Noite: o ataque que não gasta a Sombra também aplica 2 Sangramento ao alvo.
+  if (grátis) for (const t of alvos) if (t !== "player") extras.push({ type: "applyStatus", target: t, status: "bleed", amount: 2, source: "player" });
   if (!grátis) {
     mudarStatus(ctx, "umbra", -1);
-    if (talento(s, "sombra-protetora") > 0) extras.push({ type: "gainBlock", target: "player", amount: 2 });
+    if (talento(s, "sombra-protetora") > 0) extras.push({ type: "gainBlock", target: "player", amount: 4 });
   }
   if (talento(s, "silencio") > 0 && temEmboscada(def)) extras.push({ type: "draw", amount: 1 });
-  return { bonus: BONUS_DA_SOMBRA + 10 * talento(s, "golpe-pelas-costas"), extras };
+  return { bonus: BONUS_DA_SOMBRA + 25 * talento(s, "golpe-pelas-costas"), extras };
 }
 
 /** Talentos que mudam a carta que vai ser jogada (Tempestade Afiada: um golpe a mais). */
@@ -79,8 +81,8 @@ export function talentosDaCarta(s: CombatState, def: CardDef, custoPago: number)
   let danoMais = 0;
   if (def.type === "attack") {
     if (custoPago === 0 && umaVezPorTurno(s, "lamina-leve")) danoMais += 3; // Lâmina Leve: o 1º ataque de custo 0 do turno
-    if (s.stats.attacksThisTurn === 3 && talento(s, "ritmo") > 0) extras.push({ type: "draw", amount: 1 });
-    if (s.stats.attacksThisTurn === 4 && umaVezPorTurno(s, "mil-laminas")) extras.push({ type: "gainEnergy", amount: 1 });
+    if (s.stats.attacksThisTurn === 2 && talento(s, "ritmo") > 0) extras.push({ type: "draw", amount: 1 });
+    if (s.stats.attacksThisTurn === 3 && umaVezPorTurno(s, "mil-laminas")) extras.push({ type: "gainEnergy", amount: 1 });
   }
   if (def.effects.some((e) => e.type === "applyStatus" && e.status === "dodge" && e.to === "self") && umaVezPorTurno(s, "esquiva-dupla")) {
     extras.push({ type: "applyStatus", target: "player", status: "dodge", amount: 1, source: "player" });
@@ -100,7 +102,7 @@ export function sangrar(s: CombatState, target: EntityRef): GameAction[] {
 export function aoEsquivar(ctx: Ctx, atacante: EntityRef): GameAction[] {
   const s = ctx.state;
   const out: GameAction[] = [];
-  const reflexo = umaVezPorCombate(s, "reflexo") ? 1 : 0;
+  const reflexo = umaVezPorTurno(s, "reflexo") ? 1 : 0; // Reflexo: a 1ª esquiva de cada turno dá 2 Sombra
   out.push({ type: "applyStatus", target: "player", status: "umbra", amount: 1 + reflexo, source: "player" });
   const dano = s.player.statuses["counter"] ?? 0;
   if (dano > 0 && typeof atacante === "number" && s.enemies[atacante]!.hp > 0) {

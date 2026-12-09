@@ -512,10 +512,10 @@ export function calcDamage(base: number, attacker: Statuses, target: Statuses): 
 
 registerStatus({
   id: "bleed", name: "Sangramento", debuff: true,
-  description: "Cada golpe de ataque que recebe faz perder vida igual ao Sangramento (ignora o bloqueio). Cai 1 no fim do turno do dono.",
-  // Rio de Sangue: com 10 ou mais Sangramento o inimigo também fica Fraco no turno dele.
+  description: "O primeiro golpe de cada carta que recebe faz perder vida igual ao Sangramento (ignora o bloqueio). Cai 1 no fim do turno do dono.",
+  // Rio de Sangue: com 9 ou mais Sangramento o inimigo também fica Fraco no turno dele.
   onTurnStart: ({ state, owner, stacks }) =>
-    stacks >= 10 && talento(state, "rio-de-sangue") > 0 ? [{ type: "applyStatus", target: owner, status: "weak", amount: 1 }] : [],
+    stacks >= 9 && talento(state, "rio-de-sangue") > 0 ? [{ type: "applyStatus", target: owner, status: "weak", amount: 1 }] : [],
   // Veias Abertas: o Sangramento não diminui. Coágulo Lento: com 10 ou mais, também não.
   onTurnEnd: ({ state, owner, stacks }) =>
     (state.player.statuses["openVeins"] ?? 0) > 0 || (stacks >= 10 && talento(state, "coagulo-lento") > 0)

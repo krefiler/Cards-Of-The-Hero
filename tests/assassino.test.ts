@@ -54,13 +54,22 @@ describe("dados do Assassino", () => {
 });
 
 describe("Sangramento", () => {
-  it("cada golpe de ataque custa ao alvo o Sangramento, ignorando o bloqueio (golpes múltiplos cobram por golpe)", () => {
+  it("só o PRIMEIRO golpe de cada carta custa ao alvo o Sangramento (ignora o bloqueio); outra carta cobra de novo", () => {
     const s = st(fresh(), 0, "bleed", 2);
     s.enemies[0]!.block = 100;
     const r = jogar(s, "golpe-de-adaga");
-    expect(r.state.enemies[0]!.hp).toBe(999 - 4); // 2 golpes × 2 de Sangramento; o bloqueio absorveu o dano
+    expect(r.state.enemies[0]!.hp).toBe(999 - 2); // 2 golpes, mas só o 1º sangra; o bloqueio absorveu o dano
+    const de_novo = playCard(C, withHand(r.state, ["as-golpe-de-adaga"], 5), 0, 0);
+    expect(de_novo.state.enemies[0]!.hp).toBe(999 - 4);
     const sem = jogar(fresh(), "golpe-de-adaga");
     expect(sem.state.enemies[0]!.hp).toBe(999 - 6);
+  });
+
+  it("carta em todos os inimigos cobra o Sangramento uma vez em cada alvo", () => {
+    const s = st(st(fresh({ encounter: "morcegos" }), 0, "bleed", 3), 1, "bleed", 2);
+    const r = jogar(s, "tempestade-de-aco").state; // 3 golpes de 3 em cada
+    expect(r.enemies[0]!.hp).toBe(999 - 9 - 3);
+    expect(r.enemies[1]!.hp).toBe(999 - 9 - 2);
   });
 
   it("cai 1 no fim do turno do inimigo; as Veias Abertas o seguram", () => {
@@ -84,10 +93,10 @@ describe("Sangramento", () => {
     expect(b.enemies.every((e) => e.statuses["bleed"] === 6)).toBe(true);
   });
 
-  it("Lâmina Serrilhada: duas vezes dano + 1 Sangramento (o 2º golpe já sangra)", () => {
+  it("Lâmina Serrilhada: duas vezes dano + 1 Sangramento (o Sangramento do 1º golpe não cobra no 2º da mesma carta)", () => {
     const r = jogar(fresh(), "lamina-serrilhada").state;
     expect(r.enemies[0]!.statuses["bleed"]).toBe(2);
-    expect(r.enemies[0]!.hp).toBe(999 - 3 - 3 - 1); // o 2º golpe cobra o 1 de Sangramento do 1º
+    expect(r.enemies[0]!.hp).toBe(999 - 3 - 3);
   });
 });
 
@@ -118,6 +127,51 @@ describe("Sombra e Emboscada", () => {
   it("a Sombra não some no fim do turno", () => {
     const s = endTurn(C, ataque(st(fresh(), "player", "umbra", 2), "goblin", "defender")).state;
     expect(s.player.statuses["umbra"]).toBe(2);
+  });
+});
+
+describe("talentos ajustados do Sangramento", () => {
+  it("Fúria Sangrenta dá 2 de bloqueio só na 1ª aplicação de 3+ Sangramento de cada turno", () => {
+    const a = jogar(fresh({ ids: ["furia-sangrenta"] }), "corte-profundo").state;
+    expect(a.player.block).toBe(2);
+    const b = playCard(C, withHand(a, ["as-corte-profundo"], 5), 0, 0).state;
+    expect(b.player.block).toBe(2);
+    expect(jogar(fresh(), "corte-profundo").state.player.block).toBe(0);
+  });
+
+  it("Rio de Sangue: com 9 ou mais Sangramento o inimigo fica Fraco no turno dele", () => {
+    const com = endTurn(C, ataque(st(fresh({ ids: ["rio-de-sangue"] }), 0, "bleed", 9), "goblin", "defender")).state;
+    expect(com.enemies[0]!.statuses["weak"]).toBeUndefined(); // o Fraco cai no fim do turno dele
+    const durante = ataque(st(fresh({ ids: ["rio-de-sangue"] }), 0, "bleed", 9), "goblin", "golpe");
+    const r = endTurn(C, durante);
+    expect(r.state.player.hp).toBe(64 - 4); // 6 de dano com Fraco: floor(6 × 0,75) = 4
+    const sem = endTurn(C, ataque(st(fresh(), 0, "bleed", 9), "goblin", "golpe"));
+    expect(sem.state.player.hp).toBe(64 - 6);
+  });
+});
+
+describe("talentos de Sombra e Lâminas ajustados", () => {
+  it("Sombra Protetora dá 4 de bloqueio ao consumir Sombra", () => {
+    expect(jogar(st(fresh({ ids: ["sombra-protetora"] }), "player", "umbra", 1), "adaga-arremessada").state.player.block).toBe(4);
+    expect(jogar(fresh({ ids: ["sombra-protetora"] }), "adaga-arremessada").state.player.block).toBe(0);
+  });
+
+  it("Reflexo vale para a 1ª esquiva de cada turno", () => {
+    const um = endTurn(C, ataque(st(fresh({ ids: ["reflexo"] }), "player", "dodge", 2), "capitao-esqueleto", "golpe-duplo")).state;
+    expect(um.player.statuses["umbra"]).toBe(3); // 2 (a 1ª) + 1
+    const dois = st(endTurn(C, ataque(st(fresh({ ids: ["reflexo"] }), "player", "dodge", 1), "goblin", "golpe")).state, "player", "dodge", 1);
+    ataque(dois, "goblin", "golpe");
+    expect(endTurn(C, dois).state.player.statuses["umbra"]).toBe(3); // 2 no turno 1 + 1 de novo... a 1ª do turno 2 também dá 2 (limite 3)
+  });
+
+  it("Ritmo no 2º ataque do turno e Mil Lâminas a cada 3 ataques (1 por turno)", () => {
+    const s = withHand(fresh({ ids: ["ritmo"] }), ["as-adaga-arremessada", "as-adaga-arremessada"], 3);
+    const a = playCard(C, playCard(C, s, 0, 0).state, 0, 0);
+    expect(a.events.filter((e) => e.type === "draw")).toHaveLength(1);
+    const m = withHand(fresh({ ids: ["mil-laminas"] }), ["as-adaga-arremessada", "as-adaga-arremessada", "as-adaga-arremessada", "as-adaga-arremessada", "as-adaga-arremessada", "as-adaga-arremessada"], 0);
+    let x = m;
+    for (let i = 0; i < 6; i++) x = playCard(C, x, 0, 0).state;
+    expect(x.player.energy).toBe(1);
   });
 });
 
@@ -182,8 +236,8 @@ describe("outras cartas", () => {
   it("Sede de Sangue cura 1 a cada perda por Sangramento (até 4 por turno)", () => {
     const s = st(st(fresh(), 0, "bleed", 3), "player", "sedeDeSangue", 1);
     s.player.hp = 30;
-    const r = jogar(s, "mil-cortes").state; // 5 golpes
-    expect(r.player.hp).toBe(34);
+    const r = jogar(s, "mil-cortes").state; // 5 golpes, 1 perda por Sangramento
+    expect(r.player.hp).toBe(31);
   });
 
   it("Dança das Lâminas dá uma Adaga no início do turno", () => {
@@ -224,14 +278,19 @@ describe("árvore de talentos", () => {
   it("Olhos na Escuridão (Sombra máxima 4) e Golpe pelas Costas (+60%)", () => {
     expect(jogar(st(fresh({ ids: ["olhos-na-escuridao"] }), "player", "umbra", 3), "desaparecer").state.player.statuses["umbra"]).toBe(4);
     const r = jogar(st(fresh({ ids: ["golpe-pelas-costas"] }), "player", "umbra", 1), "adaga-arremessada").state;
-    expect(r.enemies[0]!.hp).toBe(999 - 7); // ceil(4 × 1,6) = 7
+    expect(r.enemies[0]!.hp).toBe(999 - 7); // ceil(4 × 1,75) = 7
+    const g = jogar(st(fresh({ ids: ["golpe-pelas-costas"] }), "player", "umbra", 1), "golpe-traicoeiro").state;
+    expect(g.enemies[0]!.hp).toBe(999 - 16); // ceil(9 × 1,75) = 16
   });
 
   it("Corte Firme, Fio Afiado, Veia Exposta e Senhor da Noite", () => {
     expect(jogar(fresh({ ids: ["corte-firme"] }), "corte-profundo").state.enemies[0]!.statuses["bleed"]).toBe(4);
-    expect(jogar(fresh({ ids: ["fio-afiado"] }), "golpe-de-adaga").state.enemies[0]!.hp).toBe(999 - 8);
+    expect(jogar(fresh({ ids: ["fio-afiado"] }), "golpe-de-adaga").state.enemies[0]!.hp).toBe(999 - 10); // +2 por golpe
     expect(jogar(st(fresh({ ids: ["veia-exposta"] }), 0, "bleed", 1), "adaga-arremessada").state.enemies[0]!.hp).toBe(999 - 4 - 1 - 1);
-    expect(jogar(st(fresh({ ids: ["senhor-da-noite"] }), "player", "umbra", 1), "adaga-arremessada").state.player.statuses["umbra"]).toBe(1);
+    const noite = jogar(st(fresh({ ids: ["senhor-da-noite"] }), "player", "umbra", 1), "adaga-arremessada").state;
+    expect(noite.player.statuses["umbra"]).toBe(1);
+    expect(noite.enemies[0]!.statuses["bleed"]).toBe(2); // e aplica 2 Sangramento
+    expect(jogar(fresh({ ids: ["senhor-da-noite"] }), "adaga-arremessada").state.enemies[0]!.statuses["bleed"]).toBeUndefined();
   });
 
   it("Tempestade Afiada, Execução Rápida e Passo Leve mudam golpes e custo", () => {

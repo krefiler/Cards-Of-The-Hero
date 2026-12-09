@@ -2352,7 +2352,7 @@
       "id": "as-furia-sangrenta",
       "character": "assassino",
       "name": "Fúria Sangrenta",
-      "description": "Aplicar 3 ou mais Sangramento de uma vez dá 2 de bloqueio.",
+      "description": "Aplicar 3 ou mais Sangramento de uma vez dá 2 de bloqueio (uma vez por turno).",
       "costs": [
         2
       ],
@@ -2390,7 +2390,7 @@
       "id": "as-rio-de-sangue",
       "character": "assassino",
       "name": "Rio de Sangue",
-      "description": "Inimigos com 10 ou mais Sangramento também ficam Fracos.",
+      "description": "Inimigos com 6 ou mais Sangramento também ficam Fracos.",
       "costs": [
         3
       ],
@@ -2466,7 +2466,7 @@
       "id": "as-reflexo",
       "character": "assassino",
       "name": "Reflexo",
-      "description": "A 1ª esquiva de cada combate dá 2 Sombra (em vez de 1).",
+      "description": "A 1ª esquiva de cada turno dá 2 Sombra (em vez de 1).",
       "costs": [
         1
       ],
@@ -2505,7 +2505,7 @@
       "id": "as-golpe-pelas-costas",
       "character": "assassino",
       "name": "Golpe pelas Costas",
-      "description": "Ataques com Sombra causam +60% (em vez de +50%).",
+      "description": "Ataques com Sombra causam +75% (em vez de +50%).",
       "costs": [
         2
       ],
@@ -2524,7 +2524,7 @@
       "id": "as-sombra-protetora",
       "character": "assassino",
       "name": "Sombra Protetora",
-      "description": "Ao consumir Sombra, ganhe 2 de bloqueio.",
+      "description": "Ao consumir Sombra, ganhe 4 de bloqueio.",
       "costs": [
         2
       ],
@@ -2625,7 +2625,7 @@
       "id": "as-senhor-da-noite",
       "character": "assassino",
       "name": "Senhor da Noite",
-      "description": "O 1º ataque com Sombra de cada turno não consome a Sombra.",
+      "description": "O 1º ataque com Sombra de cada turno não consome a Sombra e aplica 2 Sangramento no alvo.",
       "costs": [
         3
       ],
@@ -2644,7 +2644,7 @@
       "id": "as-fio-afiado",
       "character": "assassino",
       "name": "Fio Afiado",
-      "description": "Golpe de Adaga causa +1 de dano por golpe.",
+      "description": "Golpe de Adaga causa +2 de dano por golpe.",
       "costs": [
         1
       ],
@@ -2652,7 +2652,7 @@
         {
           "type": "cardDamage",
           "card": "as-golpe-de-adaga",
-          "amount": 1
+          "amount": 2
         }
       ],
       "branch": "laminas",
@@ -2742,7 +2742,7 @@
       "id": "as-mil-cortes-afiados",
       "character": "assassino",
       "name": "Mil Cortes Afiados",
-      "description": "Mil Cortes causa +1 de dano por golpe.",
+      "description": "Mil Cortes causa +2 de dano por golpe.",
       "costs": [
         2
       ],
@@ -2750,7 +2750,7 @@
         {
           "type": "cardDamage",
           "card": "as-mil-cortes",
-          "amount": 1
+          "amount": 2
         }
       ],
       "branch": "laminas",
@@ -2780,7 +2780,7 @@
       "id": "as-ritmo",
       "character": "assassino",
       "name": "Ritmo",
-      "description": "O 3º ataque de cada turno compra 1 carta.",
+      "description": "O 2º ataque de cada turno compra 1 carta.",
       "costs": [
         2
       ],
@@ -2856,7 +2856,7 @@
       "id": "as-mil-laminas",
       "character": "assassino",
       "name": "Mil Lâminas",
-      "description": "A cada 4 ataques jogados no turno, ganhe 1 de energia (no máximo 1 por turno).",
+      "description": "A cada 3 ataques jogados no turno, ganhe 1 de energia (no máximo 1 por turno).",
       "costs": [
         3
       ],

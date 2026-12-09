@@ -1380,7 +1380,7 @@ Rápido e frágil: muitas cartas baratas, golpes múltiplos e um grande golpe pr
 
 **Base.** 64 de vida, 3 de energia, 5 cartas por turno. Baralho inicial: 4 Golpe de Adaga, 4 Esquiva, 1 Corte Profundo e 1 Sumir nas Sombras. Relíquia inicial: **Capa da Meia-Noite** (começa cada combate com 1 Sombra).
 
-**Sangramento (status de inimigo).** Sempre que o inimigo recebe dano de um ataque, perde também vida igual ao seu Sangramento (ignora bloqueio). No fim do turno do inimigo, o Sangramento cai 1. Diferente do Veneno do Alquimista (que tira vida por turno), o Sangramento pune cada golpe: combina com golpes múltiplos.
+**Sangramento (status de inimigo).** O PRIMEIRO golpe de ataque de cada carta que o inimigo recebe (em cada alvo, nas cartas "a todos") faz ele perder também vida igual ao seu Sangramento (ignora bloqueio); os golpes seguintes da mesma carta não cobram. No fim do turno do inimigo, o Sangramento cai 1. Diferente do Veneno do Alquimista (que tira vida por turno), o Sangramento pune cada carta: combina com muitas cartas baratas. (Ajuste final: antes cobrava a cada golpe e deixava a classe com 92% de vitória no genérico máximo.)
 
 **Sombra (status do herói, máximo 3).** Ao jogar um ataque com Sombra, ele consome 1 Sombra e causa +50% de dano (arredondado para cima). Cartas com **Emboscada:** ganham um efeito extra quando consomem Sombra. A Sombra não some no fim do turno.
 
@@ -1429,10 +1429,27 @@ Rascunho; números provisórios. Seguindo a lição do Guardião, nenhum talento
 
 | Andar (custo) | Sangria (Sangramento) | Sombra (Emboscadas e Esquiva) | Lâminas (golpes múltiplos e custo 0) |
 | --- | --- | --- | --- |
-| 1 (1), fixo | Corte Firme: Corte Profundo aplica +1 Sangramento | Olhos na Escuridão: Sombra máxima 4 | Fio Afiado: Golpe de Adaga causa +1 de dano por golpe |
+| 1 (1), fixo | Corte Firme: Corte Profundo aplica +1 Sangramento | Olhos na Escuridão: Sombra máxima 4 | Fio Afiado: Golpe de Adaga causa +2 de dano por golpe |
 | 2 (1) | Lâmina Suja: Lâmina Serrilhada aplica +1 Sangramento por golpe **ou** Ferida Funda: Ferida Aberta causa +2 de dano | Passo Leve: o 1º Passo Sombrio de cada combate custa 0 **ou** Emboscada Rápida: Golpe Traiçoeiro causa +3 de dano | Mão Rápida: Adaga Arremessada causa +2 de dano **ou** Bolso Fundo: Preparação compra +1 carta |
-| 3 (1) | Sangue Quente: Sangria compra 1 carta **ou** Ferida Fresca: o 1º Sangramento que você aplica em cada combate tem +2 | Reflexo: a 1ª esquiva de cada combate dá 2 Sombra (em vez de 1) **ou** Fumaça Densa: Bomba de Fumaça aplica +1 Fraco | Estocada Precisa: Estocada Rápida causa +1 de dano por golpe **ou** Leque Largo: Corte em Leque causa +2 de dano |
-| 4 (2) | Sanguessuga: Sede de Sangue cura até 6 por turno (era 4) **ou** Corte Duplo: o segundo golpe do Golpe de Adaga aplica 1 Sangramento | Golpe pelas Costas: ataques com Sombra causam +60% (em vez de +50%) **ou** Sombra Protetora: ao consumir Sombra, ganhe 2 de bloqueio | Mil Cortes Afiados: Mil Cortes causa +1 de dano por golpe **ou** Arsenal: a Dança das Lâminas dá 1 Adaga extra no 1º turno |
-| 5 (2) | Veia Exposta: inimigos com Sangramento recebem +1 de dano de ataques **ou** Sangue no Chão: quando um inimigo com Sangramento morre, metade do Sangramento passa para outro inimigo | Manto Longo: Manto da Noite dá +1 Sombra **ou** Contra-Golpe: Contra-Ataque causa +3 de dano | Ritmo: o 3º ataque de cada turno compra 1 carta **ou** Lâmina Leve: o 1º ataque de custo 0 de cada turno causa +3 de dano |
-| 6 (2) | Fúria Sangrenta: aplicar 3 ou mais Sangramento de uma vez dá 2 de bloqueio **ou** Coágulo Lento: o Sangramento de inimigos com 10 ou mais não diminui | Silêncio: Emboscadas também compram 1 carta **ou** Esquiva Dupla: a 1ª carta de Esquiva de cada turno dá +1 Esquiva | Tempestade Afiada: Tempestade de Aço golpeia 4 vezes **ou** Execução Rápida: Execução custa 2 |
-| 7 (3), final | **Rio de Sangue:** inimigos com 10 ou mais Sangramento também ficam Fracos | **Senhor da Noite:** o 1º ataque com Sombra de cada turno não consome a Sombra | **Mil Lâminas:** a cada 4 ataques jogados no turno, ganhe 1 de energia (no máximo 1 por turno) |
+| 3 (1) | Sangue Quente: Sangria compra 1 carta **ou** Ferida Fresca: o 1º Sangramento que você aplica em cada combate tem +2 | Reflexo: a 1ª esquiva de cada turno dá 2 Sombra (em vez de 1) **ou** Fumaça Densa: Bomba de Fumaça aplica +1 Fraco | Estocada Precisa: Estocada Rápida causa +1 de dano por golpe **ou** Leque Largo: Corte em Leque causa +2 de dano |
+| 4 (2) | Sanguessuga: Sede de Sangue cura até 6 por turno (era 4) **ou** Corte Duplo: o segundo golpe do Golpe de Adaga aplica 1 Sangramento | Golpe pelas Costas: ataques com Sombra causam +75% (em vez de +50%) **ou** Sombra Protetora: ao consumir Sombra, ganhe 4 de bloqueio | Mil Cortes Afiados: Mil Cortes causa +2 de dano por golpe **ou** Arsenal: a Dança das Lâminas dá 1 Adaga extra no 1º turno |
+| 5 (2) | Veia Exposta: inimigos com Sangramento recebem +1 de dano de ataques **ou** Sangue no Chão: quando um inimigo com Sangramento morre, metade do Sangramento passa para outro inimigo | Manto Longo: Manto da Noite dá +1 Sombra **ou** Contra-Golpe: Contra-Ataque causa +3 de dano | Ritmo: o 2º ataque de cada turno compra 1 carta **ou** Lâmina Leve: o 1º ataque de custo 0 de cada turno causa +3 de dano |
+| 6 (2) | Fúria Sangrenta: aplicar 3 ou mais Sangramento de uma vez dá 2 de bloqueio (uma vez por turno) **ou** Coágulo Lento: o Sangramento de inimigos com 10 ou mais não diminui | Silêncio: Emboscadas também compram 1 carta **ou** Esquiva Dupla: a 1ª carta de Esquiva de cada turno dá +1 Esquiva | Tempestade Afiada: Tempestade de Aço golpeia 4 vezes **ou** Execução Rápida: Execução custa 2 |
+| 7 (3), final | **Rio de Sangue:** inimigos com 9 ou mais Sangramento também ficam Fracos | **Senhor da Noite:** o 1º ataque com Sombra de cada turno não consome a Sombra e aplica 2 Sangramento no alvo | **Mil Lâminas:** a cada 3 ataques jogados no turno, ganhe 1 de energia (no máximo 1 por turno) |
+
+### Assassino (balanceamento e melhorias)
+
+**Melhorias escolhidas** (além do +30% arredondado): cartas que dão só 1 Esquiva ganham +3 de bloqueio (Esquiva, Passo Sombrio, Bomba de Fumaça, Contra-Ataque); Sumir nas Sombras compra 2; Sangria passa a custar 0; Hemorragia perde Exaurir; Poderes custam 1 a menos (Dança das Lâminas, Sede de Sangue e Veias Abertas em 0, Sombra Viva em 2); Execução 26 de dano e 3 de energia; Assassinato 16 (31 abaixo da metade).
+
+**Ajuste final (genérico, 300 runs, vitória na run).** Sondas: Sangramento a cada golpe dava 92% no perfil máximo e 30% no novo; só no primeiro golpe da carta, 81% e 10%. Entre os talentos, a Fúria Sangrenta pesava 12 pontos e a Veia Exposta 7. Aplicado: Sangramento só no 1º golpe de cada carta, Fúria Sangrenta uma vez por turno e Rio de Sangue com limiar 9 (6 dava +18 pontos só no talento final; 8, +16; 9, +13).
+
+| Perfil | Vitória |
+| --- | --- |
+| Novo (sem talentos) | 10% (Guardião 18%, Necromante 0%, Elfa 0%) |
+| Máximo, tronco + Sangria completa (1ª opção de cada andar) | 68% |
+| Máximo, tronco + Sombra completa | 71% (ajustada: 45% antes) |
+| Máximo, tronco + Lâminas completa | 65% (ajustada: 44% antes) |
+
+Vitória acumulada por andar (tronco + ramo até o andar): Sangria 32, 34, 35, 35, 45, 55, 68; Sombra 32, 35, 36, 38, 38, 38, 45; Lâminas 37, 37, 37, 37, 38, 40, 44. Pendente: Sombra e Lâminas ficaram abaixo da faixa de 62 a 72%, e o talento final da Sangria soma mais que os +2 a +6 pretendidos.
+
+**Ajuste dos ramos fracos (1 rodada, genérico, 300 runs).** Sombra: Golpe pelas Costas +75%, Sombra Protetora 4 de bloqueio, Reflexo na 1ª esquiva de cada turno e Senhor da Noite aplica 2 Sangramento. Lâminas: Fio Afiado e Mil Cortes Afiados +2 por golpe, Ritmo no 2º ataque, Mil Lâminas a cada 3 ataques. Vitória acumulada por andar: Sombra 32, 35, 36, 46, 47, 48, 71; Lâminas 38, 38, 38, 39, 46, 46, 65 (Sangria segue em 68%).
