@@ -8,7 +8,7 @@ import { SPRITES } from "../src/render/catalogo";
 import { carregarSprite, limparCacheDeSprites, type DepsDeCarregamento, type Fonte } from "../src/render/sprites";
 import { App } from "../src/ui/app";
 import { CHAO_Y, HERO_CX, allyPlace, enemyRect } from "../src/ui/layout";
-import { TAMANHO_VISIVEL_POR_EFEITO } from "../src/render/efeitos";
+import { TAMANHO_VISIVEL_POR_EFEITO, EFEITOS_ENTRE_HEROI_E_ALIADOS } from "../src/render/efeitos";
 import { SPRITES_ALIADOS } from "../src/render/catalogo";
 import { Renderer, ESCALA_SPRITE, ESCUDO_PX_POR_EFEITO, LEGIAO_PX, PACTO_DESLOCAMENTO_PX } from "../src/ui/render";
 
@@ -80,7 +80,7 @@ async function combate() {
   frames(1);
   await new Promise((r) => setTimeout(r, 20));
   frames(1);
-  const r = renderer as unknown as { bib: BibliotecaDeEfeitos | null; heroAnim: { nome: string } | null };
+  const r = renderer as unknown as { bib: BibliotecaDeEfeitos | null; heroAnim: { nome: string } | null; escalaArte(): number };
   const efeitos = () => (r.bib?.ativos ?? []).map((e) => e.nome);
   const joga = (carta: string, alvo?: number, extra: Record<string, unknown> = {}) => {
     g.state.hand = [{ uid: 9000, id: carta }];
@@ -135,7 +135,12 @@ describe("efeitos do Necromante no combate", () => {
     c.joga("pacto-funerario");
     expect(c.ate(() => c.efeitos().includes("pacto_funerario"))).toBe(true);
     const e = c.r.bib!.ativos.find((x) => x.nome === "pacto_funerario")!;
-    expect([e.x, e.y]).toEqual([HERO_CX + (PACTO_DESLOCAMENTO_PX * ESCALA_SPRITE) / 2, CHAO_Y]); // x do herói + deslocamento; y = os pés (origem na base da lápide)
+    expect(e.y).toBe(CHAO_Y); // y = os pés (origem na base da lápide)
+    expect(e.x).toBeGreaterThan(HERO_CX + (PACTO_DESLOCAMENTO_PX * ESCALA_SPRITE) / 2); // à frente (direita) do herói, colada a ele
+    expect(e.x).toBeLessThan(HERO_CX + 30);
+    // No máximo ~60% da altura do herói (corpo de 113 px de arte) e desenhada entre o herói e os aliados.
+    expect(TAMANHO_VISIVEL_POR_EFEITO["pacto_funerario"]!.h * e.escala!).toBeLessThanOrEqual(0.6 * 113 * c.r.escalaArte() + 1e-6);
+    expect(EFEITOS_ENTRE_HEROI_E_ALIADOS.has("pacto_funerario")).toBe(true);
     expect(c.efeitos()).not.toContain("erguer_ossos");
     expect(c.ate(() => c.efeitos().includes("erguer_ossos"))).toBe(true);
     expect(c.efeitos()).not.toContain("pacto_funerario"); // a lápide já acabou
@@ -196,14 +201,14 @@ describe("efeitos do Necromante no combate", () => {
     for (let i = 0; i < 120; i++) { c.frames(1, 16); expect(c.efeitos()).not.toContain("explosao_ossos"); }
   });
 
-  it("erguer_ossos: o anel mede ~1,4x a largura do aliado que surge (Esqueleto pequeno, Cavaleiro maior) e fica ATRÁS do sprite dele", async () => {
+  it("erguer_ossos: o anel mede ~1,8x a largura do aliado que surge (Esqueleto pequeno, Cavaleiro maior) e fica ATRÁS do sprite dele", async () => {
     const c = await combate();
     c.joga("erguer-esqueleto");
     expect(c.ate(() => c.efeitos().includes("erguer_ossos"))).toBe(true);
     const esq = c.r.bib!.ativos.find((x) => x.nome === "erguer_ossos")!;
     const visivel = TAMANHO_VISIVEL_POR_EFEITO["erguer_ossos"]!;
     const larguraEsq = visivel.w * esq.escala!; // pixels internos
-    expect(larguraEsq / (SPRITES_ALIADOS["esqueleto"]!.largura * 2)).toBeCloseTo(1.4, 1);
+    expect(larguraEsq / (SPRITES_ALIADOS["esqueleto"]!.largura * 2)).toBeCloseTo(1.8, 1);
     expect(esq.atrasDe).toBeDefined(); // vai antes do sprite do aliado
     // O anel do Cavaleiro (mais largo) é maior que o do Esqueleto.
     const c2 = await combate();

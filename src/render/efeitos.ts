@@ -36,12 +36,17 @@ export const TAMANHO_VISIVEL_POR_EFEITO: Record<string, { w: number; h: number }
   erguer_ossos: { w: 175, h: 104 },
   explosao_ossos: { w: 149, h: 155 },
   impacto_espectral: { w: 141, h: 134 },
+  pacto_funerario: { w: 108, h: 174 },
 };
 
 /** Efeitos desenhados ANTES (por trás) do sprite do herói; todos os outros são desenhados depois (na frente). */
 export const EFEITOS_POR_TRAS: ReadonlySet<string> = new Set(["aura_atras", "legiao_do_veu"]);
-/** Camada de desenho: `"tras"` (antes do sprite do herói) ou `"frente"` (depois dele). */
-export type Camada = "tras" | "frente";
+/** Efeitos desenhados DEPOIS do herói e ANTES dos aliados (a lápide do Pacto Funerário: à frente do herói, atrás de quem for invocado). */
+export const EFEITOS_ENTRE_HEROI_E_ALIADOS: ReadonlySet<string> = new Set(["pacto_funerario"]);
+/** Camada de desenho: `"tras"` (antes do sprite do herói), `"meio"` (entre o herói e os aliados) ou `"frente"` (depois de todos). */
+export type Camada = "tras" | "meio" | "frente";
+
+const camadaDoEfeito = (nome: string): Camada => (EFEITOS_POR_TRAS.has(nome) ? "tras" : EFEITOS_ENTRE_HEROI_E_ALIADOS.has(nome) ? "meio" : "frente");
 
 export interface OpcoesDoEfeito {
   /** Vira o efeito para a esquerda, em torno do ponto (x, y). */
@@ -237,7 +242,7 @@ export class BibliotecaDeEfeitos {
     const snap = (v: number) => Math.round(v * pixelsPorUnidade * fis) / (pixelsPorUnidade * fis);
     for (const e of this.tocando) {
       if (opcoes.atrasDe !== undefined ? e.atrasDe !== opcoes.atrasDe : e.atrasDe !== undefined) continue;
-      if (e.atrasDe === undefined && EFEITOS_POR_TRAS.has(e.nome) !== (camada === "tras")) continue;
+      if (e.atrasDe === undefined && camadaDoEfeito(e.nome) !== camada) continue;
       const k = (e.escala ?? escala) / pixelsPorUnidade;
       const img = this.recursos.imagens[e.nome]!;
       ctx.save();

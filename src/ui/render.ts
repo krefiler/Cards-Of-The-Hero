@@ -201,7 +201,13 @@ const EFEITOS_NO_HEROI: ReadonlySet<string> = new Set(["pacto_funerario", "legia
 /** Efeitos de carta que voam da mão do herói até o alvo e, ao chegar, tocam o impacto (nome do projétil → nome do impacto). */
 const IMPACTO_DO_PROJETIL: Record<string, string> = { pocao_arremessada: "impacto_pocao", toque_espectral: "impacto_espectral" };
 /** Lápide do Pacto Funerário: quanto o ponto da base (o meio) fica à direita dos pés do herói, em pixels internos num sprite de 160 (a borda esquerda cai a ~21 px dele, fora do corpo). */
-export const PACTO_DESLOCAMENTO_PX = 74;
+export const PACTO_DESLOCAMENTO_PX = 8;
+/** Anel de ossos: largura em vezes a do aliado. */
+/** Borda direita da caixa de Almas (o espaço máximo dela), para os status do herói não a cobrirem. */
+const ALMAS_DIREITA = 70;
+export const ANEL_LARGURA = 1.8;
+/** Lápide do Pacto: altura máxima, como fração da altura do herói. */
+export const PACTO_ALTURA_MAX = 0.55;
 /** Legião do Véu (desenhada atrás do herói): o centro do quadro, um pouco acima do meio do corpo e à direita do herói, em pixels internos num sprite de 160. */
 export const LEGIAO_PX = { x: 24, y: -72 };
 /**
@@ -677,7 +683,7 @@ export class Renderer {
   }
 
   /**
-   * Efeito no aliado do lugar `index` da fila: os ossos se erguem (um anel de ~1,4x a largura do aliado, com a base nos pés, desenhado
+   * Efeito no aliado do lugar `index` da fila: os ossos se erguem (um anel de ~1,8x a largura do aliado, com a base nos pés, desenhado
    * ATRÁS do sprite dele, depois do Pacto Funerário se foi ele quem invocou) e a explosão cobre o aliado sacrificado (~1,2x a altura
    * dele, no meio do corpo). A escala vem do tamanho DAQUELE aliado, na escala dele (a mesma do herói, ou a da fileira de trás).
    */
@@ -697,7 +703,7 @@ export class Renderer {
       const px = this.pxDeTelaPorPixelDaArte(p.fileira); // pixels de tela por pixel da arte do aliado
       const visivel = TAMANHO_VISIVEL_POR_EFEITO[nome]!;
       if (nome === "erguer_ossos") {
-        bib.tocarEfeito(nome, p.cx, p.feet, { escala: this.escalaDoEfeito(1.4 * largura * px, visivel.w), atrasDe: uid });
+        bib.tocarEfeito(nome, p.cx, p.feet, { escala: this.escalaDoEfeito(ANEL_LARGURA * largura * px, visivel.w), atrasDe: uid });
       } else {
         const meioDoCorpo = p.feet - (altura * px) / this.scale / UNIT / 2;
         bib.tocarEfeito(nome, p.cx, meioDoCorpo, { escala: this.escalaDoEfeito(1.2 * altura * px, visivel.h) });
@@ -794,7 +800,14 @@ export class Renderer {
     const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaArte();
     const px = (v: number) => Math.round(v * k) / UNIT;
     // A lápide pisa o chão, à direita do herói; a Legião do Véu fica atrás dele, um pouco acima e à direita.
-    if (nome === "pacto_funerario") { this.bib!.tocarEfeito(nome, chao.x + px(PACTO_DESLOCAMENTO_PX), chao.y); return; }
+    if (nome === "pacto_funerario") {
+      // Encostada na frente do herói (à direita do corpo), com no máximo ~55% da altura dele; é desenhada atrás dos aliados.
+      const visivel = TAMANHO_VISIVEL_POR_EFEITO[nome]!;
+      const alturaDoHeroi = (this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) * 0.7 * this.pxDeTelaPorPixelDaArte("frente"); // corpo ~70% do quadro
+      const escala = this.escalaDoEfeito(PACTO_ALTURA_MAX * alturaDoHeroi, visivel.h);
+      this.bib!.tocarEfeito(nome, chao.x + px(PACTO_DESLOCAMENTO_PX) + (visivel.w / 2) * escala / UNIT, chao.y, { escala });
+      return;
+    }
     if (nome === "legiao_do_veu") { this.bib!.tocarEfeito(nome, chao.x + px(LEGIAO_PX.x), chao.y + px(LEGIAO_PX.y)); return; }
     this.bib!.tocarEfeito(nome, corpo.x, corpo.y, this.bib!.def(nome).loop ? { duracaoMs: duracaoMs ?? DURACAO_LOOP_MS } : {});
   }
@@ -1036,6 +1049,7 @@ export class Renderer {
       });
     }
 
+    this.bib?.desenhar(ctx, this.escalaArte(), UNIT, "meio", { livre: true, pixelFisico: this.scale }); // a lápide: na frente do herói, atrás dos aliados
     this.aliados(now);
     for (const f of this.sobre) f();
     this.sobre = [];
@@ -1362,7 +1376,10 @@ export class Renderer {
       }
     }
     // Status: ícones pequenos (símbolo na cor do tipo) com o número ao lado; a dica completa vem ao passar o mouse.
-    for (const chip of layoutChips(o.statuses, cx, yc, measurer(ctx, 8, false), 76)) this.statusChip(chip.rect, chip.id, chip.n, o.owner);
+    const chips = layoutChips(o.statuses, cx, yc, measurer(ctx, 8, false), 76);
+    // O herói do Necromante tem a caixa de Almas no canto: os status começam depois dela, com uma folga.
+    const folga = o.owner === "p" && this.game.view.almas !== null && chips.length > 0 ? ALMAS_DIREITA + 4 - Math.min(...chips.map((c) => c.rect.x)) : 0;
+    for (const chip of chips) this.statusChip(folga > 0 ? { ...chip.rect, x: chip.rect.x + folga } : chip.rect, chip.id, chip.n, o.owner);
   }
 
   /** Um ícone de status: moldura e símbolo na cor do tipo, fundo escuro (contraste), o número em branco ao lado. */
@@ -1520,7 +1537,11 @@ export class Renderer {
     const { ctx, game } = this;
     const almas = game.view.almas;
     if (almas === null) return;
-    const x0 = 6, y0 = 166, w = 46, h = 16;
+    const x0 = 6, y0 = 166, h = 16;
+    const numero = `${almas}`;
+    const larguraDoNumero = Math.ceil(measurer(ctx, 12, true)(numero)), larguraDaPalavra = Math.ceil(measurer(ctx, 8, false)("Almas"));
+    // Chama, número e palavra lado a lado (como o contador de frascos do Alquimista): a caixa cresce com o número.
+    const w = 14 + larguraDoNumero + 3 + larguraDaPalavra + 4;
     outlined(ctx, x0, y0, w, h, ROXO_ESCURO);
     // Chama espectral em pixels: base larga, ponta fina.
     const chama = ["...#...", "..##...", "..###..", ".#####.", ".#####.", ".#####.", "..###.."];
@@ -1528,8 +1549,8 @@ export class Renderer {
       for (let px = 0; px < linha.length; px++) if (linha[px] === "#") rect(ctx, x0 + 3 + px, y0 + 4 + py, 1, 1, py < 3 ? ESPECTRAL : ESPECTRAL_FORTE);
     });
     rect(ctx, x0 + 6, y0 + 8, 1, 2, ROXO_ESCURO); // olho
-    text(ctx, `${almas}`, x0 + 14, y0 + 3, { size: 12, bold: true, color: ESPECTRAL });
-    text(ctx, "Almas", x0 + w - 3, y0 + 5, { align: "right", color: C.mist, shadow: false });
+    text(ctx, numero, x0 + 12, y0 + 3, { size: 12, bold: true, color: ESPECTRAL });
+    text(ctx, "Almas", x0 + 12 + larguraDoNumero + 3, y0 + 5, { color: C.mist, shadow: false });
     this.hotspots.push({
       key: "almas", rect: { x: x0 - 2, y: y0 - 2, w: w + 4, h: h + 4 }, title: `Almas: ${almas}`,
       body: "Sobem 1 quando um aliado seu morre ou é sacrificado e 2 quando um inimigo morre. Cartas com \"Almas X:\" gastam X Almas para um efeito extra; sem Almas suficientes, fazem só o efeito base.",
