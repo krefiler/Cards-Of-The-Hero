@@ -198,5 +198,30 @@
     "funcao": "Controle e invocação",
     "dificuldade": 2,
     "cor": "#6b3fa0"
+  },
+  {
+    "id": "assassino",
+    "name": "Assassino",
+    "maxHp": 64,
+    "maxEnergy": 3,
+    "handSize": 5,
+    "starterDeck": [
+      "as-golpe-de-adaga",
+      "as-golpe-de-adaga",
+      "as-golpe-de-adaga",
+      "as-golpe-de-adaga",
+      "as-esquiva",
+      "as-esquiva",
+      "as-esquiva",
+      "as-esquiva",
+      "as-corte-profundo",
+      "as-sumir-nas-sombras"
+    ],
+    "startingRelic": "capa-da-meia-noite",
+    "sombras": true,
+    "description": "Sombra, Esquiva e Sangramento: golpes múltiplos, esquiva em vez de bloqueio e um grande golpe preparado nas sombras.",
+    "funcao": "Dano e velocidade",
+    "dificuldade": 3,
+    "cor": "#8a1c2b"
   }
 ]

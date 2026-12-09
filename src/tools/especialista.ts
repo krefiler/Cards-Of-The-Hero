@@ -227,7 +227,9 @@ export function etiquetas(def: CardDef): Set<string> {
   const t = new Set<string>();
   if (def.target === "allEnemies") t.add("aoe");
   if (def.keywords?.includes("potion")) t.add("potion");
-  for (const e of def.effects) {
+  for (const e of def.effects.flatMap((x) => (x.type === "repeat" ? x.effects : [x]))) {
+    if (e.type === "damage" && (e.hits ?? 1) >= 3) t.add("multi");
+    if (e.type === "bleedBurst") t.add("bleed");
     switch (e.type) {
       case "damage": t.add("dmg"); break;
       case "block": t.add("block"); break;
@@ -240,6 +242,9 @@ export function etiquetas(def: CardDef): Set<string> {
       case "applyStatus": case "doubleStatus": {
         const st = e.status;
         if (["poison", "mark", "burn", "chill", "shock", "vulnerable", "weak", "strength", "arcaneCharge", "rooted"].includes(st)) t.add(st === "arcaneCharge" ? "charge" : st);
+        if (st === "bleed") t.add("bleed");
+        if (st === "dodge") t.add("dodge");
+        if (st === "umbra") t.add("umbra");
         if (["symbiosis", "forestRage", "eternalSeeding", "motherTree", "ancientForest", "heartForest"].includes(st)) t.add("ally");
         break;
       }
@@ -261,6 +266,7 @@ const ARQUETIPO: Record<string, Record<string, number>> = {
   alquimista: { poison: 3, instab: 3, potion: 2.5, aoe: 2 },
   necromante: { ally: 3, souls: 2.5, block: 1, dmg: 0.8, draw: 0.8 },
   guardiao: { ally: 3.5, block: 1.2, rooted: 1.5, dmg: 0.8, draw: 0.8 },
+  assassino: { bleed: 2.5, dodge: 2, umbra: 1.5, dmg: 1.2, draw: 1, multi: 1.5 },
 };
 
 function sinergia(content: Content, run: RunState, def: CardDef): number {

@@ -61,6 +61,16 @@ const STYLES: Record<string, StatusStyle> = {
   ancientForest: { glyph: "eye", color: "#4f9a3f" },
   eternalRoots: { glyph: "shield", color: "#9aa32e" },
   heartForest: { glyph: "drop", color: "#e8863a" },
+  // Assassino: Sangramento vermelho, Sombra roxa, Esquiva azul-aço
+  bleed: { glyph: "drop", color: "#d6203a" },
+  umbra: { glyph: "eye", color: "#b37bff" },
+  dodge: { glyph: "arrow", color: "#73c2ff" },
+  counter: { glyph: "spikes", color: "#73c2ff" },
+  counterBleed: { glyph: "drop", color: "#d6203a" },
+  sedeDeSangue: { glyph: "drop", color: "#d6203a" },
+  openVeins: { glyph: "crack", color: "#d6203a" },
+  livingShadow: { glyph: "eye", color: "#b37bff" },
+  bladeDance: { glyph: "arrow", color: "#b4cddc" },
   // Poderes e outros bônus
   flameAura: { glyph: "flame", color: "#ffcd75" },
   overload: { glyph: "bolt", color: "#ffcd75" },

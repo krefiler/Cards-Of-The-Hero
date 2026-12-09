@@ -1,5 +1,5 @@
 import type { CardDef, CardInstance, Content, CombatState, EntityRef, GameAction, Statuses } from "./types";
-import { talento } from "./talentos";
+import { talento, umaVezPorCombate } from "./talentos";
 
 export interface HookBase {
   state: CombatState;
@@ -507,3 +507,61 @@ export function calcDamage(base: number, attacker: Statuses, target: Statuses): 
   }
   return Math.max(0, Math.floor((base + add) * mult));
 }
+
+// ---------- Assassino: Sangramento, Sombra, Esquiva e os poderes ----------
+
+registerStatus({
+  id: "bleed", name: "Sangramento", debuff: true,
+  description: "Cada golpe de ataque que recebe faz perder vida igual ao Sangramento (ignora o bloqueio). Cai 1 no fim do turno do dono.",
+  // Rio de Sangue: com 10 ou mais Sangramento o inimigo também fica Fraco no turno dele.
+  onTurnStart: ({ state, owner, stacks }) =>
+    stacks >= 10 && talento(state, "rio-de-sangue") > 0 ? [{ type: "applyStatus", target: owner, status: "weak", amount: 1 }] : [],
+  // Veias Abertas: o Sangramento não diminui. Coágulo Lento: com 10 ou mais, também não.
+  onTurnEnd: ({ state, owner, stacks }) =>
+    (state.player.statuses["openVeins"] ?? 0) > 0 || (stacks >= 10 && talento(state, "coagulo-lento") > 0)
+      ? [] : [{ type: "applyStatus", target: owner, status: "bleed", amount: -1 }],
+});
+
+registerStatus({
+  id: "umbra", name: "Sombra", debuff: false,
+  description: "Máximo 3. O próximo ataque consome 1 Sombra e causa +50% de dano; efeitos de Emboscada valem. Não some no fim do turno.",
+});
+
+registerStatus({
+  id: "dodge", name: "Esquiva", debuff: false,
+  description: "Cada golpe de ataque recebido consome 1 Esquiva e erra por completo. Cada esquiva dá 1 Sombra. Some no início do seu próximo turno.",
+});
+
+registerStatus({
+  id: "counter", name: "Contra-Ataque", debuff: false,
+  description: "Ao esquivar neste turno, causa esse dano ao atacante.",
+});
+
+registerStatus({
+  id: "counterBleed", name: "Contra-Sangria", debuff: false,
+  description: "Ao esquivar neste turno, aplica esse Sangramento ao atacante.",
+});
+
+registerStatus({
+  id: "sedeDeSangue", name: "Sede de Sangue", debuff: false,
+  description: "Sempre que um inimigo perde vida por Sangramento, cure 1 (até 4 por turno).",
+});
+
+registerStatus({
+  id: "openVeins", name: "Veias Abertas", debuff: false,
+  description: "O Sangramento dos inimigos não diminui.",
+});
+
+registerStatus({
+  id: "livingShadow", name: "Sombra Viva", debuff: false,
+  description: "No início do turno, ganha Sombra.",
+  onTurnStart: ({ stacks }) => [{ type: "applyStatus", target: "player", status: "umbra", amount: stacks, source: "player" }],
+});
+
+registerStatus({
+  id: "bladeDance", name: "Dança das Lâminas", debuff: false,
+  description: "No início do turno, recebe uma Adaga na mão (custo 0).",
+  onTurnStart: ({ state, stacks }) => [
+    { type: "addCard", card: "as-adaga", count: stacks + (umaVezPorCombate(state, "arsenal") ? 1 : 0), to: "hand" }, // Arsenal: 1 Adaga extra na 1ª vez
+  ],
+});

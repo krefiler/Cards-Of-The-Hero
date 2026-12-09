@@ -7604,5 +7604,992 @@
     },
     "efeito": "legiao_do_veu",
     "animacao": "habilidade"
+  },
+  {
+    "id": "as-golpe-de-adaga",
+    "name": "Golpe de Adaga",
+    "type": "attack",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 3,
+        "hits": 2
+      }
+    ],
+    "character": "assassino",
+    "description": "Cause 3 de dano 2 vezes.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 4,
+          "hits": 2
+        }
+      ],
+      "description": "Cause 4 de dano 2 vezes."
+    }
+  },
+  {
+    "id": "as-esquiva",
+    "name": "Esquiva",
+    "type": "skill",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "dodge",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "assassino",
+    "description": "Ganhe 1 Esquiva.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "dodge",
+          "amount": 1,
+          "to": "self"
+        },
+        {
+          "type": "block",
+          "amount": 3
+        }
+      ],
+      "description": "Ganhe 1 Esquiva e 3 de bloqueio."
+    }
+  },
+  {
+    "id": "as-corte-profundo",
+    "name": "Corte Profundo",
+    "type": "attack",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 4
+      },
+      {
+        "type": "applyStatus",
+        "status": "bleed",
+        "amount": 3
+      }
+    ],
+    "character": "assassino",
+    "description": "Cause 4 de dano. Aplique 3 Sangramento.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 5
+        },
+        {
+          "type": "applyStatus",
+          "status": "bleed",
+          "amount": 4
+        }
+      ],
+      "description": "Cause 5 de dano. Aplique 4 Sangramento."
+    }
+  },
+  {
+    "id": "as-sumir-nas-sombras",
+    "name": "Sumir nas Sombras",
+    "type": "skill",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "umbra",
+        "amount": 1,
+        "to": "self"
+      },
+      {
+        "type": "draw",
+        "amount": 1
+      }
+    ],
+    "character": "assassino",
+    "description": "Ganhe 1 Sombra. Compre 1 carta.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "umbra",
+          "amount": 1,
+          "to": "self"
+        },
+        {
+          "type": "draw",
+          "amount": 2
+        }
+      ],
+      "description": "Ganhe 1 Sombra. Compre 2 cartas."
+    }
+  },
+  {
+    "id": "as-adaga-arremessada",
+    "name": "Adaga Arremessada",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 0,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 4
+      }
+    ],
+    "character": "assassino",
+    "description": "Cause 4 de dano.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 5
+        }
+      ],
+      "description": "Cause 5 de dano."
+    }
+  },
+  {
+    "id": "as-estocada-rapida",
+    "name": "Estocada Rápida",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 2,
+        "hits": 3
+      }
+    ],
+    "character": "assassino",
+    "description": "Cause 2 de dano 3 vezes.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 3,
+          "hits": 3
+        }
+      ],
+      "description": "Cause 3 de dano 3 vezes."
+    }
+  },
+  {
+    "id": "as-ferida-aberta",
+    "name": "Ferida Aberta",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 5
+      },
+      {
+        "type": "applyStatus",
+        "status": "bleed",
+        "amount": 2
+      },
+      {
+        "type": "applyStatus",
+        "status": "bleed",
+        "amount": 2,
+        "if": {
+          "type": "hasStatus",
+          "who": "target",
+          "status": "bleed"
+        }
+      }
+    ],
+    "character": "assassino",
+    "description": "Cause 5 de dano. Aplique 2 Sangramento (4 se o alvo já tinha Sangramento).",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 7
+        },
+        {
+          "type": "applyStatus",
+          "status": "bleed",
+          "amount": 3
+        },
+        {
+          "type": "applyStatus",
+          "status": "bleed",
+          "amount": 3,
+          "if": {
+            "type": "hasStatus",
+            "who": "target",
+            "status": "bleed"
+          }
+        }
+      ],
+      "description": "Cause 7 de dano. Aplique 3 Sangramento (6 se o alvo já tinha Sangramento)."
+    }
+  },
+  {
+    "id": "as-passo-sombrio",
+    "name": "Passo Sombrio",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "dodge",
+        "amount": 1,
+        "to": "self"
+      },
+      {
+        "type": "applyStatus",
+        "status": "umbra",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "assassino",
+    "description": "Ganhe 1 Esquiva e 1 Sombra.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "dodge",
+          "amount": 1,
+          "to": "self"
+        },
+        {
+          "type": "applyStatus",
+          "status": "umbra",
+          "amount": 1,
+          "to": "self"
+        },
+        {
+          "type": "block",
+          "amount": 3
+        }
+      ],
+      "description": "Ganhe 1 Esquiva, 1 Sombra e 3 de bloqueio."
+    }
+  },
+  {
+    "id": "as-lamina-serrilhada",
+    "name": "Lâmina Serrilhada",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "repeat",
+        "times": 2,
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 3
+          },
+          {
+            "type": "applyStatus",
+            "status": "bleed",
+            "amount": 1
+          }
+        ]
+      }
+    ],
+    "character": "assassino",
+    "description": "Duas vezes: cause 3 de dano e aplique 1 Sangramento.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "repeat",
+          "times": 2,
+          "effects": [
+            {
+              "type": "damage",
+              "amount": 4
+            },
+            {
+              "type": "applyStatus",
+              "status": "bleed",
+              "amount": 1
+            }
+          ]
+        }
+      ],
+      "description": "Duas vezes: cause 4 de dano e aplique 1 Sangramento."
+    }
+  },
+  {
+    "id": "as-bomba-de-fumaca",
+    "name": "Bomba de Fumaça",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "dodge",
+        "amount": 1,
+        "to": "self"
+      },
+      {
+        "type": "applyStatus",
+        "status": "weak",
+        "amount": 1,
+        "to": "allEnemies"
+      }
+    ],
+    "character": "assassino",
+    "description": "Ganhe 1 Esquiva. Aplique 1 Fraco a todos os inimigos.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "dodge",
+          "amount": 1,
+          "to": "self"
+        },
+        {
+          "type": "block",
+          "amount": 3
+        },
+        {
+          "type": "applyStatus",
+          "status": "weak",
+          "amount": 1,
+          "to": "allEnemies"
+        }
+      ],
+      "description": "Ganhe 1 Esquiva e 3 de bloqueio. Aplique 1 Fraco a todos os inimigos."
+    }
+  },
+  {
+    "id": "as-golpe-traicoeiro",
+    "name": "Golpe Traiçoeiro",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 2,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 9
+      },
+      {
+        "type": "applyStatus",
+        "status": "bleed",
+        "amount": 4,
+        "if": {
+          "type": "ambush"
+        }
+      }
+    ],
+    "character": "assassino",
+    "description": "Cause 9 de dano. Emboscada: aplique 4 Sangramento.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 12
+        },
+        {
+          "type": "applyStatus",
+          "status": "bleed",
+          "amount": 5,
+          "if": {
+            "type": "ambush"
+          }
+        }
+      ],
+      "description": "Cause 12 de dano. Emboscada: aplique 5 Sangramento."
+    }
+  },
+  {
+    "id": "as-preparacao",
+    "name": "Preparação",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 0,
+    "target": "self",
+    "effects": [
+      {
+        "type": "draw",
+        "amount": 2
+      },
+      {
+        "type": "discard",
+        "count": 1
+      }
+    ],
+    "character": "assassino",
+    "description": "Compre 2 cartas, descarte 1.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "draw",
+          "amount": 3
+        },
+        {
+          "type": "discard",
+          "count": 1
+        }
+      ],
+      "description": "Compre 3 cartas, descarte 1."
+    }
+  },
+  {
+    "id": "as-sangria",
+    "name": "Sangria",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "bleedBurst"
+      }
+    ],
+    "character": "assassino",
+    "description": "Todos os inimigos perdem vida igual ao próprio Sangramento agora.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Custa 0. Todos os inimigos perdem vida igual ao próprio Sangramento agora."
+    }
+  },
+  {
+    "id": "as-corte-em-leque",
+    "name": "Corte em Leque",
+    "type": "attack",
+    "rarity": "common",
+    "cost": 1,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 4
+      }
+    ],
+    "character": "assassino",
+    "description": "Cause 4 de dano a todos os inimigos.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 5
+        }
+      ],
+      "description": "Cause 5 de dano a todos os inimigos."
+    }
+  },
+  {
+    "id": "as-rolamento",
+    "name": "Rolamento",
+    "type": "skill",
+    "rarity": "common",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 8
+      }
+    ],
+    "character": "assassino",
+    "description": "Ganhe 8 de bloqueio.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 10
+        }
+      ],
+      "description": "Ganhe 10 de bloqueio."
+    }
+  },
+  {
+    "id": "as-mil-cortes",
+    "name": "Mil Cortes",
+    "type": "attack",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 2,
+        "hits": 5
+      }
+    ],
+    "character": "assassino",
+    "description": "Cause 2 de dano 5 vezes.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 3,
+          "hits": 5
+        }
+      ],
+      "description": "Cause 3 de dano 5 vezes."
+    }
+  },
+  {
+    "id": "as-hemorragia",
+    "name": "Hemorragia",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "doubleStatus",
+        "status": "bleed"
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "character": "assassino",
+    "description": "Dobre o Sangramento de um inimigo. Exaurir.",
+    "upgrade": {
+      "keywords": [],
+      "description": "Dobre o Sangramento de um inimigo."
+    }
+  },
+  {
+    "id": "as-manto-da-noite",
+    "name": "Manto da Noite",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "dodge",
+        "amount": 2,
+        "to": "self"
+      }
+    ],
+    "character": "assassino",
+    "description": "Ganhe 2 Esquiva.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "dodge",
+          "amount": 3,
+          "to": "self"
+        }
+      ],
+      "description": "Ganhe 3 Esquiva."
+    }
+  },
+  {
+    "id": "as-marca-da-morte",
+    "name": "Marca da Morte",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "vulnerable",
+        "amount": 2
+      }
+    ],
+    "character": "assassino",
+    "description": "Aplique 2 Vulnerável.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "vulnerable",
+          "amount": 3
+        }
+      ],
+      "description": "Aplique 3 Vulnerável."
+    }
+  },
+  {
+    "id": "as-danca-das-laminas",
+    "name": "Dança das Lâminas",
+    "type": "power",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "bladeDance",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "assassino",
+    "description": "No início do turno, receba uma Adaga na mão (custo 0: cause 3 de dano; Exaurir).",
+    "upgrade": {
+      "cost": 0,
+      "description": "No início do turno, receba uma Adaga na mão (custo 0: cause 3 de dano; Exaurir)."
+    }
+  },
+  {
+    "id": "as-sede-de-sangue",
+    "name": "Sede de Sangue",
+    "type": "power",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "sedeDeSangue",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "assassino",
+    "description": "Sempre que um inimigo perder vida por Sangramento, cure 1 (até 4 por turno).",
+    "upgrade": {
+      "cost": 0,
+      "description": "Sempre que um inimigo perder vida por Sangramento, cure 1 (até 4 por turno)."
+    }
+  },
+  {
+    "id": "as-assassinato",
+    "name": "Assassinato",
+    "type": "attack",
+    "rarity": "uncommon",
+    "cost": 2,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 12,
+        "bonus": {
+          "amount": 12,
+          "if": {
+            "type": "targetHpBelowHalf"
+          }
+        }
+      }
+    ],
+    "character": "assassino",
+    "description": "Cause 12 de dano; 24 se o alvo estiver abaixo da metade da vida.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 16,
+          "bonus": {
+            "amount": 15,
+            "if": {
+              "type": "targetHpBelowHalf"
+            }
+          }
+        }
+      ],
+      "description": "Cause 16 de dano; 31 se o alvo estiver abaixo da metade da vida."
+    }
+  },
+  {
+    "id": "as-desaparecer",
+    "name": "Desaparecer",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 0,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "umbra",
+        "amount": 2,
+        "to": "self"
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "character": "assassino",
+    "description": "Ganhe 2 Sombra. Exaurir.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "umbra",
+          "amount": 3,
+          "to": "self"
+        }
+      ],
+      "description": "Ganhe 3 Sombra. Exaurir."
+    }
+  },
+  {
+    "id": "as-contra-ataque",
+    "name": "Contra-Ataque",
+    "type": "skill",
+    "rarity": "uncommon",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "dodge",
+        "amount": 1,
+        "to": "self"
+      },
+      {
+        "type": "applyStatus",
+        "status": "counter",
+        "amount": 6,
+        "to": "self"
+      },
+      {
+        "type": "applyStatus",
+        "status": "counterBleed",
+        "amount": 2,
+        "to": "self"
+      }
+    ],
+    "character": "assassino",
+    "description": "Ganhe 1 Esquiva. Ao esquivar neste turno, cause 6 de dano ao atacante e aplique 2 Sangramento.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "dodge",
+          "amount": 1,
+          "to": "self"
+        },
+        {
+          "type": "block",
+          "amount": 3
+        },
+        {
+          "type": "applyStatus",
+          "status": "counter",
+          "amount": 8,
+          "to": "self"
+        },
+        {
+          "type": "applyStatus",
+          "status": "counterBleed",
+          "amount": 3,
+          "to": "self"
+        }
+      ],
+      "description": "Ganhe 1 Esquiva e 3 de bloqueio. Ao esquivar neste turno, cause 8 de dano ao atacante e aplique 3 Sangramento."
+    }
+  },
+  {
+    "id": "as-veias-abertas",
+    "name": "Veias Abertas",
+    "type": "power",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "openVeins",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "assassino",
+    "description": "O Sangramento dos inimigos não diminui.",
+    "upgrade": {
+      "cost": 1,
+      "description": "O Sangramento dos inimigos não diminui."
+    }
+  },
+  {
+    "id": "as-execucao",
+    "name": "Execução",
+    "type": "attack",
+    "rarity": "rare",
+    "cost": 3,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 20,
+        "onKillEnergy": 2
+      }
+    ],
+    "character": "assassino",
+    "description": "Cause 20 de dano. Se matar, ganhe 2 de energia.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 26,
+          "onKillEnergy": 3
+        }
+      ],
+      "description": "Cause 26 de dano. Se matar, ganhe 3 de energia."
+    }
+  },
+  {
+    "id": "as-tempestade-de-aco",
+    "name": "Tempestade de Aço",
+    "type": "attack",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 3,
+        "hits": 3
+      }
+    ],
+    "character": "assassino",
+    "description": "Cause 3 de dano 3 vezes a todos os inimigos.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 4,
+          "hits": 3
+        }
+      ],
+      "description": "Cause 4 de dano 3 vezes a todos os inimigos."
+    }
+  },
+  {
+    "id": "as-sombra-viva",
+    "name": "Sombra Viva",
+    "type": "power",
+    "rarity": "rare",
+    "cost": 3,
+    "target": "self",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "livingShadow",
+        "amount": 1,
+        "to": "self"
+      }
+    ],
+    "character": "assassino",
+    "description": "No início do turno, ganhe 1 Sombra.",
+    "upgrade": {
+      "cost": 2,
+      "description": "No início do turno, ganhe 1 Sombra."
+    }
+  },
+  {
+    "id": "as-banho-de-sangue",
+    "name": "Banho de Sangue",
+    "type": "skill",
+    "rarity": "rare",
+    "cost": 2,
+    "target": "allEnemies",
+    "effects": [
+      {
+        "type": "applyStatus",
+        "status": "bleed",
+        "amount": 6
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "character": "assassino",
+    "description": "Aplique 6 Sangramento a todos os inimigos. Exaurir.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "bleed",
+          "amount": 8
+        }
+      ],
+      "description": "Aplique 8 Sangramento a todos os inimigos. Exaurir."
+    }
+  },
+  {
+    "id": "as-golpe-final",
+    "name": "Golpe Final",
+    "type": "attack",
+    "rarity": "rare",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 0,
+        "scaleTargetStatus": {
+          "status": "bleed",
+          "mult": 3
+        }
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "character": "assassino",
+    "description": "Cause dano igual a 3x o Sangramento do alvo. Exaurir.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 0,
+          "scaleTargetStatus": {
+            "status": "bleed",
+            "mult": 4
+          }
+        }
+      ],
+      "description": "Cause dano igual a 4x o Sangramento do alvo. Exaurir."
+    }
+  },
+  {
+    "id": "as-adaga",
+    "name": "Adaga",
+    "type": "attack",
+    "rarity": "basic",
+    "cost": 0,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 3
+      }
+    ],
+    "keywords": [
+      "exhaust"
+    ],
+    "character": "assassino",
+    "description": "Cause 3 de dano. Exaurir.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 4
+        }
+      ],
+      "description": "Cause 4 de dano. Exaurir."
+    }
   }
 ]

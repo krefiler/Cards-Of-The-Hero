@@ -15,7 +15,7 @@ const isInt = (n: unknown): n is number => Number.isInteger(n);
 const RELIC_HOOKS = ["combatStart", "combatEnd", "turnStart", "cardPlayed", "enemyDefeated", "shuffle", "rest", "reaction", "attackHit", "fullMoon"];
 
 function validateCondition(c: Condition, where: string): void {
-  check(["hpBelowHalf", "hasStatus", "intendsAttack", "combo", "fase", "instability", "souls"].includes(c.type), `${where}: condição desconhecida "${c.type}"`);
+  check(["hpBelowHalf", "hasStatus", "intendsAttack", "combo", "fase", "instability", "souls", "ambush", "targetHpBelowHalf"].includes(c.type), `${where}: condição desconhecida "${c.type}"`);
   if (c.type === "combo") check(isInt(c.min) && c.min > 0, `${where}: combo.min deve ser inteiro > 0`);
   if (c.type === "instability") check(isInt(c.min) && c.min > 0, `${where}: instability.min deve ser inteiro > 0`);
   if (c.type === "souls") check(isInt(c.min) && c.min > 0, `${where}: souls.min deve ser inteiro > 0`);
@@ -51,6 +51,22 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
   if (e.type === "doubleStatus") {
     check(side === "card", `${where}: inimigos não dobram status`);
     check(e.status in STATUSES, `${where}: status "${e.status}" não existe`);
+    if (e.if) validateCondition(e.if, where);
+    return;
+  }
+  if (e.type === "repeat") {
+    check(side === "card", `${where}: inimigos não repetem efeitos`);
+    check(isInt(e.times) && e.times > 1, `${where}: repeat.times deve ser inteiro > 1`);
+    check(e.effects.length > 0, `${where}: repeat sem efeitos`);
+    for (const inner of e.effects) {
+      check(inner.type !== "repeat", `${where}: repeat não aninha`);
+      validateEffect(inner, `${where} (repetido)`, side);
+    }
+    if (e.if) validateCondition(e.if, where);
+    return;
+  }
+  if (e.type === "bleedBurst") {
+    check(side === "card", `${where}: inimigos não usam bleedBurst`);
     if (e.if) validateCondition(e.if, where);
     return;
   }
@@ -140,7 +156,7 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
     if (e.perCardPlayedMax !== undefined) check(isInt(e.perCardPlayedMax) && e.perCardPlayedMax > 0 && (e.perCardPlayed ?? 0) > 0, `${where}: perCardPlayedMax deve ser inteiro > 0 e usado com perCardPlayed`);
     if (e.onKillOthers !== undefined) check(side === "card" && isInt(e.onKillOthers) && e.onKillOthers > 0, `${where}: onKillOthers deve ser inteiro > 0 (só cartas)`);
     if (e.area !== undefined) check(side === "enemy" && e.area === true, `${where}: area só vale em ataques de inimigo`);
-    for (const k of ["perCombo", "perCardPlayed", "perInstability", "perAlly", "perAllyAttack", "perSoul", "onKillSouls"] as const) {
+    for (const k of ["perCombo", "perCardPlayed", "perInstability", "perAlly", "perAllyAttack", "perSoul", "onKillSouls", "onKillEnergy"] as const) {
       if (e[k] !== undefined) check(side === "card" && e[k]! > 0, `${where}: ${k} deve ser > 0 (só cartas)`);
     }
     if (e.scaleSelfStatus) {

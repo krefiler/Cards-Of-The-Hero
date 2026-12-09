@@ -15,7 +15,11 @@ export type Condition =
   /** A Instabilidade do herói (Alquimista Errante) é `min` ou mais, medida antes da carta que está sendo jogada ("Volátil:"). */
   | { type: "instability"; min: number }
   /** As Almas do herói (Necromante) são `min` ou mais, medidas antes da carta que está sendo jogada ("Almas X:"). */
-  | { type: "souls"; min: number };
+  | { type: "souls"; min: number }
+  /** Emboscada (Assassino): a carta em jogo consumiu Sombra ao ser jogada ("Emboscada:"). */
+  | { type: "ambush" }
+  /** O alvo da carta está com menos da metade da vida. */
+  | { type: "targetHpBelowHalf" };
 
 interface Conditional {
   /** Se existir e for falsa, o efeito é ignorado. */
@@ -62,7 +66,13 @@ export type Effect = Conditional &
         perSoul?: number;
         /** Se este golpe matar o alvo, o herói ganha esta quantidade de Almas (Colher Alma). */
         onKillSouls?: number;
+        /** Se este golpe matar o alvo, o herói ganha esta energia (Execução). */
+        onKillEnergy?: number;
       }
+    /** Repete `times` vezes os efeitos de dentro ("Duas vezes: cause 3 de dano e aplique 1 Sangramento"). */
+    | { type: "repeat"; times: number; effects: Effect[] }
+    /** Cada alvo perde agora vida igual ao próprio Sangramento (ignora o bloqueio). */
+    | { type: "bleedBurst" }
     /** `per`: o ganho é `amount` × (cartas na mão | bloqueio atual), medido na hora. */
     | { type: "block"; amount: number; per?: "hand" | "block" | "retained" | "instability" | "ally" }
     | { type: "draw"; amount: number }
@@ -243,6 +253,8 @@ export interface CharacterDef {
   instabilidade?: boolean;
   /** O herói joga com Almas e Sacrifício (Necromante): a luta começa com 0 Almas. */
   almas?: boolean;
+  /** O herói joga com Sombra, Esquiva e Sangramento (Assassino): a tela mostra o contador de Sombra. */
+  sombras?: boolean;
   /** Nome do sprite animado no catálogo da tela (`SPRITES`); sem ele, vale `sprite` ou o retângulo com o nome. */
   spriteAnimado?: string;
   /** Texto curto da classe, mostrado abaixo do card na tela de escolha do herói. */
@@ -741,6 +753,8 @@ export interface CombatState {
   contadores?: Record<string, number>;
   /** Só durante a conversão dos efeitos de uma carta: Almas que a Fome do Véu abate do custo "Almas X". */
   almasDesconto?: number;
+  /** Só durante a conversão dos efeitos de uma carta: a carta consumiu Sombra (vale a condição "ambush"). */
+  emboscada?: boolean;
   /** Status gastos por um golpe (Choque) que saem do alvo quando a ação termina, se nenhuma reação os consumiu antes. */
   spent: { target: EntityRef; status: string }[];
 }
@@ -804,6 +818,8 @@ export type CombatEvent =
   /** O herói Detonou: `damage` de dano a cada inimigo vivo (a Instabilidade já voltou a 0). */
   | { type: "detonation"; damage: number }
   | { type: "flee"; enemy: number }
+  /** O herói esquivou de um golpe de `enemy` (restam `left` Esquivas). */
+  | { type: "dodge"; enemy: EntityRef; left: number; /** Dano que o golpe causaria (com Força, Fraco e Vulnerável). */ avoided: number }
   /** Um aliado entrou em campo. */
   | { type: "allySummon"; ally: CombatAlly }
   /** O aliado mudou (cresceu, foi fortalecido ou curado): `ally` é o novo estado. */
@@ -856,10 +872,18 @@ export type GameAction =
       /** Enraizamento: o golpe causa metade do dano. */
       half?: boolean;
       onKillSouls?: number;
+      /** Se o golpe matar o alvo, o herói ganha esta energia. */
+      onKillEnergy?: number;
+      /** Sombra (Assassino): o dano base do golpe sobe esta porcentagem (arredondado para cima). */
+      sombra?: number;
       /** Golpe de alvo único sorteado no anúncio: se o aliado alvo (`allyUid`) já morreu, o golpe cai no herói (ou no aliado com Provocação). */
       escolhido?: boolean;
     }
-  | { type: "loseHp"; target: EntityRef; amount: number; /** Vida cobrada por uma carta de Sangue (os talentos do Necromante reagem a ela). */ sangue?: true }
+  | {
+      type: "loseHp"; target: EntityRef; amount: number; /** Vida cobrada por uma carta de Sangue (os talentos do Necromante reagem a ela). */ sangue?: true;
+      /** Vida perdida por Sangramento (Sede de Sangue cura com ela). */ sangramento?: true;
+      /** A vida perdida é o contador deste status no alvo, medido na hora (`amount` é ignorado). */ perStatus?: string;
+    }
   | { type: "gainBlock"; target: EntityRef; amount: number; per?: "hand" | "block" | "retained" | "instability" | "ally" }
   | { type: "draw"; amount: number }
   | { type: "gainEnergy"; amount: number }

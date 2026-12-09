@@ -325,5 +325,24 @@
         ]
       }
     ]
+  },
+  {
+    "id": "capa-da-meia-noite",
+    "name": "Capa da Meia-Noite",
+    "rarity": "starter",
+    "description": "Começa cada combate com 1 Sombra.",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "umbra",
+            "amount": 1,
+            "to": "self"
+          }
+        ]
+      }
+    ]
   }
 ]

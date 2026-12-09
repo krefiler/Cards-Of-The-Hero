@@ -8,6 +8,7 @@ import { enemyAscension } from "./ascension";
 import { changeInstability, detonateNow, spendInstability } from "./alquimia";
 import { ALMAS_POR_INIMIGO, almasDe, aoMorrerAliado, aoPerderVidaPorSangue, gastarAlmas, imortalidade, limparAtaqueTemporario, mudarAlmas, passarTurnoDosTemporarios, sacrificar, talentosDeFimDeCombate, talentosDoInicioDoTurno } from "./necromante";
 import { somarContador, talento, umaVezPorCombate } from "./talentos";
+import { aoEsquivar, aoMorrerComSangramento, esquivasDe, limparEsquivas, sangrar, sedeDeSangue, sombraMaxima } from "./assassino";
 import { alvoDoAtaque, aliadoProvocador, aliadosVivos, ataqueDosAliados, crescerTodos, crescerUm, curarAliados, fortalecerAliados, invocarAliados } from "./aliados";
 import { BLOQUEIO_DA_MINGUANTE, CARTAS_DA_CRESCENTE, CHEIA, CRESCENTE, DANO_DA_CHEIA, MINGUANTE, faseAtiva, proximaFase } from "./lua";
 import { relicEffects, takeFirstStatusBonus, takeOncePerCombat } from "./modifiers";
@@ -61,6 +62,7 @@ export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, 
             ...(e.onKillOthers ? { onKillOthers: e.onKillOthers } : {}),
             ...(e.area ? { area: true } : {}),
             ...(e.onKillSouls ? { onKillSouls: e.onKillSouls } : {}),
+            ...(e.onKillEnergy ? { onKillEnergy: e.onKillEnergy } : {}),
           });
           if (e.area && typeof actor === "number") {
             // Ataque "a todos": além do herói, cada aliado vivo leva o mesmo golpe (a Provocação não desvia).
@@ -79,6 +81,12 @@ export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, 
             });
           }
         }
+        break;
+      case "repeat":
+        for (let i = 0; i < e.times; i++) out.push(...effectsToActions(ctx, e.effects, actor, targets));
+        break;
+      case "bleedBurst":
+        for (const target of targets) if (target !== "player") out.push({ type: "loseHp", target, amount: 0, perStatus: "bleed", sangramento: true });
         break;
       case "block":
         out.push({ type: "gainBlock", target: actor, amount: e.amount, ...(e.per ? { per: e.per } : {}) });
@@ -330,22 +338,8 @@ function execute(ctx: Ctx, a: GameAction): void {
     case "damage": {
       if ((a.hits ?? 1) > 1) {
         // Cada golpe é uma ação própria, para os ganchos poderem reagir entre eles.
-        const single: GameAction = {
-          type: "damage", source: a.source, target: a.target, amount: a.amount,
-          ...(a.scaleBlock ? { scaleBlock: a.scaleBlock } : {}),
-          ...(a.scaleTargetStatus ? { scaleTargetStatus: a.scaleTargetStatus } : {}),
-          ...(a.scaleSelfStatus ? { scaleSelfStatus: a.scaleSelfStatus } : {}),
-          ...(a.random ? { random: true } : {}),
-          ...(a.raw ? { raw: true } : {}),
-          ...(a.onKillOthers ? { onKillOthers: a.onKillOthers } : {}),
-          ...(a.allyUid !== undefined ? { allyUid: a.allyUid } : {}),
-          ...(a.area ? { area: true } : {}),
-          ...(a.half ? { half: true } : {}),
-          ...(a.card ? { card: true } : {}),
-          ...(a.escolhido ? { escolhido: true } : {}),
-          ...(a.onKillSouls ? { onKillSouls: a.onKillSouls } : {}),
-        };
-        enqueue(ctx, Array.from({ length: a.hits! }, () => single));
+        const { hits: _h, ...single } = a;
+        enqueue(ctx, Array.from({ length: a.hits! }, () => ({ ...single })));
         return;
       }
       if (a.allyUid !== undefined && a.escolhido && !state.allies.some((x) => x.uid === a.allyUid && x.hp > 0)) {
@@ -373,19 +367,34 @@ function execute(ctx: Ctx, a: GameAction): void {
         targetRef = living[nextInt(state.rng, living.length)]!;
       }
       if (!isAlive(state, targetRef) || !isAlive(state, a.source)) return;
+      // Esquiva (Assassino): um golpe de ataque de inimigo no herói consome 1 Esquiva e erra por completo, antes do bloqueio.
+      if (targetRef === "player" && typeof a.source === "number" && !a.raw && a.amount > 0 && esquivasDe(state) > 0) {
+        const resta = state.player.statuses["dodge"]! - 1;
+        if (resta <= 0) delete state.player.statuses["dodge"];
+        else state.player.statuses["dodge"] = resta;
+        ctx.events.push({ type: "status", target: "player", status: "dodge", amount: -1, total: Math.max(0, resta) });
+        const evitado = calcDamage(a.amount, entity(state, a.source).statuses, state.player.statuses);
+        ctx.events.push({ type: "dodge", enemy: a.source, left: Math.max(0, resta), avoided: a.half ? Math.floor(evitado / 2) : evitado });
+        enqueue(ctx, aoEsquivar(ctx, a.source));
+        return;
+      }
       const target = entity(state, targetRef);
       const source = entity(state, a.source);
       // Lua Cheia: cada golpe do herói soma o bônus da fase, como a Força (antes dos multiplicadores).
       const faseBonus = a.source === "player" && !a.raw && faseAtiva(state, CHEIA) ? DANO_DA_CHEIA : 0;
-      const base = a.amount + faseBonus
+      let base = a.amount + faseBonus
         + (a.scaleBlock ? Math.floor(source.block * a.scaleBlock) : 0)
         + (a.scaleTargetStatus ? Math.floor((target.statuses[a.scaleTargetStatus.status] ?? 0) * a.scaleTargetStatus.mult) : 0)
         + (a.scaleSelfStatus ? Math.floor((source.statuses[a.scaleSelfStatus.status] ?? 0) * a.scaleSelfStatus.mult) : 0);
+      // Sombra: o dano base do golpe sobe a porcentagem (arredondado para cima), antes de Força, Fraco e Vulnerável.
+      if (a.sombra) base = Math.ceil((base * (100 + a.sombra)) / 100 - 1e-9);
       let amount = a.raw ? base : calcDamage(base, source.statuses, target.statuses);
       if (a.half) amount = Math.floor(amount / 2); // Enraizamento: o ataque causa metade do dano
       const hitStatuses = { ...target.statuses }; // como o alvo estava antes do golpe (para "ao atingir")
       const playerAttack = !a.raw && a.source === "player";
       if (playerAttack) amount += consumeDamageBonus(ctx, targetRef, a.card === true);
+      // Veia Exposta: inimigos com Sangramento recebem +1 de dano de cada golpe de ataque.
+      if (playerAttack && (target.statuses["bleed"] ?? 0) > 0 && amount > 0) amount += talento(state, "veia-exposta");
       const blocked = Math.min(target.block, amount);
       const hpLost = amount - blocked;
       target.block -= blocked;
@@ -393,6 +402,10 @@ function execute(ctx: Ctx, a: GameAction): void {
       ctx.events.push({ type: "damage", target: targetRef, amount, blocked, hpLost, hp: target.hp });
       if (target.hp === 0) onDeath(ctx, targetRef);
       if (target.hp === 0 && a.onKillSouls && a.source === "player") mudarAlmas(ctx, a.onKillSouls);
+      if (target.hp === 0 && a.onKillEnergy && a.source === "player") {
+        state.player.energy += a.onKillEnergy;
+        ctx.events.push({ type: "energy", amount: a.onKillEnergy, total: state.player.energy });
+      }
       checkPhase(ctx, targetRef);
       // Reação em Cadeia: se o golpe matou o alvo, os outros inimigos vivos recebem o dano extra.
       const cadeia: GameAction[] = target.hp === 0 && a.onKillOthers && a.source === "player" && typeof targetRef === "number"
@@ -403,18 +416,21 @@ function execute(ctx: Ctx, a: GameAction): void {
         ...(a.raw ? [] : damageTakenHooks(ctx, targetRef, { source: a.source, amount, blocked, hpLost })),
         ...hpLostHooks(ctx, targetRef, hpLost),
         ...(playerAttack ? relicHooks(ctx, "attackHit", { targetStatuses: hitStatuses }) : []),
+        ...(playerAttack ? sangrar(state, targetRef) : []), // Sangramento: cada golpe de ataque custa vida ao alvo
       ]);
       return;
     }
     case "loseHp": {
       if (!isAlive(state, a.target)) return;
       const target = entity(state, a.target);
-      target.hp = Math.max(0, target.hp - a.amount);
-      ctx.events.push({ type: "hpLoss", target: a.target, amount: a.amount, hp: target.hp });
-      if (a.sangue) aoPerderVidaPorSangue(ctx, a.amount);
+      const perda = a.perStatus ? target.statuses[a.perStatus] ?? 0 : a.amount;
+      if (perda <= 0) return;
+      target.hp = Math.max(0, target.hp - perda);
+      ctx.events.push({ type: "hpLoss", target: a.target, amount: perda, hp: target.hp });
+      if (a.sangue) aoPerderVidaPorSangue(ctx, perda);
       if (target.hp === 0) onDeath(ctx, a.target);
       checkPhase(ctx, a.target);
-      enqueue(ctx, hpLostHooks(ctx, a.target, a.amount));
+      enqueue(ctx, [...hpLostHooks(ctx, a.target, perda), ...(a.sangramento ? sedeDeSangue(ctx) : [])]);
       return;
     }
     case "heal": {
@@ -540,6 +556,11 @@ function execute(ctx: Ctx, a: GameAction): void {
       const statuses = entity(state, targetRef).statuses;
       let amount = a.double ? statuses[a.status] ?? 0 : a.amount;
       if (amount === 0) return;
+      // Sombra: não passa do máximo (3, ou 4 com Olhos na Escuridão).
+      if (a.status === "umbra" && amount > 0) {
+        amount = Math.min(amount, sombraMaxima(state) - (statuses["umbra"] ?? 0));
+        if (amount <= 0) return;
+      }
       // Quem aplica pode somar a mais (ex.: Aura Flamejante).
       if (a.source !== undefined && amount > 0) amount += appliedBonus(ctx, a.source, a.status);
       // Melhorias entre runs: a primeira aplicação do combate soma a mais (só quando é o jogador que aplica).
@@ -549,6 +570,8 @@ function execute(ctx: Ctx, a: GameAction): void {
       else statuses[a.status] = total;
       ctx.events.push({ type: "status", target: targetRef, status: a.status, amount, total });
       if (amount > 0) enqueue(ctx, statusAppliedHooks(ctx, targetRef, a.status, amount, a.source));
+      // Fúria Sangrenta: aplicar 3 ou mais Sangramento de uma vez dá 2 de bloqueio.
+      if (a.status === "bleed" && amount >= 3 && a.source === "player" && talento(state, "furia-sangrenta") > 0) enqueue(ctx, [{ type: "gainBlock", target: "player", amount: 2 }]);
       // Raiz do Mundo (Guardião): sempre que o jogador aplica Enraizamento a um inimigo, causa dano a ele (o valor do talento).
       if (a.status === "rooted" && amount > 0 && targetRef !== "player" && a.source === "player") {
         const dano = talento(state, "raiz-do-mundo");
@@ -624,6 +647,7 @@ function execute(ctx: Ctx, a: GameAction): void {
         const guarda = state.turn === 2 && talento(state, "tronco-firme") > 0 ? state.player.block : Math.min(state.player.block, talento(state, "coracao-de-carvalho"));
         state.player.block = guarda;
       }
+      limparEsquivas(ctx); // a Esquiva (e o Contra-Ataque) que sobrou some, como o bloqueio
       limparAtaqueTemporario(ctx); // Transfusão: o ataque extra dos aliados valia só no turno anterior
       state.player.energy = state.player.maxEnergy;
       ctx.events.push({ type: "turnStart", turn: state.turn });
@@ -860,6 +884,7 @@ function onDeath(ctx: Ctx, ref: EntityRef): void {
   if (ref !== "player") {
     mudarAlmas(ctx, ALMAS_POR_INIMIGO + talento(ctx.state, "colheita")); // Necromante: o inimigo derrotado vira 2 Almas (3 com a Colheita)
     runNow(ctx, relicHooks(ctx, "enemyDefeated"));
+    if (typeof ref === "number") enqueue(ctx, aoMorrerComSangramento(ctx, ref)); // Sangue no Chão
     // Grito da Mata (Guardião): quando um inimigo morre, os aliados ganham +1 de ataque até o fim do combate.
     if (talento(ctx.state, "grito-da-mata") > 0) fortalecerAliados(ctx, 0, 1);
   }

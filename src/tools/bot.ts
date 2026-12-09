@@ -6,7 +6,7 @@ import {
   applyAction, cardCost, createCombat, evalCondition, getIntent, legalActions,
   CHEIA, CRESCENTE, DANO_DA_CHEIA, FASE_POR_NOME, MINGUANTE, faseAtiva, proximaFase,
   aliadosVivos, ataqueDosAliados, limiteDeAliados, almasDe, temAlmas,
-  type Action, type CardDef, type CombatEvent, type CombatOptions, type CombatState, type Content,
+  type Action, type CardDef, type CombatEvent, type CombatOptions, type CombatState, type Content, type Effect,
 } from "../engine";
 
 /** Quanto vale 1 ponto de Carga Arcana agora: cada ponto soma +1 de dano em cada ataque que ainda vai ser jogado na luta. */
@@ -119,6 +119,90 @@ function valorDoNecromante(content: Content, state: CombatState, def: CardDef, s
   return v;
 }
 
+// ---- Assassino: Esquiva, Sombra e Sangramento ----
+//
+// Esquiva: cada ponto anula um golpe que vem (na ordem dos inimigos); vale o dano desse golpe, mais ~1,5 pela Sombra que a esquiva dá.
+// Escolher entre Esquiva e bloqueio sai disso: golpes grandes e poucos favorecem a Esquiva; muitos golpes pequenos, o bloqueio.
+// Sombra: cada ponto vale metade do dano do ataque da mão que o gastaria; o ataque com Sombra ganha esse bônus, e só se for um dos
+// maiores (senão rouba a Sombra de um ataque melhor). Sangramento: cada golpe que a carta dá no alvo custa a vida dele a mais.
+const PROPRIOS_DO_ASSASSINO = ["dodge", "umbra", "counter", "counterBleed"];
+
+/** Os efeitos da carta com as repetições ("Duas vezes: ...") já desdobradas. */
+const efeitosPlanos = (def: CardDef): Effect[] => def.effects.flatMap((e) => (e.type === "repeat" ? Array.from({ length: e.times }, () => e.effects).flat() : [e]));
+
+/** O dano de cada golpe que o herói vai receber no próximo turno inimigo, na ordem dos inimigos. */
+function golpesQueChegam(content: Content, state: CombatState): number[] {
+  const out: number[] = [];
+  state.enemies.forEach((e, i) => {
+    if (e.hp <= 0) return;
+    const it = getIntent(content, state, i);
+    if (it.alvo === "aliado") return;
+    for (let k = 0; k < it.hits; k++) out.push(it.damage);
+  });
+  return out;
+}
+
+/** Dano base de cada golpe da carta (hits e repetições contam), o total de golpes e o total de dano. */
+function danoDaCarta(def: CardDef): { total: number; golpes: number } {
+  let total = 0, golpes = 0;
+  const soma = (es: Effect[], vezes: number) => {
+    for (const e of es) {
+      if (e.type === "repeat") soma(e.effects, vezes * e.times);
+      else if (e.type === "damage") { total += e.amount * (e.hits ?? 1) * vezes; golpes += (e.hits ?? 1) * vezes; }
+    }
+  };
+  soma(def.effects, 1);
+  return { total, golpes };
+}
+
+function valorDoAssassino(content: Content, state: CombatState, def: CardDef, handIndex: number, alvoRef: number | undefined, alive: number): number {
+  const st = state.player.statuses;
+  const sombra = st["umbra"] ?? 0;
+  const folga = state.player.energy - cardCost(content, state, state.hand[handIndex]!);
+  const outras = state.hand.filter((_, i) => i !== handIndex).map((c) => content.cards[c.id]!);
+  const ataquesDaMao = outras.filter((d) => d.type === "attack" && d.cost <= Math.max(0, folga)).map((d) => danoDaCarta(d).total).sort((a, b) => b - a);
+  let v = 0;
+  const efeitos = def.effects.flatMap((e) => (e.type === "repeat" ? Array.from({ length: e.times }, () => e.effects).flat() : [e]));
+  const alvos = def.target === "allEnemies" ? state.enemies.flatMap((e, i) => (e.hp > 0 ? [i] : [])) : alvoRef !== undefined ? [alvoRef] : [];
+  for (const e of efeitos) {
+    if (e.if && e.if.type !== "ambush" && !evalCondition(content, state, e.if, "player", alvoRef)) continue;
+    if (e.if?.type === "ambush" && !(def.type === "attack" && sombra > 0)) continue;
+    if (e.type === "applyStatus" && e.to === "self" || (e.type === "applyStatus" && def.target === "self" && e.to === undefined)) {
+      if (e.status === "dodge") {
+        const golpes = golpesQueChegam(content, state);
+        const tem = st["dodge"] ?? 0;
+        const evitados = golpes.slice(tem, tem + e.amount);
+        v += evitados.reduce((t, d) => t + d + 1.5, 0) + (evitados.length < e.amount ? 0.4 * (e.amount - evitados.length) : 0);
+      } else if (e.status === "umbra") {
+        const ganho = Math.min(e.amount, 3 + (state.modifiers.some((m) => m.type === "talent" && m.id === "olhos-na-escuridao") ? 1 : 0) - sombra);
+        for (let k = 0; k < ganho; k++) {
+          const atk = ataquesDaMao[sombra + k];
+          v += atk !== undefined ? 0.5 * atk : 2;
+        }
+      } else if (e.status === "counter") v += 3 + (golpesQueChegam(content, state).length > 0 ? 2 : 0);
+      else if (e.status === "bladeDance") v += 8;
+      else if (e.status === "livingShadow") v += 10;
+      else if (e.status === "sedeDeSangue") v += 3;
+      else if (e.status === "openVeins") v += state.enemies.reduce((t, x) => t + (x.hp > 0 ? (x.statuses["bleed"] ?? 0) : 0), 0) + 2;
+    }
+    if (e.type === "damage") {
+      // Cada golpe causa o Sangramento do alvo a mais.
+      for (const i of alvos) v += (state.enemies[i]!.statuses["bleed"] ?? 0) * (e.hits ?? 1);
+      if (e.onKillEnergy && alvoRef !== undefined && state.enemies[alvoRef]!.hp <= e.amount * (e.hits ?? 1)) v += 4 * e.onKillEnergy;
+    }
+    if (e.type === "bleedBurst") for (const i of alvos) v += state.enemies[i]!.statuses["bleed"] ?? 0;
+  }
+  if (def.type === "attack" && sombra > 0) {
+    const meu = danoDaCarta(def).total;
+    const melhores = ataquesDaMao.filter((d) => d > meu).length;
+    // Dentro dos `sombra` maiores ataques: ganha o bônus; fora, roubaria a Sombra de um ataque melhor.
+    if (melhores < sombra) v += 0.5 * meu;
+    else v -= 0.5 * (ataquesDaMao[sombra - 1]! - meu) + 1;
+  }
+  void alive;
+  return v;
+}
+
 function valorDaCarga(content: Content, state: CombatState): number {
   const ataques = (cartas: { id: string }[]) => cartas.filter((c) => content.cards[c.id]?.type === "attack").length;
   const restantes = ataques(state.hand) + ataques(state.drawPile) + ataques(state.discardPile) * 0.5;
@@ -160,6 +244,8 @@ function valorDoStatusDeClasse(status: string, n: number, golpes: number, ataque
   if (status === "shock") return n;
   if (status === "stunned") return n; // (o valor real vem de `valorDeAplicarNoInimigo`: o dano que o inimigo deixa de causar)
   if (status === "mark") return VALOR_DA_MARCA * Math.min(n, ataques);
+  // Sangramento n: cada golpe que vem custa n (os da mão agora: ~2 por ataque) e o contador cai 1 por turno (~3 golpes por turno depois).
+  if (status === "bleed") return n * Math.min(ataques * 2, 8) + 0.6 * 3 * ((n - 1) * n) / 2;
   return null;
 }
 
@@ -381,9 +467,9 @@ function cardValue(content: Content, state: CombatState, action: Action): number
 
   let score = 0;
   const block = state.player.block;
-  for (const e of def.effects) {
+  for (const e of efeitosPlanos(def)) {
     // Efeito condicional que ainda não vale (Combo N+, alvo com Marca...) não conta.
-    if (e.if && !evalCondition(content, state, e.if, "player", alvoRef)) continue;
+    if (e.if?.type === "ambush" ? !(def.type === "attack" && (state.player.statuses["umbra"] ?? 0) > 0) : e.if && !evalCondition(content, state, e.if, "player", alvoRef)) continue;
     if (e.type === "gainCombo") score += e.amount * (1.5 + Math.min(3, cartasQueUsamCombo(content, state.hand) * 0.8));
     if (e.type === "doubleStatus" && e.status === "arcaneCharge") score += (state.player.statuses["arcaneCharge"] ?? 0) * valorDaCarga(content, state);
     if (e.type === "removeStatus" && e.statuses.includes("arcaneCharge") && e.to !== "target") {
@@ -415,7 +501,8 @@ function cardValue(content: Content, state: CombatState, action: Action): number
         : e.to === "otherEnemies" ? state.enemies.flatMap((_, i) => (viva(i) && i !== alvoRef ? [i] : []))
         : e.to === "randomEnemy" ? state.enemies.flatMap((_, i) => (viva(i) ? [i] : [])).slice(0, 1)
         : inimigosAtingidos;
-      if (e.to === "self" || alvos.length === 0) score += e.amount * 3;
+      if (PROPRIOS_DO_ASSASSINO.includes(e.status)) score += 0; // vale em `valorDoAssassino`
+      else if (e.to === "self" || alvos.length === 0) score += e.amount * 3;
       else for (const i of alvos) score += valorDeAplicarNoInimigo(content, state, e.status, e.amount, i, maisUma);
     }
     if (e.type === "doubleStatus" && e.status !== "arcaneCharge" && alvoRef !== undefined) {
@@ -438,6 +525,9 @@ function cardValue(content: Content, state: CombatState, action: Action): number
   score += valorAlquimista(content, state, def, alvoRef, alive);
   score += valorDeAliados(content, state, def, alvoRef, alive);
   score += valorDoNecromante(content, state, def, (action as { sacrificeUid?: number }).sacrificeUid, alvoRef, alive);
+  if (state.player.statuses["umbra"] !== undefined || def.id.startsWith("as-") || state.relics.includes("capa-da-meia-noite")) {
+    score += valorDoAssassino(content, state, def, action.handIndex, alvoRef, alive);
+  }
   // Poderes rendem a luta toda: valem mais quanto mais cedo na luta.
   if (def.type === "power") score += 4 + 2 * Math.max(0, 5 - state.turn);
   return score / (cardCost(content, state, state.hand[action.handIndex]!) + 1);
@@ -463,7 +553,7 @@ export function staticCardValue(def: CardDef, andar = 6, contexto?: { content: C
     if (elementosDaCarta.size >= 2) v += media; // a própria carta forma a reação
     else v += media * (outrosNoBaralho ? 0.6 : 0.2); // um elemento só: vale mais se o baralho já tem outro para reagir
   }
-  for (const e of def.effects) {
+  for (const e of efeitosPlanos(def)) {
     if (e.type === "damage") {
       v += (e.amount + (e.perAlly ?? 0) * 2.2 + (e.perAllyAttack ?? 0) * 7 + (e.perCombo ?? 0) * 3 + (e.perCardPlayed ?? 0) * 4 + (e.scaleSelfStatus ? e.scaleSelfStatus.mult * 4 : 0) + (e.scaleTargetStatus ? e.scaleTargetStatus.mult * 4 : 0) + (e.bonus?.amount ?? 0) / 2)
         * (e.hits ?? 1) * (def.target === "allEnemies" ? 2 : 1) * (e.if ? 0.7 : 1);
@@ -494,6 +584,10 @@ export function staticCardValue(def: CardDef, andar = 6, contexto?: { content: C
       const todos = e.to === "allEnemies" || e.to === "otherEnemies" ? 1.8 : 1;
       v += valorDoStatusDeClasse(e.status, e.amount, defesa?.golpes ?? 1.2, 3)! * 0.9 * todos * (e.if ? 0.6 : 1);
     }
+    else if (e.type === "applyStatus" && e.to === "self" && e.status === "dodge") v += e.amount * (defesa ? Math.max(3, defesa.ponderado / Math.max(1, defesa.golpes)) : 6) * 0.8 + 1.5 * e.amount;
+    else if (e.type === "applyStatus" && e.to === "self" && e.status === "umbra") v += e.amount * 3.5;
+    else if (e.type === "applyStatus" && e.to === "self" && PROPRIOS_DO_ASSASSINO.includes(e.status)) v += e.amount * 1.5;
+    else if (e.type === "bleedBurst") v += 8;
     else if (e.type === "doubleStatus") v += 8; // dobra ~4 de Gelado/Queimar/Choque que o alvo já tem
     else if (e.type === "removeStatus" && e.to === "target") v -= 1;
     else if (e.type === "applyStatus") v += e.amount * (e.to === "self" ? 3 : 2.5) * (e.if ? 0.6 : 1);

@@ -846,7 +846,7 @@ describe("tela de escolha do personagem", () => {
   it("começa na escolha, com os cinco heróis na ordem dos dados", () => {
     const app = newApp();
     expect(app.screen).toBe("select");
-    expect(app.characters.map((c) => c.id)).toEqual(["guerreiro", "mago", "elfa", "espadachim", "bruxa_astral", "alquimista", "guardiao", "necromante"]);
+    expect(app.characters.map((c) => c.id)).toEqual(["guerreiro", "mago", "elfa", "espadachim", "bruxa_astral", "alquimista", "guardiao", "necromante", "assassino"]);
     expect(app.infoLines()[0]).toContain("Escolha");
   });
 

@@ -15,7 +15,7 @@ import { unlockRewardText } from "../src/ui/text";
 
 afterEach(() => { liberacao.personagens = true; });
 
-/** Conteúdo com 9 personagens (os 8 de verdade e 1 inventado só aqui), cada um com 6 talentos. */
+/** Conteúdo com 9 personagens (os 9 de verdade e 1 inventado só aqui), cada um com 6 talentos. */
 function conteudoCom9(): Content {
   const chars = { ...C0.characters };
   const talents = [...C0.progression.talents];
@@ -52,7 +52,7 @@ const dentro = (r: Rect) => r.x >= 0 && r.y >= 0 && r.x + r.w <= W && r.y + r.h 
 
 describe("grade de personagens (nove retratos, a mesma da escolha de herói)", () => {
   it("a tela mostra os 9 do conteúdo simulado, dentro da tela e sem tocar o painel da direita", () => {
-    expect(Object.keys(C9.characters)).toHaveLength(9);
+    expect(Object.keys(C9.characters)).toHaveLength(10);
     for (let i = 0; i < 9; i++) {
       const r = characterTileRect(i);
       expect(dentro(r)).toBe(true);

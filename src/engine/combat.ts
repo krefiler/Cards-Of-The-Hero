@@ -7,10 +7,11 @@ import { modifiedCard, takeOncePerCombat } from "./modifiers";
 import { scaleDown, spawnEnemy } from "./scaling";
 import { calcDamage } from "./statuses";
 import { alvoDoAtaque, aliadosVivos } from "./aliados";
+import { cartaDoAssassino, custoDoAssassino, gastarPassoLeve, prepararSombra, talentosDaCarta } from "./assassino";
 import { cartaEfetiva, custoDoNecromante, exigeSacrificio, gastarOssadaBarata, gastarPrimeiroCorte, pedeEscolhaDeAliado, vidaSuficiente } from "./necromante";
 import { custoEmAlmas, idBase, talento, umaVezPorCombate } from "./talentos";
 import type {
-  Action, CardInstance, CombatState, Content, EncounterKind, EntityRef, GameAction, Modifier, StepResult,
+  Action, CardDef, CardInstance, CombatState, Content, EncounterKind, EntityRef, GameAction, Modifier, StepResult,
 } from "./types";
 
 export interface CombatOptions {
@@ -94,9 +95,14 @@ export function createCombat(content: Content, opts: CombatOptions): StepResult 
   return { state: ctx.state, events: ctx.events };
 }
 
+/** Custo em energia da carta agora, com os talentos que mexem no custo (Necromante e Assassino). */
+function custoComTalentos(state: CombatState, def: CardDef, custo: number): number {
+  return custoDoAssassino(state, def, custoDoNecromante(state, def, custo));
+}
+
 /** Custo em energia da carta agora (considera `costIf`). */
 export function cardCost(content: Content, state: CombatState, card: CardInstance): number {
-  return card.gratis ? 0 : custoDoNecromante(state, content.cards[card.id]!, cardCostFor(content.cards[card.id]!, state.player));
+  return card.gratis ? 0 : custoComTalentos(state, content.cards[card.id]!, cardCostFor(content.cards[card.id]!, state.player));
 }
 
 /** Joga a carta na posição `handIndex`. Não altera o estado recebido. */
@@ -109,7 +115,7 @@ export function playCard(
   if (!card) throw new EngineError(`Não há carta na posição ${handIndex} da mão`);
   const def = content.cards[card.id]!;
   if (hasKeyword({ content, state } as Ctx, card, "unplayable")) throw new EngineError(`${def.name} é injogável`);
-  const cost = card.gratis ? 0 : custoDoNecromante(state, def, cardCostFor(def, state.player));
+  const cost = card.gratis ? 0 : custoComTalentos(state, def, cardCostFor(def, state.player));
   if (cost > state.player.energy) {
     throw new EngineError(`Energia insuficiente para ${def.name} (custo ${cost}, tem ${state.player.energy})`);
   }
@@ -134,8 +140,9 @@ export function playCard(
   if (sacrificeUid !== undefined) ctx.sacrificeUid = sacrificeUid;
   const s = ctx.state;
   // Talentos do Necromante que olham a carta jogada: a carta efetiva (Sangue Frio, Primeiro Corte) e os usos de "uma vez por combate".
-  const jogada = cartaEfetiva(s, def);
+  const jogada = cartaDoAssassino(s, cartaEfetiva(s, def));
   gastarPrimeiroCorte(s, def);
+  gastarPassoLeve(s, def);
   gastarOssadaBarata(s, def);
   // Fome do Véu: 1 vez por turno, uma carta "Almas X" custa 1 Alma a menos (só se der para pagar com o desconto).
   const custoAlmas = custoEmAlmas(def);
@@ -168,10 +175,19 @@ export function playCard(
     : def.target === "allEnemies" ? s.enemies.flatMap((e, i) => (e.hp > 0 ? [i] : []))
     : ["player"];
 
+  // Assassino: o ataque jogado com Sombra a consome e causa mais dano; a Emboscada vale enquanto os efeitos viram ações.
+  const sombra = prepararSombra(ctx, def);
+  const talentosAss = talentosDaCarta(s, def, cost);
   // Os efeitos viram ações com o Combo de antes desta carta (condições "Combo N+" e "dano por Combo"); depois o Combo sobe 1.
   // Os vários golpes de uma carta contam como UMA carta jogada.
   let efeitos = effectsToActions(ctx, jogada.effects, "player", targets);
   delete s.almasDesconto;
+  delete s.emboscada;
+  if (sombra.bonus > 0 || talentosAss.danoMais > 0) {
+    efeitos = efeitos.map((a) => (a.type === "damage" && a.source === "player"
+      ? { ...a, amount: a.amount + talentosAss.danoMais, ...(sombra.bonus > 0 ? { sombra: sombra.bonus } : {}) } : a));
+  }
+  efeitos = [...efeitos, ...sombra.extras, ...talentosAss.extras];
   // Ordem Feroz (Guardião): na Ordem da Floresta os aliados atacam com +2 de ataque.
   if (idBase(def) === "ordem-da-floresta" && talento(s, "ordem-feroz") > 0) {
     efeitos = efeitos.map((a) => (a.type === "alliesAttack" ? { ...a, bonus: talento(s, "ordem-feroz") } : a));
@@ -312,7 +328,7 @@ export function legalActions(content: Content, state: CombatState): Action[] {
   state.hand.forEach((card, handIndex) => {
     const def = content.cards[card.id]!;
     if (def.keywords?.includes("unplayable")) return;
-    if ((card.gratis ? 0 : custoDoNecromante(state, def, cardCostFor(def, state.player))) > state.player.energy) return;
+    if ((card.gratis ? 0 : custoComTalentos(state, def, cardCostFor(def, state.player))) > state.player.energy) return;
     if (!vidaSuficiente(content, state, def)) return;
     // Cartas de Sacrifício: sem aliado em campo não são jogáveis; com escolha, uma jogada para cada aliado que pode ser sacrificado.
     const vivos = aliadosVivos(state);

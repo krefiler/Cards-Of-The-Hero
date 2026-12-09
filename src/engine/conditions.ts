@@ -29,6 +29,15 @@ export function evalCondition(
     case "souls":
       // As Almas são as de antes da carta que está sendo jogada (gastar e ganhar só valem depois dos efeitos virarem ações).
       return state.almas !== undefined && state.almas >= cond.min - (state.almasDesconto ?? 0);
+    case "ambush":
+      // Emboscada: a carta em jogo consumiu Sombra (o motor marca isso só enquanto converte os efeitos dela).
+      return state.emboscada === true;
+    case "targetHpBelowHalf": {
+      if (target === undefined) return false;
+      const e = entity(state, target);
+      const max = target === "player" ? state.player.maxHp : state.enemies[target]!.maxHp;
+      return e.hp * 2 < max;
+    }
     case "intendsAttack": {
       if (target === undefined || target === "player") return false;
       const enemy = state.enemies[target]!;

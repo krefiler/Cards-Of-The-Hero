@@ -241,6 +241,10 @@ export const PACTO_DESLOCAMENTO_PX = 8;
 /** Anel de ossos: largura em vezes a do aliado. */
 /** Borda direita da caixa de Almas (o espaço máximo dela), para os status do herói não a cobrirem. */
 const ALMAS_DIREITA = 70;
+/** Borda direita da caixa de Sombra (o espaço máximo dela). */
+const SOMBRA_DIREITA = 84;
+/** Cores da Sombra (Assassino): roxo vivo, apagado e o fundo da caixa. */
+const SOMBRA_VIVA = "#b37bff", SOMBRA_APAGADA = "#3a2a55", SOMBRA_ESCURA = "#1d1330";
 /** Quanto dura a mudança de tamanho do aliado do Guardião quando ele cresce (ms). */
 export const DURACAO_CRESCIMENTO_MS = 300;
 export const ANEL_LARGURA = 1.8;
@@ -427,6 +431,7 @@ export class Renderer {
     this.luas();
     this.frascos();
     this.almas();
+    this.sombras();
     this.endButton();
     this.info();
     this.hand(dt);
@@ -1534,9 +1539,11 @@ export class Renderer {
       }
     }
     // Status: ícones pequenos (símbolo na cor do tipo) com o número ao lado; a dica completa vem ao passar o mouse.
-    const chips = layoutChips(o.statuses, cx, yc, measurer(ctx, 8, false), 76);
+    // A Sombra (Assassino) tem a própria caixa no canto: não repete como ícone.
+    const { umbra: _sombra, ...semSombra } = o.statuses;
+    const chips = layoutChips(o.owner === "p" && this.temSombras() ? semSombra : o.statuses, cx, yc, measurer(ctx, 8, false), 76);
     // O herói do Necromante tem a caixa de Almas no canto: os status começam depois dela, com uma folga.
-    const folga = o.owner === "p" && this.game.view.almas !== null && chips.length > 0 ? ALMAS_DIREITA + 4 - Math.min(...chips.map((c) => c.rect.x)) : 0;
+    const folga = o.owner === "p" && (this.game.view.almas !== null || this.temSombras()) && chips.length > 0 ? (this.temSombras() ? SOMBRA_DIREITA : ALMAS_DIREITA) + 4 - Math.min(...chips.map((c) => c.rect.x)) : 0;
     for (const chip of chips) this.statusChip(folga > 0 ? { ...chip.rect, x: chip.rect.x + folga } : chip.rect, chip.id, chip.n, o.owner);
   }
 
@@ -1713,6 +1720,40 @@ export class Renderer {
       key: "almas", rect: { x: x0 - 2, y: y0 - 2, w: w + 4, h: h + 4 }, title: `Almas: ${almas}`,
       body: "Sobem 1 quando um aliado seu morre ou é sacrificado e 2 quando um inimigo morre. Cartas com \"Almas X:\" gastam X Almas para um efeito extra; sem Almas suficientes, fazem só o efeito base.",
       color: ESPECTRAL,
+    });
+  }
+
+  /** O herói joga com Sombra (Assassino)? Então a caixa de Sombra fica no canto, no lugar das luas e dos frascos. */
+  private temSombras(): boolean {
+    return this.app.content.characters[this.game.heroId]?.sombras === true;
+  }
+
+  /**
+   * Contador de Sombra (Assassino), como a caixa de Almas: três losangos (quatro com Olhos na Escuridão) que acendem em roxo e o
+   * número. A Sombra não some no fim do turno; um ataque jogado com ela consome 1 e causa +50% de dano.
+   */
+  private sombras(): void {
+    const { ctx, game } = this;
+    if (!this.temSombras()) return;
+    const n = game.view.player.statuses["umbra"] ?? 0;
+    const x0 = 6, y0 = 166, h = 16;
+    const numero = `${n}`;
+    const larguraDoNumero = Math.ceil(measurer(ctx, 12, true)(numero)), larguraDaPalavra = Math.ceil(measurer(ctx, 8, false)("Sombra"));
+    const w = 6 + larguraDoNumero + 3 + larguraDaPalavra + 4 + 3 * 8;
+    outlined(ctx, x0, y0, w, h, SOMBRA_ESCURA);
+    for (let i = 0; i < 3; i++) {
+      const cx = x0 + 6 + i * 8, cy = y0 + 8;
+      const cor = i < n ? SOMBRA_VIVA : SOMBRA_APAGADA;
+      rect(ctx, cx - 1, cy - 3, 3, 7, cor);
+      rect(ctx, cx - 3, cy - 1, 7, 3, cor);
+    }
+    const nx = x0 + 6 + 3 * 8 + 1;
+    text(ctx, numero, nx, y0 + 3, { size: 12, bold: true, color: SOMBRA_VIVA });
+    text(ctx, "Sombra", nx + larguraDoNumero + 3, y0 + 5, { color: C.mist, shadow: false });
+    this.hotspots.push({
+      key: "sombras", rect: { x: x0 - 2, y: y0 - 2, w: w + 4, h: h + 4 }, title: `Sombra: ${n}`,
+      body: "Máximo 3. Um ataque jogado com Sombra consome 1 e causa +50% de dano (arredondado para cima); cartas com \"Emboscada:\" só fazem o efeito extra se gastarem Sombra. Cada esquiva dá 1 Sombra. Não some no fim do turno.",
+      color: SOMBRA_VIVA,
     });
   }
 

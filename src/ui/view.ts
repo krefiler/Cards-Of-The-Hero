@@ -315,6 +315,9 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
       return { delay: 120, fx: [{ type: "float", target: "player", text: `+${name}`, color: "debuff" }] };
     }
 
+    case "dodge":
+      return { delay: 260, fx: [{ type: "float", target: "player", text: "ESQUIVOU!", color: "buff" }] };
+
     case "reaction":
       return { delay: 520, fx: [{ type: "banner", text: `${ev.name}!` }] };
 

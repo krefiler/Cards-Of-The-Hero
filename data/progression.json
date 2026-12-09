@@ -2128,6 +2128,748 @@
       "branch": "raizes",
       "floor": 7,
       "slot": 0
+    },
+    {
+      "id": "as-pele-agil",
+      "character": "assassino",
+      "name": "Pele Ágil",
+      "description": "+3 de vida máxima por nível (3 níveis).",
+      "costs": [
+        1,
+        1,
+        1
+      ],
+      "effects": [
+        {
+          "type": "maxHp",
+          "amount": 3
+        }
+      ],
+      "branch": "tronco",
+      "floor": 0,
+      "slot": 0
+    },
+    {
+      "id": "as-heranca-das-sombras",
+      "character": "assassino",
+      "name": "Herança das Sombras",
+      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "heritage",
+          "rarity": "uncommon",
+          "choices": 3
+        }
+      ],
+      "branch": "tronco",
+      "floor": 0,
+      "slot": 1
+    },
+    {
+      "id": "as-corte-firme",
+      "character": "assassino",
+      "name": "Corte Firme",
+      "description": "Corte Profundo aplica +1 Sangramento.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "as-corte-profundo",
+          "amount": 1,
+          "status": "bleed"
+        }
+      ],
+      "branch": "sangria",
+      "floor": 1,
+      "slot": 0
+    },
+    {
+      "id": "as-lamina-suja",
+      "character": "assassino",
+      "name": "Lâmina Suja",
+      "description": "Lâmina Serrilhada aplica +1 Sangramento por golpe.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "as-lamina-serrilhada",
+          "amount": 1,
+          "status": "bleed"
+        }
+      ],
+      "branch": "sangria",
+      "floor": 2,
+      "slot": 0
+    },
+    {
+      "id": "as-ferida-funda",
+      "character": "assassino",
+      "name": "Ferida Funda",
+      "description": "Ferida Aberta causa +2 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "as-ferida-aberta",
+          "amount": 2
+        }
+      ],
+      "branch": "sangria",
+      "floor": 2,
+      "slot": 1
+    },
+    {
+      "id": "as-sangue-quente",
+      "character": "assassino",
+      "name": "Sangue Quente",
+      "description": "Sangria compra 1 carta.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardAppend",
+          "card": "as-sangria",
+          "effect": {
+            "type": "draw",
+            "amount": 1
+          }
+        }
+      ],
+      "branch": "sangria",
+      "floor": 3,
+      "slot": 0
+    },
+    {
+      "id": "as-ferida-fresca",
+      "character": "assassino",
+      "name": "Ferida Fresca",
+      "description": "O 1º Sangramento que você aplica em cada combate tem +2.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "firstStatusBonus",
+          "amount": 2,
+          "status": "bleed"
+        }
+      ],
+      "branch": "sangria",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "as-sanguessuga",
+      "character": "assassino",
+      "name": "Sanguessuga",
+      "description": "Sede de Sangue cura até 6 por turno (era 4).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "sanguessuga",
+          "amount": 2
+        }
+      ],
+      "branch": "sangria",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "as-corte-duplo",
+      "character": "assassino",
+      "name": "Corte Duplo",
+      "description": "O segundo golpe do Golpe de Adaga aplica 1 Sangramento.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardAppend",
+          "card": "as-golpe-de-adaga",
+          "effect": {
+            "type": "applyStatus",
+            "status": "bleed",
+            "amount": 1
+          }
+        }
+      ],
+      "branch": "sangria",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "as-veia-exposta",
+      "character": "assassino",
+      "name": "Veia Exposta",
+      "description": "Inimigos com Sangramento recebem +1 de dano de ataques.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "veia-exposta",
+          "amount": 1
+        }
+      ],
+      "branch": "sangria",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "as-sangue-no-chao",
+      "character": "assassino",
+      "name": "Sangue no Chão",
+      "description": "Quando um inimigo com Sangramento morre, metade do Sangramento passa para outro inimigo.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "sangue-no-chao",
+          "amount": 1
+        }
+      ],
+      "branch": "sangria",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "as-furia-sangrenta",
+      "character": "assassino",
+      "name": "Fúria Sangrenta",
+      "description": "Aplicar 3 ou mais Sangramento de uma vez dá 2 de bloqueio.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "furia-sangrenta",
+          "amount": 1
+        }
+      ],
+      "branch": "sangria",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "as-coagulo-lento",
+      "character": "assassino",
+      "name": "Coágulo Lento",
+      "description": "O Sangramento de inimigos com 10 ou mais não diminui.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "coagulo-lento",
+          "amount": 1
+        }
+      ],
+      "branch": "sangria",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "as-rio-de-sangue",
+      "character": "assassino",
+      "name": "Rio de Sangue",
+      "description": "Inimigos com 10 ou mais Sangramento também ficam Fracos.",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "rio-de-sangue",
+          "amount": 1
+        }
+      ],
+      "branch": "sangria",
+      "floor": 7,
+      "slot": 0
+    },
+    {
+      "id": "as-olhos-na-escuridao",
+      "character": "assassino",
+      "name": "Olhos na Escuridão",
+      "description": "Sombra máxima 4.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "olhos-na-escuridao",
+          "amount": 1
+        }
+      ],
+      "branch": "sombra",
+      "floor": 1,
+      "slot": 0
+    },
+    {
+      "id": "as-passo-leve",
+      "character": "assassino",
+      "name": "Passo Leve",
+      "description": "O 1º Passo Sombrio de cada combate custa 0.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "passo-leve",
+          "amount": 1
+        }
+      ],
+      "branch": "sombra",
+      "floor": 2,
+      "slot": 0
+    },
+    {
+      "id": "as-emboscada-rapida",
+      "character": "assassino",
+      "name": "Emboscada Rápida",
+      "description": "Golpe Traiçoeiro causa +3 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "as-golpe-traicoeiro",
+          "amount": 3
+        }
+      ],
+      "branch": "sombra",
+      "floor": 2,
+      "slot": 1
+    },
+    {
+      "id": "as-reflexo",
+      "character": "assassino",
+      "name": "Reflexo",
+      "description": "A 1ª esquiva de cada combate dá 2 Sombra (em vez de 1).",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "reflexo",
+          "amount": 1
+        }
+      ],
+      "branch": "sombra",
+      "floor": 3,
+      "slot": 0
+    },
+    {
+      "id": "as-fumaca-densa",
+      "character": "assassino",
+      "name": "Fumaça Densa",
+      "description": "Bomba de Fumaça aplica +1 Fraco.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "as-bomba-de-fumaca",
+          "amount": 1,
+          "status": "weak"
+        }
+      ],
+      "branch": "sombra",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "as-golpe-pelas-costas",
+      "character": "assassino",
+      "name": "Golpe pelas Costas",
+      "description": "Ataques com Sombra causam +60% (em vez de +50%).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "golpe-pelas-costas",
+          "amount": 1
+        }
+      ],
+      "branch": "sombra",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "as-sombra-protetora",
+      "character": "assassino",
+      "name": "Sombra Protetora",
+      "description": "Ao consumir Sombra, ganhe 2 de bloqueio.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "sombra-protetora",
+          "amount": 1
+        }
+      ],
+      "branch": "sombra",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "as-manto-longo",
+      "character": "assassino",
+      "name": "Manto Longo",
+      "description": "Manto da Noite dá +1 Sombra.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardAppend",
+          "card": "as-manto-da-noite",
+          "effect": {
+            "type": "applyStatus",
+            "status": "umbra",
+            "amount": 1,
+            "to": "self"
+          }
+        }
+      ],
+      "branch": "sombra",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "as-contra-golpe",
+      "character": "assassino",
+      "name": "Contra-Golpe",
+      "description": "Contra-Ataque causa +3 de dano.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "as-contra-ataque",
+          "amount": 3,
+          "status": "counter"
+        }
+      ],
+      "branch": "sombra",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "as-silencio",
+      "character": "assassino",
+      "name": "Silêncio",
+      "description": "Emboscadas também compram 1 carta.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "silencio",
+          "amount": 1
+        }
+      ],
+      "branch": "sombra",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "as-esquiva-dupla",
+      "character": "assassino",
+      "name": "Esquiva Dupla",
+      "description": "A 1ª carta de Esquiva de cada turno dá +1 Esquiva.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "esquiva-dupla",
+          "amount": 1
+        }
+      ],
+      "branch": "sombra",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "as-senhor-da-noite",
+      "character": "assassino",
+      "name": "Senhor da Noite",
+      "description": "O 1º ataque com Sombra de cada turno não consome a Sombra.",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "senhor-da-noite",
+          "amount": 1
+        }
+      ],
+      "branch": "sombra",
+      "floor": 7,
+      "slot": 0
+    },
+    {
+      "id": "as-fio-afiado",
+      "character": "assassino",
+      "name": "Fio Afiado",
+      "description": "Golpe de Adaga causa +1 de dano por golpe.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "as-golpe-de-adaga",
+          "amount": 1
+        }
+      ],
+      "branch": "laminas",
+      "floor": 1,
+      "slot": 0
+    },
+    {
+      "id": "as-mao-rapida",
+      "character": "assassino",
+      "name": "Mão Rápida",
+      "description": "Adaga Arremessada causa +2 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "as-adaga-arremessada",
+          "amount": 2
+        }
+      ],
+      "branch": "laminas",
+      "floor": 2,
+      "slot": 0
+    },
+    {
+      "id": "as-bolso-fundo",
+      "character": "assassino",
+      "name": "Bolso Fundo",
+      "description": "Preparação compra +1 carta.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardAppend",
+          "card": "as-preparacao",
+          "effect": {
+            "type": "draw",
+            "amount": 1
+          }
+        }
+      ],
+      "branch": "laminas",
+      "floor": 2,
+      "slot": 1
+    },
+    {
+      "id": "as-estocada-precisa",
+      "character": "assassino",
+      "name": "Estocada Precisa",
+      "description": "Estocada Rápida causa +1 de dano por golpe.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "as-estocada-rapida",
+          "amount": 1
+        }
+      ],
+      "branch": "laminas",
+      "floor": 3,
+      "slot": 0
+    },
+    {
+      "id": "as-leque-largo",
+      "character": "assassino",
+      "name": "Leque Largo",
+      "description": "Corte em Leque causa +2 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "as-corte-em-leque",
+          "amount": 2
+        }
+      ],
+      "branch": "laminas",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "as-mil-cortes-afiados",
+      "character": "assassino",
+      "name": "Mil Cortes Afiados",
+      "description": "Mil Cortes causa +1 de dano por golpe.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "as-mil-cortes",
+          "amount": 1
+        }
+      ],
+      "branch": "laminas",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "as-arsenal",
+      "character": "assassino",
+      "name": "Arsenal",
+      "description": "A Dança das Lâminas dá 1 Adaga extra no 1º turno.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "arsenal",
+          "amount": 1
+        }
+      ],
+      "branch": "laminas",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "as-ritmo",
+      "character": "assassino",
+      "name": "Ritmo",
+      "description": "O 3º ataque de cada turno compra 1 carta.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "ritmo",
+          "amount": 1
+        }
+      ],
+      "branch": "laminas",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "as-lamina-leve",
+      "character": "assassino",
+      "name": "Lâmina Leve",
+      "description": "O 1º ataque de custo 0 de cada turno causa +3 de dano.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "lamina-leve",
+          "amount": 1
+        }
+      ],
+      "branch": "laminas",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "as-tempestade-afiada",
+      "character": "assassino",
+      "name": "Tempestade Afiada",
+      "description": "Tempestade de Aço golpeia 4 vezes.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "tempestade-afiada",
+          "amount": 1
+        }
+      ],
+      "branch": "laminas",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "as-execucao-rapida",
+      "character": "assassino",
+      "name": "Execução Rápida",
+      "description": "Execução custa 1 a menos.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "execucao-rapida",
+          "amount": 1
+        }
+      ],
+      "branch": "laminas",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "as-mil-laminas",
+      "character": "assassino",
+      "name": "Mil Lâminas",
+      "description": "A cada 4 ataques jogados no turno, ganhe 1 de energia (no máximo 1 por turno).",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "mil-laminas",
+          "amount": 1
+        }
+      ],
+      "branch": "laminas",
+      "floor": 7,
+      "slot": 0
     }
   ],
   "workshop": [
@@ -2294,6 +3036,35 @@
           "id": "raizes",
           "name": "Raízes",
           "description": "Controle e fúria: Enraizamento e aliados que batem mais forte."
+        }
+      ]
+    },
+    {
+      "character": "assassino",
+      "floorCosts": [
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        3
+      ],
+      "branches": [
+        {
+          "id": "sangria",
+          "name": "Sangria",
+          "description": "Sangramento: cada golpe cobra vida, e golpes múltiplos cobram mais."
+        },
+        {
+          "id": "sombra",
+          "name": "Sombra",
+          "description": "Emboscadas e Esquiva: a Sombra faz os ataques pesarem e a esquiva a alimenta."
+        },
+        {
+          "id": "laminas",
+          "name": "Lâminas",
+          "description": "Golpes múltiplos e cartas de custo 0: velocidade e volume de ataques."
         }
       ]
     }

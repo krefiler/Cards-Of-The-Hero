@@ -606,7 +606,7 @@ describe("seleção de personagem com três opções", () => {
   it("a tela de escolha tem seis retratos na grade (3 colunas), dentro da tela", () => {
     const app = mk();
     toSelect(app);
-    expect(app.characters.map((c) => c.id)).toEqual(["guerreiro", "mago", ELFA, "espadachim", "bruxa_astral", "alquimista", "guardiao", "necromante"]);
+    expect(app.characters.map((c) => c.id)).toEqual(["guerreiro", "mago", ELFA, "espadachim", "bruxa_astral", "alquimista", "guardiao", "necromante", "assassino"]);
     const rects = [0, 1, 2, 3, 4, 5].map((i) => characterTileRect(i));
     for (const r of rects) {
       expect(r.x).toBeGreaterThanOrEqual(0);

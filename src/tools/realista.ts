@@ -21,7 +21,7 @@ const VALOR_DO_TALENTO: Record<string, number> = { maxHp: 4, heritage: 3, combat
  * Ramo principal de quem tem árvore nova: o especialista escolhe pelo arquétipo do herói (o mesmo que pesa nas cartas dele: o Necromante e o Guardião do
  * especialista jogam de aliados, então o Ossário e o Bosque); o genérico usa sempre o ramo do meio.
  */
-const RAMO_DO_ESPECIALISTA: Record<string, string> = { necromante: "ossario", guardiao: "bosque" };
+const RAMO_DO_ESPECIALISTA: Record<string, string> = { necromante: "ossario", guardiao: "bosque", assassino: "sangria" };
 
 function ramoPrincipal(content: Content, character: string, robo: Robo): string {
   const ramos = treeOf(content, character)!.branches.map((b) => b.id);
@@ -149,7 +149,7 @@ const pc = (k: number, n: number) => `${((100 * k) / n).toFixed(0)}%`.padStart(4
 
 function tabelas(dir: string): string[] {
   const todos = readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(`${dir}/${f}`, "utf8")) as Contagens);
-  const ordemH = ["guerreiro", "mago", "elfa", "espadachim", "bruxa_astral", "alquimista", "guardiao", "necromante"];
+  const ordemH = ["guerreiro", "mago", "elfa", "espadachim", "bruxa_astral", "alquimista", "guardiao", "necromante", "assassino"];
   const ordemP: PerfilDeProgressao[] = ["novo", "medio", "maximo"];
   const out: string[] = [];
   out.push("Vitória por ato (A1 | A2 | run) e vida: % das runs. Linha: herói, robô; colunas: perfil novo / médio / máximo");

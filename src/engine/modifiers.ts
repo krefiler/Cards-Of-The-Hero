@@ -28,7 +28,11 @@ export function modifiedCard(def: CardDef, mods: readonly Modifier[]): CardDef {
   const anexos = mods.flatMap((m) => (m.type === "cardAppend" && m.card === base ? [m.effect] : []));
   const desconto = sumModifiers(mods, "bloodDiscount"); // Sangue Frio: as cartas de Sangue cobram menos vida
   if (own.length === 0 && anexos.length === 0 && !(desconto > 0 && def.effects.some((e) => e.type === "loseHp"))) return def;
-  const efeitos = def.effects.map((e): Effect => {
+  const ajusta = (e: Effect): Effect => {
+    if (e.type === "repeat") {
+      const dentro = e.effects.map(ajusta); // Lâmina Suja: o bônus vale em cada golpe repetido
+      return dentro.every((x, i) => x === e.effects[i]) ? e : { ...e, effects: dentro };
+    }
     const start = (e as { amount?: number }).amount;
     if (start === undefined) return e;
     if (e.type === "loseHp" && desconto > 0) return start - desconto === start ? e : { ...e, amount: Math.max(0, start - desconto) };
@@ -39,7 +43,8 @@ export function modifiedCard(def: CardDef, mods: readonly Modifier[]): CardDef {
       else if (e.type === "applyStatus" && m.type === "cardStatus" && (m.status === undefined || m.status === e.status) && start > 0) amount += m.amount;
     }
     return amount === start ? e : ({ ...e, amount } as Effect);
-  });
+  };
+  const efeitos = def.effects.map(ajusta);
   const effects = [...efeitos, ...anexos];
   return effects.length === def.effects.length && effects.every((e, i) => e === def.effects[i]) ? def : { ...def, effects };
 }
