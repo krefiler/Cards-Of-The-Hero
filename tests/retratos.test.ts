@@ -75,8 +75,8 @@ describe("arquivos dos retratos", () => {
     expect(tamanho("espadachim_arcano_rosto_expressoes_pixel_48.png")).toEqual({ w: 3 * 48, h: 48 }); // HUD de combate: 3 quadros de 48x48
     expect(tamanho("espadachim_arcano_icone_pixel_32.png")).toEqual({ w: 32, h: 32 });
     expect(tamanho("espadachim_arcano_icone_pixel_48.png")).toEqual({ w: 48, h: 48 });
-    // O card em pixel art tem 136x235 de verdade (metade das medidas 272x470 do JSON): o jogo usa a medida real da imagem.
-    expect(tamanho("espadachim_arcano_card_selecao_pixel.png")).toEqual({ w: 136, h: 235 });
+    // O card em pixel art tem 272x470, as medidas do JSON; o jogo usa a medida real da imagem.
+    expect(tamanho("espadachim_arcano_card_selecao_pixel.png")).toEqual({ w: 272, h: 470 });
     expect(json().card_selecao).toMatchObject({ largura: 272, altura: 470 });
   });
 
@@ -105,7 +105,7 @@ describe("carregarRetratos", () => {
       "espadachim_arcano_rosto_expressoes_pixel.png",
     ].map((n) => pasta + n));
     expect(a).toBeInstanceOf(Retratos);
-    expect(a.card).toEqual({ largura: 136, altura: 235 });
+    expect(a.card).toEqual({ largura: 272, altura: 470 });
     expect(a.rosto).toEqual({ largura: 96, altura: 96 });
     expect(a.tamanhosDeIcone.sort()).toEqual(["32", "48"]);
     expect(b.quadroDe("dano")).toBe(1);
@@ -132,20 +132,20 @@ describe("desenhar", () => {
     return carregarRetratos(URL_RET, deps().d);
   }
 
-  it("o card sai sem suavização, em escala inteira, com a medida real (136x235 px = 68 x 117,5 unidades)", async () => {
+  it("o card sai sem suavização, em escala inteira, com a medida real (272x470 px = 136 x 235 unidades)", async () => {
     const r = await ret();
     const { ctx, calls, store } = fakeCtx();
     const t = r.desenharCard(ctx, 10, 20, 1, 2);
     const d = draws(calls)[0]!.args as number[];
     expect(imagemDe(draws(calls)[0]!)).toBe("espadachim_arcano_card_selecao_pixel.png");
-    expect(d.slice(1, 5)).toEqual([0, 0, 136, 235]);
-    expect(d.slice(5)).toEqual([10, 20, 68, 117.5]);
-    expect(t).toEqual({ w: 68, h: 117.5 });
+    expect(d.slice(1, 5)).toEqual([0, 0, 272, 470]);
+    expect(d.slice(5)).toEqual([10, 20, 136, 235]);
+    expect(t).toEqual({ w: 136, h: 235 });
     expect(store["imageSmoothingEnabled"]).toBe(false);
     expect(calls.map((c) => c.fn)).toEqual(expect.arrayContaining(["save", "drawImage", "restore"]));
     // 2x dobra.
     const dois = fakeCtx();
-    expect(r.desenharCard(dois.ctx, 0, 0, 2, 2)).toEqual({ w: 136, h: 235 });
+    expect(r.desenharCard(dois.ctx, 0, 0, 2, 2)).toEqual({ w: 272, h: 470 });
   });
 
   it("o rosto: o quadro N da tira fica em x = N × 96, e mede 48 unidades (96 px)", async () => {
@@ -225,7 +225,7 @@ describe("tela de seleção de herói", () => {
     const cards = draws(s.calls).filter((c) => imagemDe(c) === "espadachim_arcano_card_selecao_pixel.png");
     expect(cards).toHaveLength(1);
     const d = cards[0]!.args as number[];
-    expect(d.slice(1, 5)).toEqual([0, 0, 136, 235]); // a medida real, sem esticar
+    expect(d.slice(1, 5)).toEqual([0, 0, 272, 470]); // a medida real, sem esticar
     expect([d[7], d[8]]).toEqual([68, 117.5]);
     // O card fica dentro do painel do selecionado (à direita da grade).
     const p = SELECT_DETAIL;
