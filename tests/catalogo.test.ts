@@ -51,16 +51,13 @@ describe("catálogo de sprites", () => {
     expect(app.game.heroEfeitos).toBe(SPRITES["espadachim_arcano"]!.efeitos);
   });
 
-  it("o espadachim usa a v8, e todos os arquivos que ela e os efeitos citam existem", () => {
+  it("o espadachim usa a v9, e todos os arquivos que ela e os efeitos citam existem", () => {
     const { folha, efeitos } = SPRITES["espadachim_arcano"]!;
-    expect(folha).toMatch(/espadachim_arcano_160_v8\.json$/);
+    expect(folha).toMatch(/espadachim_arcano_160_v9\.json$/);
     expect(existsSync(noDisco(folha))).toBe(true);
     expect(existsSync(noDisco(folha.replace(/\.json$/, ".png")))).toBe(true); // a folha, com o mesmo nome
-    const def = JSON.parse(readFileSync(noDisco(folha), "utf8"));
-    // O JSON v8 ainda cita o efeito antigo e o escudo (ficam na pasta).
-    for (const chave of ["efeito", "efeito_escudo"]) {
-      expect(existsSync(noDisco(pasta(folha) + def[chave].arquivo)), `${chave}: ${def[chave].arquivo}`).toBe(true);
-    }
+    // A v9 não cita mais o efeito antigo nem o escudo: o JSON só tem frame, âncora e animações.
+    expect(Object.keys(JSON.parse(readFileSync(noDisco(folha), "utf8"))).sort()).toEqual(["ancora", "animacoes", "frame"]);
     expect(existsSync(noDisco(efeitos!))).toBe(true);
     const fx = JSON.parse(readFileSync(noDisco(efeitos!), "utf8"));
     for (const [nome, e] of Object.entries(fx.efeitos) as [string, { arquivo: string }][]) {
@@ -69,11 +66,11 @@ describe("catálogo de sprites", () => {
     expect(Object.keys(fx.efeitos).sort()).toEqual(["aura_atras", "aura_frente", "combo", "corte_arcano", "corte_dimensional", "corte_em_arco", "escudo_arcano", "estocada", "golpe_final", "impacto", "redemoinho"]);
   });
 
-  it("a pasta tem a folha v8 e o escudo v6, mais o efeito antigo e a pasta efeitos/ (outras versões podem continuar lá, sem uso)", () => {
+  it("a pasta tem a folha v9 e o escudo v6, mais o efeito antigo e a pasta efeitos/ (outras versões podem continuar lá, sem uso)", () => {
     const itens = readdirSync(noDisco(pasta(SPRITES["espadachim_arcano"]!.folha))).sort();
     // (A pasta retratos/ guarda a arte de seleção e os rostos; ainda não é usada pelo jogo.)
     expect(itens).toEqual(expect.arrayContaining([
-      "efeitos", "espadachim_arcano_160_v8.json", "espadachim_arcano_160_v8.png", "espadachim_arcano_efeito.png", "espadachim_arcano_escudo_v6.png", "retratos",
+      "efeitos", "espadachim_arcano_160_v9.json", "espadachim_arcano_160_v9.png", "espadachim_arcano_efeito.png", "espadachim_arcano_escudo_v6.png", "retratos",
     ]));
   });
   it("toda carta com `efeito` aponta para um efeito que existe no JSON do herói dela (e as do Arcano escolhem o efeito certo)", () => {

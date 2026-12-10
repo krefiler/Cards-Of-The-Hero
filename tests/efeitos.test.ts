@@ -358,7 +358,7 @@ describe("tipoDeJogada", () => {
 // ---------------------------------------------------------------- No combate
 
 const depsSprite = (): DepsDeCarregamento => ({
-  json: async () => lerJson("espadachim_arcano_160_v8.json"),
+  json: async () => lerJson("espadachim_arcano_160_v9.json"),
   imagem: async (url) => ({ width: url.includes("escudo") ? 960 : 54 * 160, height: 160, nome: url.includes("escudo") ? "escudo" : "folha" } as unknown as Fonte),
   criarCanvas: (w, h) => ({ width: w, height: h, getContext: () => fakeCtx().ctx, nome: "tinta" }) as never,
 });
@@ -516,7 +516,7 @@ describe("efeitos no combate", () => {
     expect(camadas(c)).toHaveLength(2);
     c.frames(300); // bem depois da animação de vitória
     expect(camadas(c)).toHaveLength(2); // seguem girando
-    expect(c.r.heroAnim!.quadro).toBe(45);
+    expect([41, 42, 43, 44, 45]).toContain(c.r.heroAnim!.quadro);
     for (const e of camadas(c)) {
       expect(e.duracaoMs).toBeUndefined();
       expect(e.y).toBe(CHAO_Y - (AURA_CENTRO_PX * ESCALA_SPRITE) / 2);

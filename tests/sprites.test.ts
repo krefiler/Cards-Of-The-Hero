@@ -18,7 +18,15 @@ const DIR = new URL("../public/assets/sprites/herois/espadachim_arcano/", import
 const URL_JSON = SPRITES["espadachim_arcano"]!.folha;
 /** Os quadros de `de` a `ate`, inclusive. */
 const faixa = (de: number, ate: number): number[] => Array.from({ length: ate - de + 1 }, (_, i) => de + i);
-const realJson = () => JSON.parse(readFileSync(new URL("espadachim_arcano_160_v8.json", DIR), "utf8"));
+const jsonDaFolha = () => JSON.parse(readFileSync(new URL("espadachim_arcano_160_v9.json", DIR), "utf8"));
+// A v9 traz só frame/âncora/animações (formato do Guerreiro e da Maga); os testes do carregador ainda
+// exercitam os campos opcionais de efeito, então juntamos os antigos aqui.
+const realJson = () => ({
+  ...jsonDaFolha(),
+  efeito: { arquivo: "espadachim_arcano_efeito.png", quadros: [0, 1, 2, 3, 4, 5], fps: 12, loop: false },
+  efeito_escudo: { arquivo: "espadachim_arcano_escudo_v6.png", quadros: [0, 1, 2, 3, 4, 5], fps: 10, loop: false },
+  efeito_corte_dimensional: { arquivo: "espadachim_arcano_corte_dimensional.png", quadros: [0, 1, 2, 3, 4, 5, 6, 7], fps: 12, loop: false },
+});
 const pngSize = (name: string) => {
   const b = readFileSync(new URL(name, DIR));
   return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
@@ -68,7 +76,7 @@ beforeEach(() => { limparCacheDeSprites(); limparCacheDeEfeitos(); });
 describe("arquivos do Espadachim Arcano", () => {
   it("estão em public/assets/sprites/herois/espadachim_arcano/", () => {
     for (const f of [
-      "espadachim_arcano_160_v8.png", "espadachim_arcano_160_v8.json", "espadachim_arcano_escudo_v6.png", "espadachim_arcano_efeito.png",
+      "espadachim_arcano_160_v9.png", "espadachim_arcano_160_v9.json", "espadachim_arcano_escudo_v6.png", "espadachim_arcano_efeito.png",
       "efeitos/espadachim_efeitos.json",
       "efeitos/espadachim_corte_arcano.png", "efeitos/espadachim_impacto.png", "efeitos/espadachim_redemoinho.png", "efeitos/espadachim_estocada.png",
     ]) {
@@ -81,7 +89,7 @@ describe("arquivos do Espadachim Arcano", () => {
   });
 
   it("o JSON tem exatamente o formato combinado (chaves em português)", () => {
-    expect(realJson()).toEqual({
+    expect(jsonDaFolha()).toEqual({
       frame: { largura: 160, altura: 160 },
       ancora: { x: 80, y: 152 },
       animacoes: {
@@ -90,17 +98,14 @@ describe("arquivos do Espadachim Arcano", () => {
         dano: { quadros: faixa(22, 25), fps: 10, loop: false },
         morrer: { quadros: faixa(26, 33), fps: 8, loop: false },
         defesa: { quadros: faixa(34, 39), fps: 10, loop: false },
-        vitoria: { quadros: faixa(40, 45), fps: 8, loop: false },
+        vitoria: { quadros: [41, 42, 43, 44, 45, 44, 43, 42], fps: 8, loop: true },
         habilidade: { quadros: faixa(46, 53), fps: 12, loop: false },
       },
-      efeito: { arquivo: "espadachim_arcano_efeito.png", quadros: [0, 1, 2, 3, 4, 5], fps: 12, loop: false },
-      efeito_escudo: { arquivo: "espadachim_arcano_escudo_v6.png", quadros: [0, 1, 2, 3, 4, 5], fps: 10, loop: false },
-      efeito_corte_dimensional: { arquivo: "espadachim_arcano_corte_dimensional.png", quadros: [0, 1, 2, 3, 4, 5, 6, 7], fps: 12, loop: false },
     });
   });
 
   it("a folha é horizontal, com os 54 quadros de 160x160; o escudo tem 6", () => {
-    expect(pngSize("espadachim_arcano_160_v8.png")).toEqual({ w: 54 * 160, h: 160 });
+    expect(pngSize("espadachim_arcano_160_v9.png")).toEqual({ w: 54 * 160, h: 160 });
     expect(pngSize("espadachim_arcano_escudo_v6.png")).toEqual({ w: 6 * 160, h: 160 });
   });
 });
@@ -115,7 +120,7 @@ describe("carregarSprite", () => {
     expect(chamadas.json).toBe(1);
     // O efeito do golpe antigo não é mais carregado (o corte arcano o substitui); o escudo continua.
     expect(chamadas.imagem).toEqual([
-      "/assets/sprites/herois/espadachim_arcano/espadachim_arcano_160_v8.png",
+      "/assets/sprites/herois/espadachim_arcano/espadachim_arcano_160_v9.png",
       "/assets/sprites/herois/espadachim_arcano/espadachim_arcano_escudo_v6.png",
     ]);
     expect(a).not.toBe(b); // cada um tem o seu estado de animação
@@ -388,7 +393,7 @@ describe("o herói animado no combate", () => {
     // Os dados citam o nome no catálogo; o catálogo aponta para a v8.
     expect(C.characters["espadachim"]!.spriteAnimado).toBe("espadachim_arcano");
     expect(caminhosDoSprite("espadachim_arcano")).toEqual({ folha: URL_JSON, efeitos: URL_FX, retratos: expect.stringMatching(/retratos\/espadachim_arcano_retratos\.json$/), rostoCombate: expect.stringMatching(/retratos\/espadachim_arcano_rosto_expressoes_pixel_48\.png$/) });
-    expect(URL_JSON).toMatch(/espadachim_arcano_160_v8\.json$/);
+    expect(URL_JSON).toMatch(/espadachim_arcano_160_v9\.json$/);
     expect(C.characters["mago"]!.spriteAnimado).toBe("maga");
     expect(C.characters["guerreiro"]!.spriteAnimado).toBe("guerreiro");
     expect(C.characters["elfa"]!.spriteAnimado).toBeUndefined();
@@ -548,13 +553,15 @@ describe("animações da v2: defesa e vitória", () => {
     expect(s.nome).toBe("parado");
   });
 
-  it("'vitoria' toca os quadros 40 a 45 a 8 fps e congela no último, sem voltar a 'parado'", async () => {
+  it("'vitoria' (v9) vai de 41 a 45 e volta a 42 a 8 fps, em loop, sem voltar a 'parado'", async () => {
     const s = await novo();
     s.tocar("vitoria");
-    s.atualizar(1000 / 8 * 5.5);
+    s.atualizar(1000 / 8 * 4.5);
     expect([s.nome, s.quadro]).toEqual(["vitoria", 45]);
     s.atualizar(60_000);
-    expect([s.nome, s.quadro, s.terminou]).toEqual(["vitoria", 45, true]);
+    expect(s.nome).toBe("vitoria");
+    expect([41, 42, 43, 44, 45]).toContain(s.quadro);
+    expect(s.terminou).toBe(false);
   });
 
   it("nenhuma animação precisa de ajuste em y: os pés da v8 já ficam no mesmo lugar", async () => {
@@ -679,7 +686,7 @@ describe("defesa e vitória no combate", () => {
     expect(escudos(c)).toHaveLength(0);
   });
 
-  it("vencer o combate: toca 'vitoria' e congela no último quadro (até a tela de recompensa)", async () => {
+  it("vencer o combate: toca 'vitoria' em loop (até a tela de recompensa)", async () => {
     const c = await combate();
     c.g.state.enemies.forEach((e) => { e.hp = 1; });
     c.g.view.enemies.forEach((e) => { e.hp = 1; });
@@ -688,7 +695,8 @@ describe("defesa e vitória no combate", () => {
     for (let i = 0; i < 300 && c.anim()!.nome !== "vitoria"; i++) c.frames(1, 16);
     expect(c.anim()!.nome).toBe("vitoria");
     c.frames(120, 16);
-    expect([c.anim()!.nome, c.anim()!.quadro]).toEqual(["vitoria", 45]);
+    expect(c.anim()!.nome).toBe("vitoria");
+    expect([41, 42, 43, 44, 45]).toContain(c.anim()!.quadro);
     expect(c.g.result).toBe("won");
   });
 
