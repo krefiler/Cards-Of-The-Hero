@@ -388,7 +388,7 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
 
     case "moon":
       view.fase = ev.phase;
-      return { delay: 700, fx: [{ type: "banner", text: `Lua ${NOMES_DAS_FASES[ev.phase]}!` }] };
+      return { delay: 700, fx: [{ type: "banner", text: `Lua ${NOMES_DAS_FASES[ev.phase]}!` }, { type: "efeitoNoHeroi", nome: "troca_fase" }] };
 
     case "instability":
       view.instabilidade = ev.total;

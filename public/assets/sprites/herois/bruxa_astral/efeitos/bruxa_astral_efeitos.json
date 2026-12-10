@@ -91,6 +91,64 @@
       ],
       "fps": 12,
       "loop": false
+    },
+    "escudo_luar": {
+      "arquivo": "bruxa_astral_escudo_luar.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "troca_fase": {
+      "arquivo": "bruxa_astral_troca_fase.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "aura_atras": {
+      "arquivo": "bruxa_astral_aura_atras.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": true
+    },
+    "aura_frente": {
+      "arquivo": "bruxa_astral_aura_frente.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": true
     }
   }
 }

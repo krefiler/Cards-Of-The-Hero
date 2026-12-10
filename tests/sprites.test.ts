@@ -801,7 +801,7 @@ describe("a folha da Bruxa Astral (v5)", () => {
     expect(c.anim()!.quadro).toBeGreaterThanOrEqual(14);
     expect(c.anim()!.quadro).toBeLessThan(16);
   });
-  it("o JSON dos efeitos da Bruxa tem os 6 efeitos de 192x192 (a constelação agora com 8 quadros) e as folhas existem", () => {
+  it("o JSON dos efeitos da Bruxa tem os 10 efeitos de 192x192 e as folhas existem", () => {
     expect(efeitosBruxa()).toEqual({
       frame: { largura: 192, altura: 192 },
       efeitos: {
@@ -811,9 +811,13 @@ describe("a folha da Bruxa Astral (v5)", () => {
         constelacao: { arquivo: "bruxa_astral_constelacao.png", quadros: faixa(0, 7), fps: 10, loop: false },
         colapso_astral: { arquivo: "bruxa_astral_colapso_astral.png", quadros: faixa(0, 7), fps: 12, loop: false },
         cristal_astral: { arquivo: "bruxa_astral_cristal_astral.png", quadros: faixa(0, 7), fps: 12, loop: false },
+        escudo_luar: { arquivo: "bruxa_astral_escudo_luar.png", quadros: faixa(0, 5), fps: 12, loop: false },
+        troca_fase: { arquivo: "bruxa_astral_troca_fase.png", quadros: faixa(0, 7), fps: 12, loop: false },
+        aura_atras: { arquivo: "bruxa_astral_aura_atras.png", quadros: faixa(0, 7), fps: 10, loop: true },
+        aura_frente: { arquivo: "bruxa_astral_aura_frente.png", quadros: faixa(0, 7), fps: 10, loop: true },
       },
     });
-    const largura = { projetil_estelar: 6, cometa: 8, singularidade: 8, constelacao: 8, colapso_astral: 8, cristal_astral: 8 };
+    const largura = { projetil_estelar: 6, cometa: 8, singularidade: 8, constelacao: 8, colapso_astral: 8, cristal_astral: 8, escudo_luar: 6, troca_fase: 8, aura_atras: 8, aura_frente: 8 };
     for (const [nome, n] of Object.entries(largura)) expect(tamanho(`efeitos/bruxa_astral_${nome}.png`), nome).toEqual({ w: n * 192, h: 192 });
   });
 
@@ -824,7 +828,7 @@ describe("a folha da Bruxa Astral (v5)", () => {
     for (const c of cartas) expect(fx, `${c.id}: ${c.efeito}`).toContain(c.efeito);
   });
 
-  it("defesa: o cristal astral (da biblioteca da Bruxa) aparece à frente da mão pelo tempo da defesa, e não o efeito_escudo dos pés", async () => {
+  it("defesa: a lua crescente (escudo_luar, da biblioteca da Bruxa) aparece à frente da mão pelo tempo da defesa, e não o efeito_escudo dos pés", async () => {
     const c = await combateBruxa();
     c.mao("veu-estelar", "projetil-estelar");
     c.g.dispatch({ type: "playCard", handIndex: 0 });
@@ -832,22 +836,35 @@ describe("a folha da Bruxa Astral (v5)", () => {
     expect(c.anim()!.nome).toBe("defesa");
     const escudos = (c.renderer as unknown as { escudos: number[] }).escudos;
     expect(escudos).toHaveLength(0);
-    const e = c.bib()!.ativos.find((x) => x.nome === "cristal_astral")!;
+    const e = c.bib()!.ativos.find((x) => x.nome === "escudo_luar")!;
     expect(e).toBeDefined();
     expect(e.duracaoMs).toBe(600); // o tempo da animação de defesa (6 quadros a 10 fps)
-    expect(e.x).toBeCloseTo(HERO_CX + ESCUDO_PX_POR_EFEITO["cristal_astral"]!.x * ESCALA_SPRITE / 2, 5);
-    expect(e.y).toBeCloseTo(CHAO_Y + ESCUDO_PX_POR_EFEITO["cristal_astral"]!.y * ESCALA_SPRITE / 2, 5);
+    expect(e.x).toBeCloseTo(HERO_CX + ESCUDO_PX_POR_EFEITO["escudo_luar"]!.x * ESCALA_SPRITE / 2, 5);
+    expect(e.y).toBeCloseTo(CHAO_Y + ESCUDO_PX_POR_EFEITO["escudo_luar"]!.y * ESCALA_SPRITE / 2, 5);
     expect(e.x).toBeGreaterThan(HERO_CX + ESCUDO_PX_POR_EFEITO["escudo_arcano"]!.x * ESCALA_SPRITE / 2 - 10); // à frente, como o escudo do Arcano
     c.calls.length = 0;
     c.frames(5, 16);
-    expect(draws(c.calls).some((d) => (d.args[0] as { nome?: string }).nome === "bruxa_astral_cristal_astral")).toBe(true);
+    expect(draws(c.calls).some((d) => (d.args[0] as { nome?: string }).nome === "bruxa_astral_escudo_luar")).toBe(true);
     expect(draws(c.calls).some((d) => (d.args[0] as { nome?: string }).nome === "escudo")).toBe(false);
     c.frames(60, 16);
-    expect(c.efeitos()).not.toContain("cristal_astral");
+    expect(c.efeitos()).not.toContain("escudo_luar");
+  });
+
+  it("Aurora (ataque com bloqueio) levanta a lua na Bruxa, e a troca de fase toca troca_fase nela", async () => {
+    const c = await combateBruxa();
+    c.mao("aurora", "projetil-estelar");
+    c.g.dispatch({ type: "playCard", handIndex: 0, targetIndex: 0 });
+    c.frames(30, 16);
+    expect(c.bib()!.ativos.some((x) => x.nome === "escudo_luar") || c.efeitos().includes("escudo_luar")).toBe(true);
+    const d = await combateBruxa();
+    d.mao("girar-astros", "projetil-estelar");
+    d.g.dispatch({ type: "playCard", handIndex: 0 });
+    d.frames(30, 16);
+    expect(d.efeitos()).toContain("troca_fase");
   });
 
   it("herói sem escudo próprio na biblioteca (efeitos da Bruxa sem o cristal) usa o efeito_escudo do sprite", async () => {
-    const semCristal = () => { const j = efeitosBruxa(); delete j.efeitos.cristal_astral; return j; };
+    const semCristal = () => { const j = efeitosBruxa(); delete j.efeitos.cristal_astral; delete j.efeitos.escudo_luar; return j; };
     const c = await combate(
       (u) => carregarSprite(u, deps({ json: async () => jsonBruxa(), imagem: async (url) => (url.includes("escudo") ? escudoImg() : ({ width: 54 * 160, height: 160, nome: "folha" } as unknown as Fonte)) }).d),
       "bruxa_astral",

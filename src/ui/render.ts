@@ -214,7 +214,14 @@ export const ESCUDO_ARCANO_PX = { x: 74, y: -66 };
  * - cristal_astral (cristal de ~115x158 px da Bruxa, cuja mão chega a ~35 px à frente): centro 84 px à frente, para a borda
  *   esquerda ficar além do rosto dela (~28 px) e a direita (~142 px) antes do primeiro inimigo.
  */
+/** Escala de efeitos de escudo próprios grandes demais no tamanho natural (a lua do quadro de 192 chegaria a 150 px, a altura do herói). */
+export const ESCALA_DO_ESCUDO_PROPRIO: Record<string, number> = { escudo_luar: 0.7 };
+/** Escala do efeito de troca de fase da lua (o anel de runas de 192 px), para caber em volta do corpo da Bruxa. */
+export const ESCALA_DA_TROCA_DE_FASE = 0.7;
 export const ESCUDO_PX_POR_EFEITO: Record<string, { x: number; y: number }> = {
+  // Lua crescente da Bruxa (quadro de 192, a lua ocupa ~95x150 px e fica 20 px à direita do centro do quadro, aberta para o herói):
+  // o centro cai 70 px à frente da mão, para a borda esquerda (~43 px à frente) ficar além do rosto e a direita (~138 px) antes do inimigo.
+  escudo_luar: { x: 66, y: -66 },
   // Costelas de ~77 px de largura e 111 de altura (a base fica 62 px abaixo do centro do quadro): o centro cai 30 px à frente e 62 px
   // acima do chão, para a base ficar nos pés e a borda esquerda (41 px à frente) livre do corpo.
   escudo_ossos: { x: 30, y: -62 },
@@ -712,6 +719,10 @@ export class Renderer {
               this.iniciarHabilidade(tipo === "buff", efeito, jogada?.target === "self" && !sobreInimigos ? null : alvos);
             }
           }
+          // Bruxa: a carta que ataca e também dá bloqueio (Aurora) levanta a lua à frente dela, além do efeito do golpe.
+          if (tipo === "ataque" && jogada?.effects.some((e) => e.type === "block") && this.heroAnim && this.escudoProprio()?.nome === "escudo_luar") {
+            this.agendados.push({ ate: g.time + 200, fn: () => this.tocarEscudoProprio() });
+          }
           // Efeito além do próprio da carta, sobre todos os inimigos vivos (Era Glacial: a barreira no herói e o gelo neles).
           if (jogada?.efeitoAlvos) { const extra = jogada.efeitoAlvos; const todos = vivos; this.agendados.push({ ate: g.time + 200, fn: () => this.efeitoSobreAlvos(todos, extra) }); }
           // A carta sai da mão direto para o destino (descarte, exaustão ou barra de Poderes), sem parar no campo.
@@ -961,7 +972,7 @@ export class Renderer {
       return;
     }
     if (nome === "legiao_do_veu") { this.bib!.tocarEfeito(nome, chao.x + px(LEGIAO_PX.x), chao.y + px(LEGIAO_PX.y)); return; }
-    this.bib!.tocarEfeito(nome, corpo.x, corpo.y, this.bib!.def(nome).loop ? { duracaoMs: duracaoMs ?? DURACAO_LOOP_MS } : {});
+    this.bib!.tocarEfeito(nome, corpo.x, corpo.y, this.bib!.def(nome).loop ? { duracaoMs: duracaoMs ?? DURACAO_LOOP_MS } : nome === "troca_fase" ? { escala: ESCALA_DA_TROCA_DE_FASE * this.escalaArte() } : {});
   }
 
   /** A estocada sai da mão do herói; o herói sem estocada na biblioteca (o Guerreiro) usa o efeito da própria carta sobre os alvos. */
@@ -1079,12 +1090,18 @@ export class Renderer {
     // Herói com escudo próprio na biblioteca de efeitos (o círculo do Arcano, o cristal da Bruxa): à frente da mão, pelo tempo da
     // defesa; senão, o efeito_escudo do JSON do sprite, ancorado nos pés.
     const proprio = this.escudoProprio();
-    if (proprio) {
-      const e = this.bib!.tocarEfeito(proprio.nome, proprio.x, proprio.y, { duracaoMs: s.duracaoMs("defesa") });
-      e.tempo = Math.max(0, jaPassouMs);
-    } else if (s.temEscudo) this.escudos.push(this.game.time - Math.max(0, jaPassouMs));
+    if (proprio) this.tocarEscudoProprio(jaPassouMs);
+    else if (s.temEscudo) this.escudos.push(this.game.time - Math.max(0, jaPassouMs));
     // Carta de bloqueio com efeito próprio além do escudo (a Armadura da Fortaleza, a Fúria da Ira Contida): em volta do herói.
     if (extra && extra !== proprio?.nome && this.bib?.nomes.includes(extra)) this.efeitoNoCorpo(extra, DURACAO_BUFF_MS);
+  }
+
+  /** Toca o escudo próprio do herói à frente da mão, pelo tempo da animação de defesa. */
+  private tocarEscudoProprio(jaPassouMs = 0): void {
+    const proprio = this.escudoProprio();
+    if (!proprio || !this.heroAnim) return;
+    const e = this.bib!.tocarEfeito(proprio.nome, proprio.x, proprio.y, { duracaoMs: this.heroAnim.duracaoMs("defesa"), escala: (ESCALA_DO_ESCUDO_PROPRIO[proprio.nome] ?? 1) * this.escalaArte() });
+    e.tempo = Math.max(0, jaPassouMs);
   }
 
   private iniciarDano(forcar = false): void {
