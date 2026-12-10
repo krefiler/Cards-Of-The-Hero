@@ -100,4 +100,12 @@ describe("catálogo de sprites", () => {
     for (const c of cartas) for (const n of [c.efeito, c.efeitoAlvos]) if (n !== undefined) expect(Object.keys(fx), `${c.id}: ${n}`).toContain(n);
     expect(C.cards["era-glacial"]?.efeitoAlvos).toBe("impacto_gelo");
   });
+
+  it("Maga: o catálogo cita os retratos e o rosto de combate, e os arquivos existem", () => {
+    const m = SPRITES["maga"]!;
+    expect(m.retratos).toBe("/assets/sprites/herois/maga/retratos/maga_retratos.json");
+    expect(m.rostoCombate).toBe("/assets/sprites/herois/maga/retratos/maga_rosto_expressoes_pixel_48.png");
+    expect(existsSync(noDisco(m.retratos!))).toBe(true);
+    expect(existsSync(noDisco(m.rostoCombate!))).toBe(true);
+  });
 });

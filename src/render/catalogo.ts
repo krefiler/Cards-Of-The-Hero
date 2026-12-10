@@ -25,7 +25,9 @@ const PASTA_NECROMANTE = "/assets/sprites/herois/necromante/";
 const PASTA_ASSASSINO = "/assets/sprites/herois/assassino/";
 
 export const SPRITES: Record<string, CaminhosDoSprite> = {
-  maga: { folha: "/assets/sprites/herois/maga/maga_160_v1.json", efeitos: "/assets/sprites/herois/maga/efeitos/maga_efeitos.json" },
+  maga: { folha: "/assets/sprites/herois/maga/maga_160_v1.json", efeitos: "/assets/sprites/herois/maga/efeitos/maga_efeitos.json",
+    retratos: "/assets/sprites/herois/maga/retratos/maga_retratos.json",
+    rostoCombate: "/assets/sprites/herois/maga/retratos/maga_rosto_expressoes_pixel_48.png" },
   guerreiro: {
     folha: "/assets/sprites/herois/guerreiro/guerreiro_160_v1.json",
     efeitos: "/assets/sprites/herois/guerreiro/efeitos/guerreiro_efeitos.json",
