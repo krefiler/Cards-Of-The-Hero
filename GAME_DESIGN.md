@@ -1602,3 +1602,123 @@ Rascunho; números provisórios. Mesmas lições: nada de status grátis forte n
 ### Elfa — conferência do ramo Atiradora com o robô especialista
 
 Especialista, perfil máximo, só o ramo Atiradora (tronco + ramo até o andar k, 100 runs): vitória no Ato 3 de 92/96/96/97/97/97/100% nos andares 1 a 7 (Atos 1 e 2: 100%). O genérico dava 58% no andar 7. Conclusão: a Atiradora depende de juntar Mira (cartas com Reter na mão no fim do turno) e o robô genérico, que gasta a Mira cedo, subestima o ramo. Números mantidos. Resultados em `relatorios/elfa/esp_atiradora.txt`.
+
+
+## Maga (revisão: monta e detona)
+
+A personagem passa a ser feminina: **a Maga** (id `mago` mantido nos dados e saves; só o nome e os textos mudam). Substitui o desenho da etapa 8. Mantém a identidade (três elementos e reações, que nenhum outro herói tem), mas corrige os problemas medidos: reação com dano fixo que punia quem acumulava elemento, nome "Queimar" confundido com a carta de status Queimadura, baralho inicial sem Raio (reação quase nunca no começo), cartas mortas (Combustão e Escudo de Mana 0%, Dissipar, Pulso Arcano, Geada Profunda e Mestre dos Elementos de 1 a 3%) e a árvore antiga de 6 talentos. A descrição antiga citava "Carga Arcana", que é do Espadachim.
+
+**Base.** 78 de vida (teto: ela não pode ser mais resistente que o Guerreiro, 92), 3 de energia, 5 cartas por turno, dificuldade 2. Relíquia inicial mantida: **Cristal Arcano** (a primeira reação de cada combate compra 2 cartas e dá 8 de bloqueio). Baralho inicial (10): 2 Centelha, 5 Barreira Arcana, 1 Chama, 1 Brisa Gélida e 1 Faísca. Descrição na seleção: "Elementos e reações: acumule Brasa, Gelo e Choque no alvo e detone tudo de uma vez."
+
+**Elementos (status nos inimigos).**
+
+| Status | Efeito |
+| --- | --- |
+| Brasa N (era Queimar; id `burn` mantido) | No fim do turno do inimigo, sofre N de dano (ignora Força e Vulnerável); N cai 1 |
+| Gelado N | Os ataques do inimigo causam N a menos; N cai 1 por turno. **Congelado:** ao chegar a 5 ou mais (9 ou mais em chefes), o inimigo perde a próxima ação (a intenção é cancelada) e o Gelado zera |
+| Choque N | O próximo dano de carta que o alvo receber causa N a mais, e o Choque some |
+
+Ordem: se o alvo já tem outro elemento, a reação dispara antes; o Congelado só acontece em alvo sem outro elemento.
+
+**Reações (proporcionais).** Aplicar um elemento a um alvo que tem outro dispara a reação, que consome os dois. O dano passa a ser base + a soma dos dois contadores consumidos (dano direto). Acumular antes de detonar vira a jogada certa.
+
+| Combinação | Reação | Efeito |
+| --- | --- | --- |
+| Brasa + Gelado | Vapor | 8 + soma de dano ao alvo |
+| Brasa + Choque | Explosão | 4 + soma de dano a todos os inimigos |
+| Gelado + Choque | Estilhaço | 8 + soma de dano ao alvo e 2 Vulnerável |
+
+**Ressonância (status do herói, máximo 10).** Cada reação dá 3 de Ressonância. Não some no fim do turno; zera no fim do combate. Cartas com **Ressonância X:** gastam X para o efeito extra (mesmo padrão de "Fúria X:" do Guerreiro). Contador ao lado da barra do herói.
+
+| # | Carta | Tipo, raridade e custo | Efeito | Melhorada |
+| --- | --- | --- | --- | --- |
+| 1 | Centelha | Ataque, inicial, 1 | Cause 7 de dano. | 9 |
+| 2 | Barreira Arcana | Habilidade, inicial, 1 | Ganhe 9 de bloqueio. | 12 |
+| 3 | Chama | Ataque, inicial, 1 | Cause 5 de dano e aplique 5 Brasa. | 6 e 6 |
+| 4 | Brisa Gélida | Ataque, inicial, 1 | Cause 5 de dano e aplique 4 Gelado. | 6 e 5 |
+| 5 | Faísca | Ataque, inicial, 0 | Cause 4 de dano e aplique 1 Choque. | 5 e 2 |
+| 6 | Pulso Arcano | Ataque, comum, 1 | Cause 7 de dano. Ressonância 2: +7 de dano e compre 1. | 9, +9 |
+| 7 | Escudo de Mana | Habilidade, comum, 1 | Ganhe 9 de bloqueio. Ressonância 2: +9 de bloqueio. | 11, +11 |
+| 8 | Concentração | Habilidade, comum, 0 | Compre 2 cartas e descarte 1. | Compre 3 |
+| 9 | Canalizar (era Dissipar) | Habilidade, incomum, 1 | Ganhe 3 de Ressonância. Exaurir. | Custa 0 |
+| 10 | Explosão de Mana | Ataque, incomum, 2 | Cause 10 de dano a todos. Ressonância 4: +10 a todos. | 13, +13 |
+| 11 | Bola de Fogo | Ataque, comum, 2 | Cause 12 de dano e aplique 5 Brasa. | 16 e 7 |
+| 12 | Labareda | Ataque, comum, 1 | Cause 7 de dano a todos e aplique 2 Brasa a todos. | 8 e 3 |
+| 13 | Sopro Ardente | Ataque, comum, 1 | Cause 5 de dano e aplique 6 Brasa. | 7 e 8 |
+| 14 | Combustão | Ataque, incomum, 1 | Cause dano igual a 3x a Brasa do alvo (não remove). | 4x |
+| 15 | Aura Flamejante | Poder, incomum, 1 | Sempre que aplicar Brasa, aplique 1 a mais. | Custa 0 |
+| 16 | Inferno | Ataque, rara, 3 | Cause 7 de dano 3 vezes a todos e aplique 2 Brasa a todos. Exaurir. | 9 |
+| 17 | Lança de Gelo | Ataque, comum, 1 | Cause 8 de dano e aplique 4 Gelado. | 10 e 5 |
+| 18 | Armadura de Gelo | Habilidade, comum, 1 | Ganhe 11 de bloqueio e aplique 3 Gelado a todos. | 14 |
+| 19 | Nevasca | Ataque, comum, 2 | Cause 6 de dano a todos e aplique 4 Gelado a todos. | 8 e 5 |
+| 20 | Geada Profunda | Habilidade, incomum, 0 | Dobre o Gelado do alvo. | Aplique 2 Gelado e dobre |
+| 21 | Muro de Gelo | Habilidade, incomum, 2 | Ganhe 16 de bloqueio. Reter. | 20 |
+| 22 | Era Glacial | Habilidade, rara, 3 | Aplique 6 Gelado a todos (congela todos) e ganhe 18 de bloqueio. Exaurir. | Custa 2 |
+| 23 | Raio Condutor (nova) | Ataque, comum, 1 | Cause 6 de dano. Se o alvo tem Choque, cause o mesmo dano a outro inimigo aleatório. | 9 |
+| 24 | Cadeia de Raios | Ataque, comum, 1 | Cause 6 de dano a um inimigo aleatório, 2 vezes; cada golpe aplica 1 Choque. | 8 |
+| 25 | Carga Estática | Habilidade, comum, 1 | Aplique 4 Choque. | 6 |
+| 26 | Trovão | Ataque, incomum, 2 | Cause 14 de dano e aplique 3 Choque. | 18 |
+| 27 | Sobrecarga | Poder, incomum, 1 | No início do turno, aplique 1 Choque a todos os inimigos. | Custa 0 |
+| 28 | Tempestade | Ataque, rara, 3 | Cause 8 de dano a todos 2 vezes e aplique 1 Choque a todos. | 12 |
+| 29 | Convergência (era Ressonância) | Habilidade, rara, 1 | Aplique 2 Brasa, 2 Gelado e 2 Choque ao alvo (dispara as reações). Exaurir. | Custa 0 |
+| 30 | Mestre dos Elementos | Poder, rara, 2 | Suas reações causam 50% a mais de dano, compram 1 carta e dão +1 de Ressonância. | Custa 1 |
+
+Saem: Meditar (saves antigos: vira Escudo de Mana) e Dissipar (vira Canalizar); a carta Ressonância vira Convergência. Faísca deixa as comuns e vai para o baralho inicial.
+
+### Maga (árvore de talentos)
+
+Números finais depois do balanceamento (abaixo). Mesmo formato dos outros (tronco 4 + 3 ramos de 7 andares, custos 1/1/1/2/2/2/3; andares 2 a 6 escolhem 1 de 2; só 1 final). Substitui os 6 talentos antigos (pontos devolvidos nos saves). Força espalhada pelos andares, sem status grátis forte no início do combate.
+
+**Tronco (4 pontos):** Pele Arcana (+2 de vida máxima por nível, 3 níveis) e Herança Arcana (escolhe 1 entre 3 cartas incomuns no início da run).
+
+| Andar (custo) | Piromante (Fogo) | Criomante (Gelo) | Tempestade (Raio) |
+| --- | --- | --- | --- |
+| 1 (1), fixo | Chama Viva: Chama aplica +1 Brasa | Frio Cortante: Brisa Gélida aplica +1 Gelado | Estalo: Faísca aplica +1 Choque |
+| 2 (1) | Sopro Quente: Sopro Ardente aplica +1 Brasa **ou** Labareda Larga: Labareda causa +3 de dano | Lança Afiada: Lança de Gelo causa +2 **ou** Muro Espesso: Muro de Gelo dá +6 | Cadeia Longa: Cadeia de Raios golpeia +1 vez **ou** Carga Maior: Carga Estática aplica +2 |
+| 3 (1) | Brasa Insistente: a 1ª vez em cada turno que aplicar Brasa, +1 **ou** Bola Maior: Bola de Fogo causa +5 | Armadura Fria: Armadura de Gelo dá +2 **ou** Nevasca Densa: Nevasca aplica +2 Gelado | Condutor: Raio Condutor causa +1 **ou** Estático: a 1ª carta de custo 0 de cada turno aplica 1 Choque ao alvo |
+| 4 (2) | Combustão Plena: Combustão 4x (melhorada 5x) **ou** Vapor Fervente: Vapor causa +4 | Congelar Cedo: Congelado com 4 (chefes 8) **ou** Estilhaço Afiado: Estilhaço causa +4 | Sobretensão: o Choque soma +1 quando consumido **ou** Explosão Elétrica: Explosão causa +3 |
+| 5 (2) | Cinzas: no fim do turno, ganhe 2 de bloqueio por inimigo com Brasa (até 6) **ou** Pavio Curto: a 1ª reação de cada turno dá +1 de Ressonância | Gelo Protetor: ao Congelar um inimigo, ganhe 3 de bloqueio **ou** Inverno Longo: o Gelado só cai a cada 2 turnos | Correntes: ao consumir Choque, aplique 1 Choque a outro inimigo aleatório **ou** Trovão Ressoante: Trovão dá 1 de Ressonância |
+| 6 (2) | Contágio: ao morrer com Brasa, o inimigo passa metade dela a outro inimigo **ou** Calor Intenso: a Brasa causa +1 de dano por turno | Quebra-Gelo: ataques em inimigo Congelado causam +1 **ou** Pele Glacial: no início do turno, com 2 ou mais inimigos com Gelado, ganhe 4 de bloqueio | Rapidez: a 1ª carta de Raio de custo 3 de cada turno custa 1 a menos **ou** Campo Elétrico: Sobrecarga aplica +1 |
+| 7 (3), final | **Coração de Fogo:** a Brasa não cai no fim do turno do inimigo em que você aplicou Brasa nele | **Zero Absoluto:** Congelar um inimigo dá 1 de energia (1 vez por turno ímpar) | **Tempestade Viva:** o primeiro Choque consumido em cada turno não some |
+
+**Balanceamento.** Robô genérico, 300 runs, um ramo isolado por vez, vitória acumulada por andar. Metas: perfil novo 15–25%, cada ramo 62–72%. O robô precisa entender reação proporcional (esperar acumular antes de detonar), Congelado e Ressonância.
+
+**Balanceamento (genérico, 300 runs, Ascensão 0; dados em `relatorios/mago/`).** "Novo" é a vitória na run com o perfil novo; os ramos são a vitória acumulada com tronco + ramo até o andar 7, sempre a 1ª opção de cada andar. Os robôs passaram a entender reação proporcional (o genérico espera acumular quando há carta na mão que soma ao alvo; a reação vale base + contadores + Ressonância), Congelado (vale o ataque que o inimigo perde) e Ressonância (2,5 por ponto; cartas "Ressonância X" contam o bônus). O especialista só ganhou os pesos novos (Congelado como Atordoado, Ressonância no herói).
+
+| Rodada | Mudança | Novo | Piromante | Criomante | Tempestade |
+| --- | --- | --- | --- | --- | --- |
+| 1 (`r1`) | Números do doc, 70 de vida | 0 | 2 | 3 | 19 |
+| 2 (`r2`) | 90 de vida | 0 | 13 | 13 | 39 |
+| 3 (`r3`) | Robô valoriza cartas de Ressonância | 0 | 10 | 10 | 42 |
+| 4 (`r4`) | 100 de vida; reações 6/3/6 (base); talentos de dano e bloqueio maiores | 3 | 38 | 36 | 59 |
+| 5 (`r5`) | Cartas iniciais e comuns +1 a +2 de dano (Centelha 6, Chama 4/4, Bola de Fogo 12/5, Trovão 16...) | 4 | 57 | 40 | 64 |
+| 6 (`r6`) | 110 de vida | 7 | 62 | 56 | 74 |
+| 7 (`r7`) | Gelado das cartas de Gelo +1 (Brisa e Lança 3, Armadura e Nevasca 3, Era Glacial 6): chegar a Congelado fica ao alcance de 2 cartas | 18 | 76 | 74 | 79 |
+| 8 (`r8`) | Brasa Insistente +1 (era +2 no teste), Sobretensão +1, Explosão Elétrica +3, Trovão Ressoante 1, Frio Cortante +1 | 18 | 72 | 70 | 79 |
+| 9 (`r9`) | Rapidez só vale em Raio de custo 2 ou mais | 18 | 72 | 70 | 72 |
+| 10 a 12 (`r10`, `r11`, `final`) | Sopro Quente +2 | **18** | **71** | **70** | **72** |
+
+Dentro das metas (novo 15–25, ramos 62–72). Mudanças em relação ao rascunho acima: vida de 70 para 110; reações de 4/2/4 para 6/3/6; cartas iniciais e comuns com +1 ou +2 (tabela atualizada), Gelado das cartas de Gelo +1; números dos talentos como na tabela da árvore; Rapidez restrita a Raio de custo 2 ou mais. Mecânica, as 30 cartas e a árvore (tronco + 3 ramos) ficaram como no desenho.
+
+### Maga, 2ª rodada de balanceamento (teto de 78 de vida)
+
+A vida de 110 deixava a Maga mais resistente que o Guerreiro (92), o tanque. Teto: **78 de vida**. Mesmas metas e método (genérico, 300 runs, ramo isolado, vitória acumulada até o andar 7; dados em `relatorios/mago/s0` a `s_final`). A compensação foi pela ordem pedida: 1) defesa pelo Gelo, 2) dano das reações, 3) Cristal Arcano, 4) Barreira Arcana no baralho inicial.
+
+| Rodada | Mudança | Novo | Piromante | Criomante | Tempestade |
+| --- | --- | --- | --- | --- | --- |
+| s0 | 78 de vida, nada mais | 2 | 31 | 34 | 42 |
+| s1 | 1) Congelado com 5 (chefes 9); Barreira Arcana 7, Armadura de Gelo 11; Brisa Gélida com 4 Gelado | 3 | 42 | 52 | 51 |
+| s2 | 2) Reações 8/4/8 (o teto) e Ressonância +3 por reação | 7 | 54 | 57 | 58 |
+| s3 | 3) Cristal Arcano também dá 6 de bloqueio | 5 | 57 | 61 | 64 |
+| s4 | 4) 1 Barreira Arcana no lugar de 1 Centelha | 8 | 62 | 61 | 64 |
+| s5 | Mais defesa de Gelo: Muro 16, Escudo de Mana 9, Era Glacial 18 de bloqueio, Lança e Nevasca com 4 Gelado | 13 | 69 | 75 | 69 |
+| s6 a s11 | Barreira 8, Centelha 7, Chama e Brisa com 5 de dano, Cristal com 8 de bloqueio, Trovão 14 e Tempestade 8; talentos mais fracos (Vapor e Estilhaço +4, Cinzas 2/6, Calor Intenso +1, Quebra-Gelo +1, Pele Arcana +2) | 14 | 68 | 77 | 74 |
+| s12 | Barreira Arcana 9; talentos de Gelo, Fogo e Raio menores (Lança +2, Armadura Fria +2, Condutor +1, Chama Viva e Sopro Quente +1, Gelo Protetor 3) | 18 | 70 | 75 | 74 |
+| s13 | Rapidez só em Raio de custo 3 | 18 | 70 | 74 | 67 |
+| s_final | Zero Absoluto só em turno ímpar | **18** | **70** | **70** | **67** |
+
+Dentro das metas. O teto de 78 foi respeitado e a mecânica não mudou (as exceções são restrições de números de talentos: Rapidez e Zero Absoluto). O Rei Ogro (Ato 1) nunca foi o problema.
+
+**Onde ela morre (novo, 78 de vida, 300 runs).** Com só o teto (s0): 166 mortes no Dragão do Cume (Ato 3, andar 15), 50 no Senhor da Cripta (Ato 2, andar 14), 47 em lutas normais do Ato 3 (Gárgula 10, Rato e Aranha 9, Cavaleiro de Fogo 8, Cavaleiro Caído 6), 21 em normais do Ato 2 (Zumbi e Cavaleiro 10, Gárgula 4), 6 em elites do Ato 3 e 3 no chefe do Ato 1. Depois das mudanças (s_final): 233 no Dragão do Cume, 4 no Senhor da Cripta e 10 em lutas normais e elites; Ato 1 e Ato 2 deixaram de ser problema. O gargalo é o chefe do Ato 3: a defesa pelo Gelo resolveu os Atos 1 e 2, e o Dragão (300 de vida) decide a run.
+
+Mudanças em relação à 1ª rodada: vida 110 para 78; Congelado 6/10 para 5/9; reações 6/3/6 para 8/4/8; Ressonância +3 por reação; Cristal Arcano ganha 8 de bloqueio; baralho inicial 2 Centelha e 5 Barreira Arcana; números das cartas e talentos nas tabelas acima.

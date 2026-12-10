@@ -12,17 +12,17 @@ import { botStepAntigo, chooseDiscard, staticCardValue } from "./bot";
 // ---------- Avaliação ----------
 
 /** Quanto vale cada status de inimigo (por pilha) e de herói, em "pontos de dano". Status desconhecidos: debuff no inimigo 2, buff no herói 3. */
-const NO_INIMIGO: Record<string, number> = { vulnerable: 3, weak: 2.5, mark: 3.4, burn: 1.6, chill: 2, shock: 1.8, stunned: 14, rooted: 3 };
+const NO_INIMIGO: Record<string, number> = { vulnerable: 3, weak: 2.5, mark: 3.4, burn: 1.6, chill: 2, shock: 1.8, stunned: 14, frozen: 14, rooted: 3 };
 const NO_HEROI: Record<string, number> = {
   strength: 6, combo: 1.2, arcaneCharge: 2.5, instability: 0, thorns: 2, tactical: 3, barricade: 12, ritual: 6, hunter: 4, calmAim: 3, mira: 2.8, olhoTreinado: 4,
-  armadura: 4, furia: 2.5, peleDeFerro: 6, sangueFervendo: 8, inabalavel: 6,
+  armadura: 4, furia: 2.5, peleDeFerro: 6, sangueFervendo: 8, inabalavel: 6, resonance: 2.5,
 };
 
 /** Dano que as intenções causariam no herói (o golpe de alvo único desviado por uma Provocação não conta: vai no aliado). */
 function intencoes(content: Content, s: CombatState): number {
   let total = 0;
   s.enemies.forEach((e, i) => {
-    if (e.hp <= 0 || (e.statuses["stunned"] ?? 0) > 0) return;
+    if (e.hp <= 0 || (e.statuses["stunned"] ?? 0) > 0 || (e.statuses["frozen"] ?? 0) > 0) return;
     const it = getIntent(content, s, i);
     if (it.alvo !== "aliado") total += it.damage * it.hits;
   });
@@ -37,7 +37,7 @@ function danoPorAliado(content: Content, s: CombatState): Map<number, number> {
   const por = new Map<number, number>();
   if (!s.allies || s.allies.length === 0) return por;
   s.enemies.forEach((e, i) => {
-    if (e.hp <= 0 || (e.statuses["stunned"] ?? 0) > 0) return;
+    if (e.hp <= 0 || (e.statuses["stunned"] ?? 0) > 0 || (e.statuses["frozen"] ?? 0) > 0) return;
     const it = getIntent(content, s, i);
     const dano = it.damage * it.hits;
     if (it.alvo === "aliado" && it.allyUid !== null) por.set(it.allyUid, (por.get(it.allyUid) ?? 0) + dano);
@@ -232,7 +232,7 @@ export function etiquetas(def: CardDef): Set<string> {
   for (const e of def.effects.flatMap((x) => (x.type === "repeat" ? x.effects : [x]))) {
     if (e.type === "damage" && (e.hits ?? 1) >= 3) t.add("multi");
     if (e.type === "bleedBurst") t.add("bleed");
-    if (e.type === "spendStatus") t.add("furia");
+    if (e.type === "spendStatus") t.add(e.status === "resonance" ? "resonance" : "furia");
     switch (e.type) {
       case "damage": t.add("dmg"); break;
       case "block": t.add("block"); break;
@@ -249,6 +249,7 @@ export function etiquetas(def: CardDef): Set<string> {
         if (st === "dodge") t.add("dodge");
         if (st === "armadura") t.add("armor");
         if (st === "furia") t.add("furia");
+        if (st === "resonance") t.add("resonance");
         if (st === "umbra") t.add("umbra");
         if (["symbiosis", "forestRage", "eternalSeeding", "motherTree", "ancientForest", "heartForest"].includes(st)) t.add("ally");
         break;
@@ -264,7 +265,7 @@ export function etiquetas(def: CardDef): Set<string> {
 
 const ARQUETIPO: Record<string, Record<string, number>> = {
   guerreiro: { block: 1.5, armor: 2.5, furia: 2.5, dmg: 1, vulnerable: 1 },
-  mago: { burn: 2.5, chill: 2.5, shock: 2.5, aoe: 1.5, charge: 1.5 },
+  mago: { burn: 2.5, chill: 2.5, shock: 2.5, aoe: 1.5, charge: 1.5, resonance: 2 },
   elfa: { mark: 3, mira: 2.5, retain: 1.5, dmg: 1.2, aoe: 0.8, draw: 0.8 },
   espadachim: { combo: 3, charge: 3, dmg: 1, draw: 1.5 },
   bruxa_astral: { phase: 3, aoe: 1.2, block: 1, draw: 1 },

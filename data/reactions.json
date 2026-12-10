@@ -13,7 +13,8 @@
         "amount": 8,
         "raw": true
       }
-    ]
+    ],
+    "somaContadores": true
   },
   {
     "id": "explosao",
@@ -26,10 +27,11 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 10,
+        "amount": 4,
         "raw": true
       }
-    ]
+    ],
+    "somaContadores": true
   },
   {
     "id": "estilhaco",
@@ -50,6 +52,7 @@
         "status": "vulnerable",
         "amount": 2
       }
-    ]
+    ],
+    "somaContadores": true
   }
 ]

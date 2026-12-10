@@ -56,6 +56,8 @@ export const CARTAS_RENOMEADAS: Readonly<Record<string, string>> = {
   // Revisão da Elfa (Marca e Mira): cartas renomeadas e as que saíram do conjunto viram a mais parecida do novo.
   esquiva: "salto-para-tras", "esquiva-rapida": "recuo-agil", "flecha-envenenada": "flecha-marcante", execucao: "tiro-de-misericordia",
   rajada: "flechas-gemeas", "aljava-cheia": "olho-treinado", "marca-mortal": "marcar-alvo",
+  // Revisão da Maga (monta e detona): Meditar vira Escudo de Mana, Dissipar vira Canalizar e a carta Ressonância vira Convergência.
+  meditar: "escudo-de-mana", dissipar: "canalizar-ressonancia", ressonancia: "convergencia",
 };
 
 /** Troca, em todo o valor `v` (e dentro dele), os ids de cartas renomeadas pelos novos. Devolve o valor trocado. */

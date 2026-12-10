@@ -1,5 +1,6 @@
 import type { CardDef, CardInstance, Content, CombatState, EntityRef, GameAction, Statuses } from "./types";
 import { talento, umaVezPorCombate } from "./talentos";
+import { brasaNaoCai, calorIntenso, congelarSeChegou } from "./maga";
 
 export interface HookBase {
   state: CombatState;
@@ -146,7 +147,7 @@ registerStatus({
   ],
 });
 
-// ---------- Elementos (Mago) ----------
+// ---------- Elementos (Maga) ----------
 
 /** Dono do status (jogador ou inimigo). */
 function holder(h: HookBase) {
@@ -162,20 +163,33 @@ function elementReaction(h: HookBase & { amount: number; source: EntityRef | und
 }
 
 registerStatus({
-  id: "burn", name: "Queimar", debuff: true, element: true,
+  id: "burn", name: "Brasa", debuff: true, element: true,
   description: "No fim do turno, sofre dano igual ao contador (ignora Força e Vulnerável); o contador cai 1.",
-  onTurnEnd: ({ owner, stacks }) => [
-    { type: "damage", source: owner, target: owner, amount: stacks, raw: true },
-    { type: "applyStatus", target: owner, status: "burn", amount: -1 },
+  onTurnEnd: ({ state, owner, stacks }) => [
+    { type: "damage", source: owner, target: owner, amount: stacks + (owner === "player" ? 0 : calorIntenso(state)), raw: true },
+    ...(brasaNaoCai(state, owner) ? [] : [{ type: "applyStatus" as const, target: owner, status: "burn", amount: -1 }]),
   ],
   onApplied: (h) => elementReaction(h, "burn"),
 });
 
 registerStatus({
   id: "chill", name: "Gelado", debuff: true, element: true, decaysAtTurnEnd: true,
-  description: "Os ataques causam essa quantidade a menos de dano; o contador cai 1 por turno.",
+  description: "Os ataques causam essa quantidade a menos de dano; o contador cai 1 por turno. Com 6 ou mais (10 em chefes) e sem outro elemento, o inimigo fica Congelado.",
   damageDealtAdd: (n) => -n,
-  onApplied: (h) => elementReaction(h, "chill"),
+  onApplied: (h) => {
+    const reacao = elementReaction(h, "chill");
+    return reacao.length > 0 ? reacao : congelarSeChegou(h.state, h.owner, h.source);
+  },
+});
+
+registerStatus({
+  id: "frozen", name: "Congelado", debuff: true,
+  description: "Perde a próxima ação (a intenção é cancelada); depois o gelo some.",
+});
+
+registerStatus({
+  id: "resonance", name: "Ressonância", debuff: false,
+  description: "Dura até o fim do combate. Cada reação elemental dá 2 (máximo 10). Cartas com \"Ressonância X:\" gastam X para o efeito extra.",
 });
 
 registerStatus({
@@ -196,7 +210,7 @@ registerStatus({
 
 registerStatus({
   id: "flameAura", name: "Aura Flamejante", debuff: false,
-  description: "Sempre que aplicar Queimar, aplica esta quantidade a mais.",
+  description: "Sempre que aplicar Brasa, aplica esta quantidade a mais.",
   appliedBonus: ({ status, stacks }) => (status === "burn" ? stacks : 0),
 });
 
@@ -205,14 +219,17 @@ registerStatus({
   description: "No início do seu turno, aplica Choque a todos os inimigos.",
   onTurnStart: ({ state, owner, stacks }) =>
     state.enemies.flatMap((e, i): GameAction[] =>
-      e.hp > 0 ? [{ type: "applyStatus", target: i, status: "shock", amount: stacks, source: owner }] : []),
+      e.hp > 0 ? [{ type: "applyStatus", target: i, status: "shock", amount: stacks + talento(state, "campo-eletrico"), source: owner }] : []),
 });
 
 registerStatus({
   id: "elementalist", name: "Mestre dos Elementos", debuff: false,
-  description: "Suas reações causam 50% a mais de dano e fazem você comprar 1 carta.",
+  description: "Suas reações causam 50% a mais de dano, fazem você comprar 1 carta e dão +1 de Ressonância.",
   reactionMult: (n) => 1 + 0.5 * n,
-  onReaction: ({ stacks }) => [{ type: "draw", amount: stacks }],
+  onReaction: ({ stacks }) => [
+    { type: "draw", amount: stacks },
+    { type: "applyStatus", target: "player", status: "resonance", amount: stacks, source: "player" },
+  ],
 });
 
 // ---------- Marca (Elfa) ----------

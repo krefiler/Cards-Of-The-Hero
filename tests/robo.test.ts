@@ -1,4 +1,4 @@
-// Robô de balanceamento: valor das mecânicas próprias do Mago (Queimar, Gelado, Choque, reações) e da Elfa (Marca) e as medidas do chefe.
+// Robô de balanceamento: valor das mecânicas próprias da Maga (Queimar, Gelado, Choque, reações) e da Elfa (Marca) e as medidas do chefe.
 import { describe, expect, it } from "vitest";
 import { content as C } from "../src/data";
 import { campfireHealRate, createCombat, createRun, type Action, type CombatState } from "../src/engine";
@@ -18,13 +18,28 @@ const jogada = (s: CombatState): string => {
   return a.type === "playCard" ? s.hand[a.handIndex]!.id : a.type;
 };
 
-describe("robô: Elementos (Mago)", () => {
+describe("robô: Elementos (Maga)", () => {
   it("aplicar o segundo elemento vale a reação: Brisa Gélida num alvo queimando passa na frente de um ataque maior", () => {
-    expect(jogada(luta("mago", ["pulso-arcano", "brisa-gelida"], {}, 1))).toBe("pulso-arcano");
-    expect(jogada(luta("mago", ["pulso-arcano", "brisa-gelida"], { burn: 3 }, 1))).toBe("brisa-gelida"); // Vapor: 8 de dano direto
+    expect(jogada(luta("mago", ["centelha", "brisa-gelida"], { burn: 3 }, 1))).toBe("brisa-gelida"); // Vapor: 6 + 3 + 3
   });
 
-  it("Queimar vale pelo dano que ainda vai causar nos próximos turnos: Chama (3 + Queimar 3) passa na frente de Pulso Arcano (8)", () => {
+  it("reação proporcional: com Brasa no alvo e outra carta de Brasa na mão, acumula primeiro e detona depois", () => {
+    const s = luta("mago", ["brisa-gelida", "sopro-ardente"], { burn: 4 }, 2);
+    s.ressonancia = true;
+    expect(jogada(s)).toBe("sopro-ardente");
+  });
+
+  it("Congelado: Gelado que chega a 6 sem outro elemento vale o ataque que o inimigo perde, e passa na frente de um ataque maior", () => {
+    expect(jogada(luta("mago", ["centelha", "brisa-gelida"], { chill: 3 }, 1))).toBe("brisa-gelida");
+  });
+
+  it("Ressonância: com 2 ou mais, a carta 'Ressonância X' vale o bônus e passa na frente de um ataque igual sem bônus", () => {
+    const s = luta("mago", ["centelha", "pulso-arcano"], {}, 1);
+    s.player.statuses = { resonance: 4 };
+    expect(jogada(s)).toBe("pulso-arcano");
+  });
+
+  it("Queimar vale pelo dano que ainda vai causar nos próximos turnos: Chama (4 + Brasa 4) passa na frente de Pulso Arcano (7)", () => {
     expect(jogada(luta("mago", ["chama", "pulso-arcano"], {}, 1))).toBe("chama");
   });
 
@@ -40,8 +55,8 @@ describe("robô: Elementos (Mago)", () => {
     const so = staticCardValue(C.cards["brisa-gelida"]!, 6, { content: C, deck: ["centelha", "centelha"] });
     const com = staticCardValue(C.cards["brisa-gelida"]!, 6, { content: C, deck: ["chama", "centelha"] });
     expect(com).toBeGreaterThan(so);
-    // Ressonância (3 elementos) forma a reação sozinha.
-    expect(staticCardValue(C.cards["ressonancia"]!, 6, { content: C, deck: [] })).toBeGreaterThan(3);
+    // Convergência (3 elementos) forma a reação sozinha.
+    expect(staticCardValue(C.cards["convergencia"]!, 6, { content: C, deck: [] })).toBeGreaterThan(3);
   });
 });
 
@@ -132,8 +147,8 @@ describe("robô: bloqueio nas recompensas", () => {
     const d = danoMedioDoAto(C, 1).ponderado;
     const v = (id: string) => staticCardValue(C.cards[id]!, 6, { content: C, deck: [], ato: 1 });
     expect(v("defesa")).toBeCloseTo(5 / 2, 5); // 5 de bloqueio, custo 1
-    expect(d).toBeGreaterThan(14); // o maior bloqueio comum (14) não é cortado no ato 1
-    expect(v("muro-de-gelo")).toBeCloseTo(14 / 3, 5);
+    expect(d).toBeGreaterThan(14);
+    expect(v("muro-de-gelo")).toBeCloseTo(Math.min(16, d) / 3, 5); // 16 de bloqueio, custo 2
   });
 
   it("mitiga: Fraco nos inimigos e remover Vulnerável valem por uma fração do dano médio", () => {
@@ -141,7 +156,8 @@ describe("robô: bloqueio nas recompensas", () => {
     const sem = staticCardValue(C.cards["camuflagem"]!, 6);
     const com = staticCardValue(C.cards["camuflagem"]!, 6, { content: C, deck: [], ato: 1 });
     expect(com).toBeGreaterThan(sem); // 25% do dano médio por inimigo enfraquecido (x1,8 em todos) passa dos 2,5 por ponto do valor genérico
-    expect(staticCardValue(C.cards["dissipar"]!, 6, { content: C, deck: [], ato: 1 })).toBeGreaterThan(staticCardValue(C.cards["dissipar"]!, 6));
+    const limpa = { ...C.cards["barreira-arcana"]!, effects: [{ type: "removeStatus" as const, statuses: ["weak", "vulnerable"] }, { type: "block" as const, amount: 6 }] };
+    expect(staticCardValue(limpa, 6, { content: C, deck: [], ato: 1 })).toBeGreaterThan(staticCardValue(limpa, 6));
     expect(d).toBeGreaterThan(0);
   });
 });
@@ -151,8 +167,8 @@ describe("sim: experimentos e se (--hp e --cura-fogueira)", () => {
     const v = comVariacao(C, "mago", { hp: 80 });
     expect(createRun(v, { seed: 1, character: "mago" }).maxHp).toBe(80);
     expect(createRun(v, { seed: 1, character: "elfa" }).maxHp).toBe(C.characters["elfa"]!.maxHp);
-    expect(C.characters["mago"]!.maxHp).toBe(70); // o original não muda
-    expect(createRun(C, { seed: 1, character: "mago" }).maxHp).toBe(70);
+    expect(C.characters["mago"]!.maxHp).toBe(78); // o original não muda
+    expect(createRun(C, { seed: 1, character: "mago" }).maxHp).toBe(78);
   });
 
   it("--cura-fogueira troca a fração do ato 1 (30% nos dados) e só dele", () => {

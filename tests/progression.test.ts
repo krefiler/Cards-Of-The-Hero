@@ -58,8 +58,10 @@ describe("dados de progressão", () => {
     expect(P.hpBonusCap).toBe(0.2);
   });
 
-  it("6 talentos por personagem, cada um com 1 a 2 níveis, só efeitos em dados", () => {
-    for (const ch of ["guerreiro", "mago", "espadachim", "bruxa_astral"]) {
+  it("a Maga tem a árvore nova (38 talentos, tronco + 3 ramos); os outros, 6 talentos de 1 a 2 níveis, só efeitos em dados", () => {
+    expect(talentsOf(C, "mago")).toHaveLength(38);
+    expect(talentsOf(C, "mago").every((t) => t.id.startsWith("mg-") && t.effects.length > 0)).toBe(true);
+    for (const ch of ["guerreiro", "espadachim", "bruxa_astral"]) {
       const list = talentsOf(C, ch);
       expect(list, ch).toHaveLength(6);
       for (const t of list) {
@@ -221,7 +223,7 @@ describe("compras", () => {
   it("os pontos são de cada personagem: o XP de um não paga o talento de outro", () => {
     const p = profile({ xp: { mago: 1000 } });
     expect(() => buyTalent(C, p, "guerreiro", "veterano")).toThrow(/insuficientes/);
-    expect(buyTalent(C, p, "mago", "pele-arcana").talents.mago).toEqual({ "pele-arcana": 1 });
+    expect(buyTalent(C, p, "mago", "mg-pele-arcana").talents.mago).toEqual({ "mg-pele-arcana": 1 });
   });
 
   it("Santuário do Herói: a compra sem Essência suficiente falha e não altera o perfil", () => {
@@ -269,7 +271,7 @@ describe("limite de vida extra (20% da vida inicial)", () => {
   it("a soma que passa de 20% é cortada em 20% da vida inicial (arredondado para baixo)", () => {
     const huge: Modifier[] = [{ type: "maxHp", amount: 100 }];
     expect(createRun(C, { seed: 1, character: "guerreiro", modifiers: huge }).maxHp).toBe(75 + 15); // 20% de 75 = 15
-    expect(createRun(C, { seed: 1, character: "mago", modifiers: huge }).maxHp).toBe(70 + 14); // 14
+    expect(createRun(C, { seed: 1, character: "mago", modifiers: huge }).maxHp).toBe(78 + 15); // 15
     expect(createRun(C, { seed: 1, character: "elfa", modifiers: huge }).maxHp).toBe(84 + 16); // 16,8
     expect(cappedHpBonus([{ type: "maxHp", amount: 15 }], 75, 0.2)).toBe(15);
     expect(cappedHpBonus([{ type: "maxHp", amount: 16 }], 75, 0.2)).toBe(15);
@@ -314,7 +316,7 @@ describe("melhorias aplicadas na criação da run", () => {
     ];
     const run = createRun(C, { seed: 1, character: "mago", modifiers: mods });
     expect(run.gold).toBe(99 + 20);
-    expect(run.maxHp).toBe(73);
+    expect(run.maxHp).toBe(81);
     expect(run.deck.filter((c) => c.id === "concentracao")).toHaveLength(1);
     expect(run.deck).toHaveLength(11);
     expect(new Set(run.deck.map((c) => c.uid)).size).toBe(11);
@@ -419,16 +421,16 @@ describe("talentos no combate", () => {
     expect(win(mods).state.player.hp).toBe(29);
   });
 
-  it("Mente Aguçada e Primeira Faísca: +1 de elemento (a primeira vez, no caso da Faísca)", () => {
-    const mods = activeModifiers(C, profile({ talents: { mago: { "mente-agucada": 1 } } }), "mago");
+  it("Chama Viva (Maga) e a Primeira Faísca: +1 de elemento (a primeira vez, no caso da Faísca)", () => {
+    const mods = activeModifiers(C, profile({ talents: { mago: { "mg-chama-viva": 1 } }, arvores: ["mago"] }), "mago");
     const s = withHand(fight("mago", mods), ["chama", "brisa-gelida", "chama+"], 5);
-    expect(statusOf(playCard(C, s, 0, 0).state)["burn"]).toBe(4);
-    expect(statusOf(playCard(C, s, 1, 0).state)["chill"]).toBe(3);
+    expect(statusOf(playCard(C, s, 0, 0).state)["burn"]).toBe(6);
+    expect(statusOf(playCard(C, s, 1, 0).state)["chill"]).toBe(4); // só a Chama ganha
     const spark = withHand(fight("mago", [{ type: "firstStatusBonus", element: true, amount: 1 }]), ["chama", "chama", "brisa-gelida"], 5);
     const one = playCard(C, spark, 0, 0).state;
-    expect(statusOf(one)["burn"]).toBe(4); // a primeira aplicação elemental
+    expect(statusOf(one)["burn"]).toBe(6); // a primeira aplicação elemental
     const two = playCard(C, one, 0, 1).state;
-    expect(statusOf(two, 1)["burn"]).toBe(3); // a segunda já não ganha
+    expect(statusOf(two, 1)["burn"]).toBe(5); // a segunda já não ganha
   });
 
   it("Reserva de Mana: o Cristal Arcano compra +1 carta", () => {
@@ -584,7 +586,7 @@ describe("Modo Equilibrado", () => {
 describe("save e perfil restauram igual", () => {
   const full = profile({
     runs: 4, essence: 123, xp: { guerreiro: 1000, mago: 120 }, wins: { guerreiro: 1 }, unlocked: ["chefe-do-ato-1"], ascension: { guerreiro: 2 },
-    talents: { guerreiro: { "pele-grossa": 2, "heranca-de-guerra": 1 }, mago: { "pele-arcana": 1 } },
+    talents: { guerreiro: { "pele-grossa": 2, "heranca-de-guerra": 1 }, mago: { "mg-pele-arcana": 1 } }, arvores: ["mago"],
     workshop: { "corpo-forte": 2, "segunda-chance": 1, "mercador-amigo": 1 }, best: { guerreiro: { won: true, act: 3, floor: 12, ascension: 1 } },
   });
 
@@ -716,7 +718,7 @@ describe("telas: resumo, árvore de talentos, Santuário do Herói e personagem"
     expect(app.infoLines()[0]).toMatch(/Guerreiro: nível 2, 1 Ponto de Talento livre/);
     app.keyDown("ArrowRight");
     expect(app.viewed.id).toBe("mago");
-    expect(app.infoLines()[0]).toMatch(/Mago: nível 1, 0 Pontos de Talento livres/);
+    expect(app.infoLines()[0]).toMatch(/Maga: nível 1, 0 Pontos de Talento livres/);
     app.keyDown("Escape");
     expect(app.screen).toBe("title");
   });
@@ -813,7 +815,7 @@ import { RESET_BUTTON } from "../src/ui/layout";
 describe("resetar talentos e Santuário do Herói", () => {
   const spent = profile({
     xp: { guerreiro: 400, mago: 260 }, essence: 20,
-    talents: { guerreiro: { "pele-grossa": 2, veterano: 1 }, mago: { "pele-arcana": 1 } },
+    talents: { guerreiro: { "pele-grossa": 2, veterano: 1 }, mago: { "mg-pele-arcana": 1 } }, arvores: ["mago"],
     workshop: { "bolsa-de-viagem": 3, "corpo-forte": 1, "segunda-chance": 1 },
   });
 
@@ -822,7 +824,7 @@ describe("resetar talentos e Santuário do Herói", () => {
     expect(before.spent).toBe(3);
     const r = resetTalents(C, spent, "guerreiro");
     expect(r.talents.guerreiro).toBeUndefined();
-    expect(r.talents.mago).toEqual({ "pele-arcana": 1 }); // o do outro personagem fica
+    expect(r.talents.mago).toEqual({ "mg-pele-arcana": 1 }); // o do outro personagem fica
     const after = talentPoints(C, r, "guerreiro");
     expect(after).toEqual({ earned: before.earned, spent: 0, free: before.earned });
     expect(r.xp).toEqual(spent.xp);

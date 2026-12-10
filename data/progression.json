@@ -776,107 +776,6 @@
       "slot": 0
     },
     {
-      "id": "mente-agucada",
-      "character": "mago",
-      "name": "Mente Aguçada",
-      "description": "Chama e Brisa Gélida iniciais aplicam +1 de elemento.",
-      "costs": [
-        1
-      ],
-      "effects": [
-        {
-          "type": "cardStatus",
-          "card": "chama",
-          "amount": 1
-        },
-        {
-          "type": "cardStatus",
-          "card": "brisa-gelida",
-          "amount": 1
-        }
-      ]
-    },
-    {
-      "id": "pele-arcana",
-      "character": "mago",
-      "name": "Pele Arcana",
-      "description": "+3 de vida máxima por nível.",
-      "costs": [
-        1,
-        1
-      ],
-      "effects": [
-        {
-          "type": "maxHp",
-          "amount": 3
-        }
-      ]
-    },
-    {
-      "id": "reserva-de-mana",
-      "character": "mago",
-      "name": "Reserva de Mana",
-      "description": "O Cristal Arcano compra +1 carta.",
-      "costs": [
-        1
-      ],
-      "effects": [
-        {
-          "type": "relicAmount",
-          "relic": "cristal-arcano",
-          "amount": 1
-        }
-      ]
-    },
-    {
-      "id": "primeira-faisca",
-      "character": "mago",
-      "name": "Primeira Faísca",
-      "description": "A primeira carta elemental de cada combate aplica +1 de elemento.",
-      "costs": [
-        1
-      ],
-      "effects": [
-        {
-          "type": "firstStatusBonus",
-          "element": true,
-          "amount": 1
-        }
-      ]
-    },
-    {
-      "id": "estudo-arcano",
-      "character": "mago",
-      "name": "Estudo Arcano",
-      "description": "Começa a run com 1 Concentração no baralho.",
-      "costs": [
-        1
-      ],
-      "effects": [
-        {
-          "type": "startCard",
-          "card": "concentracao",
-          "amount": 1
-        }
-      ]
-    },
-    {
-      "id": "heranca-arcana",
-      "character": "mago",
-      "name": "Herança Arcana",
-      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
-      "costs": [
-        1
-      ],
-      "effects": [
-        {
-          "type": "heritage",
-          "rarity": "uncommon",
-          "choices": 3
-        }
-      ]
-    },
-    {
       "id": "pele-de-aco",
       "character": "espadachim",
       "name": "Pele de Aço",
@@ -4147,6 +4046,749 @@
       "branch": "chuva",
       "floor": 7,
       "slot": 0
+    },
+    {
+      "id": "mg-pele-arcana",
+      "character": "mago",
+      "name": "Pele Arcana",
+      "description": "+2 de vida máxima por nível.",
+      "costs": [
+        1,
+        1,
+        1
+      ],
+      "effects": [
+        {
+          "type": "maxHp",
+          "amount": 2
+        }
+      ],
+      "branch": "tronco",
+      "floor": 0,
+      "slot": 0
+    },
+    {
+      "id": "mg-heranca-arcana",
+      "character": "mago",
+      "name": "Herança Arcana",
+      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "heritage",
+          "rarity": "uncommon",
+          "choices": 3
+        }
+      ],
+      "branch": "tronco",
+      "floor": 0,
+      "slot": 1
+    },
+    {
+      "id": "mg-chama-viva",
+      "character": "mago",
+      "name": "Chama Viva",
+      "description": "Chama aplica +1 Brasa.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "chama",
+          "amount": 1
+        }
+      ],
+      "branch": "piromante",
+      "floor": 1,
+      "slot": 0
+    },
+    {
+      "id": "mg-sopro-quente",
+      "character": "mago",
+      "name": "Sopro Quente",
+      "description": "Sopro Ardente aplica +1 Brasa.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "sopro-ardente",
+          "amount": 1
+        }
+      ],
+      "branch": "piromante",
+      "floor": 2,
+      "slot": 0
+    },
+    {
+      "id": "mg-labareda-larga",
+      "character": "mago",
+      "name": "Labareda Larga",
+      "description": "Labareda causa +3 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "labareda",
+          "amount": 3
+        }
+      ],
+      "branch": "piromante",
+      "floor": 2,
+      "slot": 1
+    },
+    {
+      "id": "mg-brasa-insistente",
+      "character": "mago",
+      "name": "Brasa Insistente",
+      "description": "A 1ª vez em cada turno que aplicar Brasa, aplica +1.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "brasa-insistente",
+          "amount": 1
+        }
+      ],
+      "branch": "piromante",
+      "floor": 3,
+      "slot": 0
+    },
+    {
+      "id": "mg-bola-maior",
+      "character": "mago",
+      "name": "Bola Maior",
+      "description": "Bola de Fogo causa +5 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "bola-de-fogo",
+          "amount": 5
+        }
+      ],
+      "branch": "piromante",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "mg-combustao-plena",
+      "character": "mago",
+      "name": "Combustão Plena",
+      "description": "Combustão causa dano igual a mais 1 vez a Brasa do alvo (4x; melhorada 5x).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardAppend",
+          "card": "combustao",
+          "effect": {
+            "type": "damage",
+            "amount": 0,
+            "scaleTargetStatus": {
+              "status": "burn",
+              "mult": 1
+            }
+          }
+        }
+      ],
+      "branch": "piromante",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "mg-vapor-fervente",
+      "character": "mago",
+      "name": "Vapor Fervente",
+      "description": "Vapor causa +4 de dano.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "vapor-fervente",
+          "amount": 1
+        }
+      ],
+      "branch": "piromante",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "mg-cinzas",
+      "character": "mago",
+      "name": "Cinzas",
+      "description": "No fim do turno, ganha 2 de bloqueio por inimigo com Brasa (até 6).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "cinzas",
+          "amount": 1
+        }
+      ],
+      "branch": "piromante",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "mg-pavio-curto",
+      "character": "mago",
+      "name": "Pavio Curto",
+      "description": "A 1ª reação de cada turno dá +1 de Ressonância.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "pavio-curto",
+          "amount": 1
+        }
+      ],
+      "branch": "piromante",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "mg-contagio",
+      "character": "mago",
+      "name": "Contágio",
+      "description": "Ao morrer com Brasa, o inimigo passa metade dela a outro inimigo.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "contagio",
+          "amount": 1
+        }
+      ],
+      "branch": "piromante",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "mg-calor-intenso",
+      "character": "mago",
+      "name": "Calor Intenso",
+      "description": "A Brasa causa +1 de dano a cada turno do inimigo.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "calor-intenso",
+          "amount": 1
+        }
+      ],
+      "branch": "piromante",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "mg-coracao-de-fogo",
+      "character": "mago",
+      "name": "Coração de Fogo",
+      "description": "A Brasa não cai no fim do turno do inimigo em que você aplicou Brasa nele.",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "coracao-de-fogo",
+          "amount": 1
+        }
+      ],
+      "branch": "piromante",
+      "floor": 7,
+      "slot": 0
+    },
+    {
+      "id": "mg-frio-cortante",
+      "character": "mago",
+      "name": "Frio Cortante",
+      "description": "Brisa Gélida aplica +1 Gelado.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "brisa-gelida",
+          "amount": 1
+        }
+      ],
+      "branch": "criomante",
+      "floor": 1,
+      "slot": 0
+    },
+    {
+      "id": "mg-lanca-afiada",
+      "character": "mago",
+      "name": "Lança Afiada",
+      "description": "Lança de Gelo causa +2 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "lanca-de-gelo",
+          "amount": 2
+        }
+      ],
+      "branch": "criomante",
+      "floor": 2,
+      "slot": 0
+    },
+    {
+      "id": "mg-muro-espesso",
+      "character": "mago",
+      "name": "Muro Espesso",
+      "description": "Muro de Gelo dá +6 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "muro-de-gelo",
+          "amount": 6
+        }
+      ],
+      "branch": "criomante",
+      "floor": 2,
+      "slot": 1
+    },
+    {
+      "id": "mg-armadura-fria",
+      "character": "mago",
+      "name": "Armadura Fria",
+      "description": "Armadura de Gelo dá +2 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "armadura-de-gelo",
+          "amount": 2
+        }
+      ],
+      "branch": "criomante",
+      "floor": 3,
+      "slot": 0
+    },
+    {
+      "id": "mg-nevasca-densa",
+      "character": "mago",
+      "name": "Nevasca Densa",
+      "description": "Nevasca aplica +2 Gelado.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "nevasca",
+          "amount": 2
+        }
+      ],
+      "branch": "criomante",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "mg-congelar-cedo",
+      "character": "mago",
+      "name": "Congelar Cedo",
+      "description": "Congela com 4 de Gelado (chefes: 8).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "congelar-cedo",
+          "amount": 1
+        }
+      ],
+      "branch": "criomante",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "mg-estilhaco-afiado",
+      "character": "mago",
+      "name": "Estilhaço Afiado",
+      "description": "Estilhaço causa +4 de dano.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "estilhaco-afiado",
+          "amount": 1
+        }
+      ],
+      "branch": "criomante",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "mg-gelo-protetor",
+      "character": "mago",
+      "name": "Gelo Protetor",
+      "description": "Ao congelar um inimigo, ganha 3 de bloqueio.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "gelo-protetor",
+          "amount": 1
+        }
+      ],
+      "branch": "criomante",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "mg-inverno-longo",
+      "character": "mago",
+      "name": "Inverno Longo",
+      "description": "O Gelado dos inimigos só cai a cada 2 turnos.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "inverno-longo",
+          "amount": 1
+        }
+      ],
+      "branch": "criomante",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "mg-quebra-gelo",
+      "character": "mago",
+      "name": "Quebra-Gelo",
+      "description": "Ataques contra inimigo Congelado causam +1 de dano.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "quebra-gelo",
+          "amount": 1
+        }
+      ],
+      "branch": "criomante",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "mg-pele-glacial",
+      "character": "mago",
+      "name": "Pele Glacial",
+      "description": "No início do turno, com 2 ou mais inimigos com Gelado, ganha 4 de bloqueio.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "pele-glacial",
+          "amount": 1
+        }
+      ],
+      "branch": "criomante",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "mg-zero-absoluto",
+      "character": "mago",
+      "name": "Zero Absoluto",
+      "description": "Congelar um inimigo dá 1 de energia (1 vez por turno) (1 vez por turno ímpar).",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "zero-absoluto",
+          "amount": 1
+        }
+      ],
+      "branch": "criomante",
+      "floor": 7,
+      "slot": 0
+    },
+    {
+      "id": "mg-estalo",
+      "character": "mago",
+      "name": "Estalo",
+      "description": "Faísca aplica +1 Choque.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "faisca",
+          "amount": 1
+        }
+      ],
+      "branch": "tempestade",
+      "floor": 1,
+      "slot": 0
+    },
+    {
+      "id": "mg-cadeia-longa",
+      "character": "mago",
+      "name": "Cadeia Longa",
+      "description": "Cadeia de Raios golpeia +1 vez.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardAppend",
+          "card": "cadeia-de-raios",
+          "effect": {
+            "type": "damage",
+            "amount": 6,
+            "random": true,
+            "aplica": {
+              "status": "shock",
+              "amount": 1
+            }
+          }
+        }
+      ],
+      "branch": "tempestade",
+      "floor": 2,
+      "slot": 0
+    },
+    {
+      "id": "mg-carga-maior",
+      "character": "mago",
+      "name": "Carga Maior",
+      "description": "Carga Estática aplica +2 Choque.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "carga-estatica",
+          "amount": 2
+        }
+      ],
+      "branch": "tempestade",
+      "floor": 2,
+      "slot": 1
+    },
+    {
+      "id": "mg-condutor",
+      "character": "mago",
+      "name": "Condutor",
+      "description": "Raio Condutor causa +1 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "raio-condutor",
+          "amount": 1
+        }
+      ],
+      "branch": "tempestade",
+      "floor": 3,
+      "slot": 0
+    },
+    {
+      "id": "mg-estatico",
+      "character": "mago",
+      "name": "Estático",
+      "description": "A 1ª carta de custo 0 de cada turno aplica 1 Choque ao alvo.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "estatico",
+          "amount": 1
+        }
+      ],
+      "branch": "tempestade",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "mg-sobretensao",
+      "character": "mago",
+      "name": "Sobretensão",
+      "description": "O Choque soma +1 de dano quando consumido.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "sobretensao",
+          "amount": 1
+        }
+      ],
+      "branch": "tempestade",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "mg-explosao-eletrica",
+      "character": "mago",
+      "name": "Explosão Elétrica",
+      "description": "Explosão causa +3 de dano.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "explosao-eletrica",
+          "amount": 1
+        }
+      ],
+      "branch": "tempestade",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "mg-correntes",
+      "character": "mago",
+      "name": "Correntes",
+      "description": "Ao consumir Choque, aplica 1 Choque a outro inimigo aleatório.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "correntes",
+          "amount": 1
+        }
+      ],
+      "branch": "tempestade",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "mg-trovao-ressoante",
+      "character": "mago",
+      "name": "Trovão Ressoante",
+      "description": "Trovão dá 1 de Ressonância.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardAppend",
+          "card": "trovao",
+          "effect": {
+            "type": "applyStatus",
+            "status": "resonance",
+            "amount": 1,
+            "to": "self"
+          }
+        }
+      ],
+      "branch": "tempestade",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "mg-rapidez",
+      "character": "mago",
+      "name": "Rapidez",
+      "description": "A 1ª carta de Raio de custo 3 de cada turno custa 1 a menos.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "rapidez",
+          "amount": 1
+        }
+      ],
+      "branch": "tempestade",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "mg-campo-eletrico",
+      "character": "mago",
+      "name": "Campo Elétrico",
+      "description": "Sobrecarga aplica +1 Choque.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "campo-eletrico",
+          "amount": 1
+        }
+      ],
+      "branch": "tempestade",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "mg-tempestade-viva",
+      "character": "mago",
+      "name": "Tempestade Viva",
+      "description": "O primeiro Choque consumido em cada turno não some.",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "tempestade-viva",
+          "amount": 1
+        }
+      ],
+      "branch": "tempestade",
+      "floor": 7,
+      "slot": 0
     }
   ],
   "workshop": [
@@ -4400,6 +5042,35 @@
           "id": "chuva",
           "name": "Chuva",
           "description": "Flechas em área: Marca em todos e golpes em vários inimigos."
+        }
+      ]
+    },
+    {
+      "character": "mago",
+      "floorCosts": [
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        3
+      ],
+      "branches": [
+        {
+          "id": "piromante",
+          "name": "Piromante",
+          "description": "Brasa: empilhe Brasa e faça o fogo trabalhar sozinho."
+        },
+        {
+          "id": "criomante",
+          "name": "Criomante",
+          "description": "Gelo: congele os inimigos e quebre-os."
+        },
+        {
+          "id": "tempestade",
+          "name": "Tempestade",
+          "description": "Choque: encadeie raios entre os inimigos."
         }
       ]
     }

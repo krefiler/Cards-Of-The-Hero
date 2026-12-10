@@ -251,7 +251,7 @@ describe("Ascensão", () => {
   });
 
   it("nível 8: o jogador começa com 10% menos de vida máxima", () => {
-    for (const [character, maxHp, expected] of [["guerreiro", 92, 82], ["mago", 70, 63]] as const) {
+    for (const [character, maxHp, expected] of [["guerreiro", 92, 82], ["mago", 78, 70]] as const) {
       expect(createRun(content, { seed: 1, character, ascension: 7 }).maxHp).toBe(maxHp);
       const run = createRun(content, { seed: 1, character, ascension: 8 });
       expect(run.maxHp).toBe(expected);
@@ -368,10 +368,10 @@ describe("os marcos de desbloqueio (dados)", () => {
     ]);
   });
 
-  it("o Mago e as recompensas começam bloqueados; o Guerreiro e o resto, não", () => {
+  it("a Maga e as recompensas começam bloqueados; o Guerreiro e o resto, não", () => {
     const locked = lockedIds(content, createProfile());
     expect(locked).toEqual(expect.arrayContaining([
-      "mago", "elfa", "couraca-de-espinhos", "trovao", "coracao-teimoso", "bolsa-sem-fundo", "vinganca", "ressonancia",
+      "mago", "elfa", "couraca-de-espinhos", "trovao", "coracao-teimoso", "bolsa-sem-fundo", "vinganca", "convergencia",
       "santuario-esquecido", "vendedor-de-pocoes",
     ]));
     expect(locked).toHaveLength(10);
@@ -490,7 +490,7 @@ describe("os marcos de desbloqueio (dados)", () => {
     expect(next.stats).toEqual({ cardsThisTurn: 0, maxCardsInTurn: 0, reactions: 0, attacksThisTurn: 0 });
   });
 
-  it("7. provocar 5 reações em um combate (Mago) libera 1 carta rara do Mago", () => {
+  it("7. provocar 5 reações em um combate (Maga) libera 1 carta rara da Maga", () => {
     // As reações contadas de verdade: Queimar e depois Gelado no mesmo alvo.
     let state = createCombat(content, { seed: 1, character: "mago", encounter: "dupla-de-goblins" }).state;
     state.enemies.forEach((e) => { e.hp = e.maxHp = 999; });
@@ -506,7 +506,7 @@ describe("os marcos de desbloqueio (dados)", () => {
     expect(ids(evaluateCombatEnd(content, createProfile(), { run, combat: five }))).toContain("cinco-reacoes");
     // É um marco do Mago: o Guerreiro não o cumpre.
     expect(ids(evaluateCombatEnd(content, createProfile(), { run: createRun(content, { seed: 1, character: "guerreiro" }), combat: five }))).not.toContain("cinco-reacoes");
-    expect(content.cards["ressonancia"]).toMatchObject({ rarity: "rare", character: "mago" });
+    expect(content.cards["convergencia"]).toMatchObject({ rarity: "rare", character: "mago" });
   });
 
   it("8. completar 5 runs (também por abandono) libera mais 2 eventos", () => {
@@ -550,7 +550,7 @@ describe("o que está bloqueado não aparece", () => {
     const open = createRun(content, { seed: 1, character: "guerreiro", locked: [] });
     expect(cardPool(content, open).map((c) => c.id)).toContain("vinganca");
     expect(cardPool(content, open).map((c) => c.id)).toContain("couraca-de-espinhos");
-    expect(cardPool(content, createRun(content, { seed: 1, character: "mago", locked: [] })).map((c) => c.id)).toContain("ressonancia");
+    expect(cardPool(content, createRun(content, { seed: 1, character: "mago", locked: [] })).map((c) => c.id)).toContain("convergencia");
   });
 
   it("as relíquias bloqueadas ficam fora do pool; liberadas, entram", () => {
@@ -947,7 +947,7 @@ describe("seleção de personagem com Ascensão e semente", () => {
     app.pickCharacter(1);
     expect(app.screen).toBe("map");
     expect(app.run.character).toBe("mago");
-    expect(app.run.locked).toContain("ressonancia");
+    expect(app.run.locked).toContain("convergencia");
     expect(app.run.locked).not.toContain("mago");
   });
 

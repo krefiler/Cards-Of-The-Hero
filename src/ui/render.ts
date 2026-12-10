@@ -56,7 +56,7 @@ const MOLDURA_DA_RARIDADE: Record<CardDef["rarity"], string> = { basic: "comum",
 const LEGADO_W = 60, LEGADO_H = 82;
 
 /** Caminho da ilustração da carta (por id, sem o "+" da versão melhorada), se o personagem tem arte de cartas. */
-const PERSONAGENS_COM_ARTE = new Set(["espadachim", "bruxa_astral", "alquimista", "necromante", "guardiao", "assassino", "guerreiro"]);
+const PERSONAGENS_COM_ARTE = new Set(["espadachim", "bruxa_astral", "alquimista", "necromante", "guardiao", "assassino", "guerreiro", "mago"]);
 export function arteDaCarta(def: Pick<CardDef, "id" | "character" | "upgradeOf">): string | undefined {
   if (!def.character || !PERSONAGENS_COM_ARTE.has(def.character)) return undefined;
   return `/assets/cartas/${def.character}/${def.upgradeOf ?? def.id.replace(/\+$/, "")}.png`;
@@ -237,7 +237,11 @@ const EFEITOS_SOBRE_INIMIGOS: ReadonlySet<string> = new Set(["nuvem_toxica", "de
 /** Efeitos de carta que ficam no herói mesmo quando a carta atinge inimigos (Ceifar e Apocalipse trazem a Legião do Véu). */
 const EFEITOS_NO_HEROI: ReadonlySet<string> = new Set(["pacto_funerario", "legiao_do_veu", "fumaca", "emboscada", "esquiva", "furia", "armadura"]);
 /** Efeitos de carta que voam da mão do herói até o alvo e, ao chegar, tocam o impacto (nome do projétil → nome do impacto). */
-const IMPACTO_DO_PROJETIL: Record<string, string> = { pocao_arremessada: "impacto_pocao", toque_espectral: "impacto_espectral", rajada_folhas: "impacto_folhas" };
+const IMPACTO_DO_PROJETIL: Record<string, string> = { pocao_arremessada: "impacto_pocao", toque_espectral: "impacto_espectral", rajada_folhas: "impacto_folhas", projetil_fogo: "impacto_fogo", projetil_gelo: "impacto_gelo" };
+/** Projéteis que giram para apontar ao alvo. */
+const PROJETEIS_QUE_GIRAM: ReadonlySet<string> = new Set(["projetil_fogo", "projetil_gelo"]);
+/** Efeitos que caem sobre o inimigo na escala dele (a largura da caixa) e não na do herói. */
+const EFEITOS_NA_ESCALA_DO_ALVO: ReadonlySet<string> = new Set(["impacto_fogo", "impacto_gelo", "reacao_vapor", "reacao_explosao", "reacao_estilhaco"]);
 /** Lápide do Pacto Funerário: quanto o ponto da base (o meio) fica à direita dos pés do herói, em pixels internos num sprite de 160 (a borda esquerda cai a ~21 px dele, fora do corpo). */
 export const PACTO_DESLOCAMENTO_PX = 8;
 /** Anel de ossos: largura em vezes a do aliado. */
@@ -246,6 +250,7 @@ const ALMAS_DIREITA = 70;
 /** Borda direita da caixa de Sombra (o espaço máximo dela). */
 const SOMBRA_DIREITA = 84;
 /** Cores do Guerreiro: Fúria em brasa, Armadura em aço. */
+const RESSO_VIVA = "#6fa8ff", RESSO_APAGADA = "#1f3355", RESSO_ESCURA = "#10192b";
 const MIRA_VIVA = "#7ee08a", MIRA_APAGADA = "#1f4a2c", MIRA_ESCURA = "#10281a";
 const FURIA_VIVA = "#ff6a4d", FURIA_APAGADA = "#4a2530", FURIA_ESCURA = "#2a1119", ARMADURA_COR = "#b4cddc";
 /** Cores da Sombra (Assassino): roxo vivo, apagado e o fundo da caixa. */
@@ -423,8 +428,9 @@ export class Renderer {
     this.lastTime = g.time;
     this.consumeFx();
     this.rodarAgendados(g.time);
+    this.sincronizarCongelados();
     // A contagem para encerrar o turno sozinho espera as cartas voarem, o herói parar de animar e os efeitos acabarem.
-    g.telaOcupada = () => this.flying.length > 0 || (this.heroAnim !== null && this.heroAnim.nome !== "parado") || (this.bib?.ativos.length ?? 0) > 0 || this.agendados.length > 0;
+    g.telaOcupada = () => this.flying.length > 0 || (this.heroAnim !== null && this.heroAnim.nome !== "parado") || (this.bib?.ativos.some((e) => e.nome !== "congelado") ?? false) || this.agendados.length > 0;
     this.heroAnim?.atualizar(dt);
     for (const s of this.aliadoAnims.values()) s.atualizar(dt);
     for (const s of this.inimigoAnims.values()) s.atualizar(dt);
@@ -449,6 +455,7 @@ export class Renderer {
     this.sombras();
     this.furia();
     this.miraDaElfa();
+    this.ressonanciaDaMaga();
     this.endButton();
     this.info();
     this.hand(dt);
@@ -546,6 +553,7 @@ export class Renderer {
     this.pararAuraVitoria();
     this.bib?.limpar();
     this.bib = null;
+    this.congelados.clear();
     this.impactos.clear();
     this.tremorTelaT0 = -1e9;
     this.escudos = [];
@@ -704,6 +712,8 @@ export class Renderer {
               this.iniciarHabilidade(tipo === "buff", efeito, jogada?.target === "self" && !sobreInimigos ? null : alvos);
             }
           }
+          // Efeito além do próprio da carta, sobre todos os inimigos vivos (Era Glacial: a barreira no herói e o gelo neles).
+          if (jogada?.efeitoAlvos) { const extra = jogada.efeitoAlvos; const todos = vivos; this.agendados.push({ ate: g.time + 200, fn: () => this.efeitoSobreAlvos(todos, extra) }); }
           // A carta sai da mão direto para o destino (descarte, exaustão ou barra de Poderes), sem parar no campo.
           const def = this.app.content.cards[fx.card.id]!;
           const from = this.cardPos.get(fx.card.uid) ?? { x: HAND_FALLBACK.x, y: HAND_FALLBACK.y };
@@ -849,13 +859,29 @@ export class Renderer {
     for (const a of prontos) a.fn();
   }
 
+  /** O gelo em loop sobre cada inimigo Congelado, na altura dele; some quando o Congelado acaba. */
+  private congelados = new Map<number, EfeitoAtivo>();
+  private sincronizarCongelados(): void {
+    const bib = this.bib;
+    if (!bib || !bib.nomes.includes("congelado")) return;
+    this.game.view.enemies.forEach((en, i) => {
+      const congelado = !en.dead && (en.statuses["frozen"] ?? 0) > 0;
+      const ativo = this.congelados.get(en.uid);
+      if (ativo && (!congelado || ativo.terminou)) { ativo.parar(); this.congelados.delete(en.uid); }
+      if (!congelado || this.congelados.has(en.uid)) return;
+      const r = this.game.areaDoInimigo(i);
+      const escala = this.escalaDoEfeito(r.h * UNIT * this.scale * 1.15, TAMANHO_VISIVEL_POR_EFEITO["congelado"]!.h);
+      this.congelados.set(en.uid, bib.tocarEfeito("congelado", r.x + r.w / 2, r.y + r.h / 2, { escala, duracaoMs: 600_000 }));
+    });
+  }
+
   /** Um efeito (corte_arcano, impacto, corte_dimensional...) com o centro sobre cada inimigo alvo (o herói que não o tem não mostra nada). */
   private efeitoSobreAlvos(alvos: number[], nome: string): void {
     if (!this.bib?.nomes.includes(nome)) return;
     for (const i of alvos) {
       const r = this.game.areaDoInimigo(i);
       // Efeito em loop (a singularidade) precisa de uma duração, senão giraria até o fim do combate.
-      this.bib.tocarEfeito(nome, r.x + r.w / 2, r.y + r.h / 2, this.bib.def(nome).loop ? { duracaoMs: DURACAO_LOOP_MS } : {});
+      this.bib.tocarEfeito(nome, r.x + r.w / 2, r.y + r.h / 2, this.bib.def(nome).loop ? { duracaoMs: DURACAO_LOOP_MS } : EFEITOS_NA_ESCALA_DO_ALVO.has(nome) ? this.opcoesDoImpacto(nome, r) : {});
     }
   }
 
@@ -877,6 +903,7 @@ export class Renderer {
       bib.tocarEfeito(nome, mao.x, mao.y, {
         ate: alvo,
         ...(adaga ? { duracaoMs: bib.duracaoMs(nome) } : {}),
+        ...(PROJETEIS_QUE_GIRAM.has(nome) ? { girar: true } : {}),
         ...(impacto !== undefined ? {
           duracaoMs: bib.duracaoMs(nome), // o frasco e o toque espectral rodam em loop: uma volta é a viagem
           // O impacto cai sobre o inimigo na escala DELE (~a largura da caixa), não na do herói.
@@ -904,7 +931,7 @@ export class Renderer {
     if (!s) return;
     const frasco = this.bib?.nomes.includes("pocao_arremessada") === true;
     // Projéteis que viajam da mão ao alvo: o dano espera a chegada deles.
-    const voos = ["pocao_arremessada", "toque_espectral", "rajada_folhas"].filter((n) => this.bib?.nomes.includes(n)).map((n) => [n, this.bib!.duracaoMs(n)] as const);
+    const voos = ["pocao_arremessada", "toque_espectral", "rajada_folhas", "projetil_fogo", "projetil_gelo"].filter((n) => this.bib?.nomes.includes(n)).map((n) => [n, this.bib!.duracaoMs(n)] as const);
     g.tempo = {
       impactoMs: s.duracaoMs("atacar", s.quadroDe("atacar", frasco ? QUADRO_LANCAMENTO : QUADRO_IMPACTO)),
       morteMs: s.duracaoMs("morrer"),
@@ -1679,7 +1706,8 @@ export class Renderer {
     const { umbra: _sombra, ...semSombra } = o.statuses;
     const { furia: _furia, armadura: _armadura, ...semGuerreiro } = o.statuses;
     const { mira: _mira, ...semElfa } = o.statuses;
-    const dosChips = o.owner === "p" && this.temFuria() ? semGuerreiro : o.owner === "p" && this.temSombras() ? semSombra : o.owner === "p" && this.temMira() ? semElfa : o.statuses;
+    const { resonance: _resso, ...semMaga } = o.statuses;
+    const dosChips = o.owner === "p" && this.temFuria() ? semGuerreiro : o.owner === "p" && this.temSombras() ? semSombra : o.owner === "p" && this.temMira() ? semElfa : o.owner === "p" && this.temRessonancia() ? semMaga : o.statuses;
     const desloc = !aoLado && itens.length > 0 ? largura : 0; // sem espaço ao lado: bloqueio e Armadura abrem a fileira de baixo
     if (desloc > 0) { let x = Math.round(cx - (largura + this.larguraDosChips(dosChips)) / 2); for (const it of itens) { it.desenhar(x, CHIPS_Y); x += it.w + 2; } }
     const todos = layoutChips(dosChips, cx + desloc / 2, CHIPS_Y, medir, o.owner === "p" ? 62 : Math.max(60, Math.min(110, (o.espaco ?? 110) - 4)));
@@ -1951,7 +1979,7 @@ export class Renderer {
   /** O herói tem contador de classe (Almas, Fúria, Sombra, Mira, luas, frascos)? Então a faixa dele, ao lado da barra do herói, é reservada. */
   private temContador(): boolean {
     const ch = this.app.content.characters[this.game.heroId];
-    return !!ch && (ch.furia === true || ch.sombras === true || ch.mira === true || ch.almas === true || ch.fasesDaLua === true || ch.instabilidade === true);
+    return !!ch && (ch.furia === true || ch.sombras === true || ch.mira === true || ch.ressonancia === true || ch.almas === true || ch.fasesDaLua === true || ch.instabilidade === true);
   }
 
   /** O herói joga com Fúria (Guerreiro)? Então a caixa de Fúria fica no canto, no lugar das luas e dos frascos. */
@@ -2019,6 +2047,40 @@ export class Renderer {
       key: "mira", rect: { x: x0 - 2, y: y0 - 2, w: w + 4, h: h + 4 }, title: `Mira: ${n}`,
       body: `${STATUSES["mira"]!.description} Marca (nos inimigos): ${STATUSES["mark"]!.description}`,
       color: MIRA_VIVA,
+    });
+  }
+
+  /** O herói joga com Ressonância (Maga)? Então a caixa de Ressonância fica no canto, ao lado da barra de vida. */
+  private temRessonancia(): boolean {
+    return this.app.content.characters[this.game.heroId]?.ressonancia === true;
+  }
+
+  /**
+   * Contador de Ressonância (Maga), como a caixa de Mira: uma espiral, o número e dez marcas que acendem em azul. Cada reação elemental
+   * dá 2; cartas "Ressonância X:" gastam X. Dura o combate.
+   */
+  private ressonanciaDaMaga(): void {
+    const { ctx, game } = this;
+    if (!this.temRessonancia()) return;
+    const n = game.view.player.statuses["resonance"] ?? 0;
+    const maximo = 10;
+    const x0 = CONTADOR.x, y0 = CONTADOR.y, h = 16;
+    const numero = `${n}`;
+    const larguraDoNumero = Math.ceil(measurer(ctx, 12, true)(numero)), larguraDaPalavra = Math.ceil(measurer(ctx, 8, false)("Ressonância"));
+    const w = 14 + larguraDoNumero + 3 + larguraDaPalavra + 4;
+    outlined(ctx, x0, y0, w, h, RESSO_ESCURA);
+    const espiral = ["..###..", ".#...#.", "#..#..#", "#.###.#", "#.....#", ".#...#.", "..###.."];
+    espiral.forEach((linha, py) => {
+      for (let px = 0; px < linha.length; px++) if (linha[px] === "#") rect(ctx, x0 + 3 + px, y0 + 3 + py, 1, 1, RESSO_VIVA);
+    });
+    text(ctx, numero, x0 + 12, y0 + 2, { size: 12, bold: true, color: n > 0 ? RESSO_VIVA : C.mist });
+    text(ctx, "Ressonância", x0 + 12 + larguraDoNumero + 3, y0 + 4, { color: C.mist, shadow: false });
+    const mw = Math.max(1, Math.floor((w - 6) / maximo));
+    for (let i = 0; i < maximo; i++) rect(ctx, x0 + 3 + i * mw, y0 + h - 4, Math.max(1, mw - 1), 2, i < n ? RESSO_VIVA : RESSO_APAGADA);
+    this.hotspots.push({
+      key: "ressonancia", rect: { x: x0 - 2, y: y0 - 2, w: w + 4, h: h + 4 }, title: `Ressonância: ${n}`,
+      body: STATUSES["resonance"]!.description,
+      color: RESSO_VIVA,
     });
   }
 

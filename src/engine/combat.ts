@@ -8,6 +8,7 @@ import { scaleDown, spawnEnemy } from "./scaling";
 import { calcDamage } from "./statuses";
 import { alvoDoAtaque, aliadosVivos } from "./aliados";
 import { cartaDoAssassino, custoDoAssassino, gastarPassoLeve, prepararSombra, talentosDaCarta } from "./assassino";
+import { custoDaMaga, extrasDaMaga, gastarTalentosDaMaga } from "./maga";
 import { cartaDaElfa, custoDaElfa, extrasDaElfa, gastarTalentosDaElfa } from "./elfa";
 import { cartaDoGuerreiro, custoDoGuerreiro, extrasDoGuerreiro, gastarTalentosDeCusto } from "./guerreiro";
 import { cartaEfetiva, custoDoNecromante, exigeSacrificio, gastarOssadaBarata, gastarPrimeiroCorte, pedeEscolhaDeAliado, vidaSuficiente } from "./necromante";
@@ -69,6 +70,7 @@ export function createCombat(content: Content, opts: CombatOptions): StepResult 
     ...(character.almas ? { almas: 0 } : {}),
     ...(character.furia ? { furia: true as const } : {}),
     ...(character.mira ? { mira: true as const } : {}),
+    ...(character.ressonancia ? { ressonancia: true as const } : {}),
   };
   // Almas Famintas (talento): o combate começa com Almas a mais.
   if (state.almas !== undefined) state.almas += talento(state, "almas-famintas");
@@ -101,7 +103,7 @@ export function createCombat(content: Content, opts: CombatOptions): StepResult 
 
 /** Custo em energia da carta agora, com os talentos que mexem no custo (Necromante e Assassino). */
 function custoComTalentos(state: CombatState, def: CardDef, custo: number): number {
-  return custoDaElfa(state, def, custoDoGuerreiro(state, def, custoDoAssassino(state, def, custoDoNecromante(state, def, custo))));
+  return custoDaMaga(state, def, custoDaElfa(state, def, custoDoGuerreiro(state, def, custoDoAssassino(state, def, custoDoNecromante(state, def, custo)))));
 }
 
 /** Custo em energia da carta agora (considera `costIf`). */
@@ -150,6 +152,7 @@ export function playCard(
   gastarTalentosDeCusto(s, def);
   gastarOssadaBarata(s, def);
   gastarTalentosDaElfa(s, def);
+  gastarTalentosDaMaga(s, def);
   // Fome do Véu: 1 vez por turno, uma carta "Almas X" custa 1 Alma a menos (só se der para pagar com o desconto).
   const custoAlmas = custoEmAlmas(def);
   if (custoAlmas !== null && talento(s, "fome-do-veu") > 0 && !s.turnUsed.includes("tal:fome-do-veu") && (s.almas ?? 0) >= custoAlmas - 1) {
@@ -193,7 +196,7 @@ export function playCard(
     efeitos = efeitos.map((a) => (a.type === "damage" && a.source === "player"
       ? { ...a, amount: a.amount + talentosAss.danoMais, ...(sombra.bonus > 0 ? { sombra: sombra.bonus } : {}) } : a));
   }
-  efeitos = [...efeitos, ...sombra.extras, ...talentosAss.extras, ...extrasDoGuerreiro(s, def), ...extrasDaElfa(s, def, targets)];
+  efeitos = [...efeitos, ...sombra.extras, ...talentosAss.extras, ...extrasDoGuerreiro(s, def), ...extrasDaElfa(s, def, targets), ...extrasDaMaga(s, def, targets, cost)];
   // Ordem Feroz (Guardião): na Ordem da Floresta os aliados atacam com +2 de ataque.
   if (idBase(def) === "ordem-da-floresta" && talento(s, "ordem-feroz") > 0) {
     efeitos = efeitos.map((a) => (a.type === "alliesAttack" ? { ...a, bonus: talento(s, "ordem-feroz") } : a));

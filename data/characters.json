@@ -27,27 +27,29 @@
   },
   {
     "id": "mago",
-    "name": "Mago",
-    "maxHp": 70,
+    "name": "Maga",
+    "maxHp": 78,
     "maxEnergy": 3,
     "handSize": 5,
     "starterDeck": [
       "centelha",
       "centelha",
-      "centelha",
-      "centelha",
+      "barreira-arcana",
       "barreira-arcana",
       "barreira-arcana",
       "barreira-arcana",
       "barreira-arcana",
       "chama",
-      "brisa-gelida"
+      "brisa-gelida",
+      "faisca"
     ],
     "startingRelic": "cristal-arcano",
     "funcao": "Elementos e reações",
     "dificuldade": 2,
     "cor": "#3b5dc9",
-    "description": "Carga Arcana e elementos: combine Queimadura, Gelo e feitiços em área."
+    "description": "Elementos e reações: acumule Brasa, Gelo e Choque no alvo e detone tudo de uma vez.",
+    "ressonancia": true,
+    "spriteAnimado": "maga"
   },
   {
     "id": "elfa",

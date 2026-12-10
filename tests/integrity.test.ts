@@ -131,7 +131,7 @@ describe("save editado à mão", () => {
 });
 
 describe("perfil editado à mão", () => {
-  const good: Profile = { ...createProfile(), runs: 3, essence: 200, xp: { mago: 400 }, talents: { mago: { "pele-arcana": 2 } }, workshop: { "corpo-forte": 1 } };
+  const good: Profile = { ...createProfile(), runs: 3, essence: 200, xp: { mago: 400 }, talents: { mago: { "mg-pele-arcana": 2 } }, arvores: ["mago"], workshop: { "corpo-forte": 1 } };
 
   it("o perfil de verdade carrega; mudar a Essência, o XP ou os talentos no texto quebra a assinatura", () => {
     const text = serializeProfile(good);
@@ -160,9 +160,9 @@ describe("perfil editado à mão", () => {
     expect(forged({ runs: -1 })).toMatchObject({ ok: false });
     expect(forged({ workshop: { "corpo-forte": 99 } })).toMatchObject({ ok: false });
     expect(forged({ workshop: { inventada: 1 } })).toMatchObject({ ok: false });
-    expect(forged({ talents: { mago: { "pele-arcana": 5 } } })).toMatchObject({ ok: false });
+    expect(forged({ talents: { mago: { "mg-pele-arcana": 5 } } })).toMatchObject({ ok: false });
     expect(forged({ talents: { mago: { fantasma: 1 } } })).toMatchObject({ ok: false });
-    expect(forged({ talents: { mago: { "pele-arcana": 2, "mente-agucada": 1, "reserva-de-mana": 1 } }, xp: { mago: 100 } })).toMatchObject({ ok: false }); // mais talentos que pontos
+    expect(forged({ talents: { mago: { "mg-pele-arcana": 3, "mg-heranca-arcana": 1, "mg-chama-viva": 1 } }, xp: { mago: 100 } })).toMatchObject({ ok: false }); // mais talentos que pontos
     expect(forged({ ascension: { guerreiro: 99 } })).toMatchObject({ ok: false });
     expect(forged({ unlocked: ["marco-inventado"] })).toMatchObject({ ok: false });
     expect(forged({ xp: { mago: 999999 } })).toMatchObject({ ok: true }); // XP e Essência altos não dá para provar: só a assinatura os guarda

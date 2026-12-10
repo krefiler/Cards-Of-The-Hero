@@ -15,7 +15,7 @@ import { unlockRewardText } from "../src/ui/text";
 
 afterEach(() => { liberacao.personagens = true; });
 
-/** Conteúdo com 9 personagens (os 9 de verdade e 1 inventado só aqui), cada um com 6 talentos. */
+/** Conteúdo com 9 personagens (os 9 de verdade e 1 inventado só aqui), cada um com seus talentos. */
 function conteudoCom9(): Content {
   const chars = { ...C0.characters };
   const talents = [...C0.progression.talents];
@@ -265,10 +265,14 @@ describe("árvore de talentos: rolagem", () => {
     const app = abre(C9, p, { character: "mago" });
     app.keyDown("2"); // o Mago é o 2º da grade
     app.keyDown("t");
-    for (let i = 0; i < 5; i++) app.keyDown("Tab");
-    expect(app.talentFocus).toBe(5);
+    // o foco começa no 1º talento da árvore (tronco, andar 1): Enter o compra; Tab leva ao seguinte
+    expect(app.talentFocus).toBe(0);
     app.keyDown("Enter");
-    expect(app.profile.talents["mago"]?.[talentsOf(C9, "mago")[5]!.id]).toBe(1);
+    expect(app.profile.talents["mago"]?.[talentsOf(C9, "mago")[0]!.id]).toBe(1);
+    app.keyDown("Tab");
+    expect(app.talentFocus).toBe(1);
+    for (let i = talentsOf(C9, "mago").length - 2; i > 0; i--) app.keyDown("Tab");
+    expect(app.talentFocus).toBe(talentsOf(C9, "mago").length - 1);
     app.keyDown("Tab");
     expect(app.talentFocus).toBe(0);
   });
@@ -365,6 +369,6 @@ describe("recompensa de carta nos desbloqueios mostra o personagem", () => {
     const u = C0.unlocks.find((x) => x.id === "tres-elites")!;
     const dono = (id: string) => C0.characters[C0.cards[id]!.character ?? ""]?.name;
     expect(unlockRewardText(C0, u.reward)).toBe(`carta${u.reward.type === "card" && u.reward.ids.length > 1 ? "s" : ""}: Couraça de Espinhos (${dono("couraca-de-espinhos")}), Trovão (${dono("trovao")})`);
-    expect(unlockRewardText(C0, u.reward)).toMatch(/Couraça de Espinhos \(Guerreiro\), Trovão \(Mago\)/);
+    expect(unlockRewardText(C0, u.reward)).toMatch(/Couraça de Espinhos \(Guerreiro\), Trovão \(Maga\)/);
   });
 });

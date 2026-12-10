@@ -112,7 +112,7 @@
   {
     "id": "cinco-reacoes",
     "name": "Cinco reações",
-    "description": "Provoque 5 reações em um combate (Mago).",
+    "description": "Provoque 5 reações em um combate (Maga).",
     "hook": "combatEnd",
     "character": "mago",
     "condition": {
@@ -122,7 +122,7 @@
     "reward": {
       "type": "card",
       "ids": [
-        "ressonancia"
+        "convergencia"
       ]
     }
   },

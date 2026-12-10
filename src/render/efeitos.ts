@@ -50,6 +50,13 @@ export const TAMANHO_VISIVEL_POR_EFEITO: Record<string, { w: number; h: number }
   brotar_atras: { w: 166, h: 98 },
   brotar_frente: { w: 166, h: 98 },
   cura: { w: 119, h: 137 },
+  // Maga: o impacto e as reações caem na escala do alvo.
+  impacto_fogo: { w: 180, h: 167 },
+  impacto_gelo: { w: 164, h: 144 },
+  reacao_vapor: { w: 180, h: 168 },
+  reacao_explosao: { w: 177, h: 177 },
+  reacao_estilhaco: { w: 171, h: 149 },
+  congelado: { w: 171, h: 167 },
 };
 
 /** Efeitos desenhados ANTES (por trás) do sprite do herói; todos os outros são desenhados depois (na frente). */
@@ -70,6 +77,8 @@ export interface OpcoesDoEfeito {
   duracaoMs?: number;
   /** O efeito viaja de (x, y) até este ponto durante a volta dele (um projétil indo do herói ao alvo). */
   ate?: { x: number; y: number };
+  /** O projétil gira para apontar da partida à chegada (os horizontais da Maga: a bola de fogo e a lança de gelo). */
+  girar?: boolean;
   /** Roda uma vez quando o efeito chega ao fim sozinho (acabou a volta ou o tempo); `parar()` não dispara. Um projétil usa para tocar o impacto. */
   aoTerminar?: () => void;
   /** Escala própria (pixels internos por pixel do efeito), em vez da escala dada a `desenhar` (a do herói). Pode ser fracionada. */
@@ -92,6 +101,7 @@ export interface EfeitoAtivo {
   /** Ponto de chegada, se o efeito viaja (o ponto (x, y) é a partida). */
   readonly ate?: { x: number; y: number };
   readonly aoTerminar?: () => void;
+  readonly girar?: boolean;
   readonly escala?: number;
   readonly atrasDe?: number;
   readonly frenteDe?: number;
@@ -201,6 +211,7 @@ export class BibliotecaDeEfeitos {
       origem: opcoes.origem ?? ORIGEM_POR_EFEITO[nome] ?? { x: f.largura / 2, y: f.altura / 2 },
       ...(opcoes.ate ? { ate: opcoes.ate } : {}),
       ...(opcoes.aoTerminar ? { aoTerminar: opcoes.aoTerminar } : {}),
+      ...(opcoes.girar ? { girar: true } : {}),
       ...(opcoes.escala !== undefined ? { escala: opcoes.escala } : {}),
       ...(opcoes.atrasDe !== undefined ? { atrasDe: opcoes.atrasDe } : {}),
       ...(opcoes.frenteDe !== undefined ? { frenteDe: opcoes.frenteDe } : {}),
@@ -269,6 +280,7 @@ export class BibliotecaDeEfeitos {
       // Um efeito que viaja anda do ponto de partida ao de chegada na duração de uma volta (sempre em pixel inteiro).
       const andou = e.ate ? Math.min(1, e.tempo / this.duracaoMs(e.nome)) : 0;
       ctx.translate(snap(e.ate ? e.x + (e.ate.x - e.x) * andou : e.x), snap(e.ate ? e.y + (e.ate.y - e.y) * andou : e.y));
+      if (e.girar && e.ate) ctx.rotate(Math.atan2(e.ate.y - e.y, e.ate.x - e.x));
       if (e.espelhar) ctx.scale(-1, 1);
       ctx.drawImage(img, this.quadroDe(e) * largura, 0, largura, altura, -e.origem.x * k, -e.origem.y * k, largura * k, altura * k);
       ctx.restore();

@@ -289,13 +289,23 @@ function valorDoStatusDeClasse(status: string, n: number, golpes: number, ataque
   return null;
 }
 
-/** Valor da reação entre dois elementos (0 se não existe): o dano e o Vulnerável do dado. */
-function valorDaReacao(content: Content, a: string, b: string, vivos: number): number {
+/** Ressonância (Maga): cada ponto vale ~2,5 (as cartas "Ressonância X" rendem de 3 a 4 por ponto gasto). */
+const VALOR_DA_RESSONANCIA = 2.5;
+const RESSONANCIA_DA_REACAO = 3;
+/** Gelado que congela: 6 (chefe: 10). */
+const CONGELA_COMUM = 5;
+const CONGELA_CHEFE = 9;
+
+/**
+ * Valor da reação entre dois elementos (0 se não existe): o dano e o Vulnerável do dado, mais os contadores consumidos (`soma`) nas
+ * reações proporcionais, mais a Ressonância que a reação dá à Maga.
+ */
+function valorDaReacao(content: Content, a: string, b: string, vivos: number, soma = 0, ressonancia = false): number {
   const r = Object.values(content.reactions).find((x) => x.elements.includes(a) && x.elements.includes(b));
   if (!r) return 0;
-  let v = 0;
+  let v = ressonancia ? RESSONANCIA_DA_REACAO * VALOR_DA_RESSONANCIA : 0;
   for (const e of r.effects) {
-    if (e.type === "damage") v += e.amount * (r.target === "allEnemies" ? vivos : 1);
+    if (e.type === "damage") v += (e.amount + (r.somaContadores ? soma : 0)) * (r.target === "allEnemies" ? vivos : 1);
     else if (e.type === "applyStatus") v += e.amount * 2;
   }
   return v;
@@ -334,15 +344,34 @@ function valorDeAplicarNoInimigo(
   if (proprio === null) return n * 3;
   if (!ELEMENTOS.includes(status)) return proprio;
   const vivos = state.enemies.filter((e) => e.hp > 0).length;
+  const tem = inimigo.statuses[status] ?? 0;
+  const res = state.ressonancia === true;
+  // Congelado: Gelado suficiente, sem outro elemento no alvo, cancela a próxima ação (e zera o Gelado).
+  if (status === "chill") {
+    const limite = state.kind === "boss" ? CONGELA_CHEFE : CONGELA_COMUM;
+    const semOutro = (inimigo.statuses["burn"] ?? 0) === 0 && (inimigo.statuses["shock"] ?? 0) === 0;
+    if (semOutro && tem + n >= limite && (inimigo.statuses["frozen"] ?? 0) === 0) {
+      const it = getIntent(content, state, i);
+      return it.damage * it.hits + 3 + 0.3 * proprio;
+    }
+  }
   const outro = ELEMENTOS.find((id) => id !== status && (inimigo.statuses[id] ?? 0) > 0 && valorDaReacao(content, status, id, vivos) > 0);
-  if (outro) return valorDaReacao(content, status, outro, vivos) + 0.3 * proprio; // reação já: os dois elementos se consomem
+  if (outro) {
+    // Reação já: os dois elementos se consomem (e os contadores entram no dano). Se a mão ainda tem carta que soma ao que já está
+    // no alvo e a energia paga, esperar rende mais: a reação é proporcional.
+    const soma = tem + n + (inimigo.statuses[outro] ?? 0);
+    let v = valorDaReacao(content, status, outro, vivos, soma, res) + 0.3 * proprio;
+    const mais = maisUma.mao.some((c) => c.cost <= maisUma.energia && c.effects.some((e) => e.type === "applyStatus" && (e.status === status || e.status === outro) && e.to !== "self" && (e.amount ?? 0) > 0));
+    if (mais && res) v *= 0.55;
+    return v;
+  }
   // Reação deixada pronta: outra carta da mão aplica um elemento diferente e a energia paga as duas.
   let melhor = 0;
   for (const c of maisUma.mao) {
     if (c.cost > maisUma.energia) continue;
     for (const e of c.effects) {
       if (e.type !== "applyStatus" || !ELEMENTOS.includes(e.status) || e.status === status) continue;
-      melhor = Math.max(melhor, valorDaReacao(content, status, e.status, vivos));
+      melhor = Math.max(melhor, valorDaReacao(content, status, e.status, vivos, tem + n + e.amount, res));
     }
   }
   return proprio + 0.5 * melhor;
@@ -547,10 +576,16 @@ function cardValue(content: Content, state: CombatState, action: Action): number
         : e.to === "randomEnemy" ? state.enemies.flatMap((_, i) => (viva(i) ? [i] : [])).slice(0, 1)
         : inimigosAtingidos;
       if (PROPRIOS_DO_ASSASSINO.includes(e.status) || (state.furia && PROPRIOS_DO_GUERREIRO.includes(e.status) && e.to === "self")) score += 0; // vale em `valorDoAssassino` e `valorDoGuerreiro`
+      else if (e.status === "resonance" && e.to === "self") score += e.amount * VALOR_DA_RESSONANCIA;
       else if (e.to === "self" || alvos.length === 0) score += e.amount * 3;
       else for (const i of alvos) score += valorDeAplicarNoInimigo(content, state, e.status, e.amount, i, maisUma);
     }
-    if (e.type === "doubleStatus" && e.status !== "arcaneCharge" && alvoRef !== undefined) {
+    if (e.type === "spendStatus" && e.status === "resonance") score -= (e.amount ?? 0) * VALOR_DA_RESSONANCIA * 0.6; // gastar Ressonância custa (o bônus já entrou acima)
+    if (e.type === "doubleStatus" && e.status === "chill" && alvoRef !== undefined) {
+      const tem = state.enemies[alvoRef]!.statuses["chill"] ?? 0;
+      if (tem > 0) score += valorDeAplicarNoInimigo(content, state, "chill", tem, alvoRef, maisUma);
+    }
+    else if (e.type === "doubleStatus" && e.status !== "arcaneCharge" && alvoRef !== undefined) {
       const tem = state.enemies[alvoRef]!.statuses[e.status] ?? 0;
       const v = (n: number) => valorDoStatusDeClasse(e.status, n, golpesDoInimigo(content, state, alvoRef), Math.max(1, ataquesNaMao(content, state.hand))) ?? n * 3;
       score += v(tem * 2) - v(tem);
@@ -595,7 +630,7 @@ export function staticCardValue(def: CardDef, andar = 6, contexto?: { content: C
   const elementosDaCarta = new Set(def.effects.flatMap((e) => (e.type === "applyStatus" && ELEMENTOS.includes(e.status) ? [e.status] : [])));
   if (contexto && elementosDaCarta.size > 0) {
     const reacoes = Object.values(contexto.content.reactions);
-    const media = reacoes.length ? reacoes.reduce((t, r) => t + valorDaReacao(contexto.content, r.elements[0], r.elements[1], 2), 0) / reacoes.length : 0;
+    const media = reacoes.length ? reacoes.reduce((t, r) => t + valorDaReacao(contexto.content, r.elements[0], r.elements[1], 2, 6), 0) / reacoes.length : 0;
     const noBaralho = new Set(contexto.deck.flatMap((id) => (contexto.content.cards[id]?.effects ?? []).flatMap((e) => (e.type === "applyStatus" && ELEMENTOS.includes(e.status) ? [e.status] : []))));
     const outrosNoBaralho = [...noBaralho].some((x) => !elementosDaCarta.has(x));
     if (elementosDaCarta.size >= 2) v += media; // a própria carta forma a reação
@@ -603,7 +638,7 @@ export function staticCardValue(def: CardDef, andar = 6, contexto?: { content: C
   }
   for (const e of efeitosPlanos(def)) {
     if (e.type === "damage") {
-      v += (e.amount + (e.perAlly ?? 0) * 2.2 + (e.perAllyAttack ?? 0) * 7 + (e.perCombo ?? 0) * 3 + (e.perCardPlayed ?? 0) * 4 + (e.scaleSelfStatus ? e.scaleSelfStatus.mult * 4 : 0) + (e.scaleTargetStatus ? e.scaleTargetStatus.mult * 4 : 0) + (e.bonus?.amount ?? 0) / 2)
+      v += (e.amount + (e.perAlly ?? 0) * 2.2 + (e.perAllyAttack ?? 0) * 7 + (e.perCombo ?? 0) * 3 + (e.perCardPlayed ?? 0) * 4 + (e.scaleSelfStatus ? e.scaleSelfStatus.mult * 4 : 0) + (e.scaleTargetStatus ? e.scaleTargetStatus.mult * 4 : 0) + (e.bonus ? e.bonus.amount * (e.bonus.if.type === "hasStatus" && e.bonus.if.status === "resonance" ? 0.85 : 0.5) : 0))
         * (e.hits ?? 1) * (def.target === "allEnemies" ? 2 : 1) * (e.if ? 0.7 : 1);
     } else if (e.type === "block") {
       // Bloqueio útil por turno contra o dano médio por turno dos inimigos do ato (elites e chefe com peso maior).
@@ -632,6 +667,7 @@ export function staticCardValue(def: CardDef, andar = 6, contexto?: { content: C
       const todos = e.to === "allEnemies" || e.to === "otherEnemies" ? 1.8 : 1;
       v += valorDoStatusDeClasse(e.status, e.amount, defesa?.golpes ?? 1.2, 3)! * 0.9 * todos * (e.if ? 0.6 : 1);
     }
+    else if (e.type === "applyStatus" && e.to === "self" && e.status === "resonance") v += e.amount * 3.5; // cada ponto rende o bônus das cartas "Ressonância X" (~7 por 2 pontos)
     else if (e.type === "applyStatus" && e.to === "self" && e.status === "mira") v += e.amount * 5; // cada ponto de Mira vira +5 de dano no próximo ataque
     else if (e.type === "applyStatus" && e.to === "self" && e.status === "dodge") v += e.amount * (defesa ? Math.max(3, defesa.ponderado / Math.max(1, defesa.golpes)) : 6) * 0.8 + 1.5 * e.amount;
     else if (e.type === "applyStatus" && e.to === "self" && e.status === "umbra") v += e.amount * 3.5;

@@ -163,13 +163,14 @@ describe("perfis antigos", () => {
     return p;
   };
 
-  it("nível e XP ficam, os talentos antigos saem e os pontos voltam; quem não ganhou árvore nova mantém os seus", () => {
+  it("nível e XP ficam, os talentos antigos saem e os pontos voltam; a Maga também ganhou árvore: os talentos soltos dela voltam como pontos", () => {
     const novo = adotarArvores(C, antigo());
     expect(novo.xp[NC]).toBe(1000);
     expect(novo.talents[NC]).toBeUndefined();
     const nivel = levelFromXp(C, 1000);
     expect(talentPoints(C, novo, NC)).toEqual({ earned: nivel - 1, spent: 0, free: nivel - 1 });
-    expect(novo.talents["mago"]).toEqual({ "mente-agucada": 1 });
+    expect(novo.talents["mago"]).toBeUndefined();
+    expect(talentPoints(C, novo, "mago")).toEqual({ earned: levelFromXp(C, 1000) - 1, spent: 0, free: levelFromXp(C, 1000) - 1 });
     expect(adotarArvores(C, novo)).toEqual(novo); // rodar de novo não muda nada
   });
 

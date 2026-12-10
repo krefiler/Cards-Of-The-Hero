@@ -412,7 +412,7 @@ async function combate(opcoes: { reduzir?: boolean; semAura?: boolean } = {}) {
 describe("efeitos no combate", () => {
   it("o herói com sprite carrega os efeitos; os outros personagens não", async () => {
     expect(C.characters["espadachim"]!.spriteAnimado).toBe("espadachim_arcano");
-    expect(C.characters["mago"]!.spriteAnimado).toBeUndefined();
+    expect(C.characters["mago"]!.spriteAnimado).toBe("maga");
     expect(C.characters["guerreiro"]!.spriteAnimado).toBe("guerreiro");
     const c = await combate();
     expect(c.r.bib).not.toBeNull();

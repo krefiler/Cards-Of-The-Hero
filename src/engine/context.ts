@@ -1,3 +1,4 @@
+import { geloNaoCai } from "./maga";
 import { STATUSES, keepsBlockAmong, type HookBase, type StatusDef } from "./statuses";
 import type {
   CardInstance, CombatEvent, CombatState, Content, EntityRef, FonteDeDano, GameAction, Statuses,
@@ -87,6 +88,7 @@ export function turnStartHooks(ctx: Ctx, owner: EntityRef): GameAction[] {
 export function turnEndHooks(ctx: Ctx, owner: EntityRef): GameAction[] {
   const actions = collect(ctx, [owner], (d, h) => d.onTurnEnd?.(h));
   for (const id of Object.keys(entity(ctx.state, owner).statuses)) {
+    if (id === "chill" && owner !== "player" && geloNaoCai(ctx.state)) continue; // Inverno Longo (Maga)
     if (STATUSES[id]?.decaysAtTurnEnd) actions.push({ type: "applyStatus", target: owner, status: id, amount: -1 });
   }
   return actions;

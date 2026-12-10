@@ -29,6 +29,8 @@ export interface StatusStyle {
 const STYLES: Record<string, StatusStyle> = {
   burn: { glyph: "flame", color: "#ff6a4d" },
   chill: { glyph: "snow", color: "#73eff7" },
+  frozen: { glyph: "snow", color: "#ffffff" },
+  resonance: { glyph: "star", color: "#6fa8ff" },
   shock: { glyph: "bolt", color: "#ffe14d" },
   mark: { glyph: "target", color: "#ff6b9d" },
   strength: { glyph: "up", color: "#ffa24d" },

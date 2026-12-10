@@ -308,6 +308,8 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
             // Todo Sangramento aplicado a um inimigo faz o sangue jorrar (o efeito só existe na biblioteca do Assassino).
             ...(ev.status === "bleed" && ev.target !== "player" ? [{ type: "efeitoSobreInimigos" as const, nome: "sangue", alvos: [ev.target] }] : []),
             // Todo Enraizamento aplicado a um inimigo faz as raízes brotarem sob ele (o efeito só existe na biblioteca do Guardião).
+            // Ganhar Ressonância faz o brilho subir em volta da Maga.
+            ...(ev.status === "resonance" && ev.target === "player" ? [{ type: "efeitoNoHeroi" as const, nome: "ressonancia" }] : []),
             ...(ev.status === "rooted" && ev.target !== "player" ? [{ type: "efeitoSobreInimigos" as const, nome: "lancas_raiz", alvos: [ev.target] }] : []),
             { type: "float", target: ev.target, text: `${name} ${ev.amount > 0 ? "+" : ""}${ev.amount}`, color: debuff ? "debuff" : "buff" },
           ]
@@ -351,7 +353,14 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
       };
 
     case "reaction":
-      return { delay: 520, fx: [{ type: "banner", text: `${ev.name}!` }] };
+      return {
+        delay: 520,
+        fx: [
+          { type: "banner", text: `${ev.name}!` },
+          // A reação cai sobre o alvo (a que acerta todos, em cada inimigo vivo); só existe na biblioteca da Maga.
+          { type: "efeitoSobreInimigos", nome: `reacao_${ev.id}`, alvos: content.reactions[ev.id]?.target === "allEnemies" ? view.enemies.flatMap((e, i) => (e.dead ? [] : [i])) : typeof ev.target === "number" ? [ev.target] : [] },
+        ],
+      };
 
     case "discard":
       view.hand = view.hand.filter((c) => c.uid !== ev.card.uid);

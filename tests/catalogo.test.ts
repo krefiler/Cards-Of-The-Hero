@@ -30,13 +30,13 @@ describe("catálogo de sprites", () => {
       if (ch.spriteAnimado === undefined) continue;
       expect(SPRITES[ch.spriteAnimado], `${ch.id}: ${ch.spriteAnimado}`).toBeDefined();
     }
-    expect(Object.values(C.characters).filter((c) => c.spriteAnimado).map((c) => c.spriteAnimado)).toEqual(["guerreiro", "espadachim_arcano", "bruxa_astral", "alquimista_errante", "guardiao_silvestre", "necromante", "assassino"]);
+    expect(Object.values(C.characters).filter((c) => c.spriteAnimado).map((c) => c.spriteAnimado)).toEqual(["guerreiro", "maga", "espadachim_arcano", "bruxa_astral", "alquimista_errante", "guardiao_silvestre", "necromante", "assassino"]);
   });
 
   it("nome desconhecido ou ausente não tem caminhos (o herói cai no desenho de antes)", () => {
     expect(caminhosDoSprite(undefined)).toBeUndefined();
     expect(caminhosDoSprite("inexistente")).toBeUndefined();
-    const app = new App(C, { seed: 4, character: "mago", profile: fullProfile(C) }, () => 1);
+    const app = new App(C, { seed: 4, character: "elfa", profile: fullProfile(C) }, () => 1);
     app.run = { ...app.run, position: { floor: 1, index: 0 }, path: [{ floor: 1, index: 0 }], phase: "combat" };
     (app as unknown as { afterChange(p: string): void }).afterChange("map");
     expect(app.game.heroAnimado).toBeUndefined();
@@ -88,5 +88,16 @@ describe("catálogo de sprites", () => {
     expect(por("corte_dimensional")).toEqual(["corte-dimensional"]);
     // As versões melhoradas herdam o efeito.
     for (const c of arcano.filter((x) => !x.upgradeOf)) expect(C.cards[`${c.id}+`]?.efeito, `${c.id}+`).toBe(c.efeito);
+  });
+
+  it("Maga: a entrada do catálogo aponta para os efeitos, e toda carta dela com `efeito`/`efeitoAlvos` cita um efeito que existe", () => {
+    const { efeitos } = SPRITES["maga"]!;
+    expect(existsSync(noDisco(efeitos!))).toBe(true);
+    const fx = JSON.parse(readFileSync(noDisco(efeitos!), "utf8")).efeitos as Record<string, { arquivo: string }>;
+    for (const [nome, e] of Object.entries(fx)) expect(existsSync(noDisco(pasta(efeitos!) + e.arquivo)), nome).toBe(true);
+    const cartas = Object.values(C.cards).filter((c) => c.character === "mago" && (c.efeito !== undefined || c.efeitoAlvos !== undefined));
+    expect(cartas.length).toBeGreaterThan(10);
+    for (const c of cartas) for (const n of [c.efeito, c.efeitoAlvos]) if (n !== undefined) expect(Object.keys(fx), `${c.id}: ${n}`).toContain(n);
+    expect(C.cards["era-glacial"]?.efeitoAlvos).toBe("impacto_gelo");
   });
 });

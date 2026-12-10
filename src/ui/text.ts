@@ -154,6 +154,11 @@ export function intentInfo(content: Content, state: CombatState, index: number):
     long.push(`${self ? "ganha" : "aplica"} ${e.amount} de ${statusName(e.status)}`);
   }
   if (parts.length === 0 && action.text) long.push(action.text);
+  // Congelado: a ação anunciada não vai acontecer; a intenção mostra o gelo e a dica diz o que foi cancelado.
+  if ((enemy.statuses["frozen"] ?? 0) > 0) {
+    const cancelada = long.join(", ");
+    return { kind: "debuff", label: "Congelado", description: `congelado: perde a próxima ação${cancelada ? ` (${cancelada})` : ""}`, alvo: "heroi", allyUid: null };
+  }
   return { kind: intent.kind, label: parts.join(" ") || (action.text ? "..." : ""), description: long.join(", "), alvo: intent.alvo, allyUid: intent.allyUid };
 }
 

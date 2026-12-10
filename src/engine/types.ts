@@ -38,6 +38,8 @@ export type Effect = Conditional &
         scaleBlock?: number;
         /** Soma `mult` × o contador do status no alvo, medido na hora de causar o dano (ex.: Combustão). */
         scaleTargetStatus?: { status: string; mult: number };
+        /** Cada golpe que acerta aplica este status ao alvo (Cadeia de Raios aplica 1 Choque por golpe). */
+        aplica?: { status: string; amount: number };
         /** Cada golpe vai para um inimigo vivo sorteado (com o aleatório da luta). */
         random?: boolean;
         /** Com `random`: o golpe vai para o inimigo vivo com mais Marca (empate sorteia; sem Marca em ninguém, sorteia entre todos). */
@@ -188,6 +190,8 @@ export interface CardDef {
   character?: string;
   /** Nome do efeito visual do herói (da biblioteca de efeitos dele) que a carta dispara sobre o alvo, se não for o padrão. */
   efeito?: string;
+  /** Efeito visual que cai sobre todos os inimigos vivos além do `efeito` (Era Glacial: a barreira no herói e o gelo neles). */
+  efeitoAlvos?: string;
   /** Dica visual para a tela: como o herói anima esta carta (sem ela, a tela decide pelo tipo e pelos efeitos). */
   animacao?: "ataque" | "estocada" | "defesa" | "buff" | "habilidade" | "investida" | "dimensional";
 }
@@ -267,6 +271,8 @@ export interface CharacterDef {
   furia?: boolean;
   /** O herói joga com Marca e Mira (Elfa): a tela mostra o contador de Mira. */
   mira?: boolean;
+  /** O herói joga com Ressonância (Maga): cada reação elemental dá 2, e a tela mostra o contador. */
+  ressonancia?: boolean;
   /** O herói joga com Sombra, Esquiva e Sangramento (Assassino): a tela mostra o contador de Sombra. */
   sombras?: boolean;
   /** Nome do sprite animado no catálogo da tela (`SPRITES`); sem ele, vale `sprite` ou o retângulo com o nome. */
@@ -428,6 +434,8 @@ export interface ReactionDef {
   elements: [string, string];
   target: "target" | "allEnemies";
   effects: Effect[];
+  /** O dano soma os contadores dos dois elementos consumidos (reação proporcional da Maga). */
+  somaContadores?: boolean;
 }
 
 export type PoolRarity = "common" | "uncommon" | "rare";
@@ -767,6 +775,8 @@ export interface CombatState {
   furia?: true;
   /** O herói é a Elfa: a Mira cresce com as cartas retidas no fim do turno e vira dano no próximo ataque. */
   mira?: true;
+  /** Combate de quem joga com Ressonância (Maga). */
+  ressonancia?: true;
   /** Gatilhos "uma vez por turno" já usados neste turno (zeram no início do turno). */
   turnUsed: string[];
   /** Contadores por combate dos talentos do Necromante (aliados invocados, Almas gastas, vida perdida por Sangue no turno...). */
@@ -884,6 +894,8 @@ export type GameAction =
       raw?: boolean;
       /** Soma `mult` × o contador do status no alvo, na hora da execução. */
       scaleTargetStatus?: { status: string; mult: number };
+      /** Cada golpe que acerta aplica este status ao alvo. */
+      aplica?: { status: string; amount: number };
       /** O alvo é sorteado entre os inimigos vivos na hora da execução (`target` é ignorado). */
       random?: boolean;
       /** Com `random`: escolhe o inimigo vivo com mais Marca (Elfa). */
