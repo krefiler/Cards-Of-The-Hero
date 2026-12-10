@@ -4,13 +4,13 @@ import { content } from "../src/data";
 import { arteDaCarta, molduraDaCarta } from "../src/ui/render";
 
 describe("ilustração e moldura das cartas", () => {
-  it.each(["espadachim", "bruxa_astral", "alquimista", "necromante", "guardiao", "assassino"])("toda carta de %s (e a melhorada) aponta para um arquivo que existe", (personagem) => {
+  it.each(["espadachim", "bruxa_astral", "alquimista", "necromante", "guardiao", "assassino", "guerreiro"])("toda carta de %s (e a melhorada) aponta para um arquivo que existe", (personagem) => {
     const base = Object.values(content.cards).filter((c) => c.character === personagem);
     expect(base.length).toBeGreaterThanOrEqual(60);
     for (const c of base) expect(existsSync(`public${arteDaCarta(c)}`), c.id).toBe(true);
   });
   it("outras classes e cartas sem personagem não têm ilustração", () => {
-    const outra = Object.values(content.cards).find((c) => c.character && !["espadachim", "bruxa_astral", "alquimista", "necromante", "guardiao", "assassino"].includes(c.character))!;
+    const outra = Object.values(content.cards).find((c) => c.character && !["espadachim", "bruxa_astral", "alquimista", "necromante", "guardiao", "assassino", "guerreiro"].includes(c.character))!;
     expect(arteDaCarta(outra)).toBeUndefined();
     expect(arteDaCarta({ id: "x", character: undefined, upgradeOf: undefined })).toBeUndefined();
   });

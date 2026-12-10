@@ -56,7 +56,7 @@ const MOLDURA_DA_RARIDADE: Record<CardDef["rarity"], string> = { basic: "comum",
 const LEGADO_W = 60, LEGADO_H = 82;
 
 /** Caminho da ilustração da carta (por id, sem o "+" da versão melhorada), se o personagem tem arte de cartas. */
-const PERSONAGENS_COM_ARTE = new Set(["espadachim", "bruxa_astral", "alquimista", "necromante", "guardiao", "assassino"]);
+const PERSONAGENS_COM_ARTE = new Set(["espadachim", "bruxa_astral", "alquimista", "necromante", "guardiao", "assassino", "guerreiro"]);
 export function arteDaCarta(def: Pick<CardDef, "id" | "character" | "upgradeOf">): string | undefined {
   if (!def.character || !PERSONAGENS_COM_ARTE.has(def.character)) return undefined;
   return `/assets/cartas/${def.character}/${def.upgradeOf ?? def.id.replace(/\+$/, "")}.png`;
