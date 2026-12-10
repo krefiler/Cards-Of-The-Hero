@@ -17,7 +17,7 @@ import {
   H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, RESET_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
   ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, characterTileRect, LIST_VIEW, TALENT_VIEW, TALENT_ROW_H, talentChipRect, TREE_ROW_H, TREE_NODE_H, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
-  shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
+  shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, INTENCAO_H, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
 } from "./layout";
 import { SpriteStore } from "./sprites";
 import { tipoDeJogada } from "../render/animacao";
@@ -1720,6 +1720,29 @@ export class Renderer {
     }[info.kind];
     icon.forEach((row, ry) => [...row].forEach((c, rx) => { if (c === "1") rect(ctx, x + rx, y + 1 + ry, 1, 1, color); }));
     text(ctx, info.label, x + 9, y, { bold: true, color });
+    const dica = {
+      attack: ["Ataque", "O inimigo vai atacar no fim do turno (o número é o dano)."],
+      defend: ["Defesa", "O inimigo vai ganhar bloqueio."],
+      buff: ["Reforço", "O inimigo vai se fortalecer."],
+      debuff: ["Enfraquecimento", "O inimigo vai aplicar um efeito negativo."],
+    }[info.kind];
+    this.hotspots.push({ key: `int:${Math.round(cx)}`, rect: { x: x - 2, y: y - 1, w: total + 4, h: INTENCAO_H }, title: dica[0]!, body: `${info.label}. ${dica[1]!}`, color });
+  }
+
+  /**
+   * Para o dedo parado (celular): se há uma dica sob o ponto, fica nele; se não, o ponto vai para o centro da dica mais próxima
+   * dentro de `folga` unidades (barras, ícones de status e intenções são pequenos para um dedo).
+   */
+  pontoDaDica(x: number, y: number, folga: number): { x: number; y: number; achou: boolean } {
+    const dentro = (r: Rect, m: number) => x >= r.x - m && x < r.x + r.w + m && y >= r.y - m && y < r.y + r.h + m;
+    if (this.hotspots.some((h) => dentro(h.rect, 0))) return { x, y, achou: true };
+    let melhor: Hotspot | null = null, dist = Infinity;
+    for (const h of this.hotspots) {
+      if (!dentro(h.rect, folga)) continue;
+      const d = Math.hypot(h.rect.x + h.rect.w / 2 - x, h.rect.y + h.rect.h / 2 - y);
+      if (d < dist) { dist = d; melhor = h; }
+    }
+    return melhor ? { x: Math.round(melhor.rect.x + melhor.rect.w / 2), y: Math.round(melhor.rect.y + melhor.rect.h / 2), achou: true } : { x, y, achou: false };
   }
 
   private drawFloats(): void {

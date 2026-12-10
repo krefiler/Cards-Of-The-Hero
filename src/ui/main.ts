@@ -232,7 +232,9 @@ if (toque) {
       if (dedo !== novo || novo.arrastou) return;
       novo.segurou = true;
       const p = toGameCoords(novo.x, novo.y, canvas.getBoundingClientRect().left, canvas.getBoundingClientRect().top, unidade());
-      app.segurar(p.x, p.y, folga());
+      // Dica de algo pequeno (barra, status, intenção): o ponto vai para a dica mais próxima do dedo.
+      const q = app.screen === "combat" && app.mode === null ? renderer.pontoDaDica(p.x, p.y, folga()) : { x: p.x, y: p.y, achou: false };
+      app.segurar(q.x, q.y, q.achou ? 0 : folga());
     }), SEGURAR_MS);
     dedo = novo;
   }), { passive: false });

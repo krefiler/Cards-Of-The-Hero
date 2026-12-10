@@ -5,6 +5,8 @@ import { content as C } from "../src/data";
 import { App } from "../src/ui/app";
 import { BACK_BUTTON, END_TURN, areaUtil, canvasOffset, displayMetrics, handRects, pedeGirar, type Rect } from "../src/ui/layout";
 import { readFileSync } from "node:fs";
+import { Renderer } from "../src/ui/render";
+import { BARRA_Y, INTENCAO_Y, CHIPS_Y } from "../src/ui/layout";
 
 const centro = (r: { x: number; y: number; w: number; h: number }) => ({ x: Math.round(r.x + r.w / 2), y: Math.round(r.y + r.h / 2) });
 
@@ -112,6 +114,42 @@ describe("toque no combate", () => {
     expect(p.y).toBeGreaterThanOrEqual(END_TURN.y);
     const longe = app.pontoDoToque(240, 20, 16);
     expect(longe).toEqual({ x: 240, y: 20 });
+  });
+});
+
+describe("dicas ao segurar, na HUD nova", () => {
+  function tela() {
+    const app = combate();
+    const store: Record<string | symbol, unknown> = {};
+    const ctx = new Proxy(store, {
+      get(t, p) { if (p in t) return t[p]; if (p === "measureText") return (s: string) => ({ width: s.length * 6 }); return () => undefined; },
+      set(t, p, v) { t[p] = v; return true; },
+    }) as unknown as CanvasRenderingContext2D;
+    const r = new Renderer(ctx, app, 1);
+    app.update(16); r.frame();
+    return { app, r };
+  }
+
+  it("a barra de vida e a intenção de cada inimigo têm dica (também segurando)", () => {
+    const { app, r } = tela();
+    const hot = (r as unknown as { hotspots: { key: string; title: string; rect: Rect }[] }).hotspots;
+    const barra = hot.find((h) => h.key.startsWith("vida:e0"))!;
+    const intencao = hot.find((h) => h.key.startsWith("int:"))!;
+    expect(barra.rect.y).toBe(BARRA_Y);
+    expect(intencao.rect.y).toBeGreaterThanOrEqual(INTENCAO_Y - 2);
+    expect(hot.some((h) => h.key === "vida:p")).toBe(true);
+    expect(app.mode).toBeNull();
+  });
+
+  it("o dedo perto de algo pequeno (ícone de status, intenção) vai para a dica mais próxima, até a folga", () => {
+    const { r } = tela();
+    const hot = (r as unknown as { hotspots: { rect: Rect }[] }).hotspots;
+    const i = hot.find((h) => h.rect.y >= INTENCAO_Y - 2 && h.rect.y <= INTENCAO_Y + 2)!;
+    const c = centro(i.rect);
+    expect(r.pontoDaDica(c.x, c.y, 0)).toMatchObject({ achou: true, x: c.x, y: c.y });
+    const perto = r.pontoDaDica(i.rect.x - 6, i.rect.y + 3, 12);
+    expect(perto.achou).toBe(true);
+    expect(r.pontoDaDica(240, CHIPS_Y + 200, 4).achou).toBe(false); // longe de tudo: nada
   });
 });
 
