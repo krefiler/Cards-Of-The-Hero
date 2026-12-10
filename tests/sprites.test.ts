@@ -724,25 +724,27 @@ describe("defesa e vitória no combate", () => {
   });
 });
 
-// ---------------------------------------------------------------- Bruxa Astral (folha v4, 54 quadros de 160)
+// ---------------------------------------------------------------- Bruxa Astral (folha v5, 54 quadros de 160)
 
-describe("a folha da Bruxa Astral (v4)", () => {
+describe("a folha da Bruxa Astral (v5)", () => {
   const PASTA_BRUXA = new URL("../public/assets/sprites/herois/bruxa_astral/", import.meta.url);
-  const jsonBruxa = () => JSON.parse(readFileSync(new URL("bruxa_astral_160_v4.json", PASTA_BRUXA), "utf8"));
+  const jsonDaFolhaBruxa = () => JSON.parse(readFileSync(new URL("bruxa_astral_160_v5.json", PASTA_BRUXA), "utf8"));
+  // A v5 só tem frame/âncora/animações; o escudo do sprite continua como campo opcional do carregador.
+  const jsonBruxa = () => ({ ...jsonDaFolhaBruxa(), efeito_escudo: { arquivo: "bruxa_astral_escudo.png", quadros: [0, 1, 2, 3, 4, 5], fps: 10, loop: false } });
   const tamanho = (nome: string) => { const b = readFileSync(new URL(nome, PASTA_BRUXA)); return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) }; };
   const FX_BRUXA = SPRITES["bruxa_astral"]!.efeitos!;
   const efeitosBruxa = () => JSON.parse(readFileSync(new URL("efeitos/bruxa_astral_efeitos.json", PASTA_BRUXA), "utf8"));
 
-  it("o catálogo aponta para a v4; as folhas antigas (sem versão, v2 e v3) foram apagadas", () => {
-    expect(SPRITES["bruxa_astral"]!.folha).toMatch(/bruxa_astral_160_v4\.json$/);
-    for (const f of ["bruxa_astral_160_v4.png", "bruxa_astral_160_v4.json", "bruxa_astral_escudo.png"]) expect(existsSync(new URL(f, PASTA_BRUXA)), f).toBe(true);
+  it("o catálogo aponta para a v5; as folhas antigas (sem versão, v2 e v3) foram apagadas", () => {
+    expect(SPRITES["bruxa_astral"]!.folha).toMatch(/bruxa_astral_160_v5\.json$/);
+    for (const f of ["bruxa_astral_160_v5.png", "bruxa_astral_160_v5.json", "bruxa_astral_escudo.png"]) expect(existsSync(new URL(f, PASTA_BRUXA)), f).toBe(true);
     for (const f of ["bruxa_astral_160.png", "bruxa_astral_160.json", "bruxa_astral_160_v2.png", "bruxa_astral_160_v2.json", "bruxa_astral_160_v3.png", "bruxa_astral_160_v3.json"]) expect(existsSync(new URL(f, PASTA_BRUXA)), f).toBe(false);
   });
 
   it("54 quadros de 160 e as mesmas animações do Arcano; o escudo é o bruxa_astral_escudo.png", () => {
-    expect(tamanho("bruxa_astral_160_v4.png")).toEqual({ w: 54 * 160, h: 160 });
+    expect(tamanho("bruxa_astral_160_v5.png")).toEqual({ w: 54 * 160, h: 160 });
     expect(tamanho("bruxa_astral_escudo.png")).toEqual({ w: 6 * 160, h: 160 });
-    expect(jsonBruxa()).toEqual({
+    expect(jsonDaFolhaBruxa()).toEqual({
       frame: { largura: 160, altura: 160 },
       ancora: { x: 80, y: 152 },
       animacoes: {
@@ -751,10 +753,9 @@ describe("a folha da Bruxa Astral (v4)", () => {
         dano: { quadros: faixa(22, 25), fps: 10, loop: false },
         morrer: { quadros: faixa(26, 33), fps: 8, loop: false },
         defesa: { quadros: faixa(34, 39), fps: 10, loop: false },
-        vitoria: { quadros: faixa(40, 45), fps: 8, loop: false },
+        vitoria: { quadros: [41, 42, 43, 44, 45, 44, 43, 42], fps: 8, loop: true },
         habilidade: { quadros: faixa(46, 53), fps: 12, loop: false },
       },
-      efeito_escudo: { arquivo: "bruxa_astral_escudo.png", quadros: [0, 1, 2, 3, 4, 5], fps: 10, loop: false },
     });
   });
 
