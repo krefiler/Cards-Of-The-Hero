@@ -16,7 +16,7 @@ import {
   CARD_H, CARD_W, HAND_ESCALA, HAND_CARD_W, HAND_CARD_H, CAMP_REST, CAMP_UPGRADE, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EVENT_CONTINUE, EXHAUST_PILE, GRID,
   H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, RESET_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
-  ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, characterTileRect, LIST_VIEW, TALENT_VIEW, TALENT_ROW_H, talentChipRect, TREE_ROW_H, TREE_NODE_H, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
+  ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, characterTileRect, LIST_VIEW, TALENT_VIEW, TALENT_ROW_H, talentChipRect, TREE_ROW_H, TREE_NODE_H, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
   shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, INTENCAO_H, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
 } from "./layout";
 import { SpriteStore } from "./sprites";
@@ -28,10 +28,10 @@ import { SPRITES_ALIADOS, SPRITES_INIMIGOS, caminhosDoSprite, type SpriteDeInimi
 import { TEXTO_DE_PRIVACIDADE } from "./conta";
 import { carregarRetratos, expressaoAgora, type Retratos } from "../render/retratos";
 import { QUADRO_EFEITO, QUADRO_IMPACTO, QUADRO_LANCAMENTO, TREMOR_DANO_PX, carregarSprite, type SpriteAnimado } from "../render/sprites";
-import { KEYWORD_NAMES, cardSummary, intentInfo, statusName, unlockRewardText } from "./text";
+import { KEYWORD_NAMES, avisoDeFimDeTurno, cardSummary, intentInfo, statusName, unlockRewardText } from "./text";
 import {
-  CHIP_H, CHIP_ICON, GLYPHS, PLAY_FLIGHT_MS, TooltipTimer, destinationOf, layoutChips, powerCounter, powerIcons, statusStyle,
-  type CardDestination,
+  CHIP_H, CHIP_ICON, GLYPHS, PLAY_FLIGHT_MS, TooltipTimer, destinationOf, layoutChips, powerCounter, powerIcons, statusStyle, iconeDaFonte,
+  type CardDestination, type StatusStyle,
 } from "./statusicons";
 import { FONTE_DAS_CARTAS, FONT_FAMILY, TAMANHO_BASE_DAS_CARTAS, ellipsize, fitLine, snapPos, snapSize, wrapLines, type Measure } from "./typography";
 import type { FxColor, FxTarget, ViewAlly, ViewEnemy, ViewEntity } from "./view";
@@ -225,6 +225,8 @@ export const ESCUDO_PX_POR_EFEITO: Record<string, { x: number; y: number }> = {
   // Círculo alquímico de ~115 px (raio ~58): a mão estendida da defesa chega a ~50 px à frente e ~52 px acima do chão; o centro fica
   // 78 px à frente, para o círculo cobrir a mão e ficar fora do corpo do herói.
   escudo_alquimico: { x: 78, y: -62 },
+  // Escudo do Guerreiro (quadro de 192x192, centro do corpo 56 px acima dos pés): à frente do corpo, na altura do peito.
+  escudo: { x: 10, y: -56 },
 };
 /** Altura do meio do corpo do herói acima do chão (pixels internos): onde a aura gira. */
 export const CORPO_DO_HEROI_PX = 70;
@@ -233,7 +235,7 @@ export const MAO_DO_ARREMESSO_PX = { x: 52, y: -78 };
 /** Efeitos que caem sobre os inimigos mesmo quando a carta é de bloqueio, de habilidade ou de "si mesmo" (o veneno, a explosão, o frasco). */
 const EFEITOS_SOBRE_INIMIGOS: ReadonlySet<string> = new Set(["nuvem_toxica", "detonacao", "impacto_pocao", "pocao_arremessada"]);
 /** Efeitos de carta que ficam no herói mesmo quando a carta atinge inimigos (Ceifar e Apocalipse trazem a Legião do Véu). */
-const EFEITOS_NO_HEROI: ReadonlySet<string> = new Set(["pacto_funerario", "legiao_do_veu", "fumaca", "emboscada", "esquiva"]);
+const EFEITOS_NO_HEROI: ReadonlySet<string> = new Set(["pacto_funerario", "legiao_do_veu", "fumaca", "emboscada", "esquiva", "furia", "armadura"]);
 /** Efeitos de carta que voam da mão do herói até o alvo e, ao chegar, tocam o impacto (nome do projétil → nome do impacto). */
 const IMPACTO_DO_PROJETIL: Record<string, string> = { pocao_arremessada: "impacto_pocao", toque_espectral: "impacto_espectral", rajada_folhas: "impacto_folhas" };
 /** Lápide do Pacto Funerário: quanto o ponto da base (o meio) fica à direita dos pés do herói, em pixels internos num sprite de 160 (a borda esquerda cai a ~21 px dele, fora do corpo). */
@@ -244,6 +246,7 @@ const ALMAS_DIREITA = 70;
 /** Borda direita da caixa de Sombra (o espaço máximo dela). */
 const SOMBRA_DIREITA = 84;
 /** Cores do Guerreiro: Fúria em brasa, Armadura em aço. */
+const MIRA_VIVA = "#7ee08a", MIRA_APAGADA = "#1f4a2c", MIRA_ESCURA = "#10281a";
 const FURIA_VIVA = "#ff6a4d", FURIA_APAGADA = "#4a2530", FURIA_ESCURA = "#2a1119", ARMADURA_COR = "#b4cddc";
 /** Cores da Sombra (Assassino): roxo vivo, apagado e o fundo da caixa. */
 const SOMBRA_VIVA = "#b37bff", SOMBRA_APAGADA = "#3a2a55", SOMBRA_ESCURA = "#1d1330";
@@ -304,7 +307,9 @@ export class Renderer {
   /** Desenhos que vão por cima de todos os corpos do campo (barras de vida e intenções): guardados durante `entities` e rodados no fim. */
   private sobre: (() => void)[] = [];
   private tip = new TooltipTimer();
-  private floats: { x: number; y: number; text: string; color: string; t0: number }[] = [];
+  private floats: { x: number; y: number; text: string; color: string; t0: number; icone?: StatusStyle }[] = [];
+  /** Cartas da mão que tremem porque vão causar o efeito delas no fim do turno (uid → início). */
+  private cartasPiscando = new Map<number, number>();
   private shakes = new Map<string, number>();
   private lunges = new Map<string, number>();
   /** Aliados que acabaram de morrer: somem em fade no lugar em que estavam. */
@@ -443,6 +448,7 @@ export class Renderer {
     this.almas();
     this.sombras();
     this.furia();
+    this.miraDaElfa();
     this.endButton();
     this.info();
     this.hand(dt);
@@ -611,10 +617,11 @@ export class Renderer {
       switch (fx.type) {
         case "float": {
           const r = this.rectDoAlvo(fx.target);
-          const n = this.floats.filter((f) => g.time - f.t0 < 300 && Math.abs(f.x - (r.x + r.w / 2)) < 4).length;
-          this.floats.push({ x: r.x + r.w / 2, y: r.y - 22 - n * 10, text: fx.text, color: FX_COLOR[fx.color], t0: entry.t });
+          const n = this.floats.filter((f) => g.time - f.t0 < 700 && Math.abs(f.x - (r.x + r.w / 2)) < 4).length;
+          this.floats.push({ x: r.x + r.w / 2, y: r.y - 22 - n * 10, text: fx.text, color: FX_COLOR[fx.color], t0: entry.t, ...(fx.fonte ? { icone: iconeDaFonte(fx.fonte) } : {}) });
           break;
         }
+        case "cartaPisca": this.cartasPiscando.set(fx.uid, g.time); break;
         case "shake":
           // Dano que passou (o golpe acertou): impacto no alvo, com parada, flash, tremor de tela e recuo.
           if (fx.target === "player") this.rostoDanoT0 = g.time;
@@ -675,6 +682,12 @@ export class Renderer {
             if (fx.volatil) alvos = vivos;
             else efeito = "impacto_pocao";
           }
+          // Guerreiro: o corte vira o corte de Fúria quando o bônus de Fúria da carta está ativo (Golpe Pesado com Fúria 3).
+          if (efeito === "corte" && this.bib?.nomes.includes("corte_furia")) {
+            const exige = jogada?.effects.find((e) => e.type === "spendStatus" && e.status === "furia" && e.if?.type === "hasStatus");
+            const min = exige && exige.type === "spendStatus" && exige.if?.type === "hasStatus" ? (exige.if.min ?? 1) : null;
+            if (min !== null && (fx.furia ?? 0) >= min) efeito = "corte_furia";
+          }
           // O Detonador já ganha a explosão do evento "Detonação!": a da carta não repete.
           if (efeito === "detonacao" && jogada?.effects.some((e) => e.type === "detonate")) this.detonacaoDaCartaAte = g.time + 1500;
           // Pacto Funerário que invoca: os ossos só se erguem depois da lápide (que sai no auge do gesto e dura uma volta).
@@ -685,7 +698,7 @@ export class Renderer {
             if (tipo === "ataque" || tipo === "estocada" || tipo === "investida" || tipo === "dimensional") {
               this.iniciarAtaque(tipo, alvos, passou, efeito);
             }
-            else if (tipo === "defesa") this.iniciarDefesa(passou);
+            else if (tipo === "defesa") this.iniciarDefesa(passou, false, efeito);
             else {
               const sobreInimigos = efeito !== undefined && EFEITOS_SOBRE_INIMIGOS.has(efeito);
               this.iniciarHabilidade(tipo === "buff", efeito, jogada?.target === "self" && !sobreInimigos ? null : alvos);
@@ -924,6 +937,12 @@ export class Renderer {
     this.bib!.tocarEfeito(nome, corpo.x, corpo.y, this.bib!.def(nome).loop ? { duracaoMs: duracaoMs ?? DURACAO_LOOP_MS } : {});
   }
 
+  /** A estocada sai da mão do herói; o herói sem estocada na biblioteca (o Guerreiro) usa o efeito da própria carta sobre os alvos. */
+  private efeitoDaEstocada(alvos: number[], efeito?: string): void {
+    if (!this.bib?.nomes.includes("estocada") && efeito) this.efeitoDaCarta(alvos, efeito);
+    else this.efeitoEstocada();
+  }
+
   /** A estocada sai da mão do herói, para a frente. */
   private efeitoEstocada(): void {
     if (!this.bib?.nomes.includes("estocada")) return;
@@ -1004,8 +1023,8 @@ export class Renderer {
     const s = this.heroAnim;
     if (!s) return;
     if (tipo === "ataque") s.tocar("atacar", undefined, { [s.quadroDe("atacar", this.quadroDoEfeitoDeAtaque())]: () => this.efeitoDaCarta(alvos, efeito ?? "corte_arcano") });
-    else if (tipo === "estocada") s.tocar("atacar", undefined, { [s.quadroDe("atacar", QUADRO_ESTOCADA)]: () => this.efeitoEstocada() });
-    else if (tipo === "investida") s.tocar("habilidade", undefined, { [s.quadroDe("habilidade", QUADRO_GOLPE_HABILIDADE)]: () => this.efeitoEstocada() });
+    else if (tipo === "estocada") s.tocar("atacar", undefined, { [s.quadroDe("atacar", QUADRO_ESTOCADA)]: () => this.efeitoDaEstocada(alvos, efeito) });
+    else if (tipo === "investida") s.tocar("habilidade", undefined, { [s.quadroDe("habilidade", QUADRO_GOLPE_HABILIDADE)]: () => this.efeitoDaEstocada(alvos, efeito) });
     else s.tocar("habilidade", undefined, { [s.quadroDe("habilidade", QUADRO_GOLPE_HABILIDADE)]: () => this.efeitoSobreAlvos(alvos, "corte_dimensional") });
     if (jaPassouMs > 0) s.atualizar(jaPassouMs);
   }
@@ -1025,7 +1044,7 @@ export class Renderer {
     else { s.tocar("habilidade"); disparar(); }
   }
 
-  private iniciarDefesa(jaPassouMs: number, forcar = false): void {
+  private iniciarDefesa(jaPassouMs: number, forcar = false, extra?: string): void {
     const s = this.heroAnim;
     if (!s || (s.nome === "morrer" && !forcar)) return;
     s.tocar("defesa");
@@ -1037,6 +1056,8 @@ export class Renderer {
       const e = this.bib!.tocarEfeito(proprio.nome, proprio.x, proprio.y, { duracaoMs: s.duracaoMs("defesa") });
       e.tempo = Math.max(0, jaPassouMs);
     } else if (s.temEscudo) this.escudos.push(this.game.time - Math.max(0, jaPassouMs));
+    // Carta de bloqueio com efeito próprio além do escudo (a Armadura da Fortaleza, a Fúria da Ira Contida): em volta do herói.
+    if (extra && extra !== proprio?.nome && this.bib?.nomes.includes(extra)) this.efeitoNoCorpo(extra, DURACAO_BUFF_MS);
   }
 
   private iniciarDano(forcar = false): void {
@@ -1127,6 +1148,16 @@ export class Renderer {
     outlined(ctx, r.x, r.y, r.w, r.h, hover ? C.green : C.teal);
     for (let i = 0; i < 3; i++) rect(ctx, r.x + 4, r.y + 4 + i * 3, r.w - 8, 1, C.snow);
     this.hotspots.push({ key: "menu", rect: r, title: "Menu e opções (O)", body: `Semente ${game.seed}${this.app.opcoes.reduzirMovimento ? ". Movimento reduzido." : ""}`, color: C.teal });
+    if (this.app.telaCheiaDisponivel) {
+      // Tela cheia: ao lado do menu, no mesmo canto (as poções ficam à esquerda dos dois).
+      const t = TELA_CHEIA_BUTTON, cor = C.snow;
+      outlined(ctx, t.x, t.y, t.w, t.h, this.app.hoverTelaCheia ? C.green : C.teal);
+      // Quatro cantos (o ícone de tela cheia).
+      for (const [x, y, dx, dy] of [[t.x + 4, t.y + 4, 1, 1], [t.x + t.w - 5, t.y + 4, -1, 1], [t.x + 4, t.y + t.h - 5, 1, -1], [t.x + t.w - 5, t.y + t.h - 5, -1, -1]] as const) {
+        rect(ctx, dx > 0 ? x : x - 3, y, 4, 1, cor); rect(ctx, x, dy > 0 ? y : y - 3, 1, 4, cor);
+      }
+      this.hotspots.push({ key: "tela-cheia", rect: t, title: "Tela cheia (F)", body: "Liga e desliga a tela cheia.", color: C.teal });
+    }
   }
 
   /** Barra de Poderes ativos: um ícone de 16 unidades (32 pixels internos) por Poder, sob o contador de turno. */
@@ -1175,7 +1206,7 @@ export class Renderer {
     else this.sprite(this.offset("p", HERO, now, false), C.blue, game.heroName, game.heroSprite, false);
     // O Combo aparece junto dos status do herói (primeiro), mas só para quem joga com Combo e quando ele passa de 0.
     const statusDoHeroi = game.usaCombo && view.combo > 0 ? { combo: view.combo, ...view.player.statuses } : view.player.statuses;
-    this.sobre.push(() => this.barraDoTopo(HERO_CX, { ...view.player, statuses: statusDoHeroi, bw: 56, inimigo: false, owner: "p", armadura: view.player.statuses["armadura"] ?? 0 }));
+    this.sobre.push(() => this.barraDoTopo(HERO_CX, { ...view.player, statuses: statusDoHeroi, bw: 56, inimigo: false, owner: "p", armadura: view.player.statuses["armadura"] ?? 0, ...(this.temContador() ? { espaco: 0 } : {}) }));
     this.rostoDoHeroi(now);
 
     // Inimigos: de trás para a frente (a fileira de trás primeiro).
@@ -1611,6 +1642,8 @@ export class Renderer {
   }): void {
     const { ctx } = this;
     const y = BARRA_Y;
+    // O contador de classe tem um espaço fixo ao lado da barra do herói: as barras dos inimigos começam depois dele.
+    if (o.inimigo && this.temContador() && cx - o.bw / 2 < CONTADOR_FIM) cx = CONTADOR_FIM + o.bw / 2;
     const bx = Math.round(cx - o.bw / 2);
     rect(ctx, bx - 1, y - 1, o.bw + 2, BARRA_H + 2, o.block > 0 ? C.ice : C.ink);
     rect(ctx, bx, y, o.bw, BARRA_H, C.plum);
@@ -1645,11 +1678,26 @@ export class Renderer {
     // A Sombra e a Fúria têm caixa própria (junto da barra do herói) e a Armadura fica colada à barra: não repetem como ícone.
     const { umbra: _sombra, ...semSombra } = o.statuses;
     const { furia: _furia, armadura: _armadura, ...semGuerreiro } = o.statuses;
-    const dosChips = o.owner === "p" && this.temFuria() ? semGuerreiro : o.owner === "p" && this.temSombras() ? semSombra : o.statuses;
+    const { mira: _mira, ...semElfa } = o.statuses;
+    const dosChips = o.owner === "p" && this.temFuria() ? semGuerreiro : o.owner === "p" && this.temSombras() ? semSombra : o.owner === "p" && this.temMira() ? semElfa : o.statuses;
     const desloc = !aoLado && itens.length > 0 ? largura : 0; // sem espaço ao lado: bloqueio e Armadura abrem a fileira de baixo
     if (desloc > 0) { let x = Math.round(cx - (largura + this.larguraDosChips(dosChips)) / 2); for (const it of itens) { it.desenhar(x, CHIPS_Y); x += it.w + 2; } }
-    const chips = layoutChips(dosChips, cx + desloc / 2, CHIPS_Y, medir, o.owner === "p" ? 62 : Math.max(60, Math.min(110, (o.espaco ?? 110) - 4)));
+    const todos = layoutChips(dosChips, cx + desloc / 2, CHIPS_Y, medir, o.owner === "p" ? 62 : Math.max(60, Math.min(110, (o.espaco ?? 110) - 4)));
+    // Os inimigos têm uma fileira só (a de baixo é da intenção): o que não cabe vira "+N", com os nomes na dica.
+    const chips = o.inimigo ? todos.filter((c) => c.rect.y === CHIPS_Y) : todos;
+    // Os ícones são mais largos que a barra: se passariam do começo do espaço do contador, a fileira inteira anda para a direita.
+    if (o.inimigo && this.temContador() && chips.length > 0) {
+      const dx = CONTADOR_FIM - Math.min(...chips.map((c) => c.rect.x));
+      if (dx > 0) for (const c of chips) c.rect = { ...c.rect, x: c.rect.x + dx };
+    }
     for (const chip of chips) this.statusChip(chip.rect, chip.id, chip.n, o.owner);
+    const escondidos = todos.filter((c) => !chips.includes(c));
+    if (escondidos.length > 0 && chips.length > 0) {
+      const ultimo = chips[chips.length - 1]!.rect;
+      const w = Math.ceil(medir(`+${escondidos.length}`)) + 2, r = { x: ultimo.x + ultimo.w + 2, y: CHIPS_Y, w, h: CHIP_H };
+      text(ctx, `+${escondidos.length}`, r.x + 1, r.y + 2, { color: C.mist });
+      this.hotspots.push({ key: `s:${o.owner}:mais`, rect: r, title: "Mais status", body: escondidos.map((c) => `${statusName(c.id)} ${c.n}`).join(", "), color: C.mist });
+    }
   }
 
   private larguraDosChips(statuses: Record<string, number>): number {
@@ -1708,7 +1756,11 @@ export class Renderer {
     const { ctx } = this;
     const color = INTENT_COLOR[info.kind];
     const cx = r.x + r.w / 2;
-    const tw = Math.ceil(measurer(ctx, 8, true)(info.label));
+    const medir = measurer(ctx, 8, true);
+    // Texto longo não é cortado: vira ícone + número (as letras vão para a dica, que tem o texto por extenso).
+    let label = info.label;
+    if (9 + Math.ceil(medir(label)) > r.w) label = label.split(" ").map((t) => t.replace(/[^0-9x+-]/g, "")).filter((t) => /\d/.test(t)).join(" ") || label;
+    const tw = Math.ceil(medir(label));
     const total = 9 + tw;
     const x = Math.round(Math.min(W - 2 - total, Math.max(2, cx - total / 2))), y = r.y + 1; // a linha fixa de intenção
     // Ícone 7x7 em pixels: espada, escudo, seta para cima, seta para baixo.
@@ -1719,14 +1771,14 @@ export class Renderer {
       debuff: ["0001000", "0001000", "0001000", "1011101", "0111110", "0011100", "0001000"],
     }[info.kind];
     icon.forEach((row, ry) => [...row].forEach((c, rx) => { if (c === "1") rect(ctx, x + rx, y + 1 + ry, 1, 1, color); }));
-    text(ctx, info.label, x + 9, y, { bold: true, color });
+    text(ctx, label, x + 9, y, { bold: true, color });
     const dica = {
       attack: ["Ataque", "O inimigo vai atacar no fim do turno (o número é o dano)."],
       defend: ["Defesa", "O inimigo vai ganhar bloqueio."],
       buff: ["Reforço", "O inimigo vai se fortalecer."],
       debuff: ["Enfraquecimento", "O inimigo vai aplicar um efeito negativo."],
     }[info.kind];
-    this.hotspots.push({ key: `int:${Math.round(cx)}`, rect: { x: x - 2, y: y - 1, w: total + 4, h: INTENCAO_H }, title: dica[0]!, body: `${info.label}. ${dica[1]!}`, color });
+    this.hotspots.push({ key: `int:${Math.round(cx)}`, rect: { x: x - 2, y: y - 1, w: total + 4, h: INTENCAO_H }, title: dica[0]!, body: `${info.description ? info.description.charAt(0).toUpperCase() + info.description.slice(1) : info.label}. ${dica[1]!}`, color });
   }
 
   /**
@@ -1756,6 +1808,8 @@ export class Renderer {
       let x = f.x;
       if (this.temRosto() && y < ROSTO_Y + ROSTO_LADO + 2 * ROSTO_BORDA) x = Math.max(x, ROSTO_X + ROSTO_LADO + 2 * ROSTO_BORDA + 2 + measurer(ctx, 8, true)(f.text) / 2);
       text(ctx, f.text, x, y, { bold: true, align: "center", color: f.color });
+      // Dano que não vem de um ataque: o ícone da origem à esquerda do texto.
+      if (f.icone) this.glyph(f.icone.glyph, Math.round(x - measurer(ctx, 8, true)(f.text) / 2 - 9), y, f.icone.color);
     }
     ctx.globalAlpha = 1;
   }
@@ -1894,6 +1948,12 @@ export class Renderer {
     });
   }
 
+  /** O herói tem contador de classe (Almas, Fúria, Sombra, Mira, luas, frascos)? Então a faixa dele, ao lado da barra do herói, é reservada. */
+  private temContador(): boolean {
+    const ch = this.app.content.characters[this.game.heroId];
+    return !!ch && (ch.furia === true || ch.sombras === true || ch.mira === true || ch.almas === true || ch.fasesDaLua === true || ch.instabilidade === true);
+  }
+
   /** O herói joga com Fúria (Guerreiro)? Então a caixa de Fúria fica no canto, no lugar das luas e dos frascos. */
   private temFuria(): boolean {
     return this.app.content.characters[this.game.heroId]?.furia === true;
@@ -1925,6 +1985,40 @@ export class Renderer {
       key: "furia", rect: { x: x0 - 2, y: y0 - 2, w: w + 4, h: h + 4 }, title: `Fúria: ${n}`,
       body: STATUSES["furia"]!.description,
       color: FURIA_VIVA,
+    });
+  }
+
+  /** O herói joga com Mira (Elfa)? Então a caixa de Mira fica no canto, no lugar das luas e dos frascos. */
+  private temMira(): boolean {
+    return this.app.content.characters[this.game.heroId]?.mira === true;
+  }
+
+  /**
+   * Contador de Mira (Elfa), como a caixa de Fúria: uma mira, o número e dez marcas (ou quinze com Mira Máxima) que acendem em verde.
+   * A Mira sobe 1 por carta com Reter na mão no fim do turno, dura o combate e o próximo ataque a gasta toda (+3 de dano por ponto).
+   */
+  private miraDaElfa(): void {
+    const { ctx, game } = this;
+    if (!this.temMira()) return;
+    const n = game.view.player.statuses["mira"] ?? 0;
+    const maximo = n > 10 || game.state.modifiers.some((m) => m.type === "talent" && m.id === "mira-maxima") ? 15 : 10;
+    const x0 = CONTADOR.x, y0 = CONTADOR.y, h = 16;
+    const numero = `${n}`;
+    const larguraDoNumero = Math.ceil(measurer(ctx, 12, true)(numero)), larguraDaPalavra = Math.ceil(measurer(ctx, 8, false)("Mira"));
+    const w = 14 + larguraDoNumero + 3 + larguraDaPalavra + 4;
+    outlined(ctx, x0, y0, w, h, MIRA_ESCURA);
+    const alvo = ["..###..", ".#...#.", "#..#..#", "#.###.#", "#..#..#", ".#...#.", "..###.."];
+    alvo.forEach((linha, py) => {
+      for (let px = 0; px < linha.length; px++) if (linha[px] === "#") rect(ctx, x0 + 3 + px, y0 + 3 + py, 1, 1, MIRA_VIVA);
+    });
+    text(ctx, numero, x0 + 12, y0 + 2, { size: 12, bold: true, color: n > 0 ? MIRA_VIVA : C.mist });
+    text(ctx, "Mira", x0 + 12 + larguraDoNumero + 3, y0 + 4, { color: C.mist, shadow: false });
+    const mw = Math.max(1, Math.floor((w - 6) / maximo));
+    for (let i = 0; i < maximo; i++) rect(ctx, x0 + 3 + i * mw, y0 + h - 4, Math.max(1, mw - 1), 2, i < n ? MIRA_VIVA : MIRA_APAGADA);
+    this.hotspots.push({
+      key: "mira", rect: { x: x0 - 2, y: y0 - 2, w: w + 4, h: h + 4 }, title: `Mira: ${n}`,
+      body: `${STATUSES["mira"]!.description} Marca (nos inimigos): ${STATUSES["mark"]!.description}`,
+      color: MIRA_VIVA,
     });
   }
 
@@ -1975,7 +2069,10 @@ export class Renderer {
       rect(ctx, bx, by, Math.floor(bw * preenchido), 3, C.gold);
       text(ctx, "Encerrando...", END_TURN.x + END_TURN.w / 2, END_TURN.y + 3, { align: "center", color: C.gold });
     } else {
-      text(ctx, "Encerrar turno", END_TURN.x + END_TURN.w / 2, END_TURN.y + 5, { align: "center", color: C.snow });
+      // O texto sempre cabe no botão: se a fonte for larga, diminui o corpo e, por fim, usa a forma curta.
+      const largura = END_TURN.w - 6;
+      const rotulo = [["Encerrar turno", 8], ["Encerrar turno", 7], ["Encerrar", 8]].find(([t, size]) => measurer(ctx, size as number, false)(t as string) <= largura) ?? ["Encerrar", 7];
+      text(ctx, rotulo[0] as string, END_TURN.x + END_TURN.w / 2, END_TURN.y + (rotulo[1] === 7 ? 6 : 5), { align: "center", color: C.snow, size: rotulo[1] as number });
     }
   }
 
@@ -2056,7 +2153,11 @@ export class Renderer {
       const o = { dim: !playable && !discarding, selected: game.selected === i || (discarding && game.hoverCard === i), index: i, cost };
       const t = ease(progresso[i]!);
       const lado = i === foco || afasta === 0 ? 0 : Math.sign(i - foco) * afasta;
-      const base: Rect = { x: p.x + lado, y: p.y, w: HAND_CARD_W, h: HAND_CARD_H };
+      // Carta que vai causar o efeito dela no fim do turno: treme por ~0,5 s antes de o dano entrar.
+      const piscou = this.cartasPiscando.get(card.uid);
+      const tremor = piscou !== undefined && game.time - piscou < 520 ? Math.round(Math.sin((game.time - piscou) / 28) * 2) : 0;
+      if (piscou !== undefined && game.time - piscou >= 520) this.cartasPiscando.delete(card.uid);
+      const base: Rect = { x: p.x + lado + tremor, y: p.y - (tremor !== 0 ? 2 : 0), w: HAND_CARD_W, h: HAND_CARD_H };
       if (t <= 0) {
         this.cartaNaMao(def, Math.round(base.x), Math.round(base.y), o);
         continue;
@@ -2309,7 +2410,9 @@ export class Renderer {
     // Descrição na caixa azul, centrada: inteira se couber em 5 linhas, senão o resumo
     const emCombate = this.app.screen === "combat";
     const kws = (def.keywords ?? []).map((k) => KEYWORD_NAMES[k]).join(", ");
-    const corpo = emCombate ? this.game.cardText(def.id) : def.description ?? cardSummary(def).join(", ");
+    // Status e maldição que agem no fim do turno: um aviso curto no lugar do texto longo ("Fim do turno: 2 de dano").
+    const aviso = avisoDeFimDeTurno(def);
+    const corpo = aviso ?? (emCombate ? this.game.cardText(def.id) : def.description ?? cardSummary(def).join(", "));
     const texto = kws && !corpo.includes(kws) ? `${corpo} ${kws}.` : corpo;
     const larg = M.caixa.w - 8;
     const MAX_LINHAS = 5, PASSO = 11;

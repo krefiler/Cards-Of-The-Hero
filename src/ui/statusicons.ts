@@ -82,7 +82,8 @@ const STYLES: Record<string, StatusStyle> = {
   overload: { glyph: "bolt", color: "#ffcd75" },
   elementalist: { glyph: "star", color: "#ffcd75" },
   hunter: { glyph: "eye", color: "#ff6b9d" },
-  quiver: { glyph: "arrow", color: "#ffa24d" },
+  mira: { glyph: "target", color: "#38b764" },
+  olhoTreinado: { glyph: "eye", color: "#38b764" },
   calmAim: { glyph: "shield", color: "#73eff7" },
   shadow: { glyph: "eye", color: "#b4cddc" },
   barricade: { glyph: "shield", color: "#73eff7" },
@@ -95,6 +96,14 @@ export function statusStyle(id: string): StatusStyle {
   if (known) return known;
   const debuff = STATUSES[id]?.debuff ?? false;
   return debuff ? { glyph: "down", color: "#ef7d57" } : { glyph: "star", color: "#a7f070" };
+}
+
+/** O ícone (símbolo e cor) da origem de um dano: o do status, o da carta de status/maldição ou o da relíquia. */
+export function iconeDaFonte(fonte: { tipo: "status" | "carta" | "relíquia"; id: string }): StatusStyle {
+  if (fonte.tipo === "status") return statusStyle(fonte.id);
+  if (fonte.id === "queimadura") return { glyph: "flame", color: "#ff6a4d" };
+  if (fonte.tipo === "carta") return { glyph: "crack", color: "#ef7d57" };
+  return { glyph: "star", color: "#f5c15c" };
 }
 
 export const CHIP_H = 11;

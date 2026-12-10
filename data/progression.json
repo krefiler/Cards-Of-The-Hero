@@ -877,107 +877,6 @@
       ]
     },
     {
-      "id": "olhar-agucado",
-      "character": "elfa",
-      "name": "Olhar Aguçado",
-      "description": "Marcar Alvo e Tiro Rápido iniciais aplicam +1 de Marca.",
-      "costs": [
-        1
-      ],
-      "effects": [
-        {
-          "type": "cardStatus",
-          "card": "marcar-alvo",
-          "amount": 1
-        },
-        {
-          "type": "cardStatus",
-          "card": "tiro-rapido",
-          "amount": 1
-        }
-      ]
-    },
-    {
-      "id": "pele-de-floresta",
-      "character": "elfa",
-      "name": "Pele de Floresta",
-      "description": "+3 de vida máxima por nível.",
-      "costs": [
-        1,
-        1
-      ],
-      "effects": [
-        {
-          "type": "maxHp",
-          "amount": 3
-        }
-      ]
-    },
-    {
-      "id": "aljava-maior",
-      "character": "elfa",
-      "name": "Aljava Maior",
-      "description": "A Aljava Antiga aplica +1 Marca em cada inimigo (2 no total).",
-      "costs": [
-        1
-      ],
-      "effects": [
-        {
-          "type": "relicAmount",
-          "relic": "aljava-antiga",
-          "effect": "applyStatus",
-          "amount": 1
-        }
-      ]
-    },
-    {
-      "id": "pes-leves",
-      "character": "elfa",
-      "name": "Pés Leves",
-      "description": "Começa cada combate com 3 de bloqueio.",
-      "costs": [
-        1
-      ],
-      "effects": [
-        {
-          "type": "combatBlock",
-          "amount": 3
-        }
-      ]
-    },
-    {
-      "id": "marca-duradoura",
-      "character": "elfa",
-      "name": "Marca Duradoura",
-      "description": "A primeira Marca de cada combate dura 1 ataque a mais.",
-      "costs": [
-        1
-      ],
-      "effects": [
-        {
-          "type": "firstStatusBonus",
-          "status": "mark",
-          "amount": 1
-        }
-      ]
-    },
-    {
-      "id": "heranca-da-cacada",
-      "character": "elfa",
-      "name": "Herança da Caça",
-      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
-      "costs": [
-        1
-      ],
-      "effects": [
-        {
-          "type": "heritage",
-          "rarity": "uncommon",
-          "choices": 3
-        }
-      ]
-    },
-    {
       "id": "pele-de-aco",
       "character": "espadachim",
       "name": "Pele de Aço",
@@ -3510,6 +3409,744 @@
       "branch": "laminas",
       "floor": 7,
       "slot": 0
+    },
+    {
+      "id": "el-pele-de-floresta",
+      "character": "elfa",
+      "name": "Pele de Floresta",
+      "description": "+3 de vida máxima por nível (3 níveis).",
+      "costs": [
+        1,
+        1,
+        1
+      ],
+      "effects": [
+        {
+          "type": "maxHp",
+          "amount": 3
+        }
+      ],
+      "branch": "tronco",
+      "floor": 0,
+      "slot": 0
+    },
+    {
+      "id": "el-heranca-da-cacada",
+      "character": "elfa",
+      "name": "Herança da Caça",
+      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "heritage",
+          "rarity": "uncommon",
+          "choices": 3
+        }
+      ],
+      "branch": "tronco",
+      "floor": 0,
+      "slot": 1
+    },
+    {
+      "id": "el-marca-funda",
+      "character": "elfa",
+      "name": "Marca Funda",
+      "description": "Marcar Alvo aplica +1 Marca.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "marcar-alvo",
+          "amount": 1
+        }
+      ],
+      "branch": "cacadora",
+      "floor": 1,
+      "slot": 0
+    },
+    {
+      "id": "el-rastro",
+      "character": "elfa",
+      "name": "Rastro",
+      "description": "Caçada compra +1 carta.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardAppend",
+          "card": "cacada",
+          "effect": {
+            "type": "draw",
+            "amount": 1,
+            "if": {
+              "type": "hasStatus",
+              "who": "target",
+              "status": "mark"
+            }
+          }
+        }
+      ],
+      "branch": "cacadora",
+      "floor": 2,
+      "slot": 0
+    },
+    {
+      "id": "el-flecha-firme",
+      "character": "elfa",
+      "name": "Flecha Firme",
+      "description": "Flecha Perfurante aplica +1 Marca.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "flecha-perfurante",
+          "amount": 1
+        }
+      ],
+      "branch": "cacadora",
+      "floor": 2,
+      "slot": 1
+    },
+    {
+      "id": "el-detonacao-forte",
+      "character": "elfa",
+      "name": "Detonação Forte",
+      "description": "Detonar Marca causa +1 por Marca.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "detonacao-forte",
+          "amount": 1
+        }
+      ],
+      "branch": "cacadora",
+      "floor": 3,
+      "slot": 0
+    },
+    {
+      "id": "el-marca-duradoura",
+      "character": "elfa",
+      "name": "Marca Duradoura",
+      "description": "A 1ª detonação de cada combate deixa 2 Marca no alvo.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "marca-que-fica",
+          "amount": 1
+        }
+      ],
+      "branch": "cacadora",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "el-instinto-afiado",
+      "character": "elfa",
+      "name": "Instinto Afiado",
+      "description": "Instinto Caçador aplica 2 Marca.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "instinto-cacador",
+          "amount": 1,
+          "status": "hunter"
+        }
+      ],
+      "branch": "cacadora",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "el-golpe-na-presa",
+      "character": "elfa",
+      "name": "Golpe na Presa",
+      "description": "Ataques contra o inimigo com mais Marca causam +2.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "golpe-na-presa",
+          "amount": 1
+        }
+      ],
+      "branch": "cacadora",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "el-flecha-agil",
+      "character": "elfa",
+      "name": "Flecha Ágil",
+      "description": "A 1ª Flecha Marcante de cada turno custa 0.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "flecha-agil",
+          "amount": 1
+        }
+      ],
+      "branch": "cacadora",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "el-rastreadora",
+      "character": "elfa",
+      "name": "Rastreadora",
+      "description": "Ao matar um inimigo marcado, metade da Marca dele passa a outro inimigo.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "rastreadora",
+          "amount": 1
+        }
+      ],
+      "branch": "cacadora",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "el-ferida-exposta",
+      "character": "elfa",
+      "name": "Ferida Exposta",
+      "description": "O 1º ataque de cada turno ganha +1 de dano extra por Marca.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "ferida-exposta",
+          "amount": 1
+        }
+      ],
+      "branch": "cacadora",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "el-deto-em-cadeia",
+      "character": "elfa",
+      "name": "Detonação em Cadeia",
+      "description": "Detonar Marca causa 2 de dano por Marca a todos os outros marcados.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "deto-em-cadeia",
+          "amount": 1
+        }
+      ],
+      "branch": "cacadora",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "el-sentenca",
+      "character": "elfa",
+      "name": "Sentença",
+      "description": "Detonar Marca deixa 1 Marca no alvo.",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "sentenca",
+          "amount": 1
+        }
+      ],
+      "branch": "cacadora",
+      "floor": 7,
+      "slot": 0
+    },
+    {
+      "id": "el-respiracao",
+      "character": "elfa",
+      "name": "Respiração",
+      "description": "Arco Tenso dá +3 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "arco-tenso",
+          "amount": 3
+        }
+      ],
+      "branch": "atiradora",
+      "floor": 1,
+      "slot": 0
+    },
+    {
+      "id": "el-foco-firme",
+      "character": "elfa",
+      "name": "Foco Firme",
+      "description": "Concentração dá +2 de Mira.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "concentracao-elfa",
+          "amount": 2,
+          "status": "mira"
+        }
+      ],
+      "branch": "atiradora",
+      "floor": 2,
+      "slot": 0
+    },
+    {
+      "id": "el-tiro-paciente",
+      "character": "elfa",
+      "name": "Tiro Paciente",
+      "description": "Tiro Certeiro causa +7.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "tiro-certeiro",
+          "amount": 7
+        }
+      ],
+      "branch": "atiradora",
+      "floor": 2,
+      "slot": 1
+    },
+    {
+      "id": "el-postura",
+      "character": "elfa",
+      "name": "Postura",
+      "description": "Retirada dá +3 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "retirada",
+          "amount": 3
+        }
+      ],
+      "branch": "atiradora",
+      "floor": 3,
+      "slot": 0
+    },
+    {
+      "id": "el-mira-rapida",
+      "character": "elfa",
+      "name": "Mira Rápida",
+      "description": "Foco dá +2 de Mira.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "foco",
+          "amount": 2,
+          "status": "mira"
+        }
+      ],
+      "branch": "atiradora",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "el-pontaria",
+      "character": "elfa",
+      "name": "Pontaria",
+      "description": "A Mira dá +8 de dano por ponto (em vez de 5).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "pontaria",
+          "amount": 1
+        }
+      ],
+      "branch": "atiradora",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "el-disparo-medido",
+      "character": "elfa",
+      "name": "Disparo Medido",
+      "description": "Disparo Pesado causa +8.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "disparo-pesado",
+          "amount": 8
+        }
+      ],
+      "branch": "atiradora",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "el-paciencia-longa",
+      "character": "elfa",
+      "name": "Paciência Longa",
+      "description": "Paciência dá +2 de bloqueio por carta.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "paciencia",
+          "amount": 2
+        }
+      ],
+      "branch": "atiradora",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "el-respiracao-lenta",
+      "character": "elfa",
+      "name": "Respiração Lenta",
+      "description": "Mira Calma dá +2 de bloqueio por carta.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "mira-calma",
+          "amount": 2,
+          "status": "calmAim"
+        }
+      ],
+      "branch": "atiradora",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "el-mira-maxima",
+      "character": "elfa",
+      "name": "Mira Máxima",
+      "description": "A Mira máxima passa a ser 15.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "mira-maxima",
+          "amount": 1
+        }
+      ],
+      "branch": "atiradora",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "el-tiro-duplo",
+      "character": "elfa",
+      "name": "Tiro Duplo",
+      "description": "O ataque que gasta 5 ou mais de Mira acerta mais uma vez (sem bônus).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "tiro-duplo",
+          "amount": 1
+        }
+      ],
+      "branch": "atiradora",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "el-olho-de-falcao",
+      "character": "elfa",
+      "name": "Olho de Falcão",
+      "description": "Depois de gastar Mira, mantém metade dela (para baixo).",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "olho-de-falcao",
+          "amount": 1
+        }
+      ],
+      "branch": "atiradora",
+      "floor": 7,
+      "slot": 0
+    },
+    {
+      "id": "el-gemeas-afiadas",
+      "character": "elfa",
+      "name": "Gêmeas Afiadas",
+      "description": "Flechas Gêmeas causam +2 por flecha.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "flechas-gemeas",
+          "amount": 2
+        }
+      ],
+      "branch": "chuva",
+      "floor": 1,
+      "slot": 0
+    },
+    {
+      "id": "el-chuva-densa",
+      "character": "elfa",
+      "name": "Chuva Densa",
+      "description": "Chuva de Flechas causa +3.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "chuva-de-flechas",
+          "amount": 3
+        }
+      ],
+      "branch": "chuva",
+      "floor": 2,
+      "slot": 0
+    },
+    {
+      "id": "el-tiro-ligeiro",
+      "character": "elfa",
+      "name": "Tiro Ligeiro",
+      "description": "Tiro Rápido aplica +1 Marca.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "tiro-rapido",
+          "amount": 1,
+          "status": "mark"
+        }
+      ],
+      "branch": "chuva",
+      "floor": 2,
+      "slot": 1
+    },
+    {
+      "id": "el-ricochete-firme",
+      "character": "elfa",
+      "name": "Ricochete Firme",
+      "description": "Tiro Ricocheteante causa o dano inteiro nos outros marcados.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "ricochete-firme",
+          "amount": 1
+        }
+      ],
+      "branch": "chuva",
+      "floor": 3,
+      "slot": 0
+    },
+    {
+      "id": "el-camuflagem-densa",
+      "character": "elfa",
+      "name": "Camuflagem Densa",
+      "description": "Camuflagem aplica +1 Fraco.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "camuflagem",
+          "amount": 1,
+          "status": "weak"
+        }
+      ],
+      "branch": "chuva",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "el-tempestade-leve",
+      "character": "elfa",
+      "name": "Tempestade Leve",
+      "description": "Tempestade de Flechas custa 2.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "tempestade-leve",
+          "amount": 1
+        }
+      ],
+      "branch": "chuva",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "el-ventos-favoraveis",
+      "character": "elfa",
+      "name": "Ventos Favoráveis",
+      "description": "Ataques em área aplicam +1 Marca.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "ventos-favoraveis",
+          "amount": 1
+        }
+      ],
+      "branch": "chuva",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "el-nuvem-de-flechas",
+      "character": "elfa",
+      "name": "Nuvem de Flechas",
+      "description": "Ao jogar o 3º ataque no turno, causa 5 de dano a todos.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "nuvem-de-flechas",
+          "amount": 1
+        }
+      ],
+      "branch": "chuva",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "el-destino-selado",
+      "character": "elfa",
+      "name": "Destino Selado",
+      "description": "Flecha do Destino aplica +2 Marca.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "flecha-do-destino",
+          "amount": 2,
+          "status": "mark"
+        }
+      ],
+      "branch": "chuva",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "el-ceu-aberto",
+      "character": "elfa",
+      "name": "Céu Aberto",
+      "description": "Olhos da Águia aplica +1 Marca.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "olhos-da-aguia",
+          "amount": 1
+        }
+      ],
+      "branch": "chuva",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "el-flechas-leves",
+      "character": "elfa",
+      "name": "Flechas Leves",
+      "description": "Chuva de Flechas custa 1.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "flechas-leves",
+          "amount": 1
+        }
+      ],
+      "branch": "chuva",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "el-ceu-de-flechas",
+      "character": "elfa",
+      "name": "Céu de Flechas",
+      "description": "No fim do turno, se jogou 3 ou mais ataques, causa 6 de dano a todos os inimigos.",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "ceu-de-flechas",
+          "amount": 1
+        }
+      ],
+      "branch": "chuva",
+      "floor": 7,
+      "slot": 0
     }
   ],
   "workshop": [
@@ -3734,6 +4371,35 @@
           "id": "furia",
           "name": "Fúria",
           "description": "Devolver o dano: Fúria alimenta golpes grandes."
+        }
+      ]
+    },
+    {
+      "character": "elfa",
+      "floorCosts": [
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        3
+      ],
+      "branches": [
+        {
+          "id": "cacadora",
+          "name": "Caçadora",
+          "description": "Marca: empilhe Marca no alvo e detone para dano enorme."
+        },
+        {
+          "id": "atiradora",
+          "name": "Atiradora",
+          "description": "Mira e Reter: segure a mão e solte um tiro devastador."
+        },
+        {
+          "id": "chuva",
+          "name": "Chuva",
+          "description": "Flechas em área: Marca em todos e golpes em vários inimigos."
         }
       ]
     }

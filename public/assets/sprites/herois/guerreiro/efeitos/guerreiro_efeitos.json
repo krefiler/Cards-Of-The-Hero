@@ -1,0 +1,135 @@
+{
+  "frame": {
+    "largura": 192,
+    "altura": 192
+  },
+  "efeitos": {
+    "corte": {
+      "arquivo": "guerreiro_corte.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 16,
+      "loop": false
+    },
+    "corte_furia": {
+      "arquivo": "guerreiro_corte_furia.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 16,
+      "loop": false
+    },
+    "impacto_escudo": {
+      "arquivo": "guerreiro_impacto_escudo.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "escudo": {
+      "arquivo": "guerreiro_escudo.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "armadura": {
+      "arquivo": "guerreiro_armadura.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "furia": {
+      "arquivo": "guerreiro_furia.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "explosao_furia": {
+      "arquivo": "guerreiro_explosao_furia.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "aura_atras": {
+      "arquivo": "guerreiro_aura_atras.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 8,
+      "loop": true
+    },
+    "aura_frente": {
+      "arquivo": "guerreiro_aura_frente.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 8,
+      "loop": true
+    }
+  }
+}

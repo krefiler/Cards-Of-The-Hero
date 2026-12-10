@@ -413,14 +413,14 @@ describe("efeitos no combate", () => {
   it("o herói com sprite carrega os efeitos; os outros personagens não", async () => {
     expect(C.characters["espadachim"]!.spriteAnimado).toBe("espadachim_arcano");
     expect(C.characters["mago"]!.spriteAnimado).toBeUndefined();
-    expect(C.characters["guerreiro"]!.spriteAnimado).toBeUndefined();
+    expect(C.characters["guerreiro"]!.spriteAnimado).toBe("guerreiro");
     const c = await combate();
     expect(c.r.bib).not.toBeNull();
   });
 
   it("ataque comum: corte arcano sobre o alvo e, quando o dano acontece, o impacto sobre ele", async () => {
     const c = await combate();
-    c.joga("golpe");
+    c.joga("golpe-de-espada");
     expect(c.ate(() => c.efeitos().includes("corte_arcano"))).toBe(true);
     expect(c.g.view.enemies[0]!.hp).toBe(999); // o corte vem antes do dano
     expect(c.ate(() => c.efeitos().includes("impacto"))).toBe(true);
@@ -510,7 +510,7 @@ describe("efeitos no combate", () => {
     const c = await combate();
     c.g.state.enemies.forEach((e) => { e.hp = 1; });
     c.g.view.enemies.forEach((e) => { e.hp = 1; });
-    c.joga("golpe");
+    c.joga("golpe-de-espada");
     expect(c.ate(() => c.r.heroAnim!.nome === "vitoria")).toBe(true);
     c.frames(10);
     expect(camadas(c)).toHaveLength(2);
@@ -537,7 +537,7 @@ describe("efeitos no combate", () => {
     expect(c.efeitos()).not.toContain("redemoinho");
     c.g.state.enemies.forEach((e) => { e.hp = 1; });
     c.g.view.enemies.forEach((e) => { e.hp = 1; });
-    c.joga("golpe");
+    c.joga("golpe-de-espada");
     expect(c.ate(() => c.r.heroAnim!.nome === "vitoria")).toBe(true);
     expect(c.efeitos()).toContain("redemoinho");
   });
@@ -563,7 +563,7 @@ describe("efeitos no combate", () => {
 
   it("os efeitos são desenhados com a mistura 'lighter' e sem suavização", async () => {
     const c = await combate();
-    c.joga("golpe");
+    c.joga("golpe-de-espada");
     c.ate(() => c.efeitos().length > 0);
     c.calls.length = 0;
     c.frames(1);
@@ -585,7 +585,7 @@ describe("efeitos no combate", () => {
 describe("impacto no combate", () => {
   it("ao acertar: hit-stop de 60 ms, flash no alvo, tremor de tela e recuo", async () => {
     const c = await combate();
-    c.joga("golpe");
+    c.joga("golpe-de-espada");
     expect(c.ate(() => c.g.view.enemies[0]!.hp === 993)).toBe(true);
     const golpe = c.r.impactos.get("e0")!;
     expect(golpe).toBeDefined();
@@ -603,7 +603,7 @@ describe("impacto no combate", () => {
 
   it("o flash branco do alvo dura 80 ms: o inimigo é coberto por um quadrado branco nesse tempo", async () => {
     const c = await combate();
-    c.joga("golpe");
+    c.joga("golpe-de-espada");
     c.ate(() => c.g.view.enemies[0]!.hp === 993);
     c.calls.length = 0;
     c.frames(1, 16);
@@ -618,7 +618,7 @@ describe("impacto no combate", () => {
   it("com 'reduzir movimento': sem tremor de tela nem recuo (o resto do impacto continua)", async () => {
     const c = await combate({ reduzir: true });
     expect(c.app.opcoes.reduzirMovimento).toBe(true);
-    c.joga("golpe");
+    c.joga("golpe-de-espada");
     c.ate(() => c.g.view.enemies[0]!.hp === 993);
     // A tela e o recuo são calculados com a opção ligada: tudo zero.
     const g = c.r.impactos.get("e0")!;
@@ -632,7 +632,7 @@ describe("impacto no combate", () => {
 
   it("sem a opção, a cena inteira se desloca no tremor (3 px = 1,5 unidade)", async () => {
     const c = await combate();
-    c.joga("golpe");
+    c.joga("golpe-de-espada");
     c.ate(() => c.g.view.enemies[0]!.hp === 993);
     let visto = false;
     for (let i = 0; i < 12 && !visto; i++) {

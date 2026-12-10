@@ -262,11 +262,13 @@ function cartasQueUsamCombo(content: Content, hand: { id: string }[]): number {
 //    elementos, então aplicar o segundo elemento vale a reação (e só ~30% do valor do próprio elemento, que some).
 //    Manter dois ao mesmo tempo: se não há outro elemento no alvo mas há na mão uma carta de elemento diferente que dá reação e a
 //    energia paga as duas, soma 50% do valor da reação (a combinação está disponível).
-//  - Marca n: cada CARTA de ataque que atinge o alvo consome 1 Marca e todos os golpes dela causam +5, limitada aos ataques que ainda dá para jogar.
-//    Gastar Marca (Detonar Marca) custa metade do valor das Marcas que somem; o +5 por golpe da carta em alvo marcado também entra no dano.
+//  - Marca n: não some; cada CARTA de ataque que atinge o alvo causa +1 por Marca (uma vez por carta). Cada ponto vale ~4 (os ataques que ainda vêm).
+//    Gastar Marca (Detonar Marca) custa metade do valor das Marcas que somem; o +n da carta em alvo marcado também entra no dano.
+//  - Mira n (Elfa): o próximo ataque gasta toda e causa +3 por ponto (valor 3 por ponto); jogar uma carta com Reter perde 1 de Mira no fim do turno.
 const TURNOS_RESTANTES = 3;
 const ELEMENTOS = ["burn", "chill", "shock"];
-const VALOR_DA_MARCA = 5;
+const VALOR_DA_MARCA = 4;
+const VALOR_DA_MIRA = 3;
 
 /** n + (n-1) + (n-2): o contador que cai 1 por turno, somado nos turnos restantes. */
 function somaDecrescente(n: number): number {
@@ -281,7 +283,7 @@ function valorDoStatusDeClasse(status: string, n: number, golpes: number, ataque
   if (status === "chill") return somaDecrescente(n) * golpes;
   if (status === "shock") return n;
   if (status === "stunned") return n; // (o valor real vem de `valorDeAplicarNoInimigo`: o dano que o inimigo deixa de causar)
-  if (status === "mark") return VALOR_DA_MARCA * Math.min(n, ataques);
+  if (status === "mark") return VALOR_DA_MARCA * Math.min(n, 10) * Math.min(1, 0.5 + ataques * 0.25);
   // Sangramento n: cada golpe que vem custa n (os da mão agora: ~2 por ataque) e o contador cai 1 por turno (~3 golpes por turno depois).
   if (status === "bleed") return n * Math.min(ataques * 2, 8) + 0.6 * 3 * ((n - 1) * n) / 2;
   return null;
@@ -497,6 +499,8 @@ function cardValue(content: Content, state: CombatState, action: Action): number
       return intent.alvo === "aliado" ? sum : sum + intent.damage * intent.hits;
     }, 0);
   let blocoContado = false;
+  const marcaContada = new Set<number>();
+  let miraContada = false;
   const alvoRef = (action as { targetIndex?: number }).targetIndex;
   const viva = (i: number) => state.enemies[i]!.hp > 0;
   const inimigosAtingidos = def.target === "allEnemies" ? state.enemies.flatMap((_, i) => (viva(i) ? [i] : [])) : alvoRef !== undefined ? [alvoRef] : [];
@@ -519,11 +523,13 @@ function cardValue(content: Content, state: CombatState, action: Action): number
       const carga = e.scaleSelfStatus ? e.scaleSelfStatus.mult * (state.player.statuses[e.scaleSelfStatus.status] ?? 0) : 0;
       const base = e.amount + porCarta + carga + (e.perUltimoDano ?? 0) * ultimoDanoRecebido(state) + (e.raw || !faseAtiva(state, CHEIA) ? 0 : DANO_DA_CHEIA) + (e.scaleBlock ? block * e.scaleBlock : 0) + (e.bonus ? (alvoRef !== undefined ? (evalCondition(content, state, e.bonus.if, "player", alvoRef) ? e.bonus.amount : 0) : e.bonus.amount / 2) : 0);
       score += base * (e.hits ?? 1) * (def.target === "allEnemies" ? alive : 1) + (e.others ? base * e.others * (alive - 1) : 0);
-      // Alvo marcado: a carta consome 1 Marca e cada golpe dela causa +5; alvo com Choque: o primeiro dano causa +Choque.
+      // Alvo marcado: o primeiro golpe da carta causa +1 por Marca (uma vez por carta); alvo com Choque: o primeiro dano causa +Choque.
       for (const i of inimigosAtingidos) {
-        if ((state.enemies[i]!.statuses["mark"] ?? 0) > 0) score += VALOR_DA_MARCA * (e.hits ?? 1);
+        if (!marcaContada.has(i)) { marcaContada.add(i); score += state.enemies[i]!.statuses["mark"] ?? 0; }
         if (!e.raw) score += state.enemies[i]!.statuses["shock"] ?? 0;
       }
+      // Mira (Elfa): o primeiro golpe da carta gasta toda a Mira (+3 por ponto).
+      if (state.mira && !miraContada && e.raw !== true) { miraContada = true; score += (state.player.statuses["mira"] ?? 0) * 5; }
     }
     if (e.type === "block" && !blocoContado) {
       // 1 ponto por ponto de dano que ainda seria recebido, até o total das intenções; acima disso, 0.
@@ -568,6 +574,8 @@ function cardValue(content: Content, state: CombatState, action: Action): number
   if (state.player.statuses["umbra"] !== undefined || def.id.startsWith("as-") || state.relics.includes("capa-da-meia-noite")) {
     score += valorDoAssassino(content, state, def, action.handIndex, alvoRef, alive);
   }
+  // Mira (Elfa): jogar uma carta com Reter abre mão de 1 de Mira no fim do turno.
+  if (state.mira && def.keywords?.includes("retain")) score -= VALOR_DA_MIRA;
   // Poderes rendem a luta toda: valem mais quanto mais cedo na luta.
   if (def.type === "power") score += 4 + 2 * Math.max(0, 5 - state.turn);
   return score / (cardCost(content, state, state.hand[action.handIndex]!) + 1);
@@ -624,6 +632,7 @@ export function staticCardValue(def: CardDef, andar = 6, contexto?: { content: C
       const todos = e.to === "allEnemies" || e.to === "otherEnemies" ? 1.8 : 1;
       v += valorDoStatusDeClasse(e.status, e.amount, defesa?.golpes ?? 1.2, 3)! * 0.9 * todos * (e.if ? 0.6 : 1);
     }
+    else if (e.type === "applyStatus" && e.to === "self" && e.status === "mira") v += e.amount * 5; // cada ponto de Mira vira +5 de dano no próximo ataque
     else if (e.type === "applyStatus" && e.to === "self" && e.status === "dodge") v += e.amount * (defesa ? Math.max(3, defesa.ponderado / Math.max(1, defesa.golpes)) : 6) * 0.8 + 1.5 * e.amount;
     else if (e.type === "applyStatus" && e.to === "self" && e.status === "umbra") v += e.amount * 3.5;
     else if (e.type === "applyStatus" && e.to === "self" && e.status === "armadura") v += e.amount * 4.5;
@@ -649,6 +658,7 @@ export function staticCardValue(def: CardDef, andar = 6, contexto?: { content: C
   }
   // Poder: vale mais quanto mais cedo na run (andar 1 de 12 rende o dobro do andar 12).
   if (def.type === "power") v += 8 + Math.max(0, 12 - andar) * 0.8;
+  if (def.keywords?.includes("retain") && def.character === "elfa") v += 3; // cada carta retida vira 1 de Mira (+5 de dano) no fim do turno
   if (def.keywords?.includes("exhaust")) v *= 0.8;
   return v / (def.cost + 1);
 }

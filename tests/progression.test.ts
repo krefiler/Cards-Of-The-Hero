@@ -59,7 +59,7 @@ describe("dados de progressão", () => {
   });
 
   it("6 talentos por personagem, cada um com 1 a 2 níveis, só efeitos em dados", () => {
-    for (const ch of ["guerreiro", "mago", "elfa", "espadachim", "bruxa_astral"]) {
+    for (const ch of ["guerreiro", "mago", "espadachim", "bruxa_astral"]) {
       const list = talentsOf(C, ch);
       expect(list, ch).toHaveLength(6);
       for (const t of list) {
@@ -270,7 +270,7 @@ describe("limite de vida extra (20% da vida inicial)", () => {
     const huge: Modifier[] = [{ type: "maxHp", amount: 100 }];
     expect(createRun(C, { seed: 1, character: "guerreiro", modifiers: huge }).maxHp).toBe(75 + 15); // 20% de 75 = 15
     expect(createRun(C, { seed: 1, character: "mago", modifiers: huge }).maxHp).toBe(70 + 14); // 14
-    expect(createRun(C, { seed: 1, character: "elfa", modifiers: huge }).maxHp).toBe(72 + 14); // 14,4
+    expect(createRun(C, { seed: 1, character: "elfa", modifiers: huge }).maxHp).toBe(84 + 16); // 16,8
     expect(cappedHpBonus([{ type: "maxHp", amount: 15 }], 75, 0.2)).toBe(15);
     expect(cappedHpBonus([{ type: "maxHp", amount: 16 }], 75, 0.2)).toBe(15);
     expect(cappedHpBonus([{ type: "maxHp", amount: 10 }, { type: "maxHp", amount: 20 }], 75, 0.2)).toBe(15);
@@ -441,25 +441,18 @@ describe("talentos no combate", () => {
     expect(react([{ type: "relicAmount", relic: "cristal-arcano", amount: 1 }])).toBe(3);
   });
 
-  it("Olhar Aguçado, Marca Duradoura e Aljava Maior", () => {
-    const eye = fight("elfa", activeModifiers(C, profile({ talents: { elfa: { "olhar-agucado": 1 } } }), "elfa"));
-    expect(statusOf(playCard(C, withHand(eye, ["marcar-alvo"], 3), 0, 0).state)["mark"]).toBe(3);
-    expect(statusOf(playCard(C, withHand(eye, ["tiro-rapido"], 3), 0, 0).state)["mark"]).toBe(2);
+  it("Marca Duradoura (1ª aplicação) e Aljava Maior (relicAmount) continuam valendo como modificadores genéricos", () => {
     const dur = withHand(fight("elfa", [{ type: "firstStatusBonus", status: "mark", amount: 1 }]), ["marcar-alvo", "marcar-alvo"], 3);
     const first = playCard(C, dur, 0, 0).state;
     expect(statusOf(first)["mark"]).toBe(3);
     expect(statusOf(playCard(C, first, 0, 0).state)["mark"]).toBe(5); // só a primeira é maior
-    // Aljava Maior: a Aljava Antiga aplica +1 Marca (2 no total) em cada inimigo no início do combate
     const quiver = (m: Modifier[]) => fight("elfa", m, ["aljava-antiga"]).enemies.map((e) => e.statuses["mark"] ?? 0);
     expect(quiver([]).every((n) => n === 1)).toBe(true);
-    const maior = activeModifiers(C, profile({ talents: { elfa: { "aljava-maior": 1 } } }), "elfa");
-    expect(quiver(maior).every((n) => n === 2)).toBe(true);
     expect(quiver([{ type: "relicAmount", relic: "aljava-antiga", effect: "applyStatus", amount: 1 }]).every((n) => n === 2)).toBe(true);
   });
 
-  it("Pés Leves e Veterano são o mesmo dado (combatBlock)", () => {
-    expect(talent("pes-leves").effects).toEqual(talent("veterano").effects);
-    expect(fight("elfa", talent("pes-leves").effects).player.block).toBe(3);
+  it("Veterano é o combatBlock (bloqueio no início do combate)", () => {
+    expect(fight("elfa", talent("veterano").effects).player.block).toBe(3);
   });
 
   it("modifiedCard só mexe na carta citada, devolve a mesma sem melhoria e some a carta melhorada", () => {

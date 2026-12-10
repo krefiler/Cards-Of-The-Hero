@@ -1,7 +1,7 @@
 import { evalCondition } from "./conditions";
 import {
   EngineError, HAND_LIMIT, MAX_ENEMIES, appliedBonus, damageTakenHooks, reactionHooks, reactionMult, statusAppliedHooks, enqueue, entity, hpLostHooks, isAlive, keepsBlock, turnEndHooks,
-  turnStartHooks, keepsHand, retainedCount, comboHooks, phaseHooks, type Ctx,
+  turnStartHooks, keepsHand, retainedCount, comboHooks, phaseHooks, comFonte, type Ctx,
 } from "./context";
 import { nextFloat, nextInt, shuffle } from "./rng";
 import { enemyAscension } from "./ascension";
@@ -9,6 +9,7 @@ import { changeInstability, detonateNow, spendInstability } from "./alquimia";
 import { ALMAS_POR_INIMIGO, almasDe, aoMorrerAliado, aoPerderVidaPorSangue, gastarAlmas, imortalidade, limparAtaqueTemporario, mudarAlmas, passarTurnoDosTemporarios, sacrificar, talentosDeFimDeCombate, talentosDoInicioDoTurno } from "./necromante";
 import { somarContador, talento, umaVezPorCombate, umaVezPorTurno } from "./talentos";
 import { aoEsquivar, aoMorrerComSangramento, esquivasDe, limparEsquivas, sangrar, sedeDeSangue, sombraMaxima } from "./assassino";
+import { alvoComMaisMarca, aoMorrerMarcado, bonusExtraDaMarca, fimDoTurnoDaElfa, gastarMira, limitarGanhoDaElfa } from "./elfa";
 import { aoGanharArmadura, inicioDoCombate, aoReceberGolpe, bloqueioGuardado, bonusDeArmadura, depoisDoGolpe, fecharTurnoInimigo, fimDoCombate, fimDoTurno, limitarGanho, ultimoDanoRecebido } from "./guerreiro";
 import { alvoDoAtaque, aliadoProvocador, aliadosVivos, ataqueDosAliados, crescerTodos, crescerUm, curarAliados, fortalecerAliados, invocarAliados } from "./aliados";
 import { BLOQUEIO_DA_MINGUANTE, CARTAS_DA_CRESCENTE, CHEIA, CRESCENTE, DANO_DA_CHEIA, MINGUANTE, faseAtiva, proximaFase } from "./lua";
@@ -41,7 +42,7 @@ export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, 
           // Um golpe por vez, cada um para um inimigo sorteado na hora de executar.
           out.push({
             type: "damage", source: actor, target: targets[0] ?? 0, amount: scaleDown(e.amount, actor === "player" ? 1 : state.enemies[actor]!.dmgScale),
-            random: true, ...(e.hits && e.hits > 1 ? { hits: e.hits } : {}), ...(e.raw ? { raw: true } : {}),
+            random: true, ...(e.porMarca ? { porMarca: true } : {}), ...(e.hits && e.hits > 1 ? { hits: e.hits } : {}), ...(e.raw ? { raw: true } : {}),
           });
           break;
         }
@@ -79,7 +80,7 @@ export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, 
             // Estilhaços: cada outro inimigo vivo recebe uma fração do dano.
             const splash = scaleDown(Math.floor(e.amount * e.others), scale);
             state.enemies.forEach((x, i) => {
-              if (i !== target && x.hp > 0 && splash > 0) out.push({ type: "damage", source: actor, target: i, amount: splash });
+              if (i !== target && x.hp > 0 && splash > 0 && (!e.outrosMarcados || (x.statuses["mark"] ?? 0) > 0)) out.push({ type: "damage", source: actor, target: i, amount: splash });
             });
           }
         }
@@ -221,7 +222,7 @@ export function relicHooks(
         if (ctx.state.relicUsed.includes(key)) return;
         ctx.state.relicUsed.push(key);
       }
-      const actions = effectsToActions(ctx, relicEffects(id, t.effects, ctx.state.modifiers), "player", info.targets ?? ["player"]);
+      const actions = comFonte(effectsToActions(ctx, relicEffects(id, t.effects, ctx.state.modifiers), "player", info.targets ?? ["player"]), { nome: relic.name, tipo: "relíquia", id });
       if (actions.length === 0) return;
       ctx.events.push({ type: "relic", relic: id });
       out.push(...actions);
@@ -369,7 +370,7 @@ function execute(ctx: Ctx, a: GameAction): void {
       if (a.random) {
         const living = state.enemies.flatMap((e, i) => (e.hp > 0 ? [i] : []));
         if (living.length === 0) return;
-        targetRef = living[nextInt(state.rng, living.length)]!;
+        targetRef = a.porMarca ? alvoComMaisMarca(ctx)! : living[nextInt(state.rng, living.length)]!;
       }
       if (!isAlive(state, targetRef) || !isAlive(state, a.source)) return;
       // Esquiva (Assassino): um golpe de ataque de inimigo no herói consome 1 Esquiva e erra por completo, antes do bloqueio.
@@ -398,6 +399,12 @@ function execute(ctx: Ctx, a: GameAction): void {
       const hitStatuses = { ...target.statuses }; // como o alvo estava antes do golpe (para "ao atingir")
       const playerAttack = !a.raw && a.source === "player";
       if (playerAttack) amount += consumeDamageBonus(ctx, targetRef, a.card === true);
+      // Mira (Elfa): o primeiro golpe de uma carta de ataque gasta toda a Mira e causa mais dano.
+      if (playerAttack && a.card === true && state.mira) {
+        const mira = gastarMira(ctx, targetRef, a);
+        amount += mira.bonus;
+        if (mira.extras.length > 0) enqueue(ctx, mira.extras);
+      }
       // Veia Exposta: inimigos com Sangramento recebem +1 de dano de cada golpe de ataque.
       if (playerAttack && (target.statuses["bleed"] ?? 0) > 0 && amount > 0) amount += talento(state, "veia-exposta");
       // Martelo e Bigorna (Guerreiro): os ataques causam mais dano com Armadura.
@@ -415,7 +422,7 @@ function execute(ctx: Ctx, a: GameAction): void {
       const hpLost = amount - blocked;
       target.block -= blocked;
       target.hp = Math.max(0, target.hp - hpLost);
-      ctx.events.push({ type: "damage", target: targetRef, amount, blocked, hpLost, hp: target.hp, ...(armored > 0 ? { armored } : {}) });
+      ctx.events.push({ type: "damage", target: targetRef, amount, blocked, hpLost, hp: target.hp, ...(armored > 0 ? { armored } : {}), ...(a.fonte ? { fonte: a.fonte } : {}) });
       // Investida: o bloqueio é igual ao dano causado pelo golpe.
       if (a.blocoPeloDano && a.source === "player" && amount > 0) {
         state.player.block += amount;
@@ -448,7 +455,7 @@ function execute(ctx: Ctx, a: GameAction): void {
       const perda = a.perStatus ? target.statuses[a.perStatus] ?? 0 : a.amount;
       if (perda <= 0) return;
       target.hp = Math.max(0, target.hp - perda);
-      ctx.events.push({ type: "hpLoss", target: a.target, amount: perda, hp: target.hp, ...(a.sangramento ? { sangramento: true as const } : {}) });
+      ctx.events.push({ type: "hpLoss", target: a.target, amount: perda, hp: target.hp, ...(a.sangramento ? { sangramento: true as const } : {}), ...(a.fonte ? { fonte: a.fonte } : {}) });
       if (a.sangue) aoPerderVidaPorSangue(ctx, perda);
       if (target.hp === 0) onDeath(ctx, a.target);
       checkPhase(ctx, a.target);
@@ -600,6 +607,11 @@ function execute(ctx: Ctx, a: GameAction): void {
         amount = limitarGanho(state, a.status, amount);
         if (amount <= 0) return;
       }
+      // Marca (máximo 10) e Mira (10, ou 15 com Mira Máxima): não passam do máximo.
+      if (amount > 0 && (a.status === "mark" || a.status === "mira")) {
+        amount = limitarGanhoDaElfa(state, targetRef, a.status, amount);
+        if (amount <= 0) return;
+      }
       // Quem aplica pode somar a mais (ex.: Aura Flamejante).
       if (a.source !== undefined && amount > 0) amount += appliedBonus(ctx, a.source, a.status);
       // Melhorias entre runs: a primeira aplicação do combate soma a mais (só quando é o jogador que aplica).
@@ -722,7 +734,11 @@ function execute(ctx: Ctx, a: GameAction): void {
       for (const card of state.hand) delete card.gratis; // "custa 0 neste turno" acaba com o turno
       for (const card of state.hand) {
         const inHand = ctx.content.cards[card.id]!.onTurnEndInHand;
-        if (inHand) handEnd.push(...effectsToActions(ctx, inHand, "player", ["player"]));
+        if (inHand) {
+          const def = ctx.content.cards[card.id]!;
+          ctx.events.push({ type: "cartaDeFimDeTurno", card });
+          handEnd.push(...comFonte(effectsToActions(ctx, inHand, "player", ["player"]), { nome: def.name, tipo: "carta", id: def.id }));
+        }
         if (hasKeyword(ctx, card, "ethereal")) {
           state.exhaustPile.push(card);
           ctx.events.push({ type: "exhaust", card, reason: "ethereal" });
@@ -738,7 +754,7 @@ function execute(ctx: Ctx, a: GameAction): void {
       resetCombo(ctx); // o Combo não passa de um turno para o outro
       // Lua Minguante: ganha bloqueio ao encerrar o turno, antes de os inimigos agirem.
       const minguante: GameAction[] = faseAtiva(state, MINGUANTE) ? [{ type: "gainBlock", target: "player", amount: BLOQUEIO_DA_MINGUANTE }] : [];
-      enqueue(ctx, [...handEnd, ...minguante, ...fimDoTurno(ctx), ...turnEndHooks(ctx, "player")]);
+      enqueue(ctx, [...handEnd, ...minguante, ...fimDoTurno(ctx), ...fimDoTurnoDaElfa(ctx), ...turnEndHooks(ctx, "player")]);
       return;
     }
     case "startEnemyTurn": {
@@ -887,11 +903,13 @@ function consumeDamageBonus(ctx: Ctx, target: EntityRef, fromCard: boolean): num
       if (!fromCard) continue;
       const key = `${target}:${id}`;
       ctx.cardHits ??= [];
-      if (ctx.cardHits.includes(key)) { extra += bonus; continue; }
+      if (ctx.cardHits.includes(key)) continue; // a Marca vale uma vez por carta, no primeiro golpe
       ctx.cardHits.push(key);
+      if (id === "mark") extra += bonusExtraDaMarca(state, target, statuses[id]!);
     }
     const had = statuses[id]!;
-    const used = Math.min(had, def!.damageTakenConsume?.(had) ?? had); // o Choque some todo; a Marca gasta 1 por golpe
+    const used = Math.min(had, def!.damageTakenConsume?.(had) ?? had); // o Choque some todo; a Marca não se gasta
+    if (used === 0) { extra += bonus; continue; }
     if (used >= had) {
       // Gasto total (Choque): o bônus vale uma vez, mas o status só sai no fim da ação. Assim a carta que bate e depois
       // aplica um elemento (Chama, Brisa Gélida...) ainda encontra o Choque no alvo e provoca a reação.
@@ -940,6 +958,7 @@ function onDeath(ctx: Ctx, ref: EntityRef): void {
     mudarAlmas(ctx, ALMAS_POR_INIMIGO + talento(ctx.state, "colheita")); // Necromante: o inimigo derrotado vira 2 Almas (3 com a Colheita)
     runNow(ctx, relicHooks(ctx, "enemyDefeated"));
     if (typeof ref === "number") enqueue(ctx, aoMorrerComSangramento(ctx, ref)); // Sangue no Chão
+    if (typeof ref === "number") enqueue(ctx, aoMorrerMarcado(ctx, ref)); // Rastreadora (Elfa)
     // Grito da Mata (Guardião): quando um inimigo morre, os aliados ganham +1 de ataque até o fim do combate.
     if (talento(ctx.state, "grito-da-mata") > 0) fortalecerAliados(ctx, 0, 1);
   }

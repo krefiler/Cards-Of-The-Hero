@@ -61,14 +61,14 @@ describe("carta jogada", () => {
   it("o destino vem da carta: Poder, exaustão ou descarte", () => {
     expect(destinationOf(C.cards["flecha"]!)).toBe("discard");
     expect(destinationOf(C.cards["foco"]!)).toBe("exhaust");
-    expect(destinationOf(C.cards["aljava-cheia"]!)).toBe("power");
+    expect(destinationOf(C.cards["olho-treinado"]!)).toBe("power");
     expect(destinationOf(C.cards["tempestade-de-flechas"]!)).toBe("exhaust");
   });
 
   it("viaja uns 0,4 s até o descarte, sem parar no campo", () => {
     expect(PLAY_FLIGHT_MS).toBeGreaterThanOrEqual(350);
     expect(PLAY_FLIGHT_MS).toBeLessThanOrEqual(450);
-    const { g, renderer, frames } = setup(["flecha", "esquiva"]);
+    const { g, renderer, frames } = setup(["flecha", "salto-para-tras"]);
     frames(2);
     g.dispatch({ type: "playCard", handIndex: 0, targetIndex: 0 });
     frames(6);
@@ -100,7 +100,7 @@ describe("carta jogada", () => {
   });
 
   it("o Poder voa até o ícone dele na barra de Poderes, encolhendo", () => {
-    const { g, renderer, frames } = setup(["aljava-cheia"]);
+    const { g, renderer, frames } = setup(["olho-treinado"]);
     frames(2);
     g.dispatch({ type: "playCard", handIndex: 0 });
     frames(4);
@@ -110,11 +110,11 @@ describe("carta jogada", () => {
     expect(f[0]!.to).toEqual({ x: slot.x + (slot.w - CARD_W) / 2, y: slot.y + (slot.h - CARD_H) / 2 });
     expect(f[0]!.shrink).toBeGreaterThan(0.5);
     frames(40);
-    expect(g.view.powers.map((c) => c.id)).toEqual(["aljava-cheia"]);
+    expect(g.view.powers.map((c) => c.id)).toEqual(["olho-treinado"]);
   });
 
   it("nenhuma carta fica parada no campo depois de jogada (o Poder também não)", () => {
-    const { g, renderer, frames } = setup(["aljava-cheia", "flecha"]);
+    const { g, renderer, frames } = setup(["olho-treinado", "flecha"]);
     frames(2);
     g.dispatch({ type: "playCard", handIndex: 0 });
     frames(80);
@@ -129,7 +129,7 @@ describe("carta jogada", () => {
 
 describe("carta ampliada", () => {
   it("só aparece com o mouse sobre uma carta da mão", () => {
-    const { app, texts, frames } = setup(["execucao", "flecha"]);
+    const { app, texts, frames } = setup(["tiro-de-misericordia", "flecha"]);
     frames(3);
     expect(texts.join("|")).not.toMatch(/triplo/i);
     const r = handRects(2)[0]!;
@@ -188,24 +188,24 @@ describe("barra de Poderes ativos", () => {
   });
 
   it("um ícone por Poder em jogo, com símbolo próprio; o contador mostra o status ou as cópias", () => {
-    const powers: CardInstance[] = ["instinto-cacador", "aljava-cheia", "aljava-cheia", "sombra-da-floresta"].map((id, i) => ({ uid: i, id }));
-    const icons = powerIcons(C, powers, { hunter: 1, quiver: 2, shadow: 1 });
-    expect(icons.map((i) => i.card)).toEqual(["instinto-cacador", "aljava-cheia", "sombra-da-floresta"]);
+    const powers: CardInstance[] = ["instinto-cacador", "olho-treinado", "olho-treinado", "sombra-da-floresta"].map((id, i) => ({ uid: i, id }));
+    const icons = powerIcons(C, powers, { hunter: 1, olhoTreinado: 2, shadow: 1 });
+    expect(icons.map((i) => i.card)).toEqual(["instinto-cacador", "olho-treinado", "sombra-da-floresta"]);
     expect(icons.map((i) => i.copies)).toEqual([1, 2, 1]);
     expect(icons.map(powerCounter)).toEqual([null, 2, null]);
     expect(new Set(icons.map((i) => `${i.style.glyph}${i.style.color}`)).size).toBe(3); // cada um com o seu símbolo
-    expect(icons[1]!.name).toBe("Aljava Cheia");
-    expect(icons[1]!.description).toMatch(/3º ataque/);
+    expect(icons[1]!.name).toBe("Olho Treinado");
+    expect(icons[1]!.description).toMatch(/gastar Mira/);
   });
 
   it("o modelo de visão guarda os Poderes jogados e o desenho os mostra na tela", () => {
-    const { g, texts, frames } = setup(["aljava-cheia", "mira-calma"]);
+    const { g, texts, frames } = setup(["olho-treinado", "mira-calma"]);
     frames(2);
     g.dispatch({ type: "playCard", handIndex: 0 });
     frames(60);
     g.dispatch({ type: "playCard", handIndex: 0 });
     frames(60);
-    expect(g.view.powers.map((c) => c.id)).toEqual(["aljava-cheia", "mira-calma"]);
+    expect(g.view.powers.map((c) => c.id)).toEqual(["olho-treinado", "mira-calma"]);
     expect(texts.length).toBeGreaterThan(0);
   });
 });
@@ -313,19 +313,19 @@ describe("dicas", () => {
     app.pointerMove(c.x + 2, c.y + 2);
     texts.length = 0;
     frames(5, 16); // 80 ms: ainda dentro do atraso
-    expect(texts.join("|")).not.toMatch(/consome 1 Marca/i);
+    expect(texts.join("|")).not.toMatch(/Dura até ser detonada/i);
     frames(30, 16); // passou do atraso
-    expect(texts.join("|")).toMatch(/consome 1 Marca/i);
+    expect(texts.join("|")).toMatch(/Dura até ser detonada/i);
     expect(texts).toContain("Marca 3");
     texts.length = 0;
     frames(Math.ceil(TOOLTIP_LIFE_MS / 16) + 5, 16);
     texts.length = 0;
     frames(2);
-    expect(texts.join("|")).not.toMatch(/consome 1 Marca/i); // sumiu sozinha
+    expect(texts.join("|")).not.toMatch(/Dura até ser detonada/i); // sumiu sozinha
   });
 
   it("a dica do Poder mostra o nome e o texto da carta", () => {
-    const { app, g, texts, frames } = setup(["aljava-cheia"]);
+    const { app, g, texts, frames } = setup(["olho-treinado"]);
     frames(2);
     g.dispatch({ type: "playCard", handIndex: 0 });
     frames(60);
@@ -333,8 +333,8 @@ describe("dicas", () => {
     app.pointerMove(r.x + 2, r.y + 2);
     texts.length = 0;
     frames(40, 16);
-    expect(texts).toContain("Aljava Cheia");
-    expect(texts.join("|")).toMatch(/3º ataque/);
+    expect(texts).toContain("Olho Treinado");
+    expect(texts.join("|")).toMatch(/Sempre que/);
   });
 });
 

@@ -53,6 +53,9 @@ export const CARTAS_RENOMEADAS: Readonly<Record<string, string>> = {
   respirar: "aparar", adrenalina: "grito-de-guerra", berserker: "grito-de-guerra", rugido: "brado",
   "foco-tatico": "sangue-fervendo", "escudo-vivo": "placa-de-aco", "dobrar-defesa": "ultimo-bastiao",
   "sede-de-sangue": "retaliar", massacre: "desarmar", "dor-fortalece": "pele-de-ferro", "lamina-sedenta": "vinganca",
+  // Revisão da Elfa (Marca e Mira): cartas renomeadas e as que saíram do conjunto viram a mais parecida do novo.
+  esquiva: "salto-para-tras", "esquiva-rapida": "recuo-agil", "flecha-envenenada": "flecha-marcante", execucao: "tiro-de-misericordia",
+  rajada: "flechas-gemeas", "aljava-cheia": "olho-treinado", "marca-mortal": "marcar-alvo",
 };
 
 /** Troca, em todo o valor `v` (e dentro dele), os ids de cartas renomeadas pelos novos. Devolve o valor trocado. */

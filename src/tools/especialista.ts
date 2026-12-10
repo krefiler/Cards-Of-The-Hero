@@ -12,9 +12,9 @@ import { botStepAntigo, chooseDiscard, staticCardValue } from "./bot";
 // ---------- Avaliação ----------
 
 /** Quanto vale cada status de inimigo (por pilha) e de herói, em "pontos de dano". Status desconhecidos: debuff no inimigo 2, buff no herói 3. */
-const NO_INIMIGO: Record<string, number> = { vulnerable: 3, weak: 2.5, mark: 5, burn: 1.6, chill: 2, shock: 1.8, stunned: 14, rooted: 3 };
+const NO_INIMIGO: Record<string, number> = { vulnerable: 3, weak: 2.5, mark: 3.4, burn: 1.6, chill: 2, shock: 1.8, stunned: 14, rooted: 3 };
 const NO_HEROI: Record<string, number> = {
-  strength: 6, combo: 1.2, arcaneCharge: 2.5, instability: 0, thorns: 2, tactical: 3, barricade: 12, ritual: 6, hunter: 4, quiver: 2, calmAim: 3,
+  strength: 6, combo: 1.2, arcaneCharge: 2.5, instability: 0, thorns: 2, tactical: 3, barricade: 12, ritual: 6, hunter: 4, calmAim: 3, mira: 2.8, olhoTreinado: 4,
   armadura: 4, furia: 2.5, peleDeFerro: 6, sangueFervendo: 8, inabalavel: 6,
 };
 
@@ -88,7 +88,7 @@ function avaliarBase(content: Content, s: CombatState): number {
   }
   v += (s.combo ?? 0) * 0.8 * (ataques > 0 ? 1 : 0.3);
   const marcas = vivos.reduce((t, e) => t + (e.statuses["mark"] ?? 0), 0);
-  if (marcas > 0) v += Math.min(marcas, 6) * (ataques > 0 ? 1.2 : 0);
+  if (marcas > 0) v += Math.min(marcas, 6) * (ataques > 0 ? 0.4 : 0);
   // Almas: valem o que as cartas da mão ainda podem gastar ("Almas X:", "por Alma"); sem cartas que as usem, valem pouco.
   if (s.almas !== undefined) {
     const usam = mao.filter((d) => d.effects.some((e) => e.type === "spendSouls" || e.if?.type === "souls" || (e.type === "damage" && e.perSoul) || (e.type === "heal" && e.perSoul))).length;
@@ -228,6 +228,7 @@ export function etiquetas(def: CardDef): Set<string> {
   const t = new Set<string>();
   if (def.target === "allEnemies") t.add("aoe");
   if (def.keywords?.includes("potion")) t.add("potion");
+  if (def.keywords?.includes("retain")) t.add("retain");
   for (const e of def.effects.flatMap((x) => (x.type === "repeat" ? x.effects : [x]))) {
     if (e.type === "damage" && (e.hits ?? 1) >= 3) t.add("multi");
     if (e.type === "bleedBurst") t.add("bleed");
@@ -243,7 +244,7 @@ export function etiquetas(def: CardDef): Set<string> {
       case "gainSouls": case "spendSouls": case "sacrifice": t.add("souls"); break;
       case "applyStatus": case "doubleStatus": {
         const st = e.status;
-        if (["poison", "mark", "burn", "chill", "shock", "vulnerable", "weak", "strength", "arcaneCharge", "rooted"].includes(st)) t.add(st === "arcaneCharge" ? "charge" : st);
+        if (["poison", "mark", "mira", "burn", "chill", "shock", "vulnerable", "weak", "strength", "arcaneCharge", "rooted"].includes(st)) t.add(st === "arcaneCharge" ? "charge" : st);
         if (st === "bleed") t.add("bleed");
         if (st === "dodge") t.add("dodge");
         if (st === "armadura") t.add("armor");
@@ -264,7 +265,7 @@ export function etiquetas(def: CardDef): Set<string> {
 const ARQUETIPO: Record<string, Record<string, number>> = {
   guerreiro: { block: 1.5, armor: 2.5, furia: 2.5, dmg: 1, vulnerable: 1 },
   mago: { burn: 2.5, chill: 2.5, shock: 2.5, aoe: 1.5, charge: 1.5 },
-  elfa: { mark: 3, dmg: 1.2, poison: 1, draw: 1 },
+  elfa: { mark: 3, mira: 2.5, retain: 1.5, dmg: 1.2, aoe: 0.8, draw: 0.8 },
   espadachim: { combo: 3, charge: 3, dmg: 1, draw: 1.5 },
   bruxa_astral: { phase: 3, aoe: 1.2, block: 1, draw: 1 },
   alquimista: { poison: 3, instab: 3, potion: 2.5, aoe: 2 },

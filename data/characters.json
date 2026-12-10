@@ -22,7 +22,8 @@
     "dificuldade": 1,
     "cor": "#b13e53",
     "description": "Fúria e Armadura: aguente os golpes e devolva o dano.",
-    "furia": true
+    "furia": true,
+    "spriteAnimado": "guerreiro"
   },
   {
     "id": "mago",
@@ -51,7 +52,7 @@
   {
     "id": "elfa",
     "name": "Elfa",
-    "maxHp": 72,
+    "maxHp": 84,
     "maxEnergy": 3,
     "handSize": 5,
     "starterDeck": [
@@ -59,18 +60,19 @@
       "flecha",
       "flecha",
       "flecha",
-      "esquiva",
-      "esquiva",
-      "esquiva",
-      "esquiva",
+      "salto-para-tras",
+      "salto-para-tras",
+      "salto-para-tras",
+      "arco-tenso",
       "marcar-alvo",
       "tiro-rapido"
     ],
     "startingRelic": "aljava-antiga",
-    "funcao": "Marca e precisão",
+    "funcao": "Marca e Mira",
     "dificuldade": 2,
     "cor": "#38b764",
-    "description": "Marca nos alvos: acerte Marcados para causar dano extra e detone as Marcas."
+    "description": "Marca e Mira: marque o alvo, segure a mão e solte um tiro enorme.",
+    "mira": true
   },
   {
     "id": "espadachim",

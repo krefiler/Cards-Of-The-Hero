@@ -1,6 +1,6 @@
 import { STATUSES, keepsBlockAmong, type HookBase, type StatusDef } from "./statuses";
 import type {
-  CardInstance, CombatEvent, CombatState, Content, EntityRef, GameAction, Statuses,
+  CardInstance, CombatEvent, CombatState, Content, EntityRef, FonteDeDano, GameAction, Statuses,
 } from "./types";
 
 export const HAND_LIMIT = 10;
@@ -58,6 +58,11 @@ function aliveRefs(state: CombatState): EntityRef[] {
 
 // ---------- Ganchos: cada função devolve as ações que os status querem executar ----------
 
+/** Marca com a origem o dano e a perda de vida (que não trazem uma) dentre as ações dadas. */
+export function comFonte(actions: GameAction[], fonte: FonteDeDano): GameAction[] {
+  return actions.map((a) => ((a.type === "damage" || a.type === "loseHp") && !a.fonte ? { ...a, fonte } : a));
+}
+
 function collect(
   ctx: Ctx, owners: EntityRef[], call: (def: StatusDef, base: HookBase) => GameAction[] | undefined,
 ): GameAction[] {
@@ -68,7 +73,7 @@ function collect(
       const def = STATUSES[id];
       if (!def) continue;
       const result = call(def, { state: ctx.state, content: ctx.content, owner, stacks });
-      if (result) out.push(...result);
+      if (result) out.push(...comFonte(result, { nome: def.name, tipo: "status", id }));
     }
   }
   return out;

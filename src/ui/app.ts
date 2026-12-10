@@ -16,7 +16,7 @@ import { ControladorDeConta, type TelaDeConta } from "./conta";
 import type { RepositorioDeSaves, ServicoDeConta } from "../nuvem/tipos";
 import {
   CAMP_REST, CAMP_UPGRADE, EVENT_CONTINUE, MAP_POTION, MAP_RELIC, REWARD_POTION, REWARD_RELIC, REWARD_RELIC_TAKE, TREASURE_TAKE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
-  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_LINHAS, DECK_CLOSE, REWARD_DECK, RESET_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, SELECT_PLAY_BUTTON, listRowIndexAt, talentChipAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
+  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, DECK_CLOSE, REWARD_DECK, RESET_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, SELECT_PLAY_BUTTON, listRowIndexAt, talentChipAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
   inside, type Rect, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
 import { carregarOpcoes, guardarOpcoes, type Opcoes } from "./opcoes";
@@ -68,6 +68,10 @@ export class App {
   /** Linha da tela de Opções sob o mouse (-1 se nenhuma) e o botão "Opções" (tela inicial e combate) sob o mouse. */
   hoverOpcao = -1;
   hoverBotaoOpcoes = false;
+  /** O computador pode pôr a tela em tela cheia: o combate desenha o botão ao lado do menu (`onTelaCheia` alterna). */
+  telaCheiaDisponivel = false;
+  onTelaCheia: (() => void) | null = null;
+  hoverTelaCheia = false;
   /** Há uma run em andamento (que "Continuar" retoma). */
   active = true;
   /** Perfil: o que persiste entre runs. */
@@ -820,6 +824,7 @@ export class App {
     switch (this.screen) {
       case "combat":
         this.hoverBotaoOpcoes = inside(OPCOES_COMBAT_BUTTON, x, y);
+        this.hoverTelaCheia = this.telaCheiaDisponivel && inside(TELA_CHEIA_BUTTON, x, y);
         this.game.pointerMove(x, y);
         break;
       case "map":
@@ -1042,6 +1047,7 @@ export class App {
     switch (this.screen) {
       case "combat":
         if (button === 0 && !this.game.busy && inside(OPCOES_COMBAT_BUTTON, x, y)) { this.abrirOpcoes(); return; }
+        if (button === 0 && this.telaCheiaDisponivel && inside(TELA_CHEIA_BUTTON, x, y)) { this.onTelaCheia?.(); return; }
         this.game.pointerDown(x, y, button);
         return;
       case "won":

@@ -19,7 +19,16 @@ const ALIADO_CURTO: Record<string, string> = { "cogumelo-aliado": "Cogumelo", "g
 const ROTULO_CURTO = { crescente: "Cresc", cheia: "Cheia", minguante: "Ming" } as const;
 
 /** Linhas curtas para desenhar dentro da carta. Um * marca efeito condicional (veja a descrição). */
+/** O aviso curto das cartas de status e maldição que agem no fim do turno ("Fim do turno: 2 de dano"); null nas outras. */
+export function avisoDeFimDeTurno(def: CardDef): string | null {
+  if ((def.type !== "status" && def.type !== "curse") || !def.onTurnEndInHand) return null;
+  const partes = def.onTurnEndInHand.flatMap((e) => (e.type === "damage" ? [`${e.amount} de dano`] : e.type === "loseHp" ? [`perde ${e.amount} vida`] : []));
+  return partes.length > 0 ? `Fim do turno: ${partes.join(", ")}` : null;
+}
+
 export function cardSummary(def: CardDef): string[] {
+  const aviso = avisoDeFimDeTurno(def);
+  if (aviso) return ["No fim do", "turno:", ...aviso.split(": ").slice(1).join(": ").split(", ").map((p) => p.replace("perde ", "-"))]; // linhas curtas: cabem na carta pequena
   const lines: string[] = [];
   for (const e of def.effects) {
     const antes = lines.length;
@@ -129,13 +138,13 @@ export function intentInfo(content: Content, state: CombatState, index: number):
   for (const e of action.effects) {
     if (e.type === "addCard") {
       const name = content.cards[e.card]?.name ?? e.card;
-      parts.push(`+${e.count} ${name.slice(0, 5)}`);
+      parts.push(`+${e.count}`); // só o número: o nome por extenso vai na dica
       long.push(`coloca ${e.count} ${name} na ${e.to === "drawPile" ? "pilha de compra" : e.to === "hand" ? "sua mão" : "pilha de descarte"}`);
       continue;
     }
     if (e.type === "summon") {
       const name = content.enemies[e.enemy]?.name ?? e.enemy;
-      parts.push(`+${e.count} ${name.slice(0, 5)}`);
+      parts.push(`+${e.count}`);
       long.push(`invoca ${e.count} ${name}`);
       continue;
     }

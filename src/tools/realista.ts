@@ -21,7 +21,7 @@ const VALOR_DO_TALENTO: Record<string, number> = { maxHp: 4, heritage: 3, combat
  * Ramo principal de quem tem árvore nova: o especialista escolhe pelo arquétipo do herói (o mesmo que pesa nas cartas dele: o Necromante e o Guardião do
  * especialista jogam de aliados, então o Ossário e o Bosque); o genérico usa sempre o ramo do meio.
  */
-const RAMO_DO_ESPECIALISTA: Record<string, string> = { necromante: "ossario", guardiao: "bosque", assassino: "sangria" };
+const RAMO_DO_ESPECIALISTA: Record<string, string> = { necromante: "ossario", guardiao: "bosque", assassino: "sangria", elfa: "cacadora" };
 
 function ramoPrincipal(content: Content, character: string, robo: Robo): string {
   const ramos = treeOf(content, character)!.branches.map((b) => b.id);

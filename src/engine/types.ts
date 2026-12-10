@@ -40,6 +40,10 @@ export type Effect = Conditional &
         scaleTargetStatus?: { status: string; mult: number };
         /** Cada golpe vai para um inimigo vivo sorteado (com o aleatório da luta). */
         random?: boolean;
+        /** Com `random`: o golpe vai para o inimigo vivo com mais Marca (empate sorteia; sem Marca em ninguém, sorteia entre todos). */
+        porMarca?: boolean;
+        /** Com `others`: só os outros inimigos que têm Marca recebem o estilhaço. */
+        outrosMarcados?: boolean;
         /** Dano extra quando a condição é verdadeira para o alvo. */
         bonus?: { amount: number; if: Condition };
         /** Soma `mult` × o Combo do turno (medido antes desta carta) ao dano. */
@@ -261,6 +265,8 @@ export interface CharacterDef {
   almas?: boolean;
   /** O herói joga com Fúria e Armadura (Guerreiro): o dano de ataque que o bloqueio e a Armadura absorvem vira Fúria. */
   furia?: boolean;
+  /** O herói joga com Marca e Mira (Elfa): a tela mostra o contador de Mira. */
+  mira?: boolean;
   /** O herói joga com Sombra, Esquiva e Sangramento (Assassino): a tela mostra o contador de Sombra. */
   sombras?: boolean;
   /** Nome do sprite animado no catálogo da tela (`SPRITES`); sem ele, vale `sprite` ou o retângulo com o nome. */
@@ -759,6 +765,8 @@ export interface CombatState {
   almas?: number;
   /** O herói é o Guerreiro: o dano de ataque absorvido pelo bloqueio e pela Armadura vira Fúria. */
   furia?: true;
+  /** O herói é a Elfa: a Mira cresce com as cartas retidas no fim do turno e vira dano no próximo ataque. */
+  mira?: true;
   /** Gatilhos "uma vez por turno" já usados neste turno (zeram no início do turno). */
   turnUsed: string[];
   /** Contadores por combate dos talentos do Necromante (aliados invocados, Almas gastas, vida perdida por Sangue no turno...). */
@@ -803,8 +811,10 @@ export type CombatEvent =
   | { type: "cardPlayed"; card: CardInstance; targetIndex?: number }
   | { type: "energy"; amount: number; total: number }
   | { type: "block"; target: EntityRef; amount: number; total: number }
-  | { type: "damage"; target: EntityRef; amount: number; blocked: number; hpLost: number; hp: number; /** Dano que a Armadura do herói reduziu antes do bloqueio (Guerreiro). */ armored?: number }
-  | { type: "hpLoss"; target: EntityRef; amount: number; hp: number; /** Perdida por Sangramento. */ sangramento?: true }
+  | { type: "damage"; target: EntityRef; amount: number; blocked: number; hpLost: number; hp: number; /** Dano que a Armadura do herói reduziu antes do bloqueio (Guerreiro). */ armored?: number; /** De onde veio, quando não é um ataque (status, carta na mão, relíquia). */ fonte?: FonteDeDano }
+  | { type: "hpLoss"; target: EntityRef; amount: number; hp: number; /** Perdida por Sangramento. */ sangramento?: true; /** De onde veio (status, carta, relíquia). */ fonte?: FonteDeDano }
+  /** No fim do turno, esta carta da mão vai causar o efeito dela (a tela a faz tremer antes de o dano entrar). */
+  | { type: "cartaDeFimDeTurno"; card: CardInstance }
   | { type: "status"; target: EntityRef; status: string; amount: number; total: number }
   | { type: "exhaust"; card: CardInstance; reason: "played" | "ethereal" }
   | { type: "power"; card: CardInstance }
@@ -862,9 +872,12 @@ export type CombatEvent =
  * Unidade da fila de ações. Cartas, ataques de inimigos e ganchos de status só
  * produzem estas ações; quem as executa é `actions.ts`.
  */
+/** A origem de um dano ou perda de vida que não vem de um ataque: um status ("Queimar"), uma carta na mão ("Queimadura") ou uma relíquia. */
+export interface FonteDeDano { nome: string; tipo: "status" | "carta" | "relíquia"; id: string }
+
 export type GameAction =
   | {
-      type: "damage"; source: EntityRef; target: EntityRef; amount: number; hits?: number; card?: boolean;
+      type: "damage"; source: EntityRef; target: EntityRef; amount: number; hits?: number; card?: boolean; fonte?: FonteDeDano;
       /** Soma `scaleBlock` × o bloqueio do atacante, na hora da execução. */
       scaleBlock?: number;
       /** Dano direto (ex.: Espinhos): ignora Força/Fraco/Vulnerável e não dispara "dano recebido". */
@@ -873,6 +886,8 @@ export type GameAction =
       scaleTargetStatus?: { status: string; mult: number };
       /** O alvo é sorteado entre os inimigos vivos na hora da execução (`target` é ignorado). */
       random?: boolean;
+      /** Com `random`: escolhe o inimigo vivo com mais Marca (Elfa). */
+      porMarca?: boolean;
       /** Soma `mult` × o contador do status de quem ataca, na hora da execução. */
       scaleSelfStatus?: { status: string; mult: number };
       /** Se o golpe matar o alvo, cada outro inimigo vivo recebe este dano (Reação em Cadeia). */
@@ -894,7 +909,7 @@ export type GameAction =
       escolhido?: boolean;
     }
   | {
-      type: "loseHp"; target: EntityRef; amount: number; /** Vida cobrada por uma carta de Sangue (os talentos do Necromante reagem a ela). */ sangue?: true;
+      type: "loseHp"; target: EntityRef; amount: number; fonte?: FonteDeDano; /** Vida cobrada por uma carta de Sangue (os talentos do Necromante reagem a ela). */ sangue?: true;
       /** Vida perdida por Sangramento (Sede de Sangue cura com ela). */ sangramento?: true;
       /** A vida perdida é o contador deste status no alvo, medido na hora (`amount` é ignorado). */ perStatus?: string;
     }

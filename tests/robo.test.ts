@@ -47,7 +47,7 @@ describe("robô: Elementos (Mago)", () => {
 
 describe("robô: Marca (Elfa)", () => {
   it("atacar um alvo marcado vale +4 por golpe: o robô prefere o ataque ao bloqueio quando há Marca", () => {
-    expect(jogada(luta("elfa", ["flecha", "esquiva"], { mark: 2 }, 1))).toBe("flecha");
+    expect(jogada(luta("elfa", ["flecha", "salto-para-tras"], { mark: 2 }, 1))).toBe("flecha");
   });
 
   it("marcar o alvo vale a pena quando há ataques para gastar a Marca", () => {
@@ -55,8 +55,8 @@ describe("robô: Marca (Elfa)", () => {
   });
 
   it("Execução só vale com 3 ou mais Marcas no alvo (a condição é avaliada de verdade)", () => {
-    expect(jogada(luta("elfa", ["execucao", "disparo-pesado"], { mark: 0 }, 2))).toBe("disparo-pesado");
-    expect(jogada(luta("elfa", ["execucao", "disparo-pesado"], { mark: 3 }, 2))).toBe("execucao");
+    expect(jogada(luta("elfa", ["tiro-de-misericordia", "flecha-do-destino"], { mark: 0 }, 2))).toBe("flecha-do-destino");
+    expect(jogada(luta("elfa", ["tiro-de-misericordia", "flecha-do-destino"], { mark: 3 }, 2))).toBe("tiro-de-misericordia");
   });
 
   it("Detonar Marca deixa de valer zero na hora de escolher recompensas", () => {

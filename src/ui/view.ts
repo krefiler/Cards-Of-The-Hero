@@ -3,7 +3,7 @@
 import { volatilAtivo } from "./lua";
 import { SPRITES_INIMIGOS } from "../render/catalogo";
 import {
-  NOMES_DAS_FASES, STATUSES, keepsBlockAmong, type CardInstance, type CombatEvent, type CombatState, type Content, type EntityRef, type Statuses,
+  NOMES_DAS_FASES, STATUSES, keepsBlockAmong, type CardInstance, type CombatEvent, type CombatState, type Content, type EntityRef, type FonteDeDano, type Statuses,
 } from "../engine";
 
 export interface ViewEntity {
@@ -81,7 +81,10 @@ export type FxColor = "damage" | "block" | "poison" | "buff" | "debuff" | "heal"
 export type FxTarget = EntityRef | { ally: number };
 
 export type Fx =
-  | { type: "float"; target: FxTarget; text: string; color: FxColor }
+  /** `fonte`: o dano que não vem de um ataque diz de onde veio (o número ganha ícone e nome: "Queimar -2"). */
+  | { type: "float"; target: FxTarget; text: string; color: FxColor; fonte?: FonteDeDano }
+  /** A carta da mão treme: no fim do turno ela vai causar o efeito dela. */
+  | { type: "cartaPisca"; uid: number }
   /** `propria`: perda de vida que a carta cobra (Sangue, veneno): não interrompe o gesto de habilidade do herói com a animação de dano. */
   | { type: "shake"; target: FxTarget; propria?: true }
   /** `intencao`: o tipo da ação (ataque, buff...), para escolher o gesto do sprite. */
@@ -90,7 +93,7 @@ export type Fx =
   | { type: "allyLunge"; uid: number }
   /** O aliado morreu: some em fade no lugar `index` em que estava. */
   | { type: "allyGone"; ally: ViewAlly; index: number }
-  | { type: "cardPlay"; card: CardInstance; /** Inimigo alvo (se a carta tem um só). */ target?: number; /** O Volátil estava ativo na hora da jogada. */ volatil?: true }
+  | { type: "cardPlay"; card: CardInstance; /** Inimigo alvo (se a carta tem um só). */ target?: number; /** O Volátil estava ativo na hora da jogada. */ volatil?: true; /** A Fúria que o herói tinha ao jogar (para o corte de Fúria). */ furia?: number }
   /** Um efeito visual do herói sobre os inimigos vivos (a Detonação). */
   | { type: "efeitoSobreInimigos"; nome: string; alvos: number[] }
   /** Um efeito visual do herói no lugar `index` da fila de aliados (os ossos que se erguem, a explosão do sacrifício). */
@@ -191,6 +194,11 @@ function entity(view: View, ref: EntityRef): ViewEntity {
 
 const none: Step = { delay: 0, fx: [] };
 
+/** O texto do número flutuante: o dano do herói que não vem de um ataque leva o nome da origem ("Queimar -2") e o ícone dela. */
+function textoDoDano(valor: string, alvo: EntityRef, fonte?: FonteDeDano): { text: string; fonte?: FonteDeDano } {
+  return alvo === "player" && fonte ? { text: `${fonte.nome} ${valor}`, fonte } : { text: valor };
+}
+
 /** Aplica um evento do motor ao modelo de visão e diz que efeitos tocar e quanto esperar. */
 /** Tempos que a animação do herói impõe ao combate: o ataque causa o dano na estocada, e a morte leva um tempo. */
 export interface Temporizacao {
@@ -247,6 +255,7 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
           type: "cardPlay", card: ev.card, ...(ev.targetIndex !== undefined ? { target: ev.targetIndex } : {}),
           // Pó de Faísca e afins: o "Volátil:" já vale quando a carta é jogada? (a Instabilidade desta carta ainda não entrou)
           ...(volatilAtivo(view.instabilidade) ? { volatil: true } : {}),
+          ...((view.player.statuses["furia"] ?? 0) > 0 ? { furia: view.player.statuses["furia"]! } : {}),
         }],
       };
 
@@ -264,7 +273,7 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
       e.hp = ev.hp;
       e.block = Math.max(0, e.block - ev.blocked);
       const fx: Fx[] = [
-        { type: "float", target: ev.target, text: ev.hpLost > 0 ? `-${ev.hpLost}` : "0", color: "damage" },
+        { type: "float", target: ev.target, ...textoDoDano(ev.hpLost > 0 ? `-${ev.hpLost}` : "0", ev.target, ev.fonte), color: "damage" },
       ];
       if (ev.armored) fx.push({ type: "float", target: ev.target, text: `ARMADURA -${ev.armored}`, color: "block" });
       if (ev.hpLost > 0) fx.push({ type: "shake", target: ev.target });
@@ -277,7 +286,7 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
         delay: 230,
         fx: [
           ...(ev.sangramento && ev.target !== "player" ? [{ type: "efeitoSobreInimigos" as const, nome: "sangue", alvos: [ev.target] }] : []),
-          { type: "float", target: ev.target, text: `-${ev.amount}`, color: "poison" },
+          { type: "float", target: ev.target, ...textoDoDano(`-${ev.amount}`, ev.target, ev.fonte), color: "poison" },
           { type: "shake", target: ev.target, propria: true },
         ],
       };
@@ -485,6 +494,9 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
       // Inimigo com arte: o "morrer" toca inteiro antes de o combate seguir.
       const morteDoInimigo = ev.target !== "player" ? SPRITES_INIMIGOS[view.enemies[ev.target]!.defId]?.morteMs : undefined;
       return { delay: ev.target === "player" && tempo ? Math.max(320, tempo.morteMs) : Math.max(320, morteDoInimigo ?? 0), fx: [{ type: "death", target: ev.target }] };
+
+    case "cartaDeFimDeTurno":
+      return { delay: 520, fx: [{ type: "cartaPisca", uid: ev.card.uid }] };
 
     case "discardHand": {
       // Cartas com Reter ficam; com um status que guarda a mão (Sombra da Floresta), todas ficam.

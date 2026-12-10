@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CHAO_Y, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EXHAUST_PILE, H, HAND_Y, INDICADOR_Y, OPCOES_COMBAT_BUTTON, OURO_POS, STATUS_DY, W,
-  HAND_CARD_H, HAND_CARD_W, HAND_ESCALA, INTENCAO_Y, INTENCAO_H, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, handRects, previewRect, PREVIEW_W, PREVIEW_H, CARD_W, enemyRect, intentRect, potionSlotRect, type Rect,
+  HAND_CARD_H, HAND_CARD_W, HAND_ESCALA, INTENCAO_Y, INTENCAO_H, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, handRects, previewRect, PREVIEW_W, PREVIEW_H, CARD_W, enemyRect, intentRect, potionSlotRect, CONTADOR_FIM, TELA_CHEIA_BUTTON, relicCombatRect, enemyPlace, type Rect,
 } from "../src/ui/layout";
 import { SPRITES_INIMIGOS } from "../src/render/catalogo";
 
@@ -88,5 +88,37 @@ describe("HUD enxuta", () => {
       expect(i.x + i.w, id).toBeLessThanOrEqual(W);
     }
     expect(CONTADOR.y).toBe(BARRA_Y); // os contadores de classe ficam no andar da barra do herói
+  });
+});
+
+describe("HUD: bugs do Assassino contra o Senhor da Cripta", () => {
+  const sobrepoe = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
+    a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+  it("o espaço do contador acaba antes de onde as barras dos inimigos podem começar", () => {
+    expect(CONTADOR.x).toBeLessThan(CONTADOR_FIM);
+    expect(CONTADOR_FIM - CONTADOR.x).toBeGreaterThanOrEqual(80); // cabe a Sombra, a caixa mais larga
+  });
+
+  it("as relíquias ficam numa fileira do alto, fora da arena, sem tocar poções nem os botões", () => {
+    for (let i = 0; i < 12; i++) {
+      const r = relicCombatRect(i);
+      expect(r.y + r.h).toBeLessThan(19); // acima das barras de vida
+      expect(sobrepoe(r, TELA_CHEIA_BUTTON) || sobrepoe(r, OPCOES_COMBAT_BUTTON)).toBe(false);
+      for (let p = 0; p < 3; p++) expect(sobrepoe(r, potionSlotRect(p, 3))).toBe(false);
+    }
+  });
+
+  it("tela cheia, poções e menu ficam lado a lado, sem sobreposição", () => {
+    const itens = [TELA_CHEIA_BUTTON, OPCOES_COMBAT_BUTTON, ...[0, 1, 2].map((i) => potionSlotRect(i, 3))];
+    itens.forEach((a, i) => itens.forEach((b, j) => { if (i < j) expect(sobrepoe(a, b), `${i} x ${j}`).toBe(false); }));
+  });
+
+  it("as faixas de intenção de três inimigos não se sobrepõem", () => {
+    const ids = ["senhor-da-cripta", "esqueleto", "esqueleto"];
+    const faixas = [0, 1, 2].map((i) => intentRect(i, 3, ids[i], ids));
+    faixas.forEach((a, i) => faixas.forEach((b, j) => { if (i < j) expect(sobrepoe(a, b), `${i} x ${j}`).toBe(false); }));
+    for (const f of faixas) expect(f.y).toBe(INTENCAO_Y);
+    expect(enemyPlace(0, 3, ids).cx).toBeGreaterThan(0);
   });
 });

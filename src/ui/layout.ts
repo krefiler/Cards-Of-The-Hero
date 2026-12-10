@@ -58,6 +58,8 @@ export const INTENCAO_Y = 41;
 export const INTENCAO_H = 11;
 /** Onde começa o contador de classe (Almas, Fúria, Sombra, luas, frascos): ao lado da barra do herói, no andar da barra. */
 export const CONTADOR = { x: 128, y: 19 };
+/** Onde o espaço reservado ao contador acaba (o mais largo, a Sombra, cabe): as barras dos inimigos começam depois daqui. */
+export const CONTADOR_FIM = 212;
 export const HERO: Rect = { x: HERO_CX - 32, y: CHAO_Y + 2 - 102, w: 64, h: 102 };
 /** Encerrar turno: pequeno, no canto inferior direito, acima das pilhas. */
 export const END_TURN: Rect = { x: 400, y: 228, w: 76, h: 18 };
@@ -205,7 +207,10 @@ export function allyRect(index: number, total = index + 1, altura = ALLY_ALTURA_
 export function intentRect(index: number, total = 3, defId?: string, ids?: (string | undefined)[]): Rect {
   const r = enemyRect(index, total, defId, ids);
   if (defId !== undefined && SPRITES_INIMIGOS[defId]?.intencaoAoLado) return { x: Math.max(2, r.x - 44), y: r.y + 2, w: 40, h: INTENCAO_H }; // ao lado da cabeça, à esquerda
-  const cx = r.x + r.w / 2, w = Math.max(r.w + 8, 40);
+  const cx = r.x + r.w / 2;
+  // Larga como o inimigo, mas nunca invadindo a coluna do vizinho (as faixas de intenção não se sobrepõem).
+  let w = Math.max(r.w + 8, 40);
+  for (let k = 0; k < total; k++) if (k !== index) w = Math.min(w, Math.max(30, 2 * Math.abs(enemyPlace(k, total, ids).cx - cx) - 2));
   return { x: Math.round(Math.min(W - 2 - w, Math.max(2, cx - w / 2))), y: INTENCAO_Y, w, h: INTENCAO_H };
 }
 
@@ -496,9 +501,9 @@ export function relicBarRect(index: number): Rect {
   return { x: 60 + index * 15, y: 2, w: RELIC_SIZE, h: RELIC_SIZE };
 }
 
-/** Relíquias no combate: fileira sob os Poderes, logo à direita do herói. */
+/** Relíquias no combate: uma fileira de ícones pequenos na faixa do alto, à direita do "Turno N" (nunca na arena). */
 export function relicCombatRect(index: number): Rect {
-  return { x: HUD_X0 + index * 15, y: 78, w: RELIC_SIZE, h: RELIC_SIZE };
+  return { x: 84 + index * 15, y: 3, w: RELIC_SIZE, h: RELIC_SIZE };
 }
 
 export function relicIndexAt(count: number, rectOf: (i: number) => Rect, x: number, y: number): number {
@@ -509,7 +514,7 @@ export function relicIndexAt(count: number, rectOf: (i: number) => Rect, x: numb
 /** Espaços de poção no combate: canto superior direito, sob a barra do topo. */
 export function potionSlotRect(index: number, slots: number): Rect {
   const w = 16, gap = 3;
-  const x0 = OPCOES_COMBAT_BUTTON.x - 4 - (slots * w + (slots - 1) * gap);
+  const x0 = TELA_CHEIA_BUTTON.x - 4 - (slots * w + (slots - 1) * gap);
   return { x: x0 + index * (w + gap), y: 2, w, h: 16 };
 }
 
@@ -595,6 +600,8 @@ export const SELECT_PLAY_BUTTON: Rect = { x: 372, y: 218, w: 96, h: 18 };
 /** Botão "Opções" no canto de cima da tela inicial e logo abaixo do "Encerrar turno" no combate. */
 export const OPCOES_TITLE_BUTTON: Rect = { x: 4, y: 4, w: 84, h: 14 };
 export const OPCOES_COMBAT_BUTTON: Rect = { x: 458, y: 2, w: 18, h: 16 };
+/** Tela cheia (só no computador): ao lado do menu, entre ele e as poções. */
+export const TELA_CHEIA_BUTTON: Rect = { x: 436, y: 2, w: 18, h: 16 };
 /** Linhas da tela de Opções (as mesmas das listas de desbloqueios e do Santuário do Herói). */
 export const OPCOES_LINHAS = 2;
 

@@ -173,6 +173,8 @@ botaoTelaCheia.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" fill
 botaoTelaCheia.onmouseenter = () => { botaoTelaCheia.style.opacity = "1"; };
 botaoTelaCheia.onmouseleave = () => { botaoTelaCheia.style.opacity = "0.45"; };
 botaoTelaCheia.onclick = () => { alternarTelaCheia(); botaoTelaCheia.blur(); };
+app.telaCheiaDisponivel = document.fullscreenEnabled && !toque;
+app.onTelaCheia = alternarTelaCheia;
 if (document.fullscreenEnabled && !toque) document.body.appendChild(botaoTelaCheia); // no celular a tela cheia vem sozinha ao começar a run
 document.addEventListener("fullscreenchange", resize);
 canvas.addEventListener("mousemove", guarded((e: MouseEvent) => { const p = toGame(e); app.pointerMove(p.x, p.y); }));
@@ -315,6 +317,7 @@ void Promise.all([
   function loop(now: number): void {
     requestAnimationFrame(loop); // agendado antes: um erro num quadro não pára o jogo
     guarded(() => {
+      botaoTelaCheia.style.display = app.screen === "combat" ? "none" : "flex"; // no combate o botão é da HUD, ao lado do menu
       app.update(Math.min(50, now - last));
       renderer.frame();
     })();

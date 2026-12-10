@@ -345,13 +345,13 @@ describe("o botão durante a contagem", () => {
   it("mostra \"Encerrando...\" com a barra enchendo; fora da contagem, \"Encerrar turno\"", () => {
     const { g, passa, r, textos } = renderizar(false);
     r.frame();
-    expect(textos).toContain("Encerrar turno");
+    expect(textos.some((t) => /^Encerrar( turno)?$/.test(t))).toBe(true); // a forma curta entra se a fonte for larga
     passa(200);
     textos.length = 0;
     r.frame();
     expect(g.contandoAutoFim).toBe(true);
     expect(textos).toContain("Encerrando...");
-    expect(textos).not.toContain("Encerrar turno");
+    expect(textos.some((t) => /^Encerrar( turno)?$/.test(t))).toBe(false);
   });
 
   it("com reduzir movimento a barra anda em passos de 25%", () => {

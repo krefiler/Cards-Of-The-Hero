@@ -643,7 +643,9 @@ As cartas e relíquias bloqueadas não aparecem nas recompensas nem na loja até
 
 **Para o motor.** Funções de serializar e restaurar o estado da run com versão. Um módulo de perfil, separado da run. As regras de Ascensão são modificadores em dados, aplicados pelo mesmo ponto de entrada que a fórmula de escala por ato. Os desbloqueios são dados (condição + recompensa) avaliados por ganchos de fim de combate e de fim de run, sem condições espalhadas pelo código.
 
-## Terceiro personagem: Elfa arqueira (30 cartas)
+## Terceiro personagem: Elfa arqueira (30 cartas) — versão antiga
+
+> **Substituída** pela seção "Elfa (revisão: a arqueira paciente)" no fim do documento (Marca que não se gasta, Mira, cartas e árvore novas). Mantida só como histórico.
 
 A Elfa tem 72 de vida e a mecânica própria **Marca**: marcar o alvo faz os ataques seguintes causarem mais dano. Os três estilos são **Caçada** (marcar e detonar), **Chuva** (flechas em vários inimigos) e **Paciência** (cartas com Reter e muito bloqueio). Divisão: 4 iniciais, 6 neutras, 6 de cada estilo e 2 raras.
 
@@ -1524,3 +1526,79 @@ Rascunho; números provisórios. Segue as lições do Guardião e do Assassino: 
 5. Liga Resistente 9, Rebites a cada 6, Martelo a cada 3 de Armadura, Colosso máx. 10 e até 1, Placas Soltas 1 de dano, Fúria Duradoura até 3, Dor Fortalece 1 vez por turno: novo 16%; Muralha 68, Aço 75, Fúria 78.
 Resultado após a rodada 5: novo 16% (meta 15–25), Muralha 68 (meta 62–72); Aço 75 e Fúria 78 acima de 72.
 6. (rodada extra pedida) Só Aço e Fúria: Berserker passa a reduzir o custo em 1 (em vez de 0), Fúria Duradoura até 2, Martelo e Bigorna até +1, Rebites Firmes 1 de bloqueio: novo 16%; Muralha 68, Aço 74, Fúria 75 (ainda 2–3 pontos acima de 72).
+
+
+## Elfa (revisão: a arqueira paciente)
+
+Substitui a Elfa antiga, que tinha três estilos soltos (Marca, flechas aleatórias e Reter) e uma Marca fraca demais (parecida com Vulnerável, sumindo a cada golpe). Agora ela **marca o alvo, segura a mão e solta um tiro enorme**. Dificuldade 2. Difere do Guerreiro (aguenta e devolve) e do Assassino (rápido, muitos golpes).
+
+**Base.** 72 de vida, 3 de energia, 5 cartas por turno. Baralho inicial: 4 Flecha, 3 Salto para Trás, 1 Arco Tenso, 1 Marcar Alvo e 1 Tiro Rápido. Relíquia inicial: **Aljava Antiga** (no início de cada combate, 1 Marca em todos os inimigos), mantida.
+
+**Marca (status de inimigo, até 10).** Não some sozinha nem a cada golpe: dura até ser detonada ou até o fim do combate. Cada carta de ataque que atinge um alvo marcado causa +1 de dano por Marca (uma vez por carta, no primeiro golpe). Cartas de "detonar" gastam a Marca para efeitos fortes. Ataques "aleatórios" da Elfa escolhem primeiro o inimigo com mais Marca.
+
+**Mira (status da heroína, até 10).** No fim do turno, cada carta com **Reter** que ficou na mão dá 1 de Mira; algumas cartas dão Mira direto. O próximo ataque gasta toda a Mira e causa +3 de dano por Mira (no primeiro golpe). A Mira dura entre turnos, dentro do combate. Une o estilo "Reter" ao tiro grande: ela troca agir agora por um disparo devastador depois.
+
+**Limpeza.** A carta inicial "Esquiva" (bloqueio) vira **Salto para Trás**, para não confundir com a Esquiva do Assassino. Flecha Envenenada (Veneno é do Alquimista) vira **Flecha Marcante**. "Execução" da Elfa vira **Tiro de Misericórdia** (o Assassino tem uma Execução). Saem Rajada e Aljava Cheia; Flechas Gêmeas e Tiro Ricocheteante passam a usar a Marca.
+
+| # | Carta | Tipo, raridade e custo | Efeito |
+| --- | --- | --- | --- |
+| 1 | Flecha | Ataque, inicial, 1 | Cause 6 de dano. |
+| 2 | Salto para Trás | Habilidade, inicial, 1 | Ganhe 5 de bloqueio. |
+| 3 | Arco Tenso | Habilidade, inicial, 1 | Ganhe 4 de bloqueio. Reter. |
+| 4 | Marcar Alvo | Habilidade, inicial, 1 | Aplique 2 Marca. |
+| 5 | Tiro Rápido | Ataque, inicial, 0 | Cause 3 de dano. Aplique 1 Marca. |
+| 6 | Tiro Certeiro | Ataque, comum, 1 | Cause 9 de dano. Reter. |
+| 7 | Retirada | Habilidade, comum, 1 | Ganhe 8 de bloqueio. Reter. |
+| 8 | Flecha Perfurante | Ataque, comum, 1 | Cause 6 de dano. Aplique 2 Marca. |
+| 9 | Caçada | Ataque, comum, 1 | Cause 5 de dano. Se o alvo tem Marca, compre 1 carta. |
+| 10 | Disparo Pesado | Ataque, comum, 2 | Cause 15 de dano. Reter. |
+| 11 | Chuva de Flechas | Ataque, comum, 2 | Cause 5 de dano a todos os inimigos e aplique 1 Marca em cada. |
+| 12 | Flechas Gêmeas | Ataque, comum, 1 | Duas vezes: cause 4 de dano ao inimigo com mais Marca. |
+| 13 | Respirar Fundo | Habilidade, comum, 0 | Compre 2 cartas, descarte 1. |
+| 14 | Concentração | Habilidade, comum, 1 | Ganhe 2 de Mira. Reter. |
+| 15 | Passo Lateral | Habilidade, comum, 1 | Ganhe 7 de bloqueio. Compre 1 carta. |
+| 16 | Recuo Ágil | Habilidade, comum, 0 | Ganhe 4 de bloqueio. Reter. |
+| 17 | Detonar Marca | Ataque, incomum, 1 | Cause 6 de dano por Marca do alvo e remova todas. |
+| 18 | Instinto Caçador | Poder, incomum, 1 | No início do seu turno, aplique 1 Marca ao inimigo com mais vida. |
+| 19 | Flecha Marcante | Ataque, incomum, 1 | Cause 5 de dano. Dobre a Marca do alvo. |
+| 20 | Tiro Ricocheteante | Ataque, incomum, 1 | Cause 8 de dano ao alvo e metade a cada outro inimigo marcado. |
+| 21 | Paciência | Habilidade, incomum, 1 | Ganhe 4 de bloqueio por carta com Reter na sua mão. |
+| 22 | Mira Calma | Poder, incomum, 1 | No fim do turno, cada carta retida na mão dá 3 de bloqueio. |
+| 23 | Camuflagem | Habilidade, incomum, 2 | Ganhe 14 de bloqueio e aplique 1 Fraco a todos os inimigos. |
+| 24 | Olho Treinado | Poder, incomum, 1 | Sempre que gastar Mira, aplique 1 Marca ao alvo a cada 2 de Mira gasta. |
+| 25 | Foco | Habilidade, incomum, 0 | Ganhe 1 de energia e 1 de Mira. Exaurir. |
+| 26 | Tiro de Misericórdia | Ataque, rara, 2 | Cause 12 de dano; o triplo se o alvo tiver 3 ou mais Marca. |
+| 27 | Sombra da Floresta | Poder, rara, 2 | Você não descarta a mão no fim do turno. |
+| 28 | Flecha do Destino | Ataque, rara, 2 | Cause 20 de dano e aplique 3 Marca a todos os outros inimigos. |
+| 29 | Olhos da Águia | Habilidade, rara, 1 | Aplique 2 Marca a todos os inimigos. Exaurir. |
+| 30 | Tempestade de Flechas | Ataque, rara, 3 | Cause 5 de dano a todos os inimigos 4 vezes. Exaurir. |
+
+**Cartas melhoradas.** Regra provisória: +30% nos números (arredondando), Poderes custam 1 a menos (mínimo 0), cartas de Mira dão +1 de Mira.
+
+### Elfa (árvore de talentos)
+
+Rascunho; números provisórios. Mesmas lições: nada de status grátis forte no início do combate (a Aljava já dá 1 Marca), força espalhada pelos andares.
+
+**Tronco (4 pontos):** Pele de Floresta (+3 de vida máxima por nível, 3 níveis) e Herança da Caça (escolhe 1 entre 3 cartas incomuns no início da run).
+
+| Andar (custo) | Caçadora (Marca) | Atiradora (Mira e Reter) | Chuva (flechas em área) |
+| --- | --- | --- | --- |
+| 1 (1), fixo | Marca Funda: Marcar Alvo aplica +1 Marca | Respiração: Arco Tenso dá +2 de bloqueio | Gêmeas Afiadas: Flechas Gêmeas causam +1 por flecha |
+| 2 (1) | Rastro: Caçada compra +1 carta **ou** Flecha Firme: Flecha Perfurante aplica +1 Marca | Foco Firme: Concentração dá +1 de Mira **ou** Tiro Paciente: Tiro Certeiro causa +3 | Chuva Densa: Chuva de Flechas causa +2 **ou** Tiro Ligeiro: Tiro Rápido aplica +1 Marca |
+| 3 (1) | Detonação Forte: Detonar Marca causa +1 por Marca **ou** Marca Duradoura: a 1ª detonação de cada combate deixa 2 Marca no alvo | Postura: Retirada dá +2 de bloqueio **ou** Mira Rápida: Foco dá +1 de Mira | Ricochete Firme: Tiro Ricocheteante causa o dano inteiro nos outros marcados **ou** Camuflagem Densa: Camuflagem aplica +1 Fraco |
+| 4 (2) | Instinto Afiado: Instinto Caçador aplica 2 Marca **ou** Golpe na Presa: ataques contra o inimigo com mais Marca causam +2 | Pontaria: a Mira dá +4 por Mira (em vez de 3) **ou** Disparo Medido: Disparo Pesado causa +4 | Tempestade Leve: Tempestade de Flechas custa 2 **ou** Ventos Favoráveis: ataques em área aplicam +1 Marca |
+| 5 (2) | Flecha Ágil: a 1ª Flecha Marcante de cada turno custa 0 **ou** Rastreadora: ao matar um inimigo marcado, metade da Marca dele passa a outro inimigo | Paciência Longa: Paciência dá +1 por carta **ou** Respiração Lenta: Mira Calma dá +1 de bloqueio por carta | Nuvem de Flechas: ao jogar o 3º ataque no turno, cause 3 de dano a todos **ou** Destino Selado: Flecha do Destino aplica +2 Marca |
+| 6 (2) | Ferida Exposta: o 1º ataque de cada turno ganha +1 de dano extra por Marca **ou** Detonação em Cadeia: Detonar Marca causa 2 de dano por Marca a todos os outros marcados | Mira Máxima: Mira máxima 15 **ou** Tiro Duplo: o ataque que gasta 6 ou mais de Mira acerta mais uma vez (sem bônus) | Céu Aberto: Olhos da Águia aplica +1 Marca **ou** Flechas Leves: Chuva de Flechas custa 1 |
+| 7 (3), final | **Sentença:** Detonar Marca deixa 1 Marca no alvo | **Olho de Falcão:** depois de gastar Mira, mantenha um terço dela (para baixo) | **Céu de Flechas:** no fim do turno, se jogou 3 ou mais ataques, cause 4 de dano a todos os inimigos |
+
+### Elfa: implementação e balanceamento (revisão)
+
+**Números finais (mudaram em relação ao rascunho acima, depois da simulação).** 84 de vida (era 72). Flecha 7 e Salto para Trás 6. A **Marca dá +2 de dano por ponto** (não +1), uma vez por carta, no primeiro golpe; máximo 10; não se gasta. A **Mira dá +5 de dano por ponto** (não +3); máximo 10 (15 com Mira Máxima). Mira entra no motor como `mira` no personagem e no combate; Marca por carta e alvo por Marca (`porMarca`, `outrosMarcados`) são campos de dados. Cartas removidas (Marca Mortal, Rajada, Aljava Cheia) e renomeadas entram nos saves antigos pelo mapa de renomeação; os talentos antigos viram pontos.
+
+**Talentos ajustados.** Tiro Paciente +7, Disparo Medido +8, Respiração +3, Postura +3, Foco Firme +2 de Mira, Mira Rápida +2 de Mira, Chuva Densa +3, Gêmeas Afiadas +2, Paciência Longa +2, Respiração Lenta +2, Pontaria +8 por Mira, Tiro Duplo com 5 ou mais de Mira, Olho de Falcão mantém metade, Nuvem de Flechas 5 de dano, Céu de Flechas 6 de dano.
+
+**Simulação (genérico, 300 runs, Ascensão 0).** Rodada 0 (números do rascunho): novo 0% de run, ramos no andar 7 entre 7 e 20%. Rodada 1 (Marca +2, 84 de vida, Flecha 7): novo 12%; Caçadora 65, Atiradora 33, Chuva 50. Rodadas 2 a 5 (só robô e talentos): novo 14% (meta 10 a 25); Caçadora 72, Chuva 65 (meta 62 a 72); **Atiradora 58, abaixo da meta**. O robô genérico acumula pouca Mira (só 1 carta com Reter no baralho inicial), então os talentos desse ramo rendem menos do que renderiam a um jogador; ficou como pendência para uma próxima rodada.
+
+### Elfa — conferência do ramo Atiradora com o robô especialista
+
+Especialista, perfil máximo, só o ramo Atiradora (tronco + ramo até o andar k, 100 runs): vitória no Ato 3 de 92/96/96/97/97/97/100% nos andares 1 a 7 (Atos 1 e 2: 100%). O genérico dava 58% no andar 7. Conclusão: a Atiradora depende de juntar Mira (cartas com Reter na mão no fim do turno) e o robô genérico, que gasta a Mira cedo, subestima o ramo. Números mantidos. Resultados em `relatorios/elfa/esp_atiradora.txt`.

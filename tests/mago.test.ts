@@ -143,7 +143,7 @@ describe("Queimar", () => {
     const r = endTurn(C, s);
     expect(hp(r.state)).toBe(37);
     expect(status(r.state, 0, "burn")).toBe(2);
-    expect(r.events).toContainEqual({ type: "damage", target: 0, amount: 3, blocked: 0, hpLost: 3, hp: 37 });
+    expect(r.events).toContainEqual({ type: "damage", target: 0, amount: 3, blocked: 0, hpLost: 3, hp: 37, fonte: { nome: "Queimar", tipo: "status", id: "burn" } });
     s = r.state;
     s = endTurn(C, s).state;
     expect([hp(s), status(s, 0, "burn")]).toEqual([35, 1]);

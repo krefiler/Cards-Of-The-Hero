@@ -119,7 +119,7 @@ describe("Veneno", () => {
     const { state, events } = endTurn(C, a);
     expect(state.enemies[0]!.hp).toBe(25);
     expect(state.enemies[0]!.statuses).toEqual({ poison: 4 });
-    expect(events).toContainEqual({ type: "hpLoss", target: 0, amount: 5, hp: 25 });
+    expect(events).toContainEqual({ type: "hpLoss", target: 0, amount: 5, hp: 25, fonte: { nome: "Veneno", tipo: "status", id: "poison" } });
   });
 
   it("o veneno age antes da ação do inimigo", () => {

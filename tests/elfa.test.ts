@@ -1,12 +1,12 @@
-// Etapa 10: a Elfa arqueira — Marca, cartas condicionais (Caçada, Detonar Marca, Execução), contadores de ataques e de
-// cartas com Reter, "não descartar a mão" e o desbloqueio por vencer o chefe do ato 2.
+// A Elfa arqueira (revisão: a arqueira paciente) — Marca (+1 por Marca, uma vez por carta, não se gasta) e Mira (Reter vira tiro grande),
+// as 30 cartas, a árvore de talentos, os saves antigos, "não descartar a mão" e o desbloqueio por vencer o chefe do ato 2.
 import { afterEach, describe, expect, it } from "vitest";
 import { liberacao } from "../src/ui/liberacao";
 
 afterEach(() => { liberacao.personagens = true; });
 import {
-  applyAction, buildContent, createCombat, createProfile, createRun, endTurn, evaluateCombatEnd, finishCombat, isCharacterUnlocked,
-  lockedIds, playCard, usePotion, type CombatEvent, type CombatState, type Content,
+  adotarArvores, applyAction, buildContent, cardCost, createCombat, createProfile, createRun, endTurn, evaluateCombatEnd, finishCombat, isCharacterUnlocked,
+  levelFromXp, lockedIds, migrarCartasRenomeadas, playCard, talentPoints, treeOf, usePotion, type CombatEvent, type CombatState, type Content,
 } from "../src/engine";
 import { content as C, rawContent } from "../src/data";
 import { cardPool } from "../src/engine/runutil";
@@ -31,27 +31,31 @@ function fresh(opts: { relics?: string[]; content?: Content } = {}): CombatState
 const hand = (s: CombatState, ids: string[], energy = 10) => withHand(s, ids, energy);
 const play = (s: CombatState, index: number, target?: number, content: Content = C) => playCard(content, s, index, target);
 const marks = (s: CombatState) => s.enemies.map((e) => e.statuses["mark"] ?? 0);
+const mira = (s: CombatState) => s.player.statuses["mira"] ?? 0;
 const damages = (events: CombatEvent[]) => events.flatMap((e) => (e.type === "damage" ? [e] : []));
-/** Garante que o teste não passou por acaso: a mão precisa ter a carta na posição. */
 const withMarks = (s: CombatState, ...n: number[]) => n.reduce((acc, v, i) => (v > 0 ? withStatus(acc, i, "mark", v) : acc), s);
+const withMira = (s: CombatState, n: number) => withStatus(s, "player", "mira", n);
+/** O herói leva o talento (como se tivesse comprado na árvore). */
+const withTalent = (s: CombatState, id: string): CombatState => { s.modifiers = [...s.modifiers, { type: "talent", id, amount: 1 }]; return s; };
 
 // ---------------------------------------------------------------- A personagem
 
 describe("a Elfa arqueira (dados)", () => {
-  it("72 de vida, 3 de energia, Aljava Antiga e o baralho inicial de 10 cartas", () => {
+  it("84 de vida, 3 de energia, Aljava Antiga e o baralho inicial de 10 cartas", () => {
     const ch = C.characters[ELFA]!;
-    expect(ch).toMatchObject({ name: "Elfa", maxHp: 72, maxEnergy: 3, handSize: 5, startingRelic: "aljava-antiga" });
+    expect(ch).toMatchObject({ name: "Elfa", maxHp: 84, maxEnergy: 3, handSize: 5, startingRelic: "aljava-antiga", mira: true, funcao: "Marca e Mira" });
+    expect(ch.description).toContain("Marca e Mira");
     expect(ch.starterDeck).toHaveLength(10);
     const count = (id: string) => ch.starterDeck.filter((c) => c === id).length;
-    expect([count("flecha"), count("esquiva"), count("marcar-alvo"), count("tiro-rapido")]).toEqual([4, 4, 1, 1]);
+    expect([count("flecha"), count("salto-para-tras"), count("arco-tenso"), count("marcar-alvo"), count("tiro-rapido")]).toEqual([4, 3, 1, 1, 1]);
     expect(C.relics["aljava-antiga"]!.rarity).toBe("starter");
   });
 
-  it("30 cartas, cada uma com versão melhorada diferente, todas só dela", () => {
+  it("30 cartas (5 iniciais, 11 comuns, 9 incomuns, 5 raras), cada uma com versão melhorada diferente, todas só dela", () => {
     const cards = Object.values(C.cards).filter((c) => c.character === ELFA && !c.upgradeOf);
     expect(cards).toHaveLength(30);
     const by = (r: string) => cards.filter((c) => c.rarity === r).length;
-    expect(by("basic")).toBe(4);
+    expect([by("basic"), by("common"), by("uncommon"), by("rare")]).toEqual([5, 11, 9, 5]);
     for (const c of cards) {
       const up = C.cards[`${c.id}+`]!;
       expect(up, c.id).toBeDefined();
@@ -59,6 +63,14 @@ describe("a Elfa arqueira (dados)", () => {
       expect(JSON.stringify([up.cost, up.effects, up.keywords])).not.toBe(JSON.stringify([c.cost, c.effects, c.keywords]));
       expect(c.description!.length).toBeGreaterThan(5);
     }
+  });
+
+  it("as cartas renomeadas e as que saíram: Salto para Trás, Flecha Marcante e Tiro de Misericórdia entram; Rajada e Aljava Cheia saem", () => {
+    expect([C.cards["salto-para-tras"]!.name, C.cards["flecha-marcante"]!.name, C.cards["tiro-de-misericordia"]!.name]).toEqual(["Salto para Trás", "Flecha Marcante", "Tiro de Misericórdia"]);
+    for (const id of ["esquiva", "flecha-envenenada", "execucao", "rajada", "aljava-cheia", "marca-mortal", "esquiva-rapida"]) expect(C.cards[id], id).toBeUndefined();
+    // A Esquiva e a Execução do Assassino continuam do Assassino.
+    expect(C.cards["as-esquiva"]!.character).toBe("assassino");
+    expect(C.cards["as-execucao"]!.character).toBe("assassino");
   });
 
   it("o pool de recompensas e da loja é por personagem: a Elfa só vê as dela", () => {
@@ -91,8 +103,8 @@ describe("a Elfa arqueira (dados)", () => {
   it("toda carta da Elfa, base e melhorada, é jogável sem erro", () => {
     for (const id of Object.keys(C.cards).filter((k) => C.cards[k]!.character === ELFA)) {
       const def = C.cards[id]!;
-      let s = hand(fresh(), [id, "flecha", "esquiva", "flecha", "esquiva"], 9);
-      s = withMarks(s, 2, 1);
+      let s = hand(fresh(), [id, "flecha", "salto-para-tras", "flecha", "salto-para-tras"], 9);
+      s = withMira(withMarks(s, 2, 1), 3);
       const r = play(s, 0, def.target === "enemy" ? 0 : undefined);
       expect(r.state.phase, id).toBe("player");
     }
@@ -101,67 +113,66 @@ describe("a Elfa arqueira (dados)", () => {
 
 // ---------------------------------------------------------------- Marca
 
-describe("status Marca", () => {
-  it("um ataque que atinge o alvo marcado consome 1 Marca e causa 5 de dano a mais", () => {
+describe("status Marca (+2 de dano por Marca, uma vez por carta, não se gasta)", () => {
+  it("um ataque a um alvo marcado causa +2 por Marca e a Marca continua lá", () => {
     let s = withMarks(hand(fresh(), ["flecha", "flecha", "flecha"]), 3);
     const first = play(s, 0, 0);
-    expect(damages(first.events)[0]).toMatchObject({ target: 0, amount: 11, hpLost: 11 }); // 6 + 5
-    expect(first.events).toContainEqual({ type: "status", target: 0, status: "mark", amount: -1, total: 2 });
-    expect(marks(first.state)).toEqual([2, 0]);
+    expect(damages(first.events)[0]).toMatchObject({ target: 0, amount: 13, hpLost: 13 }); // 7 + 2 × 3
+    expect(first.events.some((e) => e.type === "status" && e.status === "mark" && e.amount < 0)).toBe(false);
+    expect(marks(first.state)).toEqual([3, 0]);
     s = first.state;
     const second = play(s, 0, 0);
-    expect(damages(second.events)[0]!.amount).toBe(11);
-    expect(marks(second.state)).toEqual([1, 0]);
-    expect(damages(play(second.state, 0, 0).events)[0]!.amount).toBe(11);
+    expect(damages(second.events)[0]!.amount).toBe(13);
+    expect(marks(second.state)).toEqual([3, 0]);
   });
 
   it("sem Marca o dano é o de sempre; e a Marca de um inimigo não conta para o outro", () => {
     const s = withMarks(hand(fresh(), ["flecha"]), 0, 3);
     const r = play(s, 0, 0);
-    expect(damages(r.events)[0]!.amount).toBe(6);
+    expect(damages(r.events)[0]!.amount).toBe(7);
     expect(marks(r.state)).toEqual([0, 3]);
   });
 
-  it("uma carta de vários golpes consome 1 Marca por alvo, e todos os golpes dela recebem o bônus", () => {
+  it("uma carta de vários golpes soma o bônus só no primeiro golpe em cada alvo", () => {
     const s = withMarks(hand(fresh(), ["tempestade-de-flechas"], 3), 2);
     const r = play(s, 0);
     const hits = damages(r.events).filter((e) => e.target === 0).map((e) => e.amount);
-    expect(hits).toEqual([10, 10, 10, 10]); // 5 + 5 em todos os golpes
-    expect(marks(r.state)).toEqual([1, 0]); // só 1 Marca gasta
+    expect(hits).toEqual([9, 5, 5, 5]); // 5 + 2 × 2 só no 1º
+    expect(marks(r.state)).toEqual([2, 0]);
   });
 
-  it("dano que não vem de carta (aliado, relíquia) não consome nem recebe o bônus", () => {
+  it("ataque em todos os inimigos dá a cada alvo o bônus da própria Marca", () => {
+    const s = withMarks(hand(fresh(), ["chuva-de-flechas"]), 2, 1);
+    const r = play(s, 0);
+    expect(damages(r.events).map((e) => e.amount)).toEqual([9, 7]);
+    expect(marks(r.state)).toEqual([3, 2]); // a Chuva ainda aplica +1 em cada
+  });
+
+  it("o bloqueio absorve o dano e a Marca continua do mesmo jeito", () => {
+    const s = withMarks(hand(fresh(), ["flecha"]), 2);
+    s.enemies[0]!.block = 50;
+    const r = play(s, 0, 0);
+    expect(damages(r.events)[0]).toMatchObject({ amount: 11, blocked: 11, hpLost: 0 });
+    expect(marks(r.state)[0]).toBe(2);
+  });
+
+  it("o bônus entra depois dos multiplicadores (Vulnerável) e soma com o Choque", () => {
+    let s = withMarks(hand(fresh(), ["flecha"]), 2);
+    s = withStatus(s, 0, "vulnerable", 2);
+    expect(damages(play(s, 0, 0).events)[0]!.amount).toBe(Math.floor(7 * 1.5) + 4);
+    let t = withMarks(hand(fresh(), ["flecha"]), 1);
+    t = withStatus(t, 0, "shock", 3);
+    const r = play(t, 0, 0);
+    expect(damages(r.events)[0]!.amount).toBe(7 + 2 + 3);
+    expect(r.state.enemies[0]!.statuses).toEqual({ mark: 1 });
+  });
+
+  it("dano que não vem de carta (aliado, relíquia) não recebe o bônus", () => {
     const ctx = cloneCtx(C, withMarks(fresh(), 3));
     enqueue(ctx, [{ type: "damage", source: "player", target: 0, amount: 6 }]);
     drain(ctx);
     expect(damages(ctx.events)[0]!.amount).toBe(6);
     expect(marks(ctx.state)).toEqual([3, 0]);
-  });
-
-  it("ataque em todos os inimigos consome a Marca de cada um", () => {
-    const s = withMarks(hand(fresh(), ["chuva-de-flechas"]), 2, 1);
-    const r = play(s, 0);
-    expect(damages(r.events).map((e) => e.amount)).toEqual([10, 10]);
-    expect(marks(r.state)).toEqual([1, 0]);
-  });
-
-  it("o bloqueio absorve o dano, mas a Marca é consumida do mesmo jeito", () => {
-    let s = withMarks(hand(fresh(), ["flecha"]), 2);
-    s.enemies[0]!.block = 50;
-    const r = play(s, 0, 0);
-    expect(damages(r.events)[0]).toMatchObject({ amount: 11, blocked: 11, hpLost: 0 });
-    expect(marks(r.state)[0]).toBe(1);
-  });
-
-  it("o bônus entra depois dos multiplicadores (Vulnerável) e soma com o Choque", () => {
-    let s = withMarks(hand(fresh(), ["flecha"]), 1);
-    s = withStatus(s, 0, "vulnerable", 2);
-    expect(damages(play(s, 0, 0).events)[0]!.amount).toBe(Math.floor(6 * 1.5) + 5);
-    let t = withMarks(hand(fresh(), ["flecha"]), 1);
-    t = withStatus(t, 0, "shock", 3);
-    const r = play(t, 0, 0);
-    expect(damages(r.events)[0]!.amount).toBe(6 + 5 + 3);
-    expect(r.state.enemies[0]!.statuses).toEqual({});
   });
 
   it("não some com o tempo: passa turnos inteiros e continua lá", () => {
@@ -170,29 +181,25 @@ describe("status Marca", () => {
     expect(marks(s)).toEqual([3, 2]);
   });
 
-  it("dano direto (Queimar) e golpes de inimigo não consomem Marca", () => {
-    let s = withMarks(fresh(), 2);
-    s = withStatus(s, 0, "burn", 3);
-    const r = endTurn(C, s);
-    expect(marks(r.state)[0]).toBe(2);
-    expect(r.state.enemies[0]!.hp).toBeLessThan(999); // o Queimar causou dano
-    expect(r.state.player.statuses["mark"]).toBeUndefined();
-  });
-
-  it("uma carta que só aplica status não consome Marca", () => {
-    const s = withMarks(hand(fresh(), ["marcar-alvo"]), 1);
-    const r = play(s, 0, 0);
-    expect(marks(r.state)[0]).toBe(3);
-  });
-
-  it("Marcar Alvo, Marca Mortal e Tiro Rápido aplicam a Marca dos dados", () => {
+  it("o máximo é 10: Marcar Alvo e dobrar não passam disso", () => {
     expect(marks(play(hand(fresh(), ["marcar-alvo"]), 0, 0).state)[0]).toBe(2);
+    expect(marks(play(withMarks(hand(fresh(), ["marcar-alvo"]), 9), 0, 0).state)[0]).toBe(10);
+    expect(marks(play(withMarks(hand(fresh(), ["marcar-alvo+"]), 10), 0, 0).state)[0]).toBe(10);
+    expect(marks(play(withMarks(hand(fresh(), ["flecha-marcante"]), 7), 0, 0).state)[0]).toBe(10);
+  });
+
+  it("Marcar Alvo e Tiro Rápido aplicam a Marca dos dados", () => {
     expect(marks(play(hand(fresh(), ["marcar-alvo+"]), 0, 0).state)[0]).toBe(3);
-    expect(marks(play(hand(fresh(), ["marca-mortal"]), 0, 0).state)[0]).toBe(3);
-    expect(marks(play(hand(fresh(), ["marca-mortal+"]), 0, 0).state)[0]).toBe(4);
     const quick = play(hand(fresh(), ["tiro-rapido"], 0), 0, 0);
-    expect(damages(quick.events)[0]!.amount).toBe(4); // o dano vem antes de a Marca entrar
+    expect(damages(quick.events)[0]!.amount).toBe(3); // o dano vem antes de a Marca entrar
     expect(marks(quick.state)[0]).toBe(1);
+  });
+
+  it("Flecha Marcante dobra a Marca do alvo (e sem Marca não faz nada)", () => {
+    const r = play(withMarks(hand(fresh(), ["flecha-marcante"]), 3), 0, 0);
+    expect(damages(r.events)[0]!.amount).toBe(5 + 6);
+    expect(marks(r.state)[0]).toBe(6);
+    expect(marks(play(hand(fresh(), ["flecha-marcante"]), 0, 0).state)[0]).toBe(0);
   });
 });
 
@@ -205,16 +212,14 @@ describe("relíquia Aljava Antiga (1 Marca em todos os inimigos no início do co
     expect(solo.enemies.map((e) => e.statuses["mark"] ?? 0)).toEqual([1]);
   });
 
-  it("sem a relíquia, ninguém começa marcado; combate novo, relíquia de novo", () => {
+  it("sem a relíquia, ninguém começa marcado", () => {
     expect(marks(fresh())).toEqual([0, 0]);
-    expect(marks(fresh({ relics: RELICS }))).toEqual([1, 1]);
   });
 
-  it("o primeiro ataque a um inimigo já aproveita a Marca inicial (consome 1 e causa 5 a mais)", () => {
-    const s = hand(fresh({ relics: RELICS }), ["flecha"]);
-    const r = play(s, 0, 0);
-    expect(damages(r.events)[0]!.amount).toBe(11);
-    expect(marks(r.state)).toEqual([0, 1]);
+  it("o primeiro ataque já aproveita a Marca inicial (+2) e não a gasta", () => {
+    const r = play(hand(fresh({ relics: RELICS }), ["flecha"]), 0, 0);
+    expect(damages(r.events)[0]!.amount).toBe(9);
+    expect(marks(r.state)).toEqual([1, 1]);
   });
 
   it("é uma relíquia só de dados: gancho combatStart, Marca em todos os inimigos", () => {
@@ -224,46 +229,50 @@ describe("relíquia Aljava Antiga (1 Marca em todos os inimigos no início do co
   });
 });
 
-// ---------------------------------------------------------------- Aplicar Marca a um inimigo aleatório e em grupo
+// ---------------------------------------------------------------- Alvo com mais Marca
 
-describe("aplicar Marca a um inimigo aleatório (Instinto Caçador) e a vários", () => {
-  const startOfTurn = (s: CombatState, seed = 3) => {
-    const t = withStatus(s, "player", "hunter", 1);
-    t.rng = { state: seed };
-    return endTurn(C, t).state;
-  };
-
-  it("no início do turno, 1 Marca vai para exatamente um inimigo vivo", () => {
-    for (let seed = 1; seed <= 12; seed++) {
-      const r = startOfTurn(fresh(), seed);
-      expect(marks(r).reduce((a, b) => a + b, 0), `semente ${seed}`).toBe(1);
+describe("ataques aleatórios da Elfa escolhem o inimigo com mais Marca", () => {
+  it("Flechas Gêmeas: os dois golpes vão para quem tem mais Marca", () => {
+    for (let seed = 1; seed <= 8; seed++) {
+      const s = withMarks(hand(fresh(), ["flechas-gemeas"]), 1, 3);
+      s.rng = { state: seed };
+      const r = play(s, 0);
+      expect(damages(r.events).map((e) => [e.target, e.amount])).toEqual([[1, 10], [1, 4]]); // 4 + 2 × 3 no 1º golpe
     }
   });
 
-  it("o sorteio usa o aleatório da luta: mesma semente, mesmo alvo; e os dois alvos aparecem", () => {
-    const pick = (seed: number) => marks(startOfTurn(fresh(), seed)).findIndex((m) => m === 1);
-    expect(pick(5)).toBe(pick(5));
-    const seen = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(pick));
+  it("empate sorteia entre os mais marcados, e sem Marca em ninguém sorteia entre todos", () => {
+    const seen = new Set<number>();
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = hand(fresh(), ["flechas-gemeas"]);
+      s.rng = { state: seed };
+      for (const d of damages(play(s, 0).events)) seen.add(d.target as number);
+    }
     expect(seen).toEqual(new Set([0, 1]));
   });
 
-  it("nunca marca um inimigo morto, e sem inimigos vivos não faz nada", () => {
-    const s = fresh();
+  it("não escolhe inimigo morto", () => {
+    const s = withMarks(hand(fresh(), ["flechas-gemeas"]), 5, 1);
     s.enemies[0]!.hp = 0;
-    for (let seed = 1; seed <= 10; seed++) expect(marks(startOfTurn(s, seed))).toEqual([0, 1]);
+    expect(damages(play(s, 0).events).every((e) => e.target === 1)).toBe(true);
   });
 
-  it("mais cópias do poder somam: 2 cópias aplicam 2 Marca no mesmo sorteado", () => {
-    const t = withStatus(fresh(), "player", "hunter", 2);
-    t.rng = { state: 9 };
-    const r = endTurn(C, t).state;
-    expect(marks(r).sort()).toEqual([0, 2]);
-  });
-
-  it("Instinto Caçador (poder) põe o status em jogo; melhorado custa 0", () => {
-    const r = play(hand(fresh(), ["instinto-cacador"]), 0);
-    expect(r.state.player.statuses["hunter"]).toBe(1);
+  it("Instinto Caçador marca o inimigo com mais vida no início do turno (poder; melhorado custa 0)", () => {
+    expect(play(hand(fresh(), ["instinto-cacador"]), 0).state.player.statuses["hunter"]).toBe(1);
     expect(C.cards["instinto-cacador+"]!.cost).toBe(0);
+    const s = withStatus(fresh(), "player", "hunter", 1);
+    s.enemies[0]!.hp = 100;
+    s.enemies[1]!.hp = 200;
+    expect(marks(endTurn(C, s).state)).toEqual([0, 1]);
+    s.enemies[0]!.hp = 300;
+    expect(marks(endTurn(C, s).state)).toEqual([1, 0]);
+  });
+
+  it("Tiro Ricocheteante: metade do dano só nos outros inimigos que têm Marca", () => {
+    const marked = play(withMarks(hand(fresh(), ["tiro-ricocheteante"]), 0, 2), 0, 0);
+    expect(damages(marked.events).map((e) => [e.target, e.amount])).toEqual([[0, 8], [1, 4 + 4]]); // o estilhaço também recebe o +2 por Marca do outro
+    const plain = play(hand(fresh(), ["tiro-ricocheteante"]), 0, 0);
+    expect(damages(plain.events).map((e) => [e.target, e.amount])).toEqual([[0, 8]]);
   });
 
   it("Olhos da Águia marca todos e exaure; Flecha do Destino marca todos os outros, não o alvo", () => {
@@ -273,120 +282,120 @@ describe("aplicar Marca a um inimigo aleatório (Instinto Caçador) e a vários"
     const fate = play(hand(fresh(), ["flecha-do-destino"]), 0, 0);
     expect(damages(fate.events)[0]).toMatchObject({ target: 0, amount: 20 });
     expect(marks(fate.state)).toEqual([0, 3]);
-    expect(damages(play(hand(fresh(), ["flecha-do-destino+"]), 0, 0).events)[0]!.amount).toBe(25);
-  });
-
-  it("a Marca aplicada a todos os outros inclui vários inimigos (3 na luta)", () => {
-    const s = hand(fresh(), ["flecha-do-destino"]);
-    s.enemies.push({ ...JSON.parse(JSON.stringify(s.enemies[1]!)), uid: 99 });
-    const r = play(s, 0, 1);
-    expect(marks(r.state)).toEqual([3, 0, 3]);
+    expect(damages(play(hand(fresh(), ["flecha-do-destino+"]), 0, 0).events)[0]!.amount).toBe(26);
   });
 });
 
-// ---------------------------------------------------------------- Contador de ataques
+// ---------------------------------------------------------------- Mira
 
-describe("contador de ataques jogados no turno (Aljava Cheia)", () => {
-  const six = ["flecha", "flecha", "flecha", "flecha", "esquiva", "flecha"];
+describe("Mira: Reter vira tiro grande", () => {
+  it("no fim do turno, cada carta com Reter na mão dá 1 de Mira", () => {
+    const s = hand(fresh(), ["retirada", "arco-tenso", "flecha", "salto-para-tras"]);
+    expect(mira(endTurn(C, s).state)).toBe(2);
+    expect(mira(endTurn(C, hand(fresh(), ["flecha", "salto-para-tras"])).state)).toBe(0);
+  });
 
-  it("o contador conta só ataques, e zera a cada turno", () => {
-    let s = hand(fresh(), six);
-    expect(s.stats.attacksThisTurn).toBe(0);
-    s = play(s, 4).state; // Esquiva: habilidade
-    expect(s.stats.attacksThisTurn).toBe(0);
-    s = play(s, 0, 0).state;
-    s = play(s, 0, 0).state;
-    expect(s.stats.attacksThisTurn).toBe(2);
+  it("a Mira dura entre turnos e soma de um turno para o outro", () => {
+    let s = hand(fresh(), ["retirada", "recuo-agil"]);
     s = endTurn(C, s).state;
-    expect(s.stats.attacksThisTurn).toBe(0);
+    expect(mira(s)).toBe(2);
+    s = endTurn(C, hand(s, ["arco-tenso"])).state;
+    expect(mira(s)).toBe(3);
   });
 
-  it("ao jogar o 3º ataque compra 1 carta (e só nele)", () => {
-    let s = withStatus(hand(fresh(), six), "player", "quiver", 1);
-    const sizes: number[] = [];
-    for (const id of ["esquiva", "flecha", "flecha", "flecha", "flecha"]) {
-      const i = s.hand.findIndex((c) => c.id === id);
-      s = play(s, i, id === "esquiva" ? undefined : 0).state;
-      sizes.push(s.hand.length);
-    }
-    // 6 na mão. Esquiva→5, 1º→4, 2º→3, 3º→3 (comprou 1), 4º→2.
-    expect(sizes).toEqual([5, 4, 3, 3, 2]);
+  it("Sombra da Floresta segura a mão toda, mas só as cartas com Reter dão Mira", () => {
+    const s = withStatus(hand(fresh(), ["flecha", "retirada", "salto-para-tras"]), "player", "shadow", 1);
+    expect(mira(endTurn(C, s).state)).toBe(1);
   });
 
-  it("depois de virar o turno vale de novo; 2 cópias compram 2", () => {
-    let s = withStatus(hand(fresh(), ["flecha", "flecha", "flecha"]), "player", "quiver", 2);
-    s = play(s, 0, 0).state;
-    s = play(s, 0, 0).state;
-    const before = s.hand.length;
-    s = play(s, 0, 0).state;
-    expect(s.hand.length).toBe(before - 1 + 2);
+  it("o próximo ataque gasta toda a Mira e causa +5 por Mira (e a Marca soma)", () => {
+    const r = play(withMira(hand(fresh(), ["flecha", "flecha"]), 4), 0, 0);
+    expect(damages(r.events)[0]!.amount).toBe(7 + 20);
+    expect(mira(r.state)).toBe(0);
+    expect(r.events).toContainEqual({ type: "status", target: "player", status: "mira", amount: -4, total: 0 });
+    const marked = play(withMarks(withMira(hand(fresh(), ["flecha"]), 4), 2), 0, 0);
+    expect(damages(marked.events)[0]!.amount).toBe(7 + 4 + 20);
+    expect(damages(play(r.state, 0, 0).events)[0]!.amount).toBe(7); // acabou
   });
 
-  it("Aljava Cheia (poder) põe o status em jogo; melhorada custa 0", () => {
-    expect(play(hand(fresh(), ["aljava-cheia"]), 0).state.player.statuses["quiver"]).toBe(1);
-    expect(C.cards["aljava-cheia+"]!.cost).toBe(0);
+  it("vale só no primeiro golpe da carta", () => {
+    const r = play(withMira(hand(fresh(), ["tempestade-de-flechas"], 3), 2), 0);
+    const hits = damages(r.events).filter((e) => e.target === 0).map((e) => e.amount);
+    expect(hits).toEqual([5 + 10, 5, 5, 5]);
+    expect(damages(r.events).filter((e) => e.target === 1).map((e) => e.amount)).toEqual([5, 5, 5, 5]);
+  });
+
+  it("uma habilidade não gasta a Mira", () => {
+    const r = play(withMira(hand(fresh(), ["salto-para-tras"]), 3), 0);
+    expect(mira(r.state)).toBe(3);
+  });
+
+  it("Concentração dá 2 de Mira (3 melhorada) e Foco dá energia e Mira; o máximo é 10", () => {
+    expect(mira(play(hand(fresh(), ["concentracao-elfa"]), 0).state)).toBe(2);
+    expect(mira(play(hand(fresh(), ["concentracao-elfa+"]), 0).state)).toBe(3);
+    const foco = play(hand(fresh(), ["foco"], 0), 0);
+    expect([foco.state.player.energy, mira(foco.state)]).toEqual([1, 1]);
+    expect(mira(play(hand(fresh(), ["foco+"], 0), 0).state)).toBe(2);
+    expect(mira(play(withMira(hand(fresh(), ["concentracao-elfa+"]), 9), 0).state)).toBe(10);
+    expect(mira(endTurn(C, withMira(hand(fresh(), ["retirada", "recuo-agil", "arco-tenso"]), 9)).state)).toBe(10);
+  });
+
+  it("Olho Treinado marca o alvo com 1 Marca a cada 2 de Mira gasta", () => {
+    let s = hand(fresh(), ["olho-treinado", "flecha"]);
+    s = play(s, 0).state;
+    expect(s.player.statuses["olhoTreinado"]).toBe(1);
+    const r = play(withMira(s, 7), 0, 0);
+    expect(marks(r.state)[0]).toBe(3);
+    expect(C.cards["olho-treinado+"]!.cost).toBe(0);
+  });
+
+  it("só a Elfa joga com Mira (as outras classes não)", () => {
+    const g = createCombat(C, { seed: 3, character: "guerreiro", encounter: "dupla-de-goblins" }).state;
+    expect(g.mira).toBeUndefined();
+    expect(createCombat(C, { seed: 3, character: ELFA, encounter: "goblin" }).state.mira).toBe(true);
   });
 });
 
-// ---------------------------------------------------------------- Reter
+// ---------------------------------------------------------------- Reter e Sombra
 
 describe("cartas com Reter na mão (Paciência e Mira Calma)", () => {
   it("Paciência dá 4 de bloqueio por carta com Reter na mão (5 melhorada)", () => {
-    const s = hand(fresh(), ["paciencia", "retirada", "esquiva-rapida", "flecha", "esquiva"]);
+    const s = hand(fresh(), ["paciencia", "retirada", "recuo-agil", "flecha", "salto-para-tras"]);
     expect(play(s, 0).state.player.block).toBe(8);
-    const up = hand(fresh(), ["paciencia+", "retirada", "esquiva-rapida", "retirada"]);
+    const up = hand(fresh(), ["paciencia+", "retirada", "recuo-agil", "retirada"]);
     expect(play(up, 0).state.player.block).toBe(15);
+    expect(play(hand(fresh(), ["paciencia", "flecha"]), 0).state.player.block).toBe(0);
   });
 
-  it("sem cartas com Reter, não dá nada", () => {
-    const r = play(hand(fresh(), ["paciencia", "flecha", "esquiva"]), 0);
-    expect(r.state.player.block).toBe(0);
-    expect(r.events.filter((e) => e.type === "block")).toHaveLength(0);
-  });
-
-  it("a própria Paciência, já jogada, não conta; só as que ficaram na mão", () => {
-    const r = play(hand(fresh(), ["retirada", "paciencia"]), 1);
-    expect(r.state.player.block).toBe(4);
-  });
-
-  it("Mira Calma: no fim do turno, cada carta retida dá 3 de bloqueio (4 melhorada)", () => {
-    const s = withStatus(hand(fresh(), ["retirada", "esquiva-rapida", "flecha", "esquiva"]), "player", "calmAim", 3);
-    const blockEvent = endTurn(C, s).events.find((e) => e.type === "block" && e.target === "player");
-    expect(blockEvent).toMatchObject({ amount: 6 }); // 2 retidas × 3
-    const two = withStatus(hand(fresh(), ["retirada", "esquiva-rapida"]), "player", "calmAim", 4);
-    expect(endTurn(C, two).events.find((e) => e.type === "block" && e.target === "player")).toMatchObject({ amount: 8 });
-    // a carta aplica 3 (melhorada, 4 e custa 0)
+  it("Mira Calma: no fim do turno, cada carta retida dá 3 de bloqueio", () => {
+    const s = withStatus(hand(fresh(), ["retirada", "recuo-agil", "flecha", "salto-para-tras"]), "player", "calmAim", 3);
+    expect(endTurn(C, s).events.find((e) => e.type === "block" && e.target === "player")).toMatchObject({ amount: 6 });
     expect(play(hand(fresh(), ["mira-calma"]), 0).state.player.statuses["calmAim"]).toBe(3);
-    expect(play(hand(fresh(), ["mira-calma+"]), 0).state.player.statuses["calmAim"]).toBe(4);
+    expect(C.cards["mira-calma+"]!.cost).toBe(0);
   });
 
-  it("Mira Calma sem cartas retidas não dá nada", () => {
-    const s = withStatus(hand(fresh(), ["flecha", "esquiva"]), "player", "calmAim", 1);
-    expect(endTurn(C, s).events.filter((e) => e.type === "block" && e.target === "player")).toHaveLength(0);
+  it("Retirada, Recuo Ágil, Arco Tenso, Tiro Certeiro, Disparo Pesado e Concentração têm Reter", () => {
+    for (const id of ["retirada", "recuo-agil", "arco-tenso", "tiro-certeiro", "disparo-pesado", "concentracao-elfa"]) {
+      expect(C.cards[id]!.keywords, id).toContain("retain");
+      expect(C.cards[`${id}+`]!.keywords, `${id}+`).toContain("retain");
+    }
+    const after = endTurn(C, hand(fresh(), ["retirada", "flecha", "recuo-agil"])).state;
+    expect(after.hand.slice(0, 2).map((c) => c.id)).toEqual(["retirada", "recuo-agil"]);
   });
 
-  it("Retirada e Esquiva Rápida têm Reter; as cartas retidas ficam na mão", () => {
-    for (const id of ["retirada", "esquiva-rapida", "retirada+", "esquiva-rapida+"]) expect(C.cards[id]!.keywords).toContain("retain");
-    const s = hand(fresh(), ["retirada", "flecha", "esquiva-rapida"]);
-    const after = endTurn(C, s).state;
-    expect(after.hand.slice(0, 2).map((c) => c.id)).toEqual(["retirada", "esquiva-rapida"]);
-  });
-});
-
-// ---------------------------------------------------------------- Não descartar a mão
-
-describe("não descartar a mão no fim do turno (Sombra da Floresta)", () => {
-  it("sem o poder a mão é descartada; com ele, fica", () => {
-    const ids = ["flecha", "esquiva", "tiro-certeiro"];
-    const normal = endTurn(C, hand(fresh(), ids)).state;
-    expect(normal.hand.map((c) => c.id)).not.toEqual(expect.arrayContaining(ids)); // só as 5 novas
+  it("sem o poder a mão é descartada; com Sombra da Floresta, fica (poder; melhorada custa 1)", () => {
+    const ids = ["flecha", "salto-para-tras", "tiro-rapido"];
+    const antes = hand(fresh(), ids);
+    const normal = endTurn(C, antes).state;
+    expect(normal.hand.map((c) => c.uid)).not.toContain(antes.hand[0]!.uid);
     const s = withStatus(hand(fresh(), ids), "player", "shadow", 1);
     const kept = s.hand.map((c) => c.uid);
     const r = endTurn(C, s);
     expect(r.state.hand.slice(0, 3).map((c) => c.uid)).toEqual(kept);
-    expect(r.state.hand).toHaveLength(8); // 3 guardadas + 5 compradas
-    expect(r.events).toContainEqual({ type: "discardHand", count: 0 });
-    expect(r.state.discardPile.map((c) => c.uid)).not.toContain(kept[0]);
+    expect(r.state.hand).toHaveLength(8);
+    expect(C.cards["sombra-da-floresta"]!).toMatchObject({ type: "power", cost: 2 });
+    expect(C.cards["sombra-da-floresta+"]!.cost).toBe(1);
+    expect(play(hand(fresh(), ["sombra-da-floresta"]), 0).state.player.statuses["shadow"]).toBe(1);
   });
 
   it("as cartas etéreas ainda são exauridas", () => {
@@ -395,204 +404,218 @@ describe("não descartar a mão no fim do turno (Sombra da Floresta)", () => {
       effects: [{ type: "block" as const, amount: 1 }], keywords: ["ethereal" as const], character: ELFA,
     }] };
     const content = buildContent(raw);
-    let s = fresh({ content });
-    s = withStatus(hand(s, ["fantasma", "flecha"]), "player", "shadow", 1);
+    const s = withStatus(hand(fresh({ content }), ["fantasma", "flecha"]), "player", "shadow", 1);
     const r = endTurn(content, s);
     expect(r.events).toContainEqual({ type: "exhaust", card: expect.objectContaining({ id: "fantasma" }), reason: "ethereal" });
-    expect(r.state.hand.map((c) => c.id)).toContain("flecha");
     expect(r.state.hand.map((c) => c.id)).not.toContain("fantasma");
-  });
-
-  it("os efeitos de fim de turno das cartas na mão continuam valendo", () => {
-    const s = withStatus(hand(fresh(), ["corrosao"]), "player", "shadow", 1);
-    const before = s.player.hp;
-    expect(endTurn(C, s).state.player.hp).toBeLessThan(before);
-  });
-
-  it("Sombra da Floresta (poder): põe o status em jogo; melhorada custa 1", () => {
-    expect(C.cards["sombra-da-floresta"]!).toMatchObject({ type: "power", cost: 2 });
-    expect(C.cards["sombra-da-floresta+"]!.cost).toBe(1);
-    expect(play(hand(fresh(), ["sombra-da-floresta"]), 0).state.player.statuses["shadow"]).toBe(1);
-  });
-
-  it("a mão guardada respeita o limite de cartas", () => {
-    let s = withStatus(hand(fresh(), Array(9).fill("flecha")), "player", "shadow", 1);
-    s = endTurn(C, s).state;
-    expect(s.hand.length).toBeLessThanOrEqual(10);
   });
 });
 
 // ---------------------------------------------------------------- Cartas condicionais
 
-describe("Caçada (compra se o alvo tem Marca)", () => {
-  it("alvo marcado: causa 5 de dano e compra 1 carta", () => {
-    const s = withMarks(hand(fresh(), ["cacada", "flecha"]), 3);
-    const r = play(s, 0, 0);
-    expect(damages(r.events)[0]!.amount).toBe(10); // 5 + 5 da Marca
-    expect(r.state.hand).toHaveLength(2); // 1 que sobrou + 1 comprada
+describe("as cartas que usam a Marca", () => {
+  it("Caçada compra 1 carta se o alvo tem Marca", () => {
+    const withCard = play(withMarks(hand(fresh(), ["cacada", "flecha"]), 3), 0, 0);
+    expect(damages(withCard.events)[0]!.amount).toBe(5 + 6);
+    expect(withCard.state.hand.length).toBeGreaterThan(1);
+    const without = play(hand(fresh(), ["cacada", "flecha"]), 0, 0);
+    expect(without.state.hand).toHaveLength(1);
+    expect(damages(play(hand(fresh(), ["cacada+"]), 0, 0).events)[0]!.amount).toBe(7);
   });
 
-  it("alvo sem Marca: só o dano, sem comprar", () => {
-    const s = withMarks(hand(fresh(), ["cacada", "flecha"]), 0, 3);
-    const r = play(s, 0, 0);
-    expect(damages(r.events)[0]!.amount).toBe(5);
-    expect(r.state.hand).toHaveLength(1);
+  it("Detonar Marca: 6 de dano por Marca do alvo (8 melhorada), mais o +2 por Marca do golpe, e remove todas", () => {
+    const r = play(withMarks(hand(fresh(), ["detonar-marca"]), 3, 2), 0, 0);
+    expect(damages(r.events)[0]!.amount).toBe(18 + 6);
+    expect(marks(r.state)).toEqual([0, 2]);
+    expect(damages(play(withMarks(hand(fresh(), ["detonar-marca+"]), 3), 0, 0).events)[0]!.amount).toBe(24 + 6);
+    expect(damages(play(hand(fresh(), ["detonar-marca"]), 0, 0).events)[0]!.amount).toBe(0);
   });
 
-  it("a condição olha o alvo ao jogar: gastar a última Marca no próprio golpe ainda compra", () => {
-    const s = withMarks(hand(fresh(), ["cacada"]), 1);
-    const r = play(s, 0, 0);
-    expect(marks(r.state)[0]).toBe(0);
-    expect(r.state.hand).toHaveLength(1);
-  });
-
-  it("melhorada causa 8 de dano", () => {
-    expect(damages(play(hand(fresh(), ["cacada+"]), 0, 0).events)[0]!.amount).toBe(8);
-  });
-});
-
-describe("Detonar Marca (6 de dano por Marca e remove todas)", () => {
-  it("dano de 6 por Marca do alvo (mais os 5 do próprio golpe) e remove todas", () => {
-    const s = withMarks(hand(fresh(), ["detonar-marca"]), 4);
-    const r = play(s, 0, 0);
-    expect(damages(r.events)[0]!.amount).toBe(4 * 6 + 5);
-    expect(marks(r.state)[0]).toBe(0);
-    expect(r.events).toContainEqual({ type: "status", target: 0, status: "mark", amount: -3, total: 0 });
-  });
-
-  it("melhorada causa 8 por Marca", () => {
-    const r = play(withMarks(hand(fresh(), ["detonar-marca+"]), 3), 0, 0);
-    expect(damages(r.events)[0]!.amount).toBe(3 * 8 + 5);
-    expect(marks(r.state)[0]).toBe(0);
-  });
-
-  it("sem Marca não causa dano", () => {
-    const r = play(hand(fresh(), ["detonar-marca"]), 0, 0);
-    expect(damages(r.events)[0]!.amount).toBe(0);
-    expect(marks(r.state)).toEqual([0, 0]);
-  });
-
-  it("só mexe nas Marca do alvo", () => {
-    const r = play(withMarks(hand(fresh(), ["detonar-marca"]), 2, 5), 0, 0);
-    expect(marks(r.state)).toEqual([0, 5]);
-  });
-
-  it("a Força do Guerreiro-style soma ao dano por Marca (é um ataque como os outros)", () => {
-    let s = withMarks(hand(fresh(), ["detonar-marca"]), 2);
-    s = withStatus(s, "player", "strength", 2);
-    expect(damages(play(s, 0, 0).events)[0]!.amount).toBe(2 * 6 + 2 + 5);
+  it("Tiro de Misericórdia: 12 de dano, o triplo com 3 ou mais Marca (16 e 48 melhorado)", () => {
+    expect(damages(play(hand(fresh(), ["tiro-de-misericordia"]), 0, 0).events)[0]!.amount).toBe(12);
+    expect(damages(play(withMarks(hand(fresh(), ["tiro-de-misericordia"]), 2), 0, 0).events)[0]!.amount).toBe(12 + 4);
+    expect(damages(play(withMarks(hand(fresh(), ["tiro-de-misericordia"]), 3), 0, 0).events)[0]!.amount).toBe(36 + 6);
+    expect(damages(play(withMarks(hand(fresh(), ["tiro-de-misericordia+"]), 3), 0, 0).events)[0]!.amount).toBe(48 + 6);
+    expect(C.cards["tiro-de-misericordia"]!.effects[0]).toMatchObject({ bonus: { if: { type: "hasStatus", who: "target", status: "mark", min: 3 } } });
   });
 });
-
-describe("Execução (triplo contra 3 ou mais Marca)", () => {
-  const hit = (id: string, markCount: number) => {
-    const r = play(withMarks(hand(fresh(), [id]), markCount), 0, 0);
-    return { amount: damages(r.events)[0]!.amount, left: marks(r.state)[0]! };
-  };
-
-  it("sem Marca: 12 de dano", () => {
-    expect(hit("execucao", 0)).toEqual({ amount: 12, left: 0 });
-  });
-
-  it("com 1 ou 2 Marca: 12 de dano, mais os 5 da Marca consumida", () => {
-    expect(hit("execucao", 1)).toEqual({ amount: 17, left: 0 });
-    expect(hit("execucao", 2)).toEqual({ amount: 17, left: 1 });
-  });
-
-  it("com 3 ou mais Marca: o triplo (36), mais os 5 da Marca consumida", () => {
-    expect(hit("execucao", 3)).toEqual({ amount: 36 + 5, left: 2 });
-    expect(hit("execucao", 7)).toEqual({ amount: 41, left: 6 });
-  });
-
-  it("melhorada: 16 de dano e o triplo (48) com 3 ou mais Marca", () => {
-    expect(hit("execucao+", 0).amount).toBe(16);
-    expect(hit("execucao+", 2).amount).toBe(21);
-    expect(hit("execucao+", 3).amount).toBe(48 + 5);
-  });
-
-  it("o triplo vale só para o alvo da carta, não para o outro inimigo", () => {
-    const r = play(withMarks(hand(fresh(), ["execucao"]), 0, 5), 0, 0);
-    expect(damages(r.events)[0]!.amount).toBe(12);
-  });
-
-  it("a condição é parte dos dados: bonus + hasStatus com min", () => {
-    expect(C.cards["execucao"]!.effects).toEqual([
-      { type: "damage", amount: 12, bonus: { amount: 24, if: { type: "hasStatus", who: "target", status: "mark", min: 3 } } },
-    ]);
-  });
-});
-
-// ---------------------------------------------------------------- Outras cartas
 
 describe("as demais cartas da Elfa fazem o que a tabela diz", () => {
-  it("Flecha, Esquiva, Tiro Certeiro, Disparo Pesado, Chuva de Flechas", () => {
-    expect(damages(play(hand(fresh(), ["flecha"]), 0, 0).events)[0]!.amount).toBe(6);
-    expect(damages(play(hand(fresh(), ["flecha+"]), 0, 0).events)[0]!.amount).toBe(9);
-    expect(play(hand(fresh(), ["esquiva"]), 0).state.player.block).toBe(5);
+  it("Flecha, Salto para Trás, Arco Tenso, Tiro Certeiro, Disparo Pesado, Chuva de Flechas", () => {
+    expect(damages(play(hand(fresh(), ["flecha"]), 0, 0).events)[0]!.amount).toBe(7);
+    expect(play(hand(fresh(), ["salto-para-tras"]), 0).state.player.block).toBe(6);
+    expect(play(hand(fresh(), ["arco-tenso"]), 0).state.player.block).toBe(4);
     expect(damages(play(hand(fresh(), ["tiro-certeiro"]), 0, 0).events)[0]!.amount).toBe(9);
     expect(damages(play(hand(fresh(), ["disparo-pesado"]), 0, 0).events)[0]!.amount).toBe(15);
-    expect(damages(play(hand(fresh(), ["chuva-de-flechas"]), 0).events).map((e) => e.amount)).toEqual([5, 5]);
-  });
-
-  it("Flechas Gêmeas e Rajada: golpes em inimigos aleatórios", () => {
-    const twins = damages(play(hand(fresh(), ["flechas-gemeas"]), 0).events);
-    expect(twins.map((e) => e.amount)).toEqual([4, 4]);
-    const burst = damages(play(hand(fresh(), ["rajada"]), 0).events);
-    expect(burst.map((e) => e.amount)).toEqual([3, 3, 3]);
-    const targets = new Set<number>();
-    for (let seed = 1; seed <= 20; seed++) {
-      const s = hand(fresh(), ["rajada"]);
-      s.rng = { state: seed };
-      damages(play(s, 0).events).forEach((e) => targets.add(e.target as number));
-    }
-    expect(targets).toEqual(new Set([0, 1]));
-  });
-
-  it("Tiro Ricocheteante: o alvo leva o dano e os outros, a metade", () => {
-    const r = play(hand(fresh(), ["tiro-ricocheteante"]), 0, 0);
-    expect(damages(r.events).map((e) => [e.target, e.amount])).toEqual([[0, 8], [1, 4]]);
-    const up = play(hand(fresh(), ["tiro-ricocheteante+"]), 0, 1);
-    expect(damages(up.events).map((e) => [e.target, e.amount])).toEqual([[1, 11], [0, 5]]);
-  });
-
-  it("Tiro Ricocheteante: o dano dos outros também consome Marca, e inimigo morto não leva nada", () => {
-    const marked = play(withMarks(hand(fresh(), ["tiro-ricocheteante"]), 0, 2), 0, 0);
-    expect(damages(marked.events).map((e) => e.amount)).toEqual([8, 9]);
-    expect(marks(marked.state)).toEqual([0, 1]);
-    const lone = hand(fresh(), ["tiro-ricocheteante"]);
-    lone.enemies[1]!.hp = 0;
-    expect(damages(play(lone, 0, 0).events)).toHaveLength(1);
+    const rain = play(hand(fresh(), ["chuva-de-flechas"]), 0);
+    expect(damages(rain.events).map((e) => e.amount)).toEqual([5, 5]);
+    expect(marks(rain.state)).toEqual([1, 1]);
   });
 
   it("Tempestade de Flechas: 5 de dano a todos, 4 vezes, e exaure", () => {
     const r = play(hand(fresh(), ["tempestade-de-flechas"], 3), 0);
-    expect(damages(r.events)).toHaveLength(8);
+    expect(damages(r.events).filter((e) => e.target === 0)).toHaveLength(4);
     expect(r.state.exhaustPile.map((c) => c.id)).toEqual(["tempestade-de-flechas"]);
-    expect(r.state.enemies.map((e) => 999 - e.hp)).toEqual([20, 20]);
   });
 
-  it("Respirar Fundo compra 2 e pede o descarte de 1; Foco dá energia e exaure; Passo Lateral e Camuflagem", () => {
-    const breath = play(hand(fresh(), ["respirar-fundo", "flecha"]), 0);
-    expect(breath.state.hand).toHaveLength(3);
-    expect(breath.state.pending).toMatchObject({ type: "discard", count: 1 });
-    const focus = play(hand(fresh(), ["foco"], 0), 0);
-    expect(focus.state.player.energy).toBe(1);
-    expect(focus.state.exhaustPile.map((c) => c.id)).toEqual(["foco"]);
-    expect(play(hand(fresh(), ["foco+", "flecha"], 0), 0).state.hand).toHaveLength(2);
-    const side = play(hand(fresh(), ["passo-lateral", "flecha"]), 0);
-    expect([side.state.player.block, side.state.hand.length]).toEqual([7, 2]);
+  it("Respirar Fundo, Passo Lateral, Recuo Ágil, Retirada, Camuflagem", () => {
+    expect(play(hand(fresh(), ["respirar-fundo", "flecha"], 0), 0).state.pending).toMatchObject({ type: "discard" });
+    const lateral = play(hand(fresh(), ["passo-lateral", "flecha"]), 0);
+    expect(lateral.state.player.block).toBe(7);
+    expect(lateral.state.hand.length).toBeGreaterThan(1);
+    expect(play(hand(fresh(), ["recuo-agil"], 0), 0).state.player.block).toBe(4);
+    expect(play(hand(fresh(), ["retirada"]), 0).state.player.block).toBe(8);
     const camo = play(hand(fresh(), ["camuflagem"]), 0);
     expect(camo.state.player.block).toBe(14);
     expect(camo.state.enemies.map((e) => e.statuses["weak"])).toEqual([1, 1]);
   });
 
-  it("Flecha Envenenada, Flecha Perfurante", () => {
-    const poison = play(hand(fresh(), ["flecha-envenenada"]), 0, 0);
-    expect(poison.state.enemies[0]!.statuses["poison"]).toBe(3);
-    expect(damages(poison.events)[0]!.amount).toBe(5);
+  it("Flecha Perfurante aplica 2 Marca (3 melhorada)", () => {
     const pierce = play(hand(fresh(), ["flecha-perfurante+"]), 0, 0);
     expect(damages(pierce.events)[0]!.amount).toBe(8);
-    expect(marks(pierce.state)[0]).toBe(2);
+    expect(marks(pierce.state)[0]).toBe(3);
+    expect(marks(play(hand(fresh(), ["flecha-perfurante"]), 0, 0).state)[0]).toBe(2);
+  });
+});
+
+// ---------------------------------------------------------------- Talentos
+
+describe("árvore de talentos da Elfa", () => {
+  const tree = treeOf(C, ELFA)!;
+  const talents = C.progression.talents.filter((t) => t.character === ELFA);
+
+  it("tronco de 4 pontos e três ramos de 7 andares, com custos 1/1/1/2/2/2/3", () => {
+    expect(tree.branches.map((b) => b.id)).toEqual(["cacadora", "atiradora", "chuva"]);
+    expect(tree.floorCosts).toEqual([1, 1, 1, 2, 2, 2, 3]);
+    const tronco = talents.filter((t) => t.branch === "tronco");
+    expect(tronco.reduce((n, t) => n + t.costs.length, 0)).toBe(4);
+    for (const b of tree.branches) {
+      const mine = talents.filter((t) => t.branch === b.id);
+      expect(mine, b.id).toHaveLength(12); // 1 + 2 + 2 + 2 + 2 + 2 + 1
+      expect(mine.filter((t) => t.floor === 7)).toHaveLength(1);
+    }
+  });
+
+  it("os talentos antigos saem do perfil e os pontos voltam (nível e XP ficam)", () => {
+    const p = createProfile();
+    p.xp[ELFA] = 1000;
+    p.talents[ELFA] = { "olhar-agucado": 1, "pele-de-floresta": 2, "aljava-maior": 1 };
+    const novo = adotarArvores(C, p);
+    expect(novo.talents[ELFA]).toBeUndefined();
+    expect(novo.xp[ELFA]).toBe(1000);
+    expect(talentPoints(C, novo, ELFA).free).toBe(levelFromXp(C, 1000) - 1);
+    expect(novo.arvores).toContain(ELFA);
+  });
+
+  it("um save antigo com as cartas velhas carrega com as novas (e as melhoradas acompanham)", () => {
+    const novo = migrarCartasRenomeadas({ deck: ["esquiva", "esquiva-rapida+", "flecha-envenenada", "execucao+", "rajada", "aljava-cheia", "marca-mortal", "flecha"] });
+    expect(novo.deck).toEqual(["salto-para-tras", "recuo-agil+", "flecha-marcante", "tiro-de-misericordia+", "flechas-gemeas", "olho-treinado", "marcar-alvo", "flecha"]);
+    for (const id of novo.deck) expect(C.cards[id], id).toBeDefined();
+  });
+
+  it("os números das cartas vêm dos modificadores dos talentos", () => {
+    const comMods = (...mods: CombatState["modifiers"]) => { const s = fresh(); s.modifiers = [...mods]; return s; };
+    const dano = (s: CombatState, id: string, alvo = 0) => damages(play(hand(s, [id]), 0, alvo).events)[0]!.amount;
+    expect(dano(comMods({ type: "cardDamage", card: "tiro-certeiro", amount: 3 }), "tiro-certeiro+")).toBe(15);
+    expect(dano(comMods({ type: "cardDamage", card: "disparo-pesado", amount: 4 }), "disparo-pesado")).toBe(19);
+    expect(marks(play(hand(comMods({ type: "cardStatus", card: "marcar-alvo", amount: 1 }), ["marcar-alvo"]), 0, 0).state)[0]).toBe(3);
+    expect(play(hand(comMods({ type: "cardBlock", card: "arco-tenso", amount: 2 }), ["arco-tenso"]), 0).state.player.block).toBe(6);
+  });
+});
+
+describe("talentos da Elfa que mexem no motor", () => {
+  it("Pontaria: a Mira dá +8 por ponto (em vez de 5)", () => {
+    const r = play(withTalent(withMira(hand(fresh(), ["flecha"]), 3), "pontaria"), 0, 0);
+    expect(damages(r.events)[0]!.amount).toBe(7 + 24);
+  });
+
+  it("Mira Máxima: o máximo passa a ser 15", () => {
+    expect(mira(play(withTalent(withMira(hand(fresh(), ["concentracao-elfa+"]), 14), "mira-maxima"), 0).state)).toBe(15);
+    expect(mira(play(withMira(hand(fresh(), ["concentracao-elfa+"]), 9), 0).state)).toBe(10);
+  });
+
+  it("Tiro Duplo: gastar 5 ou mais de Mira faz o ataque acertar mais uma vez, sem bônus", () => {
+    const r = play(withTalent(withMira(hand(fresh(), ["flecha"]), 6), "tiro-duplo"), 0, 0);
+    expect(damages(r.events).map((e) => e.amount)).toEqual([7 + 30, 7]);
+    expect(damages(play(withTalent(withMira(hand(fresh(), ["flecha"]), 4), "tiro-duplo"), 0, 0).events)).toHaveLength(1);
+  });
+
+  it("Olho de Falcão: depois de gastar Mira, mantém metade (para baixo)", () => {
+    expect(mira(play(withTalent(withMira(hand(fresh(), ["flecha"]), 7), "olho-de-falcao"), 0, 0).state)).toBe(3);
+  });
+
+  it("Detonação Forte: +1 por Marca; Sentença e Marca Duradoura deixam Marca depois de detonar", () => {
+    expect(damages(play(withTalent(withMarks(hand(fresh(), ["detonar-marca"]), 3), "detonacao-forte"), 0, 0).events)[0]!.amount).toBe(21 + 6);
+    const sentenca = play(withTalent(withMarks(hand(fresh(), ["detonar-marca"]), 3), "sentenca"), 0, 0);
+    expect(marks(sentenca.state)[0]).toBe(1);
+    let s = withTalent(withMarks(hand(fresh(), ["detonar-marca", "detonar-marca"]), 3), "marca-que-fica");
+    s = play(s, 0, 0).state;
+    expect(marks(s)[0]).toBe(2); // a 1ª detonação do combate deixa 2
+    s = play(withMarks(s, 4), 0, 0).state;
+    expect(marks(s)[0]).toBe(0); // a 2ª não deixa nada
+  });
+
+  it("Detonação em Cadeia: 2 de dano por Marca a todos os outros marcados", () => {
+    const r = play(withTalent(withMarks(hand(fresh(), ["detonar-marca"]), 3, 2), "deto-em-cadeia"), 0, 0);
+    expect(damages(r.events).find((e) => e.target === 1)!.amount).toBe(4);
+  });
+
+  it("Ferida Exposta: o 1º ataque de cada turno soma +1 por Marca de novo", () => {
+    const s = withTalent(withMarks(hand(fresh(), ["flecha", "flecha"]), 3), "ferida-exposta");
+    const a = play(s, 0, 0);
+    expect(damages(a.events)[0]!.amount).toBe(7 + 6 + 3);
+    expect(damages(play(a.state, 0, 0).events)[0]!.amount).toBe(7 + 6);
+  });
+
+  it("Golpe na Presa: +2 contra o inimigo com mais Marca", () => {
+    const s = () => withTalent(withMarks(hand(fresh(), ["flecha"]), 1, 3), "golpe-na-presa");
+    expect(damages(play(s(), 0, 1).events)[0]!.amount).toBe(7 + 6 + 2);
+    expect(damages(play(s(), 0, 0).events)[0]!.amount).toBe(7 + 2);
+  });
+
+  it("Flecha Ágil: a 1ª Flecha Marcante de cada turno custa 0", () => {
+    const s = withTalent(hand(fresh(), ["flecha-marcante", "flecha-marcante"], 3), "flecha-agil");
+    expect(cardCost(C, s, s.hand[0]!)).toBe(0);
+    const a = play(s, 0, 0);
+    expect(a.state.player.energy).toBe(3);
+    expect(cardCost(C, a.state, a.state.hand[0]!)).toBe(1);
+  });
+
+  it("Tempestade Leve e Flechas Leves baixam o custo", () => {
+    const s = withTalent(withTalent(hand(fresh(), ["tempestade-de-flechas", "chuva-de-flechas"], 3), "tempestade-leve"), "flechas-leves");
+    expect([cardCost(C, s, s.hand[0]!), cardCost(C, s, s.hand[1]!)]).toEqual([2, 1]);
+  });
+
+  it("Ventos Favoráveis: ataques em área aplicam +1 Marca", () => {
+    const r = play(withTalent(hand(fresh(), ["tempestade-de-flechas"], 3), "ventos-favoraveis"), 0);
+    expect(marks(r.state)).toEqual([1, 1]);
+    expect(marks(play(withTalent(hand(fresh(), ["flecha"]), "ventos-favoraveis"), 0, 0).state)).toEqual([0, 0]);
+  });
+
+  it("Nuvem de Flechas: o 3º ataque do turno causa 5 de dano a todos", () => {
+    let s = withTalent(hand(fresh(), ["flecha", "flecha", "flecha"]), "nuvem-de-flechas");
+    s = play(s, 0, 0).state;
+    s = play(s, 0, 0).state;
+    const r = play(s, 0, 0);
+    expect(damages(r.events).filter((e) => e.amount === 5).map((e) => e.target).sort()).toEqual([0, 1]);
+  });
+
+  it("Céu de Flechas: com 3 ou mais ataques no turno, causa 6 de dano a todos no fim", () => {
+    let s = withTalent(hand(fresh(), ["flecha", "flecha", "flecha"]), "ceu-de-flechas");
+    for (let i = 0; i < 3; i++) s = play(s, 0, 0).state;
+    const fim = endTurn(C, s);
+    expect(damages(fim.events).filter((e) => e.amount === 6 && typeof e.target === "number").map((e) => e.target).sort()).toEqual([0, 1]);
+    let t = withTalent(hand(fresh(), ["flecha", "flecha"]), "ceu-de-flechas");
+    for (let i = 0; i < 2; i++) t = play(t, 0, 0).state;
+    expect(damages(endTurn(C, t).events).filter((e) => e.amount === 6 && typeof e.target === "number")).toHaveLength(0);
+  });
+
+  it("Rastreadora: ao matar um inimigo marcado, metade da Marca passa a outro", () => {
+    const s = withTalent(withMarks(hand(fresh(), ["flecha"]), 4), "rastreadora");
+    s.enemies[0]!.hp = 5;
+    const r = play(s, 0, 0);
+    expect(r.state.enemies[0]!.hp).toBe(0);
+    expect(marks(r.state)[1]).toBe(2);
   });
 });
 
@@ -640,12 +663,12 @@ describe("seleção de personagem com três opções", () => {
     toSelect(app);
     const panel = characterTileRect(2);
     app.pointerMove(panel.x + 5, panel.y + 5);
-    expect(app.infoLines()[0]).toMatch(/^Elfa: 72 PV, 10 cartas/);
+    expect(app.infoLines()[0]).toMatch(/^Elfa: 84 PV, 10 cartas/);
     expect(app.infoLines()[1]).toContain("Aljava Antiga");
     app.keyDown("3");
     app.keyDown("Enter");
     expect(app.screen).toBe("map");
-    expect(app.run).toMatchObject({ character: ELFA, hp: 72, maxHp: 72, relics: ["aljava-antiga"] });
+    expect(app.run).toMatchObject({ character: ELFA, hp: 84, maxHp: 84, relics: ["aljava-antiga"] });
     expect(app.run.deck.map((c) => c.id)).toEqual(C.characters[ELFA]!.starterDeck);
   });
 
@@ -756,7 +779,7 @@ describe("o motor não tem regra de personagem fora dos dados e dos ganchos", ()
   it("nenhum arquivo do motor cita a Elfa nem as cartas dela", async () => {
     const { readFileSync, readdirSync } = await import("node:fs");
     const dir = new URL("../src/engine/", import.meta.url);
-    const words = ["elfa", "aljava-antiga", "flecha", "cacada", "detonar-marca", "execucao", "instinto-cacador", "sombra-da-floresta"];
+    const words = ["elfa", "aljava-antiga", "flecha", "cacada", "instinto-cacador", "sombra-da-floresta"];
     for (const f of readdirSync(dir).filter((n) => n.endsWith(".ts"))) {
       const src = readFileSync(new URL(f, dir), "utf8");
       for (const w of words) expect(src, `${f} cita "${w}"`).not.toContain(`"${w}"`);

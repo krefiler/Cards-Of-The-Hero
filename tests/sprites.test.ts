@@ -390,7 +390,7 @@ describe("o herói animado no combate", () => {
     expect(caminhosDoSprite("espadachim_arcano")).toEqual({ folha: URL_JSON, efeitos: URL_FX, retratos: expect.stringMatching(/retratos\/espadachim_arcano_retratos\.json$/), rostoCombate: expect.stringMatching(/retratos\/espadachim_arcano_rosto_expressoes_pixel_48\.png$/) });
     expect(URL_JSON).toMatch(/espadachim_arcano_160_v8\.json$/);
     expect(C.characters["mago"]!.spriteAnimado).toBeUndefined();
-    expect(C.characters["guerreiro"]!.spriteAnimado).toBeUndefined();
+    expect(C.characters["guerreiro"]!.spriteAnimado).toBe("guerreiro");
     expect(C.characters["elfa"]!.spriteAnimado).toBeUndefined();
     const guerreiro = await combate();
     expect(guerreiro.anim()).not.toBeNull();
@@ -403,7 +403,7 @@ describe("o herói animado no combate", () => {
   it("enquanto o sprite não chega (ou se falhar), o herói aparece como antes e o jogo segue", async () => {
     const falha = await combate(() => Promise.reject(new Error("sem rede")));
     expect(falha.anim()).toBeNull();
-    falha.mao("golpe");
+    falha.mao("golpe-de-espada");
     falha.g.dispatch({ type: "playCard", handIndex: 0, targetIndex: 0 });
     falha.frames(40);
     expect(falha.g.view.enemies[0]!.hp).toBe(993); // dano sem esperar a estocada
@@ -420,7 +420,7 @@ describe("o herói animado no combate", () => {
   it("atacar: a carta de ataque toca 'atacar', o corte arcano abre no quadro 14 sobre o inimigo e o dano só vem no quadro 16", async () => {
     const c = await combate();
     expect(c.g.tempo!.impactoMs).toBeCloseTo(285.71, 0);
-    c.mao("golpe", "defesa");
+    c.mao("golpe-de-espada", "defesa");
     c.g.dispatch({ type: "playCard", handIndex: 0, targetIndex: 0 });
     c.frames(1);
     expect(c.anim()!.nome).toBe("atacar");
@@ -440,7 +440,7 @@ describe("o herói animado no combate", () => {
 
   it("o corte arcano é desenhado sobre o inimigo (somando luz) e some sozinho", async () => {
     const c = await combate();
-    c.mao("golpe");
+    c.mao("golpe-de-espada");
     c.g.dispatch({ type: "playCard", handIndex: 0, targetIndex: 0 });
     c.frames(14, 16);
     expect(draws(c.calls).some((d) => (d.args[0] as { nome?: string }).nome === "espadachim_corte_arcano")).toBe(true);
@@ -461,7 +461,7 @@ describe("o herói animado no combate", () => {
 
   it("depois do ataque o herói volta a 'parado' sozinho", async () => {
     const c = await combate();
-    c.mao("golpe");
+    c.mao("golpe-de-espada");
     c.g.dispatch({ type: "playCard", handIndex: 0, targetIndex: 0 });
     c.frames(80, 16);
     expect(c.anim()!.nome).toBe("parado");
@@ -663,7 +663,7 @@ describe("defesa e vitória no combate", () => {
 
   it("ataque não faz o herói se defender; Bloqueio de um ataque com bloqueio não troca a animação de golpe", async () => {
     const c = await combate();
-    c.mao("golpe");
+    c.mao("golpe-de-espada");
     c.g.dispatch({ type: "playCard", handIndex: 0, targetIndex: 0 });
     c.frames(2);
     expect(c.anim()!.nome).toBe("atacar");
@@ -683,7 +683,7 @@ describe("defesa e vitória no combate", () => {
     const c = await combate();
     c.g.state.enemies.forEach((e) => { e.hp = 1; });
     c.g.view.enemies.forEach((e) => { e.hp = 1; });
-    c.mao("golpe");
+    c.mao("golpe-de-espada");
     c.g.dispatch({ type: "playCard", handIndex: 0, targetIndex: 0 });
     for (let i = 0; i < 300 && c.anim()!.nome !== "vitoria"; i++) c.frames(1, 16);
     expect(c.anim()!.nome).toBe("vitoria");

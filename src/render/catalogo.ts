@@ -25,6 +25,11 @@ const PASTA_NECROMANTE = "/assets/sprites/herois/necromante/";
 const PASTA_ASSASSINO = "/assets/sprites/herois/assassino/";
 
 export const SPRITES: Record<string, CaminhosDoSprite> = {
+  // Sem retratos por enquanto.
+  guerreiro: {
+    folha: "/assets/sprites/herois/guerreiro/guerreiro_160_v1.json",
+    efeitos: "/assets/sprites/herois/guerreiro/efeitos/guerreiro_efeitos.json",
+  },
   alquimista_errante: {
     folha: `${PASTA_ALQUIMISTA}alquimista_errante_160_v2.json`,
     efeitos: `${PASTA_ALQUIMISTA}efeitos/alquimista_efeitos.json`,

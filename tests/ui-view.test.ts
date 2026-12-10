@@ -4,7 +4,7 @@ import { legacy as content } from "./fixtures/legacy";
 import { content as realContent } from "../src/data";
 import { chooseAction } from "../src/tools/bot";
 import { applyEvent, finishBatch, initialView, snapView, type View } from "../src/ui/view";
-import { cardSummary, intentInfo } from "../src/ui/text";
+import { avisoDeFimDeTurno, cardSummary, intentInfo } from "../src/ui/text";
 import { start, testContent as TC, withHand } from "./helpers";
 
 /** Toca os eventos de uma ação no modelo de visão, como a animação faz. */
@@ -328,3 +328,27 @@ describe("eventos novos do Ato 1 no modelo de visão", () => {
   });
 });
 
+
+describe("origem do dano que não vem de um ataque", () => {
+  it("o número flutuante do herói leva o nome e a fonte; no inimigo e sem fonte fica como era", () => {
+    const s = createCombat(realContent, { seed: 1, character: "guerreiro", encounter: "goblin" }).state;
+    const v = initialView(s);
+    const fonte = { nome: "Queimadura", tipo: "carta" as const, id: "queimadura" };
+    const a = applyEvent(v, { type: "damage", target: "player", amount: 2, blocked: 0, hpLost: 2, hp: 70, fonte }, realContent);
+    expect(a.fx[0]).toMatchObject({ type: "float", text: "Queimadura -2", fonte });
+    const b = applyEvent(v, { type: "hpLoss", target: "player", amount: 3, hp: 67, fonte: { nome: "Veneno", tipo: "status", id: "poison" } }, realContent);
+    expect(b.fx.find((f) => f.type === "float")).toMatchObject({ text: "Veneno -3" });
+    const c = applyEvent(v, { type: "damage", target: 0, amount: 2, blocked: 0, hpLost: 2, hp: 5, fonte }, realContent);
+    expect(c.fx[0]).toMatchObject({ text: "-2" });
+  });
+
+  it("a carta de status da mão faz o aviso de fim de turno e treme antes do dano", () => {
+    const s = createCombat(realContent, { seed: 1, character: "guerreiro", encounter: "goblin" }).state;
+    const v = initialView(s);
+    const p = applyEvent(v, { type: "cartaDeFimDeTurno", card: { uid: 77, id: "queimadura" } }, realContent);
+    expect(p.fx).toEqual([{ type: "cartaPisca", uid: 77 }]);
+    expect(avisoDeFimDeTurno(realContent.cards["queimadura"]!)).toBe("Fim do turno: 2 de dano");
+    expect(avisoDeFimDeTurno(realContent.cards["corrosao"]!)).toBe("Fim do turno: perde 1 vida");
+    expect(avisoDeFimDeTurno(realContent.cards["golpe"]!)).toBeNull();
+  });
+});

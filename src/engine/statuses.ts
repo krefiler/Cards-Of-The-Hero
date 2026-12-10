@@ -28,7 +28,7 @@ export interface StatusDef {
   damageTakenBonus?(stacks: number): number;
   /** Quanto do contador cada ataque consome ao dar o bônus acima (padrão: tudo, como o Choque). */
   damageTakenConsume?(stacks: number): number;
-  /** O bônus vale só para dano de carta e é cobrado uma vez por carta e por alvo (todos os golpes da carta recebem o bônus). */
+  /** O bônus vale só para dano de carta e é cobrado uma vez por carta e por alvo (só o primeiro golpe da carta no alvo recebe o bônus). */
   damageTakenPerCard?: boolean;
   /** Enquanto o dono tem o status, a próxima carta que jogar custa 0 (o status perde 1 ao pagá-la). */
   playsFree?: boolean;
@@ -224,22 +224,30 @@ function retainedInHand(h: HookBase): number {
 
 registerStatus({
   id: "mark", name: "Marca", debuff: true,
-  description: "Cada carta de ataque que atinge o alvo consome 1 Marca e faz todos os seus golpes nele causarem 5 de dano a mais.",
-  damageTakenBonus: () => 5,
-  damageTakenConsume: () => 1,
+  description: "Dura até ser detonada. Cada carta de ataque que atinge o alvo causa 2 de dano a mais por Marca (uma vez por carta). Máximo 10.",
+  damageTakenBonus: (n) => 2 * n,
+  damageTakenConsume: () => 0,
   damageTakenPerCard: true,
 });
 
 registerStatus({
-  id: "hunter", name: "Instinto Caçador", debuff: false,
-  description: "No início do seu turno, aplica Marca a um inimigo aleatório.",
-  onTurnStart: ({ owner, stacks }) => [{ type: "applyStatus", target: 0, status: "mark", amount: stacks, source: owner, random: true }],
+  id: "mira", name: "Mira", debuff: false,
+  description: "No fim do turno, cada carta com Reter na mão dá 1 de Mira. O próximo ataque gasta toda a Mira e causa 5 de dano a mais por Mira. Máximo 10.",
 });
 
 registerStatus({
-  id: "quiver", name: "Aljava Cheia", debuff: false,
-  description: "Ao jogar o 3º ataque no turno, compre cartas.",
-  onCardPlayed: ({ state, def, stacks }) => (def.type === "attack" && state.stats.attacksThisTurn === 3 ? [{ type: "draw", amount: stacks }] : []),
+  id: "olhoTreinado", name: "Olho Treinado", debuff: false,
+  description: "Sempre que gastar Mira, aplica 1 Marca ao alvo a cada 2 de Mira gasta.",
+});
+
+registerStatus({
+  id: "hunter", name: "Instinto Caçador", debuff: false,
+  description: "No início do seu turno, aplica Marca ao inimigo com mais vida.",
+  onTurnStart: ({ state, owner, stacks }) => {
+    let alvo = -1;
+    state.enemies.forEach((e, i) => { if (e.hp > 0 && (alvo < 0 || e.hp > state.enemies[alvo]!.hp)) alvo = i; });
+    return alvo < 0 ? [] : [{ type: "applyStatus", target: alvo, status: "mark", amount: stacks, source: owner }];
+  },
 });
 
 registerStatus({

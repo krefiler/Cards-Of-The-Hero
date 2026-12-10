@@ -60,7 +60,7 @@ describe("maldições", () => {
     s.player.block = 50;
     s.enemies[0]!.nextAction = "golpe"; // o ataque é absorvido pelo bloqueio
     const r = endTurn(C, s);
-    expect(r.events).toContainEqual({ type: "hpLoss", target: "player", amount: 1, hp: s.player.hp - 1 });
+    expect(r.events).toContainEqual({ type: "hpLoss", target: "player", amount: 1, hp: s.player.hp - 1, fonte: { nome: "Corrosão", tipo: "carta", id: "corrosao" } });
     expect(r.state.player.hp).toBe(s.player.hp - 1);
     const two = withHand(open("slime-verde").state, ["corrosao", "corrosao"], 3);
     two.player.block = 50;
