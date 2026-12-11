@@ -1,0 +1,354 @@
+{
+ "versao": 1,
+ "observacao": "Textos da lore (fonte: documento de design). Capítulo 5 e final secreto ainda não entram aqui.",
+ "mundo": {
+  "reino": "Eldmar",
+  "dragao": "Vharzul",
+  "linhaFinalEpilogo": "As brasas da fogueira ainda estão quentes. É a noite antes da subida. De novo."
+ },
+ "capitulos": [
+  {
+   "id": 1,
+   "nome": "A Subida",
+   "ascensaoMin": 0
+  },
+  {
+   "id": 2,
+   "nome": "O Rei que Não Morreu",
+   "ascensaoMin": 1
+  },
+  {
+   "id": 3,
+   "nome": "O Tributo de Gorrak",
+   "ascensaoMin": 3
+  },
+  {
+   "id": 4,
+   "nome": "A Chama que Lembra",
+   "ascensaoMin": 5
+  }
+ ],
+ "herois": {
+  "guerreiro": {
+   "nome": "Bram",
+   "titulo": "o Último Escudo",
+   "frase": "Jurei proteger o rei de Eldmar. Falhei uma vez. Não vou falhar de novo."
+  },
+  "mago": {
+   "nome": "Lyra",
+   "titulo": "das Torres",
+   "frase": "Fogo, gelo e raio cabem num cristal. Quero saber de onde ele veio."
+  },
+  "elfa": {
+   "nome": "Sylwen",
+   "titulo": "a Paciente",
+   "frase": "Cem anos esperando o tiro certo. Mais algumas horas não vão me matar."
+  },
+  "espadachim": {
+   "nome": "Kaito",
+   "titulo": "das Lanternas",
+   "frase": "A bússola aponta para o mais forte. Até hoje, ela sempre errou."
+  },
+  "bruxa_astral": {
+   "nome": "Morgana",
+   "titulo": "do Observatório",
+   "frase": "As estrelas avisaram. Alguém precisava ouvir."
+  },
+  "alquimista": {
+   "nome": "Ezra",
+   "titulo": "o Errante",
+   "frase": "Toda praga tem cura. Esta só pede um ingrediente difícil: sangue de dragão."
+  },
+  "guardiao": {
+   "nome": "Ulmo",
+   "titulo": "",
+   "frase": "Uma semente. Uma montanha. Muito fogo no caminho."
+  },
+  "necromante": {
+   "nome": "Corvin",
+   "titulo": "o Desertor",
+   "frase": "Os mortos lá embaixo não querem servir. Querem descansar."
+  },
+  "assassino": {
+   "nome": "Vex",
+   "titulo": "da Guilda da Meia-Noite",
+   "frase": "Contrato é contrato. Não pergunto por quê. Ainda."
+  }
+ },
+ "chefes": {
+  "rei-ogro": {
+   "nome": "Gorrak",
+   "falas": {
+    "1": {
+     "padrao": [
+      [
+       "chefe",
+       "Ninguém sobe a montanha sem pagar o Gorrak. E hoje o preço é tudo."
+      ]
+     ],
+     "mago": [
+      [
+       "chefe",
+       "A bruxinha voltou com amigos? Vou precisar de uma jaula maior."
+      ],
+      [
+       "heroi",
+       "Não sou bruxa. E a jaula derreteu."
+      ]
+     ],
+     "guerreiro": [
+      [
+       "chefe",
+       "Um guarda do rei? Achei que tinham virado cinza junto com ele."
+      ],
+      [
+       "heroi",
+       "Sobrou o suficiente para você."
+      ]
+     ],
+     "assassino": [
+      [
+       "chefe",
+       "Cheiro de contrato. Quem quer o Gorrak morto?"
+      ],
+      [
+       "heroi",
+       "Muita gente. Eu só cheguei primeiro."
+      ]
+     ]
+    },
+    "2": {
+     "padrao": [
+      [
+       "chefe",
+       "Você de novo? Juro que já te esmaguei antes. Ou sonhei."
+      ]
+     ]
+    },
+    "3": {
+     "padrao": [
+      [
+       "chefe",
+       "Os cristais são do dragão! Quem tira um, paga com a cabeça."
+      ]
+     ],
+     "mago": [
+      [
+       "chefe",
+       "Esse cristal no seu cajado é o meu tributo, bruxinha!"
+      ],
+      [
+       "heroi",
+       "É de quem souber usar."
+      ]
+     ]
+    },
+    "4": {
+     "padrao": [
+      [
+       "chefe",
+       "Gorrak está cansado. Toda noite o mesmo herói, toda noite a mesma surra."
+      ]
+     ]
+    }
+   }
+  },
+  "senhor-da-cripta": {
+   "nome": "Aldemar",
+   "falas": {
+    "1": {
+     "padrao": [
+      [
+       "chefe",
+       "Mais almas para o meu reino. Ajoelhem-se: aqui ninguém sofre, ninguém parte."
+      ]
+     ],
+     "guerreiro": [
+      [
+       "chefe",
+       "Esse escudo... Bram? Você chegou cem anos atrasado."
+      ],
+      [
+       "heroi",
+       "Então vou fazer o serviço completo, Majestade."
+      ]
+     ],
+     "assassino": [
+      [
+       "chefe",
+       "O medalhão das adagas. Então a Guilda ainda honra os seus contratos."
+      ],
+      [
+       "heroi",
+       "Pago adiantado, Majestade. Cem anos de juros."
+      ]
+     ],
+     "necromante": [
+      [
+       "chefe",
+       "Corvin. Meu sacerdote disse que você fugiu. Voltou para servir?"
+      ],
+      [
+       "heroi",
+       "Voltei para soltar todo mundo."
+      ]
+     ]
+    },
+    "2": {
+     "padrao": [
+      [
+       "chefe",
+       "Eu conheço esse rosto. Quantas vezes você vai descer até aqui?"
+      ]
+     ],
+     "guerreiro": [
+      [
+       "chefe",
+       "Bram, eu fiz o pacto para salvar vocês. Era isso ou o fogo."
+      ],
+      [
+       "heroi",
+       "Você salvou os ossos, Majestade. Não as pessoas."
+      ]
+     ],
+     "assassino": [
+      [
+       "chefe",
+       "Fui eu que assinei, sabia? Na noite do fogo: 'se eu virar um monstro'."
+      ],
+      [
+       "heroi",
+       "Então considere isto o aviso de vencimento."
+      ]
+     ]
+    },
+    "3": {
+     "padrao": [
+      [
+       "chefe",
+       "Gorrak ainda paga o tributo? Covarde. Eu, pelo menos, paguei com a minha vida."
+      ]
+     ]
+    },
+    "4": {
+     "padrao": [
+      [
+       "chefe",
+       "O tempo está errado, vocês sentem? A noite do fogo se repete dentro de mim."
+      ]
+     ]
+    }
+   }
+  },
+  "dragao-do-cume": {
+   "nome": "Vharzul",
+   "falas": {
+    "1": {
+     "padrao": [
+      [
+       "chefe",
+       "Pequenos. Vocês sempre sobem. E sempre caem."
+      ]
+     ],
+     "mago": [
+      [
+       "chefe",
+       "Está carregando um pedaço de mim, menina. Devolva."
+      ],
+      [
+       "heroi",
+       "Vem buscar."
+      ]
+     ],
+     "elfa": [
+      [
+       "chefe",
+       "A elfa da floresta. Você cresceu."
+      ],
+      [
+       "heroi",
+       "E você ficou mais lento."
+      ]
+     ],
+     "espadachim": [
+      [
+       "heroi",
+       "Finalmente a bússola acertou."
+      ],
+      [
+       "chefe",
+       "Ela vai apontar para o seu túmulo."
+      ]
+     ]
+    },
+    "2": {
+     "padrao": [
+      [
+       "chefe",
+       "Outra vez no meu cume. Estou começando a gostar de vocês."
+      ]
+     ]
+    },
+    "3": {
+     "padrao": [
+      [
+       "chefe",
+       "Cada cristal é uma escama do meu coração. Vocês trazem pedaços de mim até aqui."
+      ]
+     ],
+     "mago": [
+      [
+       "chefe",
+       "Sente ele pulsando, menina? Ele quer voltar para casa."
+      ],
+      [
+       "heroi",
+       "Ele quer explodir na sua cara."
+      ]
+     ]
+    },
+    "4": {
+     "padrao": [
+      [
+       "chefe",
+       "Vocês sempre voltam. Eu também. Quem vocês acham que está ganhando?"
+      ]
+     ],
+     "elfa": [
+      [
+       "chefe",
+       "Cem anos, mil voltas. Você nunca vai me matar de verdade, elfa."
+      ],
+      [
+       "heroi",
+       "Então eu atiro mil e uma vezes."
+      ]
+     ],
+     "guerreiro": [
+      [
+       "chefe",
+       "Vocês sempre voltam. Eu também. Quem vocês acham que está ganhando?"
+      ],
+      [
+       "heroi",
+       "Se eu preciso morrer mil vezes para te deixar morto uma, que seja."
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "epilogos": {
+  "1": {
+   "guerreiro": "Bram finca o escudo do leão nas cinzas do dragão. \"Descanse, Eldmar.\" Ao acordar, o escudo está intacto ao lado da fogueira.",
+   "mago": "O cristal brilha mais forte perto do coração do dragão. Lyra estende a mão para tocar, e tudo fica branco.",
+   "elfa": "Pela primeira vez em cem anos, o vento não cheira a fumaça. Sylwen fecha os olhos só por um instante.",
+   "espadachim": "A bússola gira sem parar, sem rival à altura. Kaito ri. Ao acordar, ela aponta para o cume de novo.",
+   "bruxa_astral": "Morgana olha para o céu. O eclipse continua lá. \"Ainda não.\"",
+   "alquimista": "Ezra enche um frasco com o sangue do dragão e o guarda no cinto. Ao acordar, o frasco está vazio.",
+   "guardiao": "Ulmo planta a semente no cume, e um broto verde rompe a rocha negra. Ao acordar, a semente está de novo na sua mão.",
+   "necromante": "As almas das Catacumbas sobem livres, em silêncio. Ao acordar, Corvin as ouve chorar lá embaixo outra vez.",
+   "assassino": "Vex risca o último nome do contrato. Ao acordar, o papel está intacto, com uma linha nova em tinta fresca."
+  }
+ }
+}

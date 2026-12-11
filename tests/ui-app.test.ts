@@ -32,7 +32,7 @@ function enter(app: App, prefer?: string): void {
  * estes testes são do fluxo das telas, não de equilíbrio (o chefe derrota o baralho inicial).
  */
 function winFight(app: App): void {
-  app.update(100_000);
+  app.pularFalas(); app.update(100_000);
   const g = app.game as unknown as { state: Parameters<typeof chooseAction>[1]; dispatch(a: unknown): void };
   for (const e of g.state.enemies) e.hp = 1;
   while (g.state.phase === "player") {
@@ -330,6 +330,9 @@ describe("chefe e fim da run pela tela", () => {
     expect(app.game.encounter).toBe("dragao-do-cume");
     winFight(app);
     app.pointerDown(5, 5);
+    expect(app.screen).toBe("epilogo"); // o epílogo vem antes da tela de vitória
+    app.pointerDown(5, 5); // epílogo do herói
+    app.pointerDown(5, 5); // linha final
     expect(app.screen).toBe("won");
     expect(app.run.reward).toBeNull();
     expect(app.infoLines()[0]).toContain("Dragão do Cume");
@@ -346,6 +349,9 @@ describe("chefe e fim da run pela tela", () => {
     (app as unknown as { afterChange(b: string): void }).afterChange("map");
     winFight(app);
     app.pointerDown(5, 5);
+    expect(app.screen).toBe("epilogo"); // o epílogo vem antes da tela de vitória
+    app.pointerDown(5, 5); // epílogo do herói
+    app.pointerDown(5, 5); // linha final
     expect(app.screen).toBe("won");
     app.pointerDown(100, 100);
     expect(app.screen).toBe("map");

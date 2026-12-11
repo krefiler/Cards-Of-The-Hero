@@ -387,5 +387,245 @@
         "effects": []
       }
     ]
+  },
+  {
+    "id": "jaula-na-arena",
+    "name": "A Jaula na Arena",
+    "resumo": "liberte uma jovem maga presa por Gorrak",
+    "ato": 1,
+    "heroi": "mago",
+    "text": "Numa jaula de ossos, uma jovem de túnica chamuscada sopra um fiapo de gelo nas barras. 'Se já vai me soltar, rápido: o dono disso volta logo.'",
+    "options": [
+      {
+        "text": "Libertar",
+        "description": "Perde 6 de vida e ganha 1 poção",
+        "effects": [
+          {
+            "type": "loseHp",
+            "amount": 6
+          },
+          {
+            "type": "potion"
+          }
+        ]
+      },
+      {
+        "text": "Ignorar",
+        "description": "Nada acontece",
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "broto-na-pedra",
+    "name": "Broto na Pedra",
+    "resumo": "regue um broto brilhante com o seu sangue",
+    "ato": 1,
+    "heroi": "guardiao",
+    "text": "Numa laje nua, um broto verde brilha como se tivesse algo a provar. Ele parece ter sede, e não é de água.",
+    "options": [
+      {
+        "text": "Regar com sangue",
+        "description": "Perde 4 de vida e ganha +4 de vida máxima",
+        "effects": [
+          {
+            "type": "loseHp",
+            "amount": 4
+          },
+          {
+            "type": "maxHp",
+            "amount": 4
+          }
+        ]
+      },
+      {
+        "text": "Ignorar",
+        "description": "Nada acontece",
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "mercador-mascarado",
+    "name": "O Mercador Mascarado",
+    "resumo": "pague ouro por uma poção ou arrisque vida para barganhar",
+    "ato": 1,
+    "heroi": "alquimista",
+    "text": "Um vendedor de capuz vermelho e máscara de pano balança frascos numa carroça torta. 'Poções! Sem perguntas, e sem rosto também.'",
+    "options": [
+      {
+        "text": "Comprar",
+        "description": "Perde 35 de ouro e ganha 1 poção aleatória",
+        "effects": [
+          {
+            "type": "gold",
+            "amount": -35
+          },
+          {
+            "type": "potion"
+          }
+        ]
+      },
+      {
+        "text": "Barganhar",
+        "description": "Ganha 1 poção, com 50% de chance de perder 6 de vida",
+        "effects": [
+          {
+            "type": "potion"
+          },
+          {
+            "type": "chance",
+            "p": 0.5,
+            "then": [
+              {
+                "type": "loseHp",
+                "amount": 6
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "text": "Recusar",
+        "description": "Nada acontece",
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "duelista-na-ponte",
+    "name": "O Duelista na Ponte",
+    "resumo": "aceite um duelo para aprender com ele",
+    "ato": 2,
+    "heroi": "espadachim",
+    "text": "Um espadachim de lanterna na cintura bloqueia a ponte e saúda com a lâmina. 'Só passa quem me mostrar alguma coisa. Ou quem não ligar para a vergonha.'",
+    "options": [
+      {
+        "text": "Aceitar",
+        "description": "Perde 8 de vida e melhora 1 carta",
+        "effects": [
+          {
+            "type": "loseHp",
+            "amount": 8
+          },
+          {
+            "type": "upgradeCard"
+          }
+        ]
+      },
+      {
+        "text": "Recusar",
+        "description": "Nada acontece",
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "o-desertor",
+    "name": "O Desertor",
+    "resumo": "ajude um necromante em fuga",
+    "ato": 2,
+    "heroi": "necromante",
+    "text": "Um homem de manto roto tropeça entre as tumbas, olhando para trás. 'Meu mestre, o Sacerdote da Cripta, vai me fazer servir de novo. Eu pago, mas me esconda!'",
+    "options": [
+      {
+        "text": "Ajudar",
+        "description": "Paga 20 de ouro e começa o próximo combate com 1 Esqueleto aliado",
+        "effects": [
+          {
+            "type": "gold",
+            "amount": -20
+          },
+          {
+            "type": "nextCombat",
+            "ally": "esqueleto"
+          }
+        ]
+      },
+      {
+        "text": "Ignorar",
+        "description": "Nada acontece",
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "flecha-no-escuro",
+    "name": "Flecha no Escuro",
+    "resumo": "siga uma flecha que veio do nada",
+    "ato": 2,
+    "heroi": "elfa",
+    "text": "Uma flecha cruza o corredor e se crava na parede, a um palmo do seu nariz. Ninguém à vista, só uma pena fincada apontando para a escuridão.",
+    "options": [
+      {
+        "text": "Seguir",
+        "description": "No próximo combate, o inimigo com menos vida começa com 10 de dano",
+        "effects": [
+          {
+            "type": "nextCombat",
+            "damageLowest": 10
+          }
+        ]
+      },
+      {
+        "text": "Ignorar",
+        "description": "Nada acontece",
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "contrato-na-parede",
+    "name": "Contrato na Parede",
+    "resumo": "um bilhete espetado por uma adaga",
+    "ato": 2,
+    "heroi": "assassino",
+    "text": "Um bilhete está pregado na parede por uma adaga de cabo negro: 'Gorrak: pago. Próximo: o rei.' A letra é elegante. A tinta ainda está fresca.",
+    "options": [
+      {
+        "text": "Pegar a adaga",
+        "description": "Ganha 1 relíquia comum e perde 5 de vida",
+        "effects": [
+          {
+            "type": "relic",
+            "rarity": "common"
+          },
+          {
+            "type": "loseHp",
+            "amount": 5
+          }
+        ]
+      },
+      {
+        "text": "Deixar",
+        "description": "Nada acontece",
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "a-estrela-que-fala",
+    "name": "A Estrela que Fala",
+    "resumo": "ouça uma voz vinda do céu",
+    "ato": 3,
+    "heroi": "bruxa_astral",
+    "text": "Uma estrela pisca fora do compasso e, de repente, tem voz: 'Pssst. O eclipse vem aí. Eu avisaria com mais jeito, mas estou a anos-luz daqui.'",
+    "options": [
+      {
+        "text": "Ouvir",
+        "description": "No próximo combate, compra 2 cartas a mais no 1º turno",
+        "effects": [
+          {
+            "type": "nextCombat",
+            "draw": 2
+          }
+        ]
+      },
+      {
+        "text": "Ignorar",
+        "description": "Nada acontece",
+        "effects": []
+      }
+    ]
   }
 ]

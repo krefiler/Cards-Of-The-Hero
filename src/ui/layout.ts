@@ -211,6 +211,7 @@ export function intentRect(index: number, total = 3, defId?: string, ids?: (stri
   // Larga como o inimigo, mas nunca invadindo a coluna do vizinho (as faixas de intenção não se sobrepõem).
   let w = Math.max(r.w + 8, 40);
   for (let k = 0; k < total; k++) if (k !== index) w = Math.min(w, Math.max(30, 2 * Math.abs(enemyPlace(k, total, ids).cx - cx) - 2));
+  w = Math.max(30, Math.min(w, 2 * (W - 2 - cx), 2 * (cx - 2))); // perto da borda da tela, estreita em vez de deslocar (senão invade o vizinho)
   return { x: Math.round(Math.min(W - 2 - w, Math.max(2, cx - w / 2))), y: INTENCAO_Y, w, h: INTENCAO_H };
 }
 
@@ -624,7 +625,7 @@ export const BALANCED_BUTTON: Rect = { x: 266, y: 218, w: 102, h: 18 };
 // ---------- Tela inicial e desbloqueios ----------
 
 export function titleButtonRect(index: number): Rect {
-  return { x: 160, y: 54 + index * 22, w: 160, h: 18 };
+  return { x: 160, y: 48 + index * 20, w: 160, h: 17 };
 }
 
 export function titleButtonAt(count: number, x: number, y: number): number {
@@ -809,4 +810,19 @@ export function contaLayout(nCampos: number, comAceite: boolean, nBotoes: number
   const botoes: Rect[] = [];
   for (let i = 0; i < nBotoes; i++) botoes.push({ x: 150, y: y + i * passo, w: 180, h: 16 });
   return { campos, aceite, textoDePrivacidade, links, botoes, linhasY: y + nBotoes * passo + 2 };
+}
+
+// ---------- Lore: fala antes do chefe, epílogo e Diário ----------
+
+/** Caixa de diálogo antes do chefe (embaixo, sobre a mão) e o botão "Pular" no canto dela. */
+export const FALA_BOX: Rect = { x: 40, y: 142, w: 400, h: 92 };
+export const FALA_PULAR: Rect = { x: FALA_BOX.x + FALA_BOX.w - 52, y: FALA_BOX.y + 4, w: 48, h: 13 };
+/** Abas do Diário (Heróis, Bestiário) e a área rolável embaixo delas. */
+export const DIARIO_ABAS: Rect[] = [{ x: 16, y: 22, w: 96, h: 14 }, { x: 116, y: 22, w: 96, h: 14 }];
+export const DIARIO_VIEW: Rect = { x: 16, y: 42, w: 448, h: 198 };
+export const DIARIO_HEROI_H = 74;
+export const DIARIO_BICHO_H = 17;
+
+export function diarioAbaAt(x: number, y: number): number {
+  return DIARIO_ABAS.findIndex((r) => inside(r, x, y));
 }

@@ -57,7 +57,7 @@ describe("texto que não cabe", () => {
     expect(wrapLines(measure, "aa bb cc dd", 30)).toEqual(["aa bb", "cc dd"]);
     expect(wrapLines(measure, "Tempestades", 30)).toEqual(["Tempe-", "stades"]);
     expect(wrapLines(measure, "Tempestades", 20)).toEqual(["Tem-", "pes-", "tad-", "es"]);
-    for (const line of wrapLines(measure, "Mago das Tempestades corajoso", 40)) expect(measure(line)).toBeLessThanOrEqual(40);
+    for (const line of wrapLines(measure, "Arauto da Tempestade corajoso", 40)) expect(measure(line)).toBeLessThanOrEqual(40);
   });
 
   it("limita o número de linhas e marca o corte", () => {

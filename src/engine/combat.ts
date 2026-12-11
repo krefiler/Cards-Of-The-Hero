@@ -6,7 +6,7 @@ import { enemyAscension } from "./ascension";
 import { modifiedCard, takeOncePerCombat } from "./modifiers";
 import { scaleDown, spawnEnemy } from "./scaling";
 import { calcDamage } from "./statuses";
-import { alvoDoAtaque, aliadosVivos } from "./aliados";
+import { alvoDoAtaque, aliadosVivos, invocarAliados } from "./aliados";
 import { cartaDoAssassino, custoDoAssassino, gastarPassoLeve, prepararSombra, talentosDaCarta } from "./assassino";
 import { custoDaMaga, extrasDaMaga, gastarTalentosDaMaga } from "./maga";
 import { cartaDaElfa, custoDaElfa, extrasDaElfa, gastarTalentosDaElfa } from "./elfa";
@@ -42,6 +42,8 @@ export interface CombatOptions {
   revive?: number | null;
   /** Espaços de poção (padrão: os de `content.run`). */
   potionSlots?: number;
+  /** Preparo vindo de um evento da run: aliado inicial, dano no inimigo de menos vida, cartas a mais no 1º turno. */
+  preparo?: { ally?: string; damageLowest?: number; draw?: number };
 }
 
 export function createCombat(content: Content, opts: CombatOptions): StepResult {
@@ -64,7 +66,7 @@ export function createCombat(content: Content, opts: CombatOptions): StepResult 
     drawPile: [], hand: [], discardPile: [], exhaustPile: [], powerPile: [], enemies: [], allies: [],
     relics: [...(opts.relics ?? [])], relicUsed: [], potions: [...(opts.potions ?? [])], goldGained: 0, pending: null,
     kind: opts.kind ?? "normal", ascension: opts.ascension ?? 0,
-    stats: { cardsThisTurn: 0, maxCardsInTurn: 0, reactions: 0, attacksThisTurn: 0 },
+    stats: { cardsThisTurn: 0, maxCardsInTurn: 0, reactions: 0, attacksThisTurn: 0, potionsUsed: 0 },
     modifiers: [...(opts.modifiers ?? [])], modsUsed: [], revive: opts.revive ?? null, reviveUsed: false,
     potionSlots: opts.potionSlots ?? content.run.potionSlots, spent: [], combo: 0, fase: character.fasesDaLua ? 0 : null, instabilidade: character.instabilidade ? 0 : null, turnUsed: [],
     ...(character.almas ? { almas: 0 } : {}),
@@ -96,8 +98,18 @@ export function createCombat(content: Content, opts: CombatOptions): StepResult 
   }
   state.enemies.forEach((_, i) => chooseNextAction(ctx, i));
 
+  const preparo = opts.preparo;
+  if (preparo?.ally) invocarAliados(ctx, preparo.ally, 1);
+  if (preparo?.damageLowest) {
+    const vivos = state.enemies.filter((e) => e.hp > 0);
+    const alvo = vivos.reduce<typeof vivos[number] | undefined>((m, e) => (!m || e.hp < m.hp ? e : m), undefined);
+    if (alvo) alvo.hp = Math.max(1, alvo.hp - preparo.damageLowest); // começa ferido, mas a luta não acaba antes de começar
+  }
+  const compraExtra = preparo?.draw ?? 0;
+  state.player.handSize += compraExtra;
   enqueue(ctx, [{ type: "startPlayerTurn" }]);
   drain(ctx);
+  state.player.handSize -= compraExtra; // só o 1º turno compra a mais
   return { state: ctx.state, events: ctx.events };
 }
 
@@ -256,6 +268,7 @@ export function usePotion(content: Content, state: CombatState, slot: number, ta
   }
   const ctx = cloneCtx(content, state);
   ctx.state.potions.splice(slot, 1);
+  ctx.state.stats.potionsUsed += 1;
   ctx.events.push(
     def.target === "enemy" ? { type: "potion", slot, potion: id, targetIndex } : { type: "potion", slot, potion: id },
   );

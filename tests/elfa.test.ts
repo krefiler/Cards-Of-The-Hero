@@ -629,7 +629,7 @@ describe("seleção de personagem com três opções", () => {
   it("a tela de escolha tem seis retratos na grade (3 colunas), dentro da tela", () => {
     const app = mk();
     toSelect(app);
-    expect(app.characters.map((c) => c.id)).toEqual(["guerreiro", "mago", ELFA, "espadachim", "bruxa_astral", "alquimista", "guardiao", "necromante", "assassino"]);
+    expect(app.characters.map((c) => c.id)).toEqual(["guerreiro", "mago", "guardiao", "alquimista", "espadachim", "necromante", ELFA, "assassino", "bruxa_astral"]);
     const rects = [0, 1, 2, 3, 4, 5].map((i) => characterTileRect(i));
     for (const r of rects) {
       expect(r.x).toBeGreaterThanOrEqual(0);
@@ -644,14 +644,14 @@ describe("seleção de personagem com três opções", () => {
     liberacao.personagens = false; // aqui valem as regras de desbloqueio (o interruptor temporário volta no afterEach)
     const app = mk();
     toSelect(app);
-    app.pickCharacter(2);
+    app.pickCharacter(6);
     expect(app.screen).toBe("select");
     expect(app.notice).toMatch(/bloqueado/);
     expect(app.notice).toMatch(/chefe do ato 2/);
-    app.keyDown("3");
+    app.keyDown("7");
     app.keyDown("Enter");
     expect(app.screen).toBe("select");
-    const r = characterTileRect(2);
+    const r = characterTileRect(6);
     app.pointerDown(r.x + 5, r.y + 5);
     expect(app.screen).toBe("select");
     app.pointerMove(r.x + 5, r.y + 5);
@@ -661,11 +661,11 @@ describe("seleção de personagem com três opções", () => {
   it("liberada, a Elfa começa a run com a vida, o baralho e a relíquia dela", () => {
     const app = mk({ ...createProfile(), unlocked: ["chefe-do-ato-2"] });
     toSelect(app);
-    const panel = characterTileRect(2);
+    const panel = characterTileRect(6);
     app.pointerMove(panel.x + 5, panel.y + 5);
     expect(app.infoLines()[0]).toMatch(/^Elfa: 84 PV, 10 cartas/);
     expect(app.infoLines()[1]).toContain("Aljava Antiga");
-    app.keyDown("3");
+    app.keyDown("7");
     app.keyDown("Enter");
     expect(app.screen).toBe("map");
     expect(app.run).toMatchObject({ character: ELFA, hp: 84, maxHp: 84, relics: ["aljava-antiga"] });
@@ -674,7 +674,7 @@ describe("seleção de personagem com três opções", () => {
 
   it("a mesma semente dá o mesmo mapa para os três personagens", () => {
     const full = { ...createProfile(), unlocked: ["chefe-do-ato-1", "chefe-do-ato-2"] };
-    const maps = ["1", "2", "3"].map((k) => {
+    const maps = ["1", "2", "7"].map((k) => {
       const app = mk(full);
       toSelect(app);
       app.keyDown(k);
@@ -719,7 +719,7 @@ describe("desbloqueio da Elfa: vencer o chefe do ato 2 com qualquer personagem",
   it("derrotar o chefe do ato 2 libera a Elfa — com o Guerreiro e com o Mago", () => {
     for (const character of ["guerreiro", "mago"]) {
       const r = evaluateCombatEnd(C, createProfile(), bossWin(character, 2));
-      expect(ids(r), character).toEqual(["chefe-do-ato-2"]);
+      expect(ids(r), character).toEqual(["chefe-do-ato-2", "chegar-ao-ato-3"]); // o da Elfa e o da Bruxa Astral
       expect(isCharacterUnlocked(C, r.profile, ELFA)).toBe(true);
       expect(isCharacterUnlocked(C, r.profile, "mago")).toBe(false); // o do ato 1 é outro marco
     }
@@ -731,7 +731,7 @@ describe("desbloqueio da Elfa: vencer o chefe do ato 2 com qualquer personagem",
     expect(ids(evaluateCombatEnd(C, p, bossWin("guerreiro", 2, "elite")))).toEqual([]);
     expect(ids(evaluateCombatEnd(C, p, bossWin("guerreiro", 2, "normal")))).toEqual([]);
     expect(ids(evaluateCombatEnd(C, p, bossWin("guerreiro", 2, "boss", "lost")))).toEqual([]);
-    expect(ids(evaluateCombatEnd(C, p, bossWin("guerreiro", 1)))).toEqual(["chefe-do-ato-1"]); // só o Mago
+    expect(ids(evaluateCombatEnd(C, p, bossWin("guerreiro", 1)))).toEqual(["chefe-do-ato-1", "chegar-ao-ato-2"]); // o Mago e o Necromante
     expect(isCharacterUnlocked(C, evaluateCombatEnd(C, p, bossWin("guerreiro", 1)).profile, ELFA)).toBe(false);
   });
 
@@ -742,7 +742,7 @@ describe("desbloqueio da Elfa: vencer o chefe do ato 2 com qualquer personagem",
     expect(app.run.locked).toContain(ELFA);
     app.run = { ...app.run, act: 2, phase: "combat", position: { floor: 12, index: 0 }, path: [{ floor: 12, index: 0 }] } as typeof app.run;
     (app as unknown as { afterChange(p: string): void }).afterChange("map");
-    app.update(100_000);
+    app.pularFalas(); app.update(100_000);
     const g = app.game as unknown as { state: CombatState; dispatch(a: unknown): void };
     expect(g.state.kind).toBe("boss");
     expect(g.state.act).toBe(2);

@@ -52,80 +52,29 @@
     "spriteAnimado": "maga"
   },
   {
-    "id": "elfa",
-    "name": "Elfa",
-    "maxHp": 84,
-    "maxEnergy": 3,
-    "handSize": 5,
-    "starterDeck": [
-      "flecha",
-      "flecha",
-      "flecha",
-      "flecha",
-      "salto-para-tras",
-      "salto-para-tras",
-      "salto-para-tras",
-      "arco-tenso",
-      "marcar-alvo",
-      "tiro-rapido"
-    ],
-    "startingRelic": "aljava-antiga",
-    "funcao": "Marca e Mira",
-    "dificuldade": 2,
-    "cor": "#38b764",
-    "description": "Marca e Mira: marque o alvo, segure a mão e solte um tiro enorme.",
-    "mira": true
-  },
-  {
-    "id": "espadachim",
-    "name": "Espadachim Arcano",
+    "id": "guardiao",
+    "spriteAnimado": "guardiao_silvestre",
+    "name": "Guardião Silvestre",
     "maxHp": 72,
     "maxEnergy": 3,
     "handSize": 5,
     "starterDeck": [
-      "golpe-de-espada",
-      "golpe-de-espada",
-      "golpe-de-espada",
-      "golpe-de-espada",
-      "guarda",
-      "guarda",
-      "guarda",
-      "guarda",
-      "corte-arcano",
-      "postura-arcana"
+      "golpe-de-cajado",
+      "golpe-de-cajado",
+      "golpe-de-cajado",
+      "golpe-de-cajado",
+      "casca",
+      "casca",
+      "casca",
+      "casca",
+      "lancas-de-raiz",
+      "esporos-aliados"
     ],
-    "startingRelic": "bussola-arcana",
-    "spriteAnimado": "espadachim_arcano",
-    "description": "Dano em sequência: cada carta jogada reforça o Combo. Gaste Carga Arcana em golpes enormes.",
-    "funcao": "Combo e golpes finais",
+    "startingRelic": "semente-ancestral",
+    "description": "Aliados: invoque criaturas da floresta que crescem a cada turno, provocam os inimigos e atacam no fim do turno.",
+    "funcao": "Defesa, suporte e invocação",
     "dificuldade": 2,
-    "cor": "#41a6f6"
-  },
-  {
-    "id": "bruxa_astral",
-    "name": "Bruxa Astral",
-    "maxHp": 70,
-    "maxEnergy": 3,
-    "handSize": 5,
-    "starterDeck": [
-      "projetil-estelar",
-      "projetil-estelar",
-      "projetil-estelar",
-      "projetil-estelar",
-      "veu-estelar",
-      "veu-estelar",
-      "veu-estelar",
-      "veu-estelar",
-      "pulso-lunar",
-      "girar-astros"
-    ],
-    "startingRelic": "astrolabio-de-prata",
-    "fasesDaLua": true,
-    "spriteAnimado": "bruxa_astral",
-    "description": "Fases da lua: ataque na Cheia, compre na Crescente e defenda na Minguante.",
-    "funcao": "Fases da Lua",
-    "dificuldade": 3,
-    "cor": "#a77bf0"
+    "cor": "#e8863a"
   },
   {
     "id": "alquimista",
@@ -154,29 +103,29 @@
     "cor": "#a7f070"
   },
   {
-    "id": "guardiao",
-    "spriteAnimado": "guardiao_silvestre",
-    "name": "Guardião Silvestre",
+    "id": "espadachim",
+    "name": "Espadachim Arcano",
     "maxHp": 72,
     "maxEnergy": 3,
     "handSize": 5,
     "starterDeck": [
-      "golpe-de-cajado",
-      "golpe-de-cajado",
-      "golpe-de-cajado",
-      "golpe-de-cajado",
-      "casca",
-      "casca",
-      "casca",
-      "casca",
-      "lancas-de-raiz",
-      "esporos-aliados"
+      "golpe-de-espada",
+      "golpe-de-espada",
+      "golpe-de-espada",
+      "golpe-de-espada",
+      "guarda",
+      "guarda",
+      "guarda",
+      "guarda",
+      "corte-arcano",
+      "postura-arcana"
     ],
-    "startingRelic": "semente-ancestral",
-    "description": "Aliados: invoque criaturas da floresta que crescem a cada turno, provocam os inimigos e atacam no fim do turno.",
-    "funcao": "Defesa, suporte e invocação",
+    "startingRelic": "bussola-arcana",
+    "spriteAnimado": "espadachim_arcano",
+    "description": "Dano em sequência: cada carta jogada reforça o Combo. Gaste Carga Arcana em golpes enormes.",
+    "funcao": "Combo e golpes finais",
     "dificuldade": 2,
-    "cor": "#e8863a"
+    "cor": "#41a6f6"
   },
   {
     "id": "necromante",
@@ -205,6 +154,31 @@
     "cor": "#6b3fa0"
   },
   {
+    "id": "elfa",
+    "name": "Elfa",
+    "maxHp": 84,
+    "maxEnergy": 3,
+    "handSize": 5,
+    "starterDeck": [
+      "flecha",
+      "flecha",
+      "flecha",
+      "flecha",
+      "salto-para-tras",
+      "salto-para-tras",
+      "salto-para-tras",
+      "arco-tenso",
+      "marcar-alvo",
+      "tiro-rapido"
+    ],
+    "startingRelic": "aljava-antiga",
+    "funcao": "Marca e Mira",
+    "dificuldade": 2,
+    "cor": "#38b764",
+    "description": "Marca e Mira: marque o alvo, segure a mão e solte um tiro enorme.",
+    "mira": true
+  },
+  {
     "id": "assassino",
     "name": "Assassino",
     "spriteAnimado": "assassino",
@@ -229,5 +203,31 @@
     "funcao": "Dano e velocidade",
     "dificuldade": 3,
     "cor": "#8a1c2b"
+  },
+  {
+    "id": "bruxa_astral",
+    "name": "Bruxa Astral",
+    "maxHp": 70,
+    "maxEnergy": 3,
+    "handSize": 5,
+    "starterDeck": [
+      "projetil-estelar",
+      "projetil-estelar",
+      "projetil-estelar",
+      "projetil-estelar",
+      "veu-estelar",
+      "veu-estelar",
+      "veu-estelar",
+      "veu-estelar",
+      "pulso-lunar",
+      "girar-astros"
+    ],
+    "startingRelic": "astrolabio-de-prata",
+    "fasesDaLua": true,
+    "spriteAnimado": "bruxa_astral",
+    "description": "Fases da lua: ataque na Cheia, compre na Crescente e defenda na Minguante.",
+    "funcao": "Fases da Lua",
+    "dificuldade": 3,
+    "cor": "#a77bf0"
   }
 ]

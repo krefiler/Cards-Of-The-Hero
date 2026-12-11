@@ -452,20 +452,20 @@ describe("as mecânicas são genéricas", () => {
 // ---------------------------------------------------------------- Seleção, interface e visual
 
 describe("seleção de herói e interface", () => {
-  const mk = (profile = createProfile()) =>
+  const mk = (profile = fullProfile(C)) =>
     new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: undefined, profile }, () => 9);
 
   it("a tela de escolha tem a grade de retratos, e o Espadachim começa liberado", () => {
     const app = mk();
     app.pressTitle(app.titleButtons.findIndex((b) => b.id === "new"));
-    expect(app.characters.map((c) => c.id)).toEqual(["guerreiro", "mago", "elfa", ESP, "bruxa_astral", "alquimista", "guardiao", "necromante", "assassino"]);
+    expect(app.characters.map((c) => c.id)).toEqual(["guerreiro", "mago", "guardiao", "alquimista", ESP, "necromante", "elfa", "assassino", "bruxa_astral"]);
     const rects = [0, 1, 2, 3, 4, 5].map((i) => characterTileRect(i));
     for (const r of rects) {
       expect(r.x).toBeGreaterThanOrEqual(0);
       expect(r.x + r.w).toBeLessThanOrEqual(480);
     }
     expect(rects[1]!.x).toBeGreaterThanOrEqual(rects[0]!.x + rects[0]!.w);
-    app.keyDown("4");
+    app.keyDown("5");
     app.keyDown("Enter");
     expect(app.screen).toBe("map");
     expect(app.run).toMatchObject({ character: ESP, hp: 72, maxHp: 72, relics: ["bussola-arcana"] });

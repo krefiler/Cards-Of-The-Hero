@@ -207,7 +207,7 @@ function tela() {
 async function selecao() {
   const app = new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: new MemoryStore(), profile: fullProfile(C) }, () => 9);
   app.pressTitle(app.titleButtons.findIndex((b) => b.id === "new"));
-  app.keyDown("4"); // seleciona o Espadachim (o painel da direita mostra o card dele)
+  app.keyDown("5"); // seleciona o Espadachim (o painel da direita mostra o card dele)
   const { ctx, calls, texts } = tela();
   const renderer = new Renderer(ctx, app, 1, undefined, undefined, (u, r) => carregarRetratos(u, retDeps(), r));
   const frame = () => { app.update(16); renderer.frame(); };
@@ -396,7 +396,7 @@ describe("ícone do herói em listas e menus", () => {
   it("o resumo da run mostra o ícone de 48 px do herói", async () => {
     const app = new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: new MemoryStore(), profile: fullProfile(C) }, () => 9);
     app.pressTitle(app.titleButtons.findIndex((b) => b.id === "new"));
-    app.keyDown("4");
+    app.keyDown("5");
     app.keyDown("Enter");
     app.pressTitle(app.titleButtons.findIndex((b) => b.id === "abandon"));
     app.pressTitle(app.titleButtons.findIndex((b) => b.id === "abandon"));

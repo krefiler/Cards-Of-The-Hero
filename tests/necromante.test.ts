@@ -35,8 +35,8 @@ describe("dados do Necromante", () => {
     expect([deck.length, n("toque-sombrio"), n("manto-de-ossos"), n("erguer-esqueleto"), n("sacrificio")]).toEqual([10, 3, 4, 2, 1]);
   });
 
-  it("está liberado como os outros (nenhum marco o bloqueia)", () => {
-    expect(C.unlocks.some((u) => u.reward.type === "character" && u.reward.ids.includes(NC))).toBe(false);
+  it("é liberado ao chegar ao Ato 2 (vencer o chefe do Ato 1)", () => {
+    expect(C.unlocks.find((u) => u.reward.type === "character" && u.reward.ids.includes(NC))).toMatchObject({ id: "chegar-ao-ato-2", condition: { type: "bossDefeated", act: 1 } });
   });
 
   it("30 cartas (4 iniciais), todas com descrição e versão melhorada com descrição", () => {

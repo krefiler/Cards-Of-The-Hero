@@ -1,6 +1,6 @@
 // Tela de escolha de personagem (grade de retratos + painel do selecionado) e os dados que ela usa.
 import { afterEach, describe, expect, it } from "vitest";
-import { createProfile } from "../src/engine";
+import { createProfile, fullProfile } from "../src/engine";
 import { content as C } from "../src/data";
 import { App } from "../src/ui/app";
 import { liberacao } from "../src/ui/liberacao";
@@ -10,7 +10,7 @@ import { MemoryStore } from "../src/ui/storage";
 
 afterEach(() => { liberacao.personagens = true; });
 
-const mk = (profile = createProfile()) => {
+const mk = (profile = fullProfile(C)) => {
   const app = new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: new MemoryStore(), profile }, () => 9);
   app.pressTitle(app.titleButtons.findIndex((b) => b.id === "new"));
   return app;
@@ -53,16 +53,16 @@ describe("grade de retratos", () => {
 
   it("clicar seleciona sem começar; o botão Jogar e o Enter confirmam", () => {
     const app = mk();
-    const r = characterTileRect(4);
+    const r = characterTileRect(8);
     app.pointerDown(r.x + 5, r.y + 5);
-    expect([app.screen, app.selected]).toEqual(["select", 4]);
+    expect([app.screen, app.selected]).toEqual(["select", 8]);
     app.pointerDown(SELECT_PLAY_BUTTON.x + 3, SELECT_PLAY_BUTTON.y + 3);
     expect([app.screen, app.run.character]).toEqual(["map", "bruxa_astral"]);
   });
 
   it("o painel mostra o nome inteiro, função, dificuldade, mecânica e o baralho do selecionado", () => {
     const app = mk();
-    app.keyDown("6");
+    app.keyDown("4");
     const t = desenhar(app);
     expect(t).toContain("Alquimista Errante");
     expect(t).toContain("Controle e dano em área");
@@ -74,7 +74,7 @@ describe("grade de retratos", () => {
 
   it("bloqueado: aparece o requisito, o botão fica desligado e Enter não começa a run", () => {
     liberacao.personagens = false;
-    const app = mk();
+    const app = mk(createProfile());
     app.keyDown("2"); // Mago: bloqueado no perfil novo
     const t = desenhar(app);
     expect(t).toContain("BLOQUEADO");

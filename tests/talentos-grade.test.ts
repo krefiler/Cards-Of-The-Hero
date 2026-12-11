@@ -341,7 +341,8 @@ describe("outras telas com listas", () => {
     expect(r.y + r.h).toBeLessThanOrEqual(LIST_VIEW.y + LIST_VIEW.h);
     app.wheel(-1);
     app.pointerMove(r.x + 5, r.y + 5);
-    expect(listRowIndexAt(n, 30, unlockRowRect(2, app.listScroll).y + 4, app.listScroll)).toBe(2);
+    const visivel = Math.floor(app.listScroll / LIST_ROW_H) + 1; // uma linha que está na área rolável
+    expect(listRowIndexAt(n, 30, unlockRowRect(visivel, app.listScroll).y + 4, app.listScroll)).toBe(visivel);
   });
 
   it("Santuário do Herói: as 7 melhorias cabem sem rolar; se vierem mais, rola", () => {

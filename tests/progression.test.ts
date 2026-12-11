@@ -4,7 +4,7 @@ import { liberacao } from "../src/ui/liberacao";
 
 afterEach(() => { liberacao.personagens = true; });
 import {
-  EngineError, PROFILE_VERSION, buyPotion, SAVE_FORMAT, SAVE_VERSION, activeModifiers, buildContent, buyTalent, buyWorkshop, campfireHealAmount,
+  EngineError, PROFILE_VERSION, MARCOS_DOS_HEROIS_NOVOS, buyPotion, SAVE_FORMAT, SAVE_VERSION, activeModifiers, buildContent, buyTalent, buyWorkshop, campfireHealAmount,
   cappedHpBonus, claimHeritage, combatOptions, createCombat, createProfile, createRun, endTurn, enterRoom, essenceFor, evaluateCombatEnd,
   evaluateRunEnd, finishCombat, floorsCleared, levelFromXp, levelProgress, lockedIds, modifiedCard, playCard, potionSlotsOf, removalPrice,
   restoreProfile, restoreRun, serializeProfile, serializeRun, settleRun, sumModifiers, talentPoints, talentsOf, workshopCost,
@@ -599,7 +599,7 @@ describe("save e perfil restauram igual", () => {
   it("perfil de versão 1 (sem melhorias) é migrado sem perder nada; outras versões só avisam", () => {
     const old = { runs: 3, wins: { guerreiro: 1 }, best: {}, unlocked: ["chefe-do-ato-1"], ascension: { guerreiro: 1 } };
     const r = restoreProfile(JSON.stringify({ format: "cards-of-the-hero/profile", version: 1, profile: old }));
-    expect(r).toEqual({ ok: true, profile: { ...createProfile(), ...old } });
+    expect(r).toEqual({ ok: true, profile: { ...createProfile(), ...old, unlocked: [...old.unlocked, ...MARCOS_DOS_HEROIS_NOVOS] } }); // quem já jogava tinha todos os heróis
     expect(restoreProfile(JSON.stringify({ format: "cards-of-the-hero/profile", version: 9, profile: old }))).toMatchObject({ ok: false, reason: "version" });
     expect(restoreProfile(JSON.stringify({ format: "cards-of-the-hero/profile", version: 2, profile: { ...full, talents: { guerreiro: { a: "x" } } } }))).toMatchObject({ ok: false });
     expect(restoreProfile(JSON.stringify({ format: "cards-of-the-hero/profile", version: 2, profile: { ...full, essence: 1.5 } }))).toMatchObject({ ok: false });
@@ -711,10 +711,10 @@ describe("telas: resumo, árvore de talentos, Santuário do Herói e personagem"
 
   it("personagem: mostra nível e XP de cada personagem liberado; setas trocam", () => {
     liberacao.personagens = false; // aqui valem as regras de desbloqueio (o interruptor temporário volta no afterEach)
-    const app = mkApp(profile({ unlocked: ["chefe-do-ato-1"], xp: { guerreiro: 130, mago: 0 } }));
+    const app = mkApp(profile({ unlocked: ["chefe-do-ato-1", ...MARCOS_DOS_HEROIS_NOVOS], xp: { guerreiro: 130, mago: 0 } }));
     press(app, "characters");
     expect(app.screen).toBe("character");
-    expect(app.viewable.map((c) => c.id)).toEqual(["guerreiro", "mago", "espadachim", "bruxa_astral", "alquimista", "guardiao", "necromante", "assassino"]); // a Elfa está bloqueada
+    expect(app.viewable.map((c) => c.id)).toEqual(["guerreiro", "mago", "guardiao", "alquimista", "espadachim", "necromante", "assassino", "bruxa_astral"]); // a Elfa está bloqueada
     expect(app.infoLines()[0]).toMatch(/Guerreiro: nível 2, 1 Ponto de Talento livre/);
     app.keyDown("ArrowRight");
     expect(app.viewed.id).toBe("mago");

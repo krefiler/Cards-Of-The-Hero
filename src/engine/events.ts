@@ -52,13 +52,25 @@ const EVENT_SALT = 0x3e0000;
 export function startEvent(content: Content, r: RunState, floor: number, index: number): void {
   const act = content.acts[r.act - 1]!;
   const open = act.eventPool.filter((id) => !r.locked.includes(id));
-  let pool = open.filter((id) => !r.seenEvents.includes(id));
-  if (pool.length === 0) {
-    r.seenEvents = r.seenEvents.filter((id) => !open.includes(id));
-    pool = open;
-  }
   const rng = createRng(deriveSeed(r.seed, EVENT_SALT + r.act * 10_000 + floor * 100 + index));
-  const id = pool[nextInt(rng, pool.length)]!;
+  // Prenúncio: enquanto o herói que ele anuncia está bloqueado, o evento tem prioridade no ato dele (um por sala, ainda não visto nesta run).
+  const prenuncios = Object.values(content.events).filter((e) => e.ato === r.act && e.heroi !== undefined);
+  const prioritarios = prenuncios.filter((e) => r.locked.includes(e.heroi!) && !r.seenEvents.includes(e.id));
+  let id: string;
+  if (prioritarios.length > 0) id = prioritarios[nextInt(rng, prioritarios.length)]!.id;
+  else {
+    // Com o herói liberado, o prenúncio entra no pool normal com 1/3 do peso (peso 1 contra 3).
+    const entradas = [...open, ...prenuncios.filter((e) => !r.locked.includes(e.heroi!)).map((e) => e.id)];
+    let pool = entradas.filter((x) => !r.seenEvents.includes(x));
+    if (pool.length === 0) {
+      r.seenEvents = r.seenEvents.filter((x) => !entradas.includes(x));
+      pool = entradas;
+    }
+    const peso = (x: string) => (content.events[x]!.heroi !== undefined ? 1 : 3);
+    let roll = nextInt(rng, pool.reduce((s, x) => s + peso(x), 0));
+    id = pool[pool.length - 1]!;
+    for (const x of pool) { if (roll < peso(x)) { id = x; break; } roll -= peso(x); }
+  }
   r.seenEvents.push(id);
   r.event = { id, chosen: null, prompt: null, rest: [], log: [], done: false };
   r.phase = "event";
@@ -214,6 +226,17 @@ function applyInstant(content: Content, r: RunState, e: EventEffect): void {
       if (!pick || r.potions.length >= potionSlotsOf(content, r)) break;
       r.potions.push(pick.id);
       log.push(`Ganhou a poção ${pick.name}.`);
+      break;
+    }
+    case "maxHp":
+      r.maxHp += e.amount;
+      r.hp += e.amount;
+      r.vidaDeEventos = (r.vidaDeEventos ?? 0) + e.amount;
+      log.push(`Vida máxima +${e.amount}.`);
+      break;
+    case "nextCombat": {
+      r.proximoCombate = { ...r.proximoCombate, ...(e.ally ? { ally: e.ally } : {}), ...(e.damageLowest ? { damageLowest: e.damageLowest } : {}), ...(e.draw ? { draw: e.draw } : {}) };
+      log.push(e.ally ? "Um aliado vai lutar ao seu lado no próximo combate." : e.damageLowest ? "O inimigo mais frágil já começa ferido no próximo combate." : `Você compra ${e.draw} cartas a mais no 1º turno do próximo combate.`);
       break;
     }
     default:

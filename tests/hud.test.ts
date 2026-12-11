@@ -118,7 +118,7 @@ describe("HUD: bugs do Assassino contra o Senhor da Cripta", () => {
     const ids = ["senhor-da-cripta", "esqueleto", "esqueleto"];
     const faixas = [0, 1, 2].map((i) => intentRect(i, 3, ids[i], ids));
     faixas.forEach((a, i) => faixas.forEach((b, j) => { if (i < j) expect(sobrepoe(a, b), `${i} x ${j}`).toBe(false); }));
-    for (const f of faixas) expect(f.y).toBe(INTENCAO_Y);
+    for (const f of faixas.slice(1)) expect(f.y).toBe(INTENCAO_Y); // o Senhor da Cripta tem a intenção ao lado da cabeça (como o Rei Ogro)
     expect(enemyPlace(0, 3, ids).cx).toBeGreaterThan(0);
   });
 });

@@ -7,7 +7,7 @@
 import { personagemLiberado } from "./liberacao";
 import { CORES_DA_LUA, LUA_PX, destacarFases, dicaDaLua, faseBate, faseDaLinha, pixelsDaLua, trechosDaLinha, volatilAtivo } from "./lua";
 import {
-  STATUSES, type TalentDef, availableRooms, levelFromXp, levelProgress, talentLevel, talentPoints, talentsOf, treeOf, talentState, workshopCost, workshopLevel, potionSlotsOf,  unlockProgress, campfireHealAmount, cardCostFor, currentRoom, relicPending, eventOptionBlocked, removalPrice, upgradedId,
+  STATUSES, nomeDoHeroi, type TalentDef, availableRooms, levelFromXp, levelProgress, talentLevel, talentPoints, talentsOf, treeOf, talentState, workshopCost, workshopLevel, potionSlotsOf,  unlockProgress, campfireHealAmount, cardCostFor, currentRoom, relicPending, eventOptionBlocked, removalPrice, upgradedId,
   type CardDef, type CardInstance, type CharacterDef, type MapNode, type PotionDef, type RelicDef, type RoomType,
 } from "../engine";
 import { ROOM_NAMES, type App } from "./app";
@@ -16,7 +16,7 @@ import {
   CARD_H, CARD_W, HAND_ESCALA, HAND_CARD_W, HAND_CARD_H, CAMP_REST, CAMP_UPGRADE, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EVENT_CONTINUE, EXHAUST_PILE, GRID,
   H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, RESET_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
-  ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, characterTileRect, LIST_VIEW, TALENT_VIEW, TALENT_ROW_H, talentChipRect, TREE_ROW_H, TREE_NODE_H, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
+  ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, TALENT_ROW_H, talentChipRect, TREE_ROW_H, TREE_NODE_H, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
   shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, INTENCAO_H, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
 } from "./layout";
 import { SpriteStore } from "./sprites";
@@ -25,7 +25,7 @@ import { corDaFita, corDoTipo, desenharAnelDeExaurir, tingirFaixaDoNome, trocarP
 import { TAMANHO_VISIVEL_POR_EFEITO, carregarEfeitos, type BibliotecaDeEfeitos, type EfeitoAtivo } from "../render/efeitos";
 import { FLASH_ALVO_MS, HIT_STOP_MS, emFlash, recuoDoAlvo, tremorDeTela } from "../render/impacto";
 import { ArteDaHud } from "../render/hud";
-import { LUZ_AMBIENTE, ParticulasDeCenario, escolherCenario, tipoDeCenarioDaLuta, type TipoDeCenario } from "../render/cenario";
+import { LUZ_AMBIENTE, ParticulasDeCenario, caminhoDoCenario, escolherCenario, tipoDeCenarioDaLuta, type TipoDeCenario } from "../render/cenario";
 import { SPRITES_ALIADOS, SPRITES_INIMIGOS, caminhosDoSprite, type SpriteDeInimigo } from "../render/catalogo";
 import { TEXTO_DE_PRIVACIDADE } from "./conta";
 import { carregarRetratos, expressaoAgora, type Retratos } from "../render/retratos";
@@ -439,6 +439,8 @@ export class Renderer {
     if ((app.screen === "reward" || app.screen === "heritage") && app.viewingDeck) return this.deckScreen();
     if (app.screen === "heritage") return this.heritageScreen();
     if (app.screen === "unlocks") return this.unlocksScreen();
+    if (app.screen === "diario") return this.diarioScreen();
+    if (app.screen === "epilogo") return this.epilogoScreen();
     if (app.screen === "select") return this.selectScreen();
     if (app.screen === "reward") return this.rewardScreen();
     if (app.screen === "campfire") return this.campfireScreen();
@@ -492,6 +494,7 @@ export class Renderer {
     this.drawBanner(); // por cima de tudo (some sozinho em ~1 s)
     if (tremor !== 0) ctx.translate(-tremor / UNIT, 0);
     this.resultOverlay();
+    this.caixaDeFala();
   }
 
   /** Pede os retratos de todos os personagens que têm (uma vez cada); eles aparecem quando chegam. */
@@ -672,7 +675,8 @@ export class Renderer {
         case "lunge":
           this.lunges.set(this.key(fx.enemy), entry.t);
           // Gesto do sprite: ataque → "atacar"; buff → "rugido" (se a folha tem); as demais ações ficam paradas.
-          if (fx.intencao === "attack") this.tocarDoInimigo(fx.enemy, "atacar");
+          if (fx.acao?.startsWith("chamar")) this.tocarDoInimigo(fx.enemy, "invocar"); // o Senhor da Cripta chamando esqueletos
+          else if (fx.intencao === "attack") this.tocarDoInimigo(fx.enemy, "atacar");
           else if (fx.intencao === "buff") this.tocarDoInimigo(fx.enemy, "rugido");
           break;
         case "allyLunge":
@@ -2869,6 +2873,139 @@ export class Renderer {
     this.infoAt(244, W / 2);
   }
 
+  /** Rosto do herói (ou, sem arte, a inicial na cor da classe) num quadro de `lado` unidades, em (x, y). */
+  private rostoNoQuadro(id: string, x: number, y: number, lado: number): void {
+    const { ctx, app } = this;
+    rect(ctx, x - 1, y - 1, lado + 2, lado + 2, C.gold);
+    rect(ctx, x, y, lado, lado, C.night);
+    const ret = this.retratos.get(id);
+    if (ret?.temRostoDeCombate) {
+      const esc = Math.max(1, Math.floor((lado * UNIT) / ret.rostoDeCombate.largura));
+      const l = (ret.rostoDeCombate.largura * esc) / UNIT;
+      ret.desenharRostoDeCombate(ctx, "neutro", x + Math.floor((lado - l) / 2), y + Math.floor((lado - l) / 2), esc, UNIT);
+    } else {
+      const cor = app.content.characters[id]?.cor ?? C.slate;
+      rect(ctx, x + 4, y + 4, lado - 8, lado - 8, cor);
+      text(ctx, (app.content.characters[id]?.name ?? "?").charAt(0).toUpperCase(), x + lado / 2, y + lado / 2 - 8, { size: 16, bold: true, align: "center", color: C.ink, shadow: false });
+    }
+  }
+
+  /** A fala antes do chefe: caixa embaixo (a HUD continua visível por baixo), com o rosto de quem fala. */
+  private caixaDeFala(): void {
+    const { ctx, app } = this;
+    const f = app.falas;
+    if (!f || app.mode !== null) return;
+    const [quem, linha] = f.linhas[f.indice]!;
+    ctx.fillStyle = "rgba(10,12,24,0.45)";
+    ctx.fillRect(0, 0, W, H);
+    const B = FALA_BOX;
+    outlined(ctx, B.x, B.y, B.w, B.h, C.night);
+    strokeRect(ctx, B.x, B.y, B.w, B.h, C.gold);
+    const lado = 56, px = B.x + 8, py = B.y + 10;
+    const heroi = quem === "heroi";
+    const nome = heroi ? (app.lore.herois[f.heroi]?.nome ?? app.content.characters[f.heroi]?.name ?? "") : f.chefeNome;
+    if (heroi) this.rostoNoQuadro(f.heroi, px, py, lado);
+    else if (!this.recorteDoChefe(f.chefe, px, py, lado)) {
+      rect(ctx, px - 1, py - 1, lado + 2, lado + 2, C.coral);
+      rect(ctx, px, py, lado, lado, C.ink);
+      text(ctx, nome.charAt(0).toUpperCase(), px + lado / 2, py + lado / 2 - 12, { size: 24, bold: true, align: "center", color: C.coral, shadow: false });
+    }
+    text(ctx, nome, px + lado / 2, py + lado + 4, { align: "center", bold: true, color: heroi ? C.gold : C.coral, maxW: lado + 8 });
+    const tx = px + lado + 12, tw = B.x + B.w - tx - 10;
+    wrapLines(measurer(ctx, 8, false), linha, tw, 5).forEach((l, k) => text(ctx, l, tx, B.y + 22 + k * 11, { color: C.snow }));
+    text(ctx, `${f.indice + 1}/${f.linhas.length}`, tx, B.y + 6, { color: C.slate });
+    this.button(FALA_PULAR, "Pular", app.hoverPular ? "hover" : "normal");
+    text(ctx, f.indice + 1 >= f.linhas.length ? "Clique ou Enter para lutar" : "Clique ou Enter para continuar", B.x + B.w - 10, B.y + B.h - 12, { align: "right", color: C.mist });
+  }
+
+  /** Recorte da cabeça e do tronco do chefe (o sprite dele, ao vivo) num quadro de `lado` unidades; false se ele ainda não tem arte carregada. */
+  private recorteDoChefe(chefe: string, x: number, y: number, lado: number): boolean {
+    const { ctx } = this;
+    const en = this.app.game.view.enemies.find((e) => e.defId === chefe);
+    const arte = SPRITES_INIMIGOS[chefe];
+    const anim = en ? this.inimigoAnims.get(en.uid) : undefined;
+    if (!en || !arte || !anim) return false;
+    rect(ctx, x - 1, y - 1, lado + 2, lado + 2, C.coral);
+    rect(ctx, x, y, lado, lado, C.ink);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, lado, lado);
+    ctx.clip();
+    const parte = 0.55; // a parte de cima do corpo
+    const esc = (lado * UNIT) / (arte.altura * parte);
+    const pes = y + (arte.altura * esc) / UNIT;
+    anim.desenhar(ctx, x + lado / 2, pes, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale });
+    ctx.restore();
+    return true;
+  }
+
+  /** Epílogo depois de vencer o dragão: o texto do herói e, em seguida, a linha final. */
+  private epilogoScreen(): void {
+    const { ctx, app } = this;
+    const e = app.epilogo;
+    rect(ctx, 0, 0, W, H, C.ink);
+    const cenario = this.sprites.get(caminhoDoCenario(3, "chefe", 1)); // o cume do dragão, escurecido
+    if (cenario) {
+      const suave = ctx.imageSmoothingEnabled;
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(cenario, 0, 0, W, H);
+      ctx.imageSmoothingEnabled = suave;
+      rect(ctx, 0, 0, W, H, "rgba(6,7,16,0.6)");
+      this.vinheta();
+    }
+    if (!e) return;
+    const p = e.passos[e.indice]!;
+    if (p.destaque) {
+      wrapLines(measurer(ctx, 12, true), p.texto, 380, 4).forEach((l, k, a) => text(ctx, l, W / 2, 110 - ((a.length - 1) * 16) / 2 + k * 16, { size: 12, bold: true, align: "center", color: C.gold }));
+    } else {
+      const id = app.run.character;
+      this.rostoNoQuadro(id, W / 2 - 28, 28, 56);
+      text(ctx, "EPÍLOGO", W / 2, 10, { size: 12, bold: true, align: "center", color: C.mist });
+      text(ctx, p.titulo, W / 2, 92, { size: 12, bold: true, align: "center", color: C.gold, maxW: 400 });
+      wrapLines(measurer(ctx, 8, false), p.texto, 340, 7).forEach((l, k) => text(ctx, l, W / 2, 116 + k * 12, { align: "center", color: C.snow }));
+    }
+    text(ctx, "Clique ou Enter para continuar", W / 2, 248, { align: "center", color: C.slate });
+  }
+
+  /** Diário: aba Heróis (frase e epílogos vistos) e aba Bestiário (monstros derrotados e vitórias). */
+  private diarioScreen(): void {
+    const { ctx, app } = this;
+    rect(ctx, 0, 0, W, H, C.sky1);
+    text(ctx, "DIÁRIO", 16, 6, { size: 12, bold: true, color: C.gold });
+    this.button(BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
+    ["Heróis", "Bestiário"].forEach((nome, i) => this.button(DIARIO_ABAS[i]!, nome, app.diarioAba === i ? "active" : "normal"));
+    const V = DIARIO_VIEW;
+    const plain = measurer(ctx, 8, false);
+    if (app.diarioAba === 0) {
+      const herois = app.heroisDoDiario;
+      this.rolavel(V, herois.length * DIARIO_HEROI_H, app.listScroll, () => herois.forEach((h, i) => {
+        const y = V.y + i * DIARIO_HEROI_H - app.listScroll;
+        outlined(ctx, V.x, y, V.w, DIARIO_HEROI_H - 2, C.night);
+        text(ctx, `${h.nome}`, V.x + 6, y + 3, { bold: true, color: C.gold, maxW: 300 });
+        text(ctx, h.classe, V.x + V.w - 6, y + 3, { align: "right", color: C.mist });
+        wrapLines(plain, `"${h.frase}"`, V.w - 14, 2).forEach((l, k) => text(ctx, l, V.x + 6, y + 14 + k * 9, { color: C.snow }));
+        text(ctx, h.vistoEm.length > 0 ? `Visto em: ${h.vistoEm.join(", ")}` : "Visto em: ainda não encontrado", V.x + 6, y + 34, { color: h.vistoEm.length > 0 ? C.ice : C.slate, maxW: V.w - 14 });
+        const vistos = h.epilogos;
+        if (vistos.length === 0) text(ctx, "Epílogo: ainda não visto", V.x + 6, y + 45, { color: C.slate });
+        else {
+          text(ctx, `Epílogos vistos: ${vistos.map((e) => `cap. ${e.capitulo}`).join(", ")}`, V.x + 6, y + 45, { color: C.lime });
+          wrapLines(plain, vistos[vistos.length - 1]!.texto, V.w - 14, 2).forEach((l, k) => text(ctx, l, V.x + 6, y + 55 + k * 9, { color: C.mist }));
+        }
+      }));
+    } else {
+      const lista = app.bestiario;
+      if (lista.length === 0) text(ctx, "Nenhum monstro derrotado ainda. Vença uma luta para registrá-lo aqui.", W / 2, 110, { align: "center", color: C.mist, maxW: W - 40 });
+      this.rolavel(V, lista.length * DIARIO_BICHO_H, app.listScroll, () => lista.forEach((m, i) => {
+        const y = V.y + i * DIARIO_BICHO_H - app.listScroll;
+        outlined(ctx, V.x, y, V.w, DIARIO_BICHO_H - 2, C.night);
+        text(ctx, m.nome, V.x + 6, y + 3, { color: C.snow, maxW: 250 });
+        text(ctx, `Ato ${m.ato}`, V.x + 280, y + 3, { color: C.mist });
+        text(ctx, `Vitórias: ${m.vitorias}`, V.x + V.w - 6, y + 3, { align: "right", color: C.gold });
+      }));
+    }
+    this.infoAt(246, W / 2);
+  }
+
   /** Cartas da recompensa de um marco (só as do desenho atual): o retângulo de cada uma, para a dica ao passar o mouse. */
   private cartasDoMarco: { id: string; rect: Rect }[] = [];
 
@@ -2968,7 +3105,9 @@ export class Renderer {
     if (locked) {
       ctx.fillStyle = "rgba(26,28,44,0.72)";
       ctx.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
-      this.cadeado(r.x + r.w / 2, r.y + r.h / 2);
+      this.cadeado(r.x + r.w / 2, r.y + r.h / 2 - 6);
+      const curta = app.content.unlocks.find((u) => u.reward.type === "character" && u.reward.ids.includes(ch.id))?.curta;
+      if (curta) wrapLines(measurer(ctx, 8, false), curta, r.w - 4, 2).forEach((l, k) => text(ctx, l, r.x + r.w / 2, r.y + r.h - 22 + k * 9, { align: "center", color: C.snow, shadow: true }));
     }
     if (selecionado) {
       strokeRect(ctx, r.x - 1, r.y - 1, r.w + 2, r.h + 2, C.gold);
@@ -3041,25 +3180,34 @@ export class Renderer {
       this.button(SELECT_PLAY_BUTTON, "Bloqueado", "off");
       return;
     }
-    let y = P.y + 21;
+    let y = P.y + 20;
+    // Lore: "Nome, título" e a frase do herói, logo abaixo do nome da classe.
+    const nomeLore = nomeDoHeroi(app.lore, ch.id);
+    if (nomeLore) {
+      text(ctx, nomeLore, tx, y, { bold: true, color: C.snow, maxW: tw });
+      const frase = wrapLines(measurer(ctx, 8, false), `"${app.lore.herois[ch.id]!.frase}"`, tw, 2);
+      frase.forEach((l, k) => text(ctx, l, tx, y + 10 + k * 9, { color: C.mist }));
+      y += 11 + frase.length * 9;
+    }
     if (ch.funcao) text(ctx, ch.funcao, tx, y, { color: C.mist, maxW: tw });
     y += 11;
     text(ctx, "Dificuldade", tx, y, { color: C.snow });
     for (let d = 0; d < 3; d++) this.diamante(tx + 58 + d * 9, y + 4, 3.5, d < (ch.dificuldade ?? 1));
-    y += 11;
-    text(ctx, `PV ${ch.maxHp}    Energia ${ch.maxEnergy}`, tx, y, { color: C.lime });
+    text(ctx, `PV ${ch.maxHp}  Energia ${ch.maxEnergy}`, tx + 92, y, { color: C.lime });
     y += 12;
     const relic = ch.startingRelic ? content.relics[ch.startingRelic] : undefined;
     if (relic) {
       this.relicChip({ x: tx, y: y - 2, w: 14, h: 14 }, relic, false);
       text(ctx, relic.name, tx + 18, y + 2, { color: C.snow, maxW: tw - 18 });
-      wrapLines(measurer(ctx, 8, false), relic.description ?? "", tw, 2).forEach((l, k) => text(ctx, l, tx, y + 15 + k * 9, { color: C.mist }));
-      y += 15 + 2 * 9 + 3;
+      const desc = wrapLines(measurer(ctx, 8, false), relic.description ?? "", tw, 2);
+      desc.forEach((l, k) => text(ctx, l, tx, y + 15 + k * 9, { color: C.mist }));
+      y += 15 + desc.length * 9 + 3;
     }
     if (ch.description) {
       text(ctx, "Mecânica", tx, y, { color: C.gold });
-      wrapLines(measurer(ctx, 8, false), ch.description, tw, 3).forEach((l, k) => text(ctx, l, tx, y + 10 + k * 9, { color: C.snow }));
-      y += 10 + 3 * 9 + 3;
+      const mec = wrapLines(measurer(ctx, 8, false), ch.description, tw, 3);
+      mec.forEach((l, k) => text(ctx, l, tx, y + 10 + k * 9, { color: C.snow }));
+      y += 10 + mec.length * 9 + 3;
     }
     const counts = new Map<string, number>();
     for (const id of ch.starterDeck) counts.set(id, (counts.get(id) ?? 0) + 1);

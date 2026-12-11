@@ -436,7 +436,7 @@ function validateBehavior(b: EnemyBehavior, who: string, actions: Record<string,
   }
 }
 
-const EVENT_EFFECTS = ["gold", "loseHp", "heal", "addCard", "removeCard", "upgradeCard", "randomCard", "pickCard", "relic", "potion", "chance", "fight"];
+const EVENT_EFFECTS = ["gold", "loseHp", "heal", "addCard", "removeCard", "upgradeCard", "randomCard", "pickCard", "relic", "potion", "maxHp", "nextCombat", "chance", "fight"];
 
 function validateEventEffects(content: Content, effects: EventEffect[], where: string, nested = false): void {
   for (const e of effects) {
@@ -446,6 +446,11 @@ function validateEventEffects(content: Content, effects: EventEffect[], where: s
       case "loseHp": check(isInt(e.amount) && e.amount > 0, `${where}: loseHp.amount deve ser inteiro > 0`); break;
       case "heal": check(isInt(e.percent) && e.percent > 0 && e.percent <= 100, `${where}: heal.percent deve ser de 1 a 100`); break;
       case "addCard": check(e.card in content.cards, `${where}: carta "${e.card}" não existe`); break;
+      case "maxHp": check(isInt(e.amount) && e.amount > 0, `${where}: maxHp.amount deve ser inteiro > 0`); break;
+      case "nextCombat":
+        check(e.ally === undefined || e.ally in content.allies, `${where}: aliado "${e.ally}" não existe`);
+        check(e.ally !== undefined || isInt(e.damageLowest) || isInt(e.draw), `${where}: nextCombat sem efeito`);
+        break;
       case "removeCard": check(isInt(e.count) && e.count > 0, `${where}: removeCard.count deve ser inteiro > 0`); break;
       case "pickCard": check(isInt(e.count) && e.count > 0, `${where}: pickCard.count deve ser inteiro > 0`); break;
       case "randomCard":
@@ -466,6 +471,9 @@ function validateEventEffects(content: Content, effects: EventEffect[], where: s
 }
 
 function validateEvent(content: Content, ev: EventDef): void {
+  check((ev.ato === undefined) === (ev.heroi === undefined), `evento ${ev.id}: ato e heroi andam juntos`);
+  check(ev.heroi === undefined || ev.heroi in content.characters, `evento ${ev.id}: herói "${ev.heroi}" não existe`);
+  check(ev.ato === undefined || (isInt(ev.ato) && ev.ato >= 1 && ev.ato <= content.acts.length), `evento ${ev.id}: ato inválido`);
   check(typeof ev.name === "string" && ev.name.length > 0 && typeof ev.text === "string", `evento ${ev.id}: nome/texto ausentes`);
   check(ev.options.length >= 2 && ev.options.length <= 3, `evento ${ev.id}: deve ter de 2 a 3 escolhas`);
   ev.options.forEach((o, i) => {
@@ -587,6 +595,7 @@ function validateAscension(content: Content): void {
 const UNLOCK_HOOK_OF: Record<UnlockCondition["type"], UnlockDef["hook"]> = {
   bossDefeated: "combatEnd", elitesDefeated: "combatEnd", cardsInTurn: "combatEnd", reactionsInCombat: "combatEnd",
   runWon: "runEnd", runsCompleted: "runEnd",
+  eliteDefeated: "combatEnd", potionsInRun: "combatEnd", bossDefeatedByHeroes: "combatEnd",
 };
 
 function validateUnlocks(content: Content): void {
@@ -601,7 +610,7 @@ function validateUnlocks(content: Content): void {
     check(!u.character || u.character in content.characters, `${where}: personagem "${u.character}" não existe`);
     const c = u.condition;
     if ("min" in c) check(isInt(c.min) && c.min > 0, `${where}: min inválido`);
-    if (c.type === "bossDefeated") check(isInt(c.act) && c.act >= 1 && c.act <= content.acts.length, `${where}: ato inválido`);
+    if (c.type === "bossDefeated" || c.type === "eliteDefeated" || c.type === "bossDefeatedByHeroes") check(isInt(c.act) && c.act >= 1 && c.act <= content.acts.length, `${where}: ato inválido`);
     if (c.type === "runWon") {
       check(c.maxHpFraction === undefined || (c.maxHpFraction > 0 && c.maxHpFraction <= 1), `${where}: maxHpFraction inválido`);
       check(c.minGold === undefined || (isInt(c.minGold) && c.minGold >= 0), `${where}: minGold inválido`);

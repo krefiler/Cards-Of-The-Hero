@@ -148,7 +148,9 @@ export function implausible(content: Content, run: RunState): string | null {
   const ch = content.characters[run.character]!;
   if (run.hp < 1 || run.hp > run.maxHp) return "vida fora do máximo";
   const expected = scaleDown(ch.maxHp, ascensionMods(content, run.ascension).playerMaxHp) + cappedHpBonus(run.modifiers, ch.maxHp, content.progression.hpBonusCap);
-  if (run.maxHp !== expected) return "vida máxima diferente da possível";
+  const deEventos = run.vidaDeEventos ?? 0;
+  if (!Number.isInteger(deEventos) || deEventos < 0 || deEventos > 40) return "vida de eventos fora do possível";
+  if (run.maxHp !== expected + deEventos) return "vida máxima diferente da possível";
   if (run.gold < 0 || run.gold > MAX_GOLD) return "ouro fora do possível";
   if (run.deck.length > MAX_DECK) return "baralho grande demais";
   if (new Set(run.deck.map((c) => c.uid)).size !== run.deck.length || run.deck.some((c) => c.uid >= run.nextUid)) return "cartas repetidas";

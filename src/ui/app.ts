@@ -1,6 +1,7 @@
 // Fluxo da run na tela: mapa → sala (luta ou fogueira) → recompensa → mapa → ... → chefe.
 // Cada decisão vira uma chamada às funções puras de `run.ts`; a tela só guarda a seleção.
 import { personagemLiberado } from "./liberacao";
+import { loreData } from "../data";
 import {
   EngineError, availableRooms, potionSlotsOf, ascensionLevels, evaluateCombatEnd, evaluateRunEnd, fullProfile, 
   lockedIds, maxAscension, restoreRun, seedFromText, serializeRun, unlockProgress,
@@ -10,20 +11,22 @@ import {
   finishCombat, leaveEvent, leaveShop, leaveTreasure, openChest, removalPrice, restCampfire, skipCard, upgradeCard,
   upgradedId, combatOptions, currentRoom,
   type Content, type RunState, encerrarTurnoAuto, comEncerrarTurnoAuto, comUltimoPersonagem,
+  CHEFES_COM_FALA, CHEFE_FINAL, comEventoVisto, capituloDaRun, comEpilogoVisto, comMonstrosDerrotados, epilogoDoHeroi, falasDoChefe, nomeDoHeroi, epilogosVistos,
+  type Fala, type Lore,
 } from "../engine";
 import { Game } from "./game";
 import { ControladorDeConta, type TelaDeConta } from "./conta";
 import type { RepositorioDeSaves, ServicoDeConta } from "../nuvem/tipos";
 import {
   CAMP_REST, CAMP_UPGRADE, EVENT_CONTINUE, MAP_POTION, MAP_RELIC, REWARD_POTION, REWARD_RELIC, REWARD_RELIC_TAKE, TREASURE_TAKE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
-  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, DECK_CLOSE, REWARD_DECK, RESET_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, SELECT_PLAY_BUTTON, listRowIndexAt, talentChipAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
+  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, DECK_CLOSE, REWARD_DECK, RESET_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, SELECT_PLAY_BUTTON, listRowIndexAt, talentChipAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
   inside, type Rect, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
 import { carregarOpcoes, guardarOpcoes, type Opcoes } from "./opcoes";
 import { Persistence, type KeyValueStore } from "./storage";
 import { cardSummary, eventRewardHint, unlockRewardText } from "./text";
 
-export type Screen = "title" | "unlocks" | "summary" | "character" | "talents" | "workshop" | "conta" | "opcoes" | "select" | "heritage" | "map" | "combat" | "reward" | "campfire" | "shop" | "event" | "treasure" | "won";
+export type Screen = "title" | "epilogo" | "diario" | "unlocks" | "summary" | "character" | "talents" | "workshop" | "conta" | "opcoes" | "select" | "heritage" | "map" | "combat" | "reward" | "campfire" | "shop" | "event" | "treasure" | "won";
 export type Button = "skip" | "rest" | "upgrade" | "potion" | "relic" | "deck" | null;
 
 export const ROOM_NAMES = {
@@ -55,6 +58,15 @@ export class App {
   confirmReset = false;
   /** Na recompensa (ou na Herança): vendo a lista das cartas do baralho. */
   viewingDeck = false;
+  /** Textos da história (data/lore.json). */
+  lore: Lore = loreData;
+  /** Fala antes do chefe, por cima do combate (null: sem fala). A HUD continua por baixo; as ações do combate ficam travadas. */
+  falas: { chefe: string; chefeNome: string; heroi: string; linhas: Fala[]; indice: number } | null = null;
+  hoverPular = false;
+  /** Epílogo depois de vencer o dragão (tela `epilogo`): uma página por passo. */
+  epilogo: { passos: { titulo: string; texto: string; destaque: boolean }[]; indice: number } | null = null;
+  /** Aba do Diário: 0 = Heróis, 1 = Bestiário. */
+  diarioAba = 0;
   /** Aviso curto vindo do motor (ex.: "Espaços de poção cheios"). */
   notice = "";
 
@@ -62,7 +74,7 @@ export class App {
    * Tela de fora da run: `title` (Continuar / Nova run / Abandonar run...), `unlocks` ou `select` (escolha do herói,
    * da Ascensão e da semente). null: jogando a run.
    */
-  mode: "title" | "unlocks" | "summary" | "character" | "talents" | "workshop" | "conta" | "opcoes" | "select" | null;
+  mode: "title" | "epilogo" | "diario" | "unlocks" | "summary" | "character" | "talents" | "workshop" | "conta" | "opcoes" | "select" | null;
   /** De onde a tela de Opções foi aberta (e para onde "Voltar" leva): a tela inicial ou o combate. */
   private opcoesVoltaPara: "title" | null = null;
   /** Linha da tela de Opções sob o mouse (-1 se nenhuma) e o botão "Opções" (tela inicial e combate) sob o mouse. */
@@ -445,7 +457,7 @@ export class App {
   // ---------- Tela inicial ----------
 
   /** Botões da tela inicial, na ordem em que aparecem. */
-  get titleButtons(): { id: "continue" | "new" | "abandon" | "characters" | "workshop" | "unlocks" | "export" | "import" | "logout"; label: string; enabled: boolean }[] {
+  get titleButtons(): { id: "continue" | "new" | "abandon" | "characters" | "workshop" | "unlocks" | "diario" | "export" | "import" | "logout"; label: string; enabled: boolean }[] {
     const hasSave = this.active || this.persistence?.savedText() != null;
     return [
       { id: "continue", label: "Continuar", enabled: this.active },
@@ -454,6 +466,7 @@ export class App {
       { id: "characters", label: "Personagens", enabled: true },
       { id: "workshop", label: "Santuário do Herói", enabled: true },
       { id: "unlocks", label: "Feitos do Herói", enabled: true },
+      { id: "diario", label: "Diário", enabled: true },
       { id: "export", label: "Exportar save", enabled: hasSave },
       { id: "import", label: "Importar save", enabled: !this.active },
       ...(this.opts.exigirLogin && this.conta ? [{ id: "logout" as const, label: "Sair da conta", enabled: true }] : []),
@@ -509,6 +522,11 @@ export class App {
         break;
       case "unlocks":
         this.mode = "unlocks";
+        this.listScroll = 0;
+        break;
+      case "diario":
+        this.mode = "diario";
+        this.diarioAba = 0;
         this.listScroll = 0;
         break;
       case "export":
@@ -612,6 +630,10 @@ export class App {
   }
 
   private maxListScroll(): number {
+    if (this.mode === "diario") {
+      const n = this.diarioAba === 0 ? this.heroisDoDiario.length : this.bestiario.length;
+      return maxScrollPx(n, this.diarioLinha, DIARIO_VIEW.h);
+    }
     const n = this.mode === "unlocks" ? this.content.unlocks.length : this.content.progression.workshop.length;
     return maxScrollPx(n, LIST_ROW_H, LIST_VIEW.h);
   }
@@ -700,7 +722,84 @@ export class App {
   }
 
   private startGameIfCombat(): void {
-    if (this.run.phase === "combat") this.game = new Game(this.content, combatOptions(this.content, this.run));
+    if (this.run.phase === "combat") this.iniciarCombate();
+  }
+
+  /** Cria o combate da sala atual; se é um chefe com fala, abre a caixa de diálogo antes do primeiro turno. */
+  private iniciarCombate(): void {
+    const opts = combatOptions(this.content, this.run);
+    this.game = new Game(this.content, opts);
+    this.falas = null;
+    const chefe = opts.encounter;
+    if (!chefe || !(CHEFES_COM_FALA as readonly string[]).includes(chefe) || opts.kind !== "boss") return;
+    const linhas = falasDoChefe(this.lore, chefe, capituloDaRun(this.lore, this.run.ascension).id, this.run.character);
+    if (linhas.length === 0) return;
+    this.falas = { chefe, chefeNome: this.lore.chefes[chefe]?.nome ?? chefe, heroi: this.run.character, linhas, indice: 0 };
+  }
+
+  /** Avança a fala; na última, fecha a caixa e o combate começa. */
+  avancarFala(): void {
+    const f = this.falas;
+    if (!f) return;
+    if (f.indice + 1 >= f.linhas.length) this.falas = null;
+    else f.indice++;
+    this.hoverPular = false;
+  }
+
+  pularFalas(): void {
+    this.falas = null;
+    this.hoverPular = false;
+  }
+
+  // ---------- Epílogo e Diário ----------
+
+  /** Depois de vencer o dragão: o epílogo do herói (se há) e a linha final, antes da tela de vitória. */
+  private abrirEpilogo(): void {
+    const run = this.run;
+    const cap = capituloDaRun(this.lore, run.ascension).id;
+    const passos: { titulo: string; texto: string; destaque: boolean }[] = [];
+    const ep = epilogoDoHeroi(this.lore, cap, run.character);
+    if (ep) {
+      passos.push({ titulo: nomeDoHeroi(this.lore, run.character) ?? this.content.characters[run.character]?.name ?? "", texto: ep.texto, destaque: false });
+      this.profile = comEpilogoVisto(this.profile, run.character, ep.capitulo);
+      this.savePlayerProfile();
+    }
+    passos.push({ titulo: "", texto: this.lore.mundo.linhaFinalEpilogo, destaque: true });
+    this.epilogo = { passos, indice: 0 };
+    this.mode = "epilogo";
+  }
+
+  avancarEpilogo(): void {
+    const e = this.epilogo;
+    if (this.mode !== "epilogo" || !e) return;
+    if (e.indice + 1 >= e.passos.length) { this.epilogo = null; this.mode = null; }
+    else e.indice++;
+  }
+
+  /** Monstros do Bestiário: derrotados ao menos uma vez, por ato e nome. */
+  get bestiario(): { id: string; nome: string; ato: number; vitorias: number }[] {
+    return Object.entries(this.profile.bestiario ?? {})
+      .filter(([id, n]) => n > 0 && this.content.enemies[id])
+      .map(([id, vitorias]) => ({ id, nome: this.content.enemies[id]!.name, ato: this.content.enemies[id]!.act ?? 1, vitorias }))
+      .sort((a, b) => a.ato - b.ato || a.nome.localeCompare(b.nome, "pt"));
+  }
+
+  /** Os heróis do Diário: os da lore que existem no jogo, na ordem dos personagens. */
+  get heroisDoDiario(): { id: string; classe: string; nome: string; frase: string; epilogos: { capitulo: number; texto: string }[]; vistoEm: string[] }[] {
+    return this.characters.filter((c) => this.lore.herois[c.id]).map((c) => ({
+      id: c.id, classe: c.name, nome: nomeDoHeroi(this.lore, c.id)!, frase: this.lore.herois[c.id]!.frase,
+      vistoEm: Object.values(this.content.events)
+        .filter((e) => e.heroi === c.id && this.profile.eventosVistos?.includes(e.id)).map((e) => `${e.name} (Ato ${e.ato})`),
+      epilogos: epilogosVistos(this.profile, c.id).map((capitulo) => ({ capitulo, texto: this.lore.epilogos[String(capitulo)]?.[c.id] ?? "" })).filter((e) => e.texto),
+    }));
+  }
+
+  private get diarioLinha(): number { return this.diarioAba === 0 ? DIARIO_HEROI_H : DIARIO_BICHO_H; }
+
+  trocarAbaDoDiario(aba: number): void {
+    if (aba < 0 || aba > 1 || aba === this.diarioAba) return;
+    this.diarioAba = aba;
+    this.listScroll = 0;
   }
 
   /** Volta ao menu no meio da run (Esc no mapa). A run segue guardada. */
@@ -721,8 +820,11 @@ export class App {
 
   /** Depois de qualquer mudança na run: se entrou numa luta, cria o combate. */
   private afterChange(before: RunState["phase"]): void {
-    if (this.run.phase === "combat" && before !== "combat") {
-      this.game = new Game(this.content, combatOptions(this.content, this.run));
+    if (this.run.phase === "combat" && before !== "combat") this.iniciarCombate();
+    const ev = this.run.phase === "event" ? this.content.events[this.run.event?.id ?? ""] : undefined;
+    if (ev?.heroi) { // Diário: o prenúncio visto fica registrado
+      this.profile = comEventoVisto(this.profile, ev.id);
+      this.savePlayerProfile();
     }
     this.upgrading = false;
     this.removing = false;
@@ -776,6 +878,10 @@ export class App {
     // Gancho de fim de combate: os marcos "chefe derrotado", "elites", "cartas por turno" e "reações".
     const hook = evaluateCombatEnd(this.content, this.profile, { run: next, combat: this.game.state });
     this.profile = hook.profile;
+    if (this.game.state.phase === "won") { // Bestiário: +1 vitória contra cada monstro desta luta
+      this.profile = comMonstrosDerrotados(this.profile, this.game.state.enemies.filter((e) => e.hp <= 0).map((e) => e.defId));
+      this.savePlayerProfile();
+    }
     this.lastUnlocked.push(...hook.newly);
     if (hook.newly.length > 0) this.savePlayerProfile();
     if (next.phase === "dead") {
@@ -786,7 +892,7 @@ export class App {
     const before = this.run.phase;
     this.run = next;
     this.afterChange(before);
-    if (next.phase === "won") this.endRun(next, true);
+    if (next.phase === "won") { this.endRun(next, true); this.abrirEpilogo(); }
     this.persist();
   }
 
@@ -794,6 +900,7 @@ export class App {
 
   pointerMove(x: number, y: number): void {
     this.pointer = { x, y };
+    if (this.falas && this.mode === null) { this.hoverPular = inside(FALA_PULAR, x, y); return; }
     if (this.mode === "conta") { this.conta?.mover(x, y); return; }
     if (this.mode === "title") {
       this.hoverTitle = titleButtonAt(this.titleButtons.length, x, y);
@@ -806,6 +913,7 @@ export class App {
       this.hoverOpcao = listRowIndexAt(OPCOES_LINHAS, x, y);
       return;
     }
+    if (this.mode === "diario") { this.hoverBack = inside(BACK_BUTTON, x, y); return; }
     if (this.mode === "unlocks") {
       this.hoverBack = inside(BACK_BUTTON, x, y);
       this.hoverUnlock = listRowIndexAt(this.content.unlocks.length, x, y, this.listScroll);
@@ -964,7 +1072,7 @@ export class App {
   /** Dedo arrastado `dy` unidades (positivo = para baixo): rola listas, o baralho e a árvore de talentos. */
   arrastar(dy: number): void {
     this.arrasto += dy;
-    const passo = this.mode === "talents" ? 20 : this.mode === "unlocks" || this.mode === "workshop" ? LIST_ROW_H : GRID.dy;
+    const passo = this.mode === "talents" ? 20 : this.mode === "unlocks" || this.mode === "workshop" ? LIST_ROW_H : this.mode === "diario" ? this.diarioLinha : GRID.dy;
     while (Math.abs(this.arrasto) >= passo) {
       const sinal = Math.sign(this.arrasto);
       this.wheel(-sinal); // o conteúdo acompanha o dedo: arrastar para cima rola para baixo
@@ -985,6 +1093,10 @@ export class App {
   }
 
   private handlePointerDown(x: number, y: number, button: number): void {
+    if (this.falas && this.mode === null && this.screen === "combat") { // a fala trava o combate: um clique avança (ou pula)
+      if (button === 0) { if (inside(FALA_PULAR, x, y)) this.pularFalas(); else this.avancarFala(); }
+      return;
+    }
     if (button === 0 && this.mode === "conta") {
       this.conta?.clicar(x, y);
       return;
@@ -999,6 +1111,12 @@ export class App {
       if (this.conta && inside(CONTA_BUTTON, x, y)) { this.openConta(); return; }
       const i = titleButtonAt(this.titleButtons.length, x, y);
       if (i >= 0) this.pressTitle(i);
+      return;
+    }
+    if (button === 0 && this.mode === "epilogo") { this.avancarEpilogo(); return; }
+    if (button === 0 && this.mode === "diario") {
+      if (inside(BACK_BUTTON, x, y)) this.mode = "title";
+      else if (diarioAbaAt(x, y) >= 0) this.trocarAbaDoDiario(diarioAbaAt(x, y));
       return;
     }
     if (button === 0 && this.mode === "unlocks") {
@@ -1158,6 +1276,11 @@ export class App {
   }
 
   private handleKeyDown(key: string): void {
+    if (this.falas && this.mode === null && this.screen === "combat") {
+      if (key === "Enter" || key === " " || key === "ArrowRight") this.avancarFala();
+      else if (key === "Escape" || key.toLowerCase() === "p") this.pularFalas();
+      return;
+    }
     if (this.mode === "conta") { this.conta?.tecla(key); return; }
     if (this.mode === "title" && key.toLowerCase() === "c" && this.conta) { this.openConta(); return; }
     if (this.mode === "opcoes") {
@@ -1177,6 +1300,17 @@ export class App {
     if (this.mode === "title") {
       if (/^[1-9]$/.test(key)) this.pressTitle(Number(key) - 1);
       else if (key === "Enter" && this.active) this.pressTitle(0);
+      return;
+    }
+    if (this.mode === "epilogo") {
+      if (key === "Enter" || key === " " || key === "Escape") this.avancarEpilogo();
+      return;
+    }
+    if (this.mode === "diario") {
+      if (key === "Escape") this.mode = "title";
+      else if (key === "ArrowLeft" || key === "ArrowRight" || key === "Tab") this.trocarAbaDoDiario(1 - this.diarioAba);
+      else if (key === "ArrowDown" || key === "PageDown") this.wheel(1);
+      else if (key === "ArrowUp" || key === "PageUp") this.wheel(-1);
       return;
     }
     if (this.mode === "unlocks") {
@@ -1296,6 +1430,10 @@ export class App {
     if (this.mode === "talents") { this.rolarTalentos(passo * 20); return; }
     if (this.mode === "unlocks" || this.mode === "workshop") {
       this.listScroll = Math.min(this.maxListScroll(), Math.max(0, this.listScroll + passo * LIST_ROW_H));
+      return;
+    }
+    if (this.mode === "diario") {
+      this.listScroll = Math.min(this.maxListScroll(), Math.max(0, this.listScroll + passo * this.diarioLinha));
       return;
     }
     const eventGrid = this.screen === "event" && (this.run.event!.prompt?.type === "removeCard" || this.run.event!.prompt?.type === "upgradeCard");
@@ -1475,6 +1613,8 @@ export class App {
     if (this.mode === "title") return this.titleInfo();
     if (this.mode === "unlocks") return this.unlocksInfo();
     if (this.mode === "summary") return ["Clique ou Enter para continuar", ""];
+    if (this.mode === "epilogo") return ["Clique ou Enter para continuar", ""];
+    if (this.mode === "diario") return ["Clique nas abas (ou use as setas) para trocar; role a lista com a roda ou arrastando", "Esc volta"];
     if (this.mode === "character") return this.characterInfo();
     if (this.mode === "talents") return this.talentsInfo();
     if (this.mode === "workshop") return this.workshopInfo();
@@ -1557,6 +1697,7 @@ export class App {
       abandon: "Encerra a run e a registra como derrota",
       characters: "Nível, XP e talentos de cada personagem",
       workshop: "Melhorias compartilhadas, compradas com Essência",
+      diario: "Frases e epílogos dos heróis, e os monstros que você já derrotou",
       unlocks: "Marcos que liberam personagens, cartas, relíquias, eventos e Ascensão",
       export: "Entrega o JSON do save, para guardar ou levar a outro navegador",
       import: "Carrega um save exportado (só sem run em andamento)",

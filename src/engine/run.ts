@@ -113,6 +113,10 @@ export interface RunState {
   locked: string[];
   /** Contadores da run lidos pelos marcos de desbloqueio e pela Essência. */
   stats: RunStats;
+  /** Preparado por um evento para o próximo combate (ausente: nada). */
+  proximoCombate?: ProximoCombate;
+  /** Vida máxima ganha em eventos nesta run (já somada em `maxHp`; ausente: 0). */
+  vidaDeEventos?: number;
   /** Melhorias entre runs que valem nesta run (talentos e Santuário do Herói, já multiplicados pelo nível). Vazio no Modo Equilibrado. */
   modifiers: Modifier[];
   /** Modo Equilibrado: nenhuma melhoria vale e a run não rende Essência nem XP (mas conta para desbloqueios). */
@@ -128,6 +132,15 @@ export interface RunStats {
   elites: number;
   /** Chefes derrotados. */
   bosses: number;
+  /** Poções usadas em combate nesta run (ausente em saves antigos: 0). */
+  potions?: number;
+}
+
+/** O que um evento preparou para o próximo combate (consumido ao começar a luta). */
+export interface ProximoCombate {
+  ally?: string;
+  damageLowest?: number;
+  draw?: number;
 }
 
 // ---------- Início ----------
@@ -293,6 +306,7 @@ export function combatOptions(content: Content, run: RunState): CombatOptions {
     modifiers: run.modifiers,
     revive: run.reviveUsed ? null : sumModifiers(run.modifiers, "revive") || null,
     potionSlots: potionSlotsOf(content, run),
+    ...(run.proximoCombate ? { preparo: run.proximoCombate } : {}),
   };
 }
 
@@ -309,6 +323,8 @@ export function finishCombat(content: Content, run: RunState, combat: CombatStat
   const r = clone(run);
   r.eventFight = null;
   r.hp = combat.player.hp;
+  if (combat.stats.potionsUsed > 0) r.stats.potions = (r.stats.potions ?? 0) + combat.stats.potionsUsed; // contadas na hora do uso
+  delete r.proximoCombate; // o preparo do evento valeu para esta luta
   r.potions = [...combat.potions]; // o que foi usado na luta saiu da bolsa
   r.gold += combat.goldGained; // ouro das relíquias (ex.: Dente de Ogro)
   r.reviveUsed = r.reviveUsed || combat.reviveUsed;

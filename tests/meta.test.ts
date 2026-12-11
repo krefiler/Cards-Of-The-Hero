@@ -356,8 +356,8 @@ describe("perfil", () => {
 // ---------------------------------------------------------------- Desbloqueios
 
 describe("os marcos de desbloqueio (dados)", () => {
-  it("são 9 (os 8 do documento e o da Elfa), com condição e recompensa em JSON", () => {
-    expect(content.unlocks).toHaveLength(9);
+  it("são 15 (os 8 do documento, o da Elfa e os 6 dos heróis), com condição e recompensa em JSON", () => {
+    expect(content.unlocks).toHaveLength(15);
     for (const u of content.unlocks) {
       expect(["combatEnd", "runEnd"]).toContain(u.hook);
       expect(u.condition.type).toBeTruthy();
@@ -365,6 +365,7 @@ describe("os marcos de desbloqueio (dados)", () => {
     }
     expect(content.unlocks.map((u) => u.id)).toEqual([
       "chefe-do-ato-1", "chefe-do-ato-2", "vencer-o-ato-3", "tres-elites", "vitoria-no-limite", "cofre-cheio", "dez-cartas-em-um-turno", "cinco-reacoes", "cinco-runs",
+      "elite-do-ato-1", "tres-pocoes", "tres-elites-heroi", "chegar-ao-ato-2", "duas-vitorias-no-chefe-2", "chegar-ao-ato-3",
     ]);
   });
 
@@ -372,9 +373,9 @@ describe("os marcos de desbloqueio (dados)", () => {
     const locked = lockedIds(content, createProfile());
     expect(locked).toEqual(expect.arrayContaining([
       "mago", "elfa", "couraca-de-espinhos", "trovao", "coracao-teimoso", "bolsa-sem-fundo", "vinganca", "convergencia",
-      "santuario-esquecido", "vendedor-de-pocoes",
+      "santuario-esquecido", "vendedor-de-pocoes", "guardiao", "alquimista", "espadachim", "necromante", "assassino", "bruxa_astral",
     ]));
-    expect(locked).toHaveLength(10);
+    expect(locked).toHaveLength(16);
     expect(locked).not.toContain("guerreiro");
     expect(isCharacterUnlocked(content, createProfile(), "mago")).toBe(false);
     expect(isCharacterUnlocked(content, createProfile(), "guerreiro")).toBe(true);
@@ -398,13 +399,13 @@ describe("os marcos de desbloqueio (dados)", () => {
   it("1. vencer o chefe do ato 1 libera o Mago (só o chefe do ato 1, só vencendo)", () => {
     const p = createProfile();
     expect(ids(evaluateCombatEnd(content, p, wonCombat("normal")))).toEqual([]);
-    expect(ids(evaluateCombatEnd(content, p, wonCombat("elite")))).toEqual([]);
+    expect(ids(evaluateCombatEnd(content, p, wonCombat("elite")))).toEqual(["elite-do-ato-1"]); // o do Guardião, não o do Mago
     expect(ids(evaluateCombatEnd(content, p, wonCombat("boss", 3)))).toEqual([]);
     const lost = wonCombat("boss");
     lost.combat.phase = "lost";
     expect(ids(evaluateCombatEnd(content, p, lost))).toEqual([]);
     const r = evaluateCombatEnd(content, p, wonCombat("boss"));
-    expect(ids(r)).toEqual(["chefe-do-ato-1"]);
+    expect(ids(r)).toEqual(["chefe-do-ato-1", "chegar-ao-ato-2"]); // o Mago e o Necromante
     expect(isCharacterUnlocked(content, r.profile, "mago")).toBe(true);
   });
 
@@ -422,9 +423,9 @@ describe("os marcos de desbloqueio (dados)", () => {
       w.run.stats.elites = elites;
       return evaluateCombatEnd(content, createProfile(), w);
     };
-    expect(ids(at(2))).toEqual([]);
+    expect(ids(at(2))).toEqual(["elite-do-ato-1"]);
     const r = at(3);
-    expect(ids(r)).toEqual(["tres-elites"]);
+    expect(ids(r)).toEqual(["tres-elites", "elite-do-ato-1", "tres-elites-heroi"]);
     expect(unlock("tres-elites").reward).toEqual({ type: "card", ids: ["couraca-de-espinhos", "trovao"] });
     expect(content.cards["couraca-de-espinhos"]!.rarity).toBe("uncommon");
     expect(content.cards["trovao"]!.rarity).toBe("uncommon");
@@ -487,7 +488,7 @@ describe("os marcos de desbloqueio (dados)", () => {
     for (let i = 0; i < 3; i++) state = playCard(content, state, 0, 0).state;
     expect(state.stats).toMatchObject({ cardsThisTurn: 3, maxCardsInTurn: 3 });
     const next = createCombat(content, { seed: 1, character: "guerreiro", encounter: "goblin" }).state;
-    expect(next.stats).toEqual({ cardsThisTurn: 0, maxCardsInTurn: 0, reactions: 0, attacksThisTurn: 0 });
+    expect(next.stats).toEqual({ cardsThisTurn: 0, maxCardsInTurn: 0, reactions: 0, attacksThisTurn: 0, potionsUsed: 0 });
   });
 
   it("7. provocar 5 reações em um combate (Maga) libera 1 carta rara da Maga", () => {
@@ -527,9 +528,9 @@ describe("os marcos de desbloqueio (dados)", () => {
 
   it("cada marco só dispara uma vez", () => {
     const first = evaluateCombatEnd(content, createProfile(), wonCombat("boss"));
-    expect(ids(first)).toEqual(["chefe-do-ato-1"]);
+    expect(ids(first)).toEqual(["chefe-do-ato-1", "chegar-ao-ato-2"]);
     expect(ids(evaluateCombatEnd(content, first.profile, wonCombat("boss")))).toEqual([]);
-    expect(first.profile.unlocked).toEqual(["chefe-do-ato-1"]);
+    expect(first.profile.unlocked).toEqual(["chefe-do-ato-1", "chegar-ao-ato-2"]);
   });
 });
 
@@ -678,7 +679,7 @@ const clickRoom = (app: App, floor: number, index: number) => {
 };
 /** Vence a luta aberta (os inimigos entram com 1 de vida; o foco é o fluxo, não o equilíbrio). */
 function winFight(app: App): void {
-  app.update(100_000);
+  app.pularFalas(); app.update(100_000);
   const g = app.game as unknown as { state: Parameters<typeof chooseAction>[1]; dispatch(a: unknown): void };
   for (const e of g.state.enemies) e.hp = 1;
   while (g.state.phase === "player") {
@@ -692,7 +693,7 @@ describe("tela inicial: Continuar, Nova run e Abandonar run", () => {
     const app = mkApp();
     expect(app.screen).toBe("title");
     expect(app.titleButtons.map((b) => [b.id, b.enabled])).toEqual([
-      ["continue", false], ["new", true], ["abandon", false], ["characters", true], ["workshop", true], ["unlocks", true],
+      ["continue", false], ["new", true], ["abandon", false], ["characters", true], ["workshop", true], ["unlocks", true], ["diario", true],
       ["export", false], ["import", true],
     ]);
   });
@@ -1024,7 +1025,7 @@ describe("tela de desbloqueios", () => {
     const app = mkApp();
     press(app, "unlocks");
     expect(app.screen).toBe("unlocks");
-    expect(app.content.unlocks).toHaveLength(9);
+    expect(app.content.unlocks).toHaveLength(15);
     expect(app.infoLines()[0]).toMatch(/Ascensão liberada/);
     app.keyDown("Escape");
     expect(app.screen).toBe("title");

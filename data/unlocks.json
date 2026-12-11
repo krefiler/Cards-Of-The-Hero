@@ -4,6 +4,7 @@
     "name": "Vencer o chefe do ato 1",
     "description": "Derrote o chefe do ato 1.",
     "hook": "combatEnd",
+    "curta": "Chefe do Ato 1",
     "condition": {
       "type": "bossDefeated",
       "act": 1
@@ -20,6 +21,7 @@
     "name": "Vencer o chefe do ato 2",
     "description": "Derrote o chefe do ato 2 com qualquer personagem.",
     "hook": "combatEnd",
+    "curta": "Chefe do Ato 2",
     "condition": {
       "type": "bossDefeated",
       "act": 2
@@ -140,6 +142,109 @@
       "ids": [
         "santuario-esquecido",
         "vendedor-de-pocoes"
+      ]
+    }
+  },
+  {
+    "id": "elite-do-ato-1",
+    "name": "Vencer um elite do Ato 1",
+    "description": "Derrote 1 elite no Ato 1.",
+    "hook": "combatEnd",
+    "curta": "Elite do Ato 1",
+    "condition": {
+      "type": "eliteDefeated",
+      "act": 1
+    },
+    "reward": {
+      "type": "character",
+      "ids": [
+        "guardiao"
+      ]
+    }
+  },
+  {
+    "id": "tres-pocoes",
+    "name": "Três poções em uma run",
+    "description": "Use 3 poções na mesma run.",
+    "hook": "combatEnd",
+    "curta": "Usar 3 poções",
+    "condition": {
+      "type": "potionsInRun",
+      "min": 3
+    },
+    "reward": {
+      "type": "character",
+      "ids": [
+        "alquimista"
+      ]
+    }
+  },
+  {
+    "id": "tres-elites-heroi",
+    "name": "Três elites na mesma run",
+    "description": "Derrote 3 elites na mesma run.",
+    "hook": "combatEnd",
+    "curta": "3 elites numa run",
+    "condition": {
+      "type": "elitesDefeated",
+      "min": 3
+    },
+    "reward": {
+      "type": "character",
+      "ids": [
+        "espadachim"
+      ]
+    }
+  },
+  {
+    "id": "chegar-ao-ato-2",
+    "name": "Chegar ao Ato 2",
+    "description": "Chegue ao Ato 2 (derrote o chefe do Ato 1).",
+    "hook": "combatEnd",
+    "curta": "Chegar ao Ato 2",
+    "condition": {
+      "type": "bossDefeated",
+      "act": 1
+    },
+    "reward": {
+      "type": "character",
+      "ids": [
+        "necromante"
+      ]
+    }
+  },
+  {
+    "id": "duas-vitorias-no-chefe-2",
+    "name": "Senhor da Cripta com 2 heróis",
+    "description": "Derrote o Senhor da Cripta com 2 heróis diferentes.",
+    "hook": "combatEnd",
+    "curta": "Chefe 2: 2 heróis",
+    "condition": {
+      "type": "bossDefeatedByHeroes",
+      "act": 2,
+      "min": 2
+    },
+    "reward": {
+      "type": "character",
+      "ids": [
+        "assassino"
+      ]
+    }
+  },
+  {
+    "id": "chegar-ao-ato-3",
+    "name": "Chegar ao Ato 3",
+    "description": "Chegue ao Ato 3 (derrote o chefe do Ato 2).",
+    "hook": "combatEnd",
+    "curta": "Chegar ao Ato 3",
+    "condition": {
+      "type": "bossDefeated",
+      "act": 2
+    },
+    "reward": {
+      "type": "character",
+      "ids": [
+        "bruxa_astral"
       ]
     }
   }

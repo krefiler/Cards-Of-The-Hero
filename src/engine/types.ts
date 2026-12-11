@@ -401,6 +401,10 @@ export type EventEffect =
   | { type: "relic"; rarity: PoolRarity }
   /** Recebe 1 poção aleatória. */
   | { type: "potion" }
+  /** Vida máxima: +`amount` (e a vida atual sobe junto). */
+  | { type: "maxHp"; amount: number }
+  /** Prepara o próximo combate: um aliado inicial, dano no inimigo de menos vida e/ou cartas a mais no 1º turno. */
+  | { type: "nextCombat"; ally?: string; damageLowest?: number; draw?: number }
   /** Sorteio: com chance `p` aplica `then`, senão `else`. */
   | { type: "chance"; p: number; then: EventEffect[]; else?: EventEffect[] }
   /** Luta: o combate `encounter`, com `gold` de ouro fixo e `extraCards` cartas a mais na recompensa. */
@@ -421,6 +425,9 @@ export interface EventDef {
   resumo?: string;
   text: string;
   options: EventOption[];
+  /** Evento de prenúncio: o ato em que aparece e o herói que ele anuncia (enquanto o herói está bloqueado, tem prioridade). */
+  ato?: number;
+  heroi?: string;
 }
 
 /**
@@ -630,7 +637,13 @@ export type UnlockCondition =
   /** (runEnd) Vencer a run; com `maxHpFraction`, terminando com menos que essa fração da vida; com `minGold`, com esse ouro ou mais. */
   | { type: "runWon"; maxHpFraction?: number; minGold?: number }
   /** (runEnd) Ter terminado `min` runs (vitória, derrota ou abandono). */
-  | { type: "runsCompleted"; min: number };
+  | { type: "runsCompleted"; min: number }
+  /** (combatEnd) Derrotar um elite no ato `act`. */
+  | { type: "eliteDefeated"; act: number }
+  /** (combatEnd) Ter usado `min` poções nesta run. */
+  | { type: "potionsInRun"; min: number }
+  /** (combatEnd) Ter derrotado o chefe do ato `act` com `min` heróis diferentes (somando as runs). */
+  | { type: "bossDefeatedByHeroes"; act: number; min: number };
 
 export type UnlockReward =
   | { type: "character" | "card" | "relic" | "event"; ids: string[] }
@@ -643,6 +656,8 @@ export interface UnlockDef {
   /** O que o jogador precisa fazer (mostrado na tela de desbloqueios). */
   description: string;
   hook: UnlockHook;
+  /** Versão curta da condição, para o quadradinho do herói bloqueado na grade de seleção. */
+  curta?: string;
   /** Só vale para runs deste personagem. */
   character?: string;
   condition: UnlockCondition;
@@ -797,6 +812,8 @@ export interface CombatStats {
   reactions: number;
   /** Ataques (cartas do tipo ataque) jogados no turno atual. */
   attacksThisTurn: number;
+  /** Poções usadas na luta (conta na hora em que a poção é usada). */
+  potionsUsed: number;
 }
 
 /**

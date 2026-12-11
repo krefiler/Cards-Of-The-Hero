@@ -6,7 +6,12 @@ import { adotarArvores, settleRun, talentPoints, treeViolation, type RunSummary 
 import type { RunState } from "./run";
 import type { CombatState, Content, UnlockCondition, UnlockDef } from "./types";
 
-export const PROFILE_VERSION = 2;
+export const PROFILE_VERSION = 3;
+/**
+ * Marcos que passaram a bloquear heróis na versão 3. Quem tem um perfil mais antigo já podia jogar com todos eles,
+ * então esses marcos entram como cumpridos ao carregar o perfil.
+ */
+export const MARCOS_DOS_HEROIS_NOVOS = ["elite-do-ato-1", "tres-pocoes", "tres-elites-heroi", "chegar-ao-ato-2", "duas-vitorias-no-chefe-2", "chegar-ao-ato-3"];
 export const PROFILE_FORMAT = "cards-of-the-hero/profile";
 export const MAX_ASCENSION = 8;
 
@@ -40,6 +45,14 @@ export interface Profile {
   arvores?: string[];
   /** Preferências da interface (Opções). Perfis antigos não têm: valem os padrões. */
   preferencias?: Preferencias;
+  /** Epílogos já vistos: id do herói → capítulos (Diário). */
+  epilogosVistos?: Record<string, number[]>;
+  /** Vitórias contra cada monstro, por id (Bestiário do Diário). */
+  bestiario?: Record<string, number>;
+  /** Eventos de prenúncio já vistos (ids), para o Diário. */
+  eventosVistos?: string[];
+  /** Heróis que já derrotaram o chefe de cada ato (chave: o ato), para o marco "com 2 heróis diferentes". */
+  chefesDerrotados?: Record<string, string[]>;
 }
 
 export interface Preferencias {
@@ -135,12 +148,22 @@ function conditionMet(c: UnlockCondition, info: { combat?: CombatEndInfo; end?: 
         && (c.maxHpFraction === undefined || end.run.hp / end.run.maxHp < c.maxHpFraction)
         && (c.minGold === undefined || end.run.gold >= c.minGold);
     case "runsCompleted": return profile.runs >= c.min;
+    case "eliteDefeated": return !!combat && combat.combat.phase === "won" && combat.combat.kind === "elite" && combat.combat.act === c.act;
+    case "potionsInRun": return !!combat && combat.combat.phase === "won" && (combat.run.stats.potions ?? 0) >= c.min;
+    case "bossDefeatedByHeroes": return (profile.chefesDerrotados?.[String(c.act)]?.length ?? 0) >= c.min;
   }
 }
 
 function award(content: Content, profile: Profile, run: RunState, hook: UnlockDef["hook"], info: { combat?: CombatEndInfo; end?: RunEndInfo }): UnlockResult {
   const p: Profile = JSON.parse(JSON.stringify(profile)) as Profile;
   const newly: UnlockDef[] = [];
+  // Quem derrotou o chefe de cada ato (para os marcos "com N heróis diferentes").
+  const luta = info.combat?.combat;
+  if (luta && luta.phase === "won" && luta.kind === "boss") {
+    const chave = String(luta.act);
+    const lista = p.chefesDerrotados?.[chave] ?? [];
+    if (!lista.includes(run.character)) p.chefesDerrotados = { ...p.chefesDerrotados, [chave]: [...lista, run.character] };
+  }
   for (const u of content.unlocks) {
     if (u.hook !== hook || p.unlocked.includes(u.id)) continue;
     if (u.character && u.character !== run.character) continue;
@@ -213,7 +236,11 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object
 
 /** Perfis da versão 1 (sem Essência, XP, talentos e Santuário do Herói) ganham esses campos vazios: nada do que já tinham se perde. */
 function migrateProfile(p: Record<string, unknown>, from: number): Record<string, unknown> {
-  return from === 1 ? { ...createProfile(), ...p } : p;
+  const base = from === 1 ? { ...createProfile(), ...p } : p;
+  if (from >= 3) return base;
+  // Antes da versão 3 todos os heróis estavam liberados: os marcos novos entram como cumpridos e ninguém perde nada.
+  const unlocked = Array.isArray(base["unlocked"]) ? (base["unlocked"] as unknown[]) : [];
+  return { ...base, unlocked: [...unlocked, ...MARCOS_DOS_HEROIS_NOVOS.filter((id) => !unlocked.includes(id))] };
 }
 
 export function restoreProfile(text: string, content?: Content): ProfileRestore {
@@ -225,12 +252,12 @@ export function restoreProfile(text: string, content?: Content): ProfileRestore 
   }
   const d = data as { format?: unknown; version?: unknown; profile?: unknown };
   if (typeof d !== "object" || d === null || d.format !== PROFILE_FORMAT) return { ok: false, reason: "invalid", message: "Isto não é um perfil do jogo" };
-  if (d.version !== PROFILE_VERSION && d.version !== 1) {
+  if (d.version !== PROFILE_VERSION && d.version !== 2 && d.version !== 1) {
     return { ok: false, reason: "version", message: `O perfil é da versão ${String(d.version)} e o jogo usa a ${PROFILE_VERSION}. Ele não foi alterado` };
   }
   if (!isObj(d.profile)) return { ok: false, reason: "invalid", message: "O perfil salvo está corrompido" };
   // O perfil da versão 2 é assinado: editar a Essência, o XP ou os talentos à mão quebra a assinatura.
-  if (d.version === PROFILE_VERSION && !verify(JSON.stringify(d.profile), (d as { sig?: unknown }).sig)) {
+  if (typeof d.version === "number" && d.version >= 2 && !verify(JSON.stringify(d.profile), (d as { sig?: unknown }).sig)) {
     return { ok: false, reason: "tampered", message: "O perfil foi alterado fora do jogo e não pôde ser carregado" };
   }
   const p = migrateProfile(d.profile, d.version as number);
@@ -239,6 +266,10 @@ export function restoreProfile(text: string, content?: Content): ProfileRestore 
     || !(p.unlocked as unknown[]).every((x) => typeof x === "string") || !isObj(p.best)
     || !Number.isInteger(p.essence) || !isNumMap(p.xp) || !talentsOk || !isNumMap(p.workshop)
     || (p.arvores !== undefined && !(Array.isArray(p.arvores) && (p.arvores as unknown[]).every((x) => typeof x === "string")))
+    || (p.epilogosVistos !== undefined && !(isObj(p.epilogosVistos) && Object.values(p.epilogosVistos).every((v) => Array.isArray(v) && v.every((n) => Number.isInteger(n)))))
+    || (p.eventosVistos !== undefined && !(Array.isArray(p.eventosVistos) && (p.eventosVistos as unknown[]).every((x) => typeof x === "string")))
+    || (p.chefesDerrotados !== undefined && !(isObj(p.chefesDerrotados) && Object.values(p.chefesDerrotados).every((v) => Array.isArray(v) && v.every((x) => typeof x === "string"))))
+    || (p.bestiario !== undefined && !(isObj(p.bestiario) && isNumMap(p.bestiario)))
     || (p.preferencias !== undefined && !(isObj(p.preferencias) && (p.preferencias["encerrarTurnoAuto"] === undefined || typeof p.preferencias["encerrarTurnoAuto"] === "boolean")
       && (p.preferencias["ultimoPersonagem"] === undefined || typeof p.preferencias["ultimoPersonagem"] === "string")))) {
     return { ok: false, reason: "invalid", message: "O perfil salvo está corrompido" };

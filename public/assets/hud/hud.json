@@ -5,7 +5,7 @@
   "pecas": {
     "barra_moldura": {
       "arquivo": "barra_moldura.png",
-      "ativa": false,
+      "ativa": true,
       "borda": 3
     },
     "barra_brilho": {
@@ -14,104 +14,104 @@
     },
     "retrato_moldura": {
       "arquivo": "retrato_moldura.png",
-      "ativa": false
+      "ativa": true
     },
     "painel": {
       "arquivo": "painel.png",
-      "ativa": false,
+      "ativa": true,
       "borda": 4
     },
     "botao_grande_normal": {
       "arquivo": "botao_grande_normal.png",
-      "ativa": false,
+      "ativa": true,
       "borda": 4
     },
     "botao_grande_hover": {
       "arquivo": "botao_grande_hover.png",
-      "ativa": false,
+      "ativa": true,
       "borda": 4
     },
     "botao_grande_pressionado": {
       "arquivo": "botao_grande_pressionado.png",
-      "ativa": false,
+      "ativa": true,
       "borda": 4
     },
     "botao_grande_desligado": {
       "arquivo": "botao_grande_desligado.png",
-      "ativa": false,
+      "ativa": true,
       "borda": 4
     },
     "botao_quadrado_normal": {
       "arquivo": "botao_quadrado_normal.png",
-      "ativa": false
+      "ativa": true
     },
     "botao_quadrado_hover": {
       "arquivo": "botao_quadrado_hover.png",
-      "ativa": false
+      "ativa": true
     },
     "botao_quadrado_pressionado": {
       "arquivo": "botao_quadrado_pressionado.png",
-      "ativa": false
+      "ativa": true
     },
     "orbe_energia_cheio": {
       "arquivo": "orbe_energia_cheio.png",
-      "ativa": false
+      "ativa": true
     },
     "orbe_energia_vazio": {
       "arquivo": "orbe_energia_vazio.png",
-      "ativa": false
+      "ativa": true
     },
     "icone_ouro": {
       "arquivo": "icone_ouro.png",
-      "ativa": false
+      "ativa": true
     },
     "icone_compra": {
       "arquivo": "icone_compra.png",
-      "ativa": false
+      "ativa": true
     },
     "icone_descarte": {
       "arquivo": "icone_descarte.png",
-      "ativa": false
+      "ativa": true
     },
     "icone_exaustao": {
       "arquivo": "icone_exaustao.png",
-      "ativa": false
+      "ativa": true
     },
     "intencao_ataque": {
       "arquivo": "intencao_ataque.png",
-      "ativa": false
+      "ativa": true
     },
     "intencao_ataque_multiplo": {
       "arquivo": "intencao_ataque_multiplo.png",
-      "ativa": false
+      "ativa": true
     },
     "intencao_defesa": {
       "arquivo": "intencao_defesa.png",
-      "ativa": false
+      "ativa": true
     },
     "intencao_buff": {
       "arquivo": "intencao_buff.png",
-      "ativa": false
+      "ativa": true
     },
     "intencao_debuff": {
       "arquivo": "intencao_debuff.png",
-      "ativa": false
+      "ativa": true
     },
     "intencao_invocar": {
       "arquivo": "intencao_invocar.png",
-      "ativa": false
+      "ativa": true
     },
     "intencao_desconhecido": {
       "arquivo": "intencao_desconhecido.png",
-      "ativa": false
+      "ativa": true
     },
     "intencao_atordoado": {
       "arquivo": "intencao_atordoado.png",
-      "ativa": false
+      "ativa": true
     },
     "slot_pocao_vazio": {
       "arquivo": "slot_pocao_vazio.png",
-      "ativa": false
+      "ativa": true
     }
   }
 }

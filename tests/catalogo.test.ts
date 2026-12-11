@@ -30,7 +30,7 @@ describe("catálogo de sprites", () => {
       if (ch.spriteAnimado === undefined) continue;
       expect(SPRITES[ch.spriteAnimado], `${ch.id}: ${ch.spriteAnimado}`).toBeDefined();
     }
-    expect(Object.values(C.characters).filter((c) => c.spriteAnimado).map((c) => c.spriteAnimado)).toEqual(["guerreiro", "maga", "espadachim_arcano", "bruxa_astral", "alquimista_errante", "guardiao_silvestre", "necromante", "assassino"]);
+    expect(Object.values(C.characters).filter((c) => c.spriteAnimado).map((c) => c.spriteAnimado)).toEqual(["guerreiro", "maga", "guardiao_silvestre", "alquimista_errante", "espadachim_arcano", "necromante", "assassino", "bruxa_astral"]);
   });
 
   it("nome desconhecido ou ausente não tem caminhos (o herói cai no desenho de antes)", () => {

@@ -10,7 +10,11 @@ import { content, rawContent } from "../src/data";
 /** Os 2 eventos que só entram no sorteio com o marco "Complete 5 runs" (ver data/unlocks.json). */
 const UNLOCKABLE = ["santuario-esquecido", "vendedor-de-pocoes"];
 const newRun = (seed = 1) => createRun(content, { seed, character: "guerreiro", locked: UNLOCKABLE });
-const EVENTS = Object.keys(content.events).filter((id) => !UNLOCKABLE.includes(id));
+/** Eventos de prenúncio dos heróis (têm `heroi`): entram em outro sorteio, testado em tests/lore-passo2.test.ts. */
+const PRENUNCIO = Object.values(content.events).filter((e) => e.heroi !== undefined).map((e) => e.id);
+const EVENTS = Object.keys(content.events).filter((id) => !UNLOCKABLE.includes(id) && !PRENUNCIO.includes(id));
+/** O conteúdo sem os prenúncios, para os testes do sorteio dos 8 eventos de sempre. */
+const contentSemPrenuncio = { ...content, events: Object.fromEntries(Object.entries(content.events).filter(([id]) => !PRENUNCIO.includes(id))) } as typeof content;
 
 /** A run dentro de um evento específico (sem passar pelo mapa), com ouro/vida à escolha. */
 function atEvent(id: string, mutate: (r: RunState) => RunState = (r) => r, seed = 1): RunState {
@@ -35,7 +39,7 @@ function beforeRoom(seed: number, type: "event" | "treasure"): { run: RunState; 
 
 describe("os 8 eventos do documento", () => {
   it("há 8 eventos de início (mais 2 desbloqueáveis), cada um com 2 a 3 escolhas, texto, custo e benefício", () => {
-    expect(Object.keys(content.events)).toEqual([...EVENTS, ...UNLOCKABLE]);
+    expect(Object.keys(content.events)).toEqual([...EVENTS, ...UNLOCKABLE, ...PRENUNCIO]);
     expect(EVENTS).toEqual([
       "estatua-dourada", "fonte-misteriosa", "mercador-perdido", "altar-sombrio",
       "forja-abandonada", "acampamento-de-goblins", "biblioteca-velha", "poco-dos-desejos",
@@ -112,7 +116,7 @@ describe("sorteio dos eventos pela semente, sem repetir", () => {
       const r = newRun(seed);
       const ids: string[] = [];
       for (let i = 0; i < 8; i++) {
-        startEvent(content, r, 2 + i, i % 3);
+        startEvent(contentSemPrenuncio, r, 2 + i, i % 3);
         ids.push(r.event!.id);
       }
       expect(new Set(ids).size).toBe(8);
@@ -122,8 +126,8 @@ describe("sorteio dos eventos pela semente, sem repetir", () => {
 
   it("esgotado o conjunto do ato, ele recomeça (só então um evento pode voltar)", () => {
     const r = newRun(3);
-    for (let i = 0; i < 8; i++) startEvent(content, r, 2 + i, 0);
-    startEvent(content, r, 11, 0);
+    for (let i = 0; i < 8; i++) startEvent(contentSemPrenuncio, r, 2 + i, 0);
+    startEvent(contentSemPrenuncio, r, 11, 0);
     expect(EVENTS).toContain(r.event!.id);
     expect(r.seenEvents).toEqual([r.event!.id]);
   });
