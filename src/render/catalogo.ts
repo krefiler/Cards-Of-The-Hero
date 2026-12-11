@@ -57,7 +57,7 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
     rostoCombate: `${PASTA_NECROMANTE}retratos/necromante_rosto_expressoes_pixel_48.png`,
   },
   assassino: {
-    folha: `${PASTA_ASSASSINO}assassino_160_v1.json`,
+    folha: `${PASTA_ASSASSINO}assassino_160_v2.json`,
     efeitos: `${PASTA_ASSASSINO}efeitos/assassino_efeitos.json`,
     retratos: `${PASTA_ASSASSINO}retratos/assassino_retratos.json`,
     rostoCombate: `${PASTA_ASSASSINO}retratos/assassino_rosto_expressoes_pixel_48.png`,

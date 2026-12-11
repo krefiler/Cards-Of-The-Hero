@@ -20,5 +20,6 @@
     "32": "assassino_icone_pixel_32.png",
     "48": "assassino_icone_pixel_48.png"
   },
+  "reliquia": "assassino_reliquia_84.png",
   "observacao": "O quadro 'neutro' das expressoes serve de retrato do HUD."
 }
