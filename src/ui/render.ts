@@ -291,6 +291,9 @@ const CAMADAS_DA_AURA = ["aura_atras", "aura_frente"] as const;
 /** Uma volta da aura quando ela reforça o herói (ms); na vitória ela gira até sair do combate. */
 export const DURACAO_BUFF_MS = 800;
 
+/** Contorno de mira: cor, espessura (pixels internos) e opacidade. */
+type ContornoDeMira = { cor: string; px: number; alfa: number };
+
 /** Intervalo entre os golpes de uma carta de vários golpes (ms). */
 const SALVA_INTERVALO_MS = 190;
 
@@ -1583,8 +1586,7 @@ export class Renderer {
       const golpe = this.impactos.get(`e${i}`);
       const anim = arte ? this.animDoInimigo(en, arte) : null;
       if (arte && anim) {
-        this.inimigoComArte(pos, lugar, arte, anim, golpe !== undefined && emFlash(now - golpe.t0), r);
-        if (game.isTargetable(i)) this.destaqueDeAlvo(pos, game.mira === i);
+        this.inimigoComArte(pos, lugar, arte, anim, golpe !== undefined && emFlash(now - golpe.t0), r, game.isTargetable(i) ? this.contornoDeMira(game.mira === i) : undefined);
       } else {
         const color = ENEMY_COLORS[(en.defId.length + en.defId.charCodeAt(0)) % ENEMY_COLORS.length]!;
         this.sprite(pos, color, en.name, def.sprite, game.isTargetable(i), game.mira === i);
@@ -1751,15 +1753,11 @@ export class Renderer {
   }
 
   /** O destaque e o número de quem pode ser sacrificado (carta do Necromante), sobre o corpo do aliado (`h` = altura do corpo, em unidades). */
-  private miraDoAliado(lugar: AllyPlace, h: number, indice: number): void {
+  private miraDoAliado(lugar: AllyPlace, h: number, indice: number, semContorno = false): void {
     const { ctx } = this;
     if (indice < 0 || !this.game.mirando || !this.game.miraEmAliados) return;
     const destacado = this.game.mira === indice;
-    if (destacado) {
-      const pulso = Math.floor(this.game.time / 200) % 2;
-      strokeRect(ctx, lugar.cx - 15 - pulso, lugar.feet - h - 2 - pulso, 30 + pulso * 2, h + 4 + pulso * 2, C.snow);
-      strokeRect(ctx, lugar.cx - 17 - pulso, lugar.feet - h - 4 - pulso, 34 + pulso * 2, h + 8 + pulso * 2, C.gold);
-    }
+    if (semContorno) this.contornoEmRetangulo({ x: lugar.cx - 15, y: lugar.feet - h, w: 30, h }, this.contornoDeMira(destacado)); // aliado sem sprite: o retângulo
     const n = this.game.numeroDoAliado(indice);
     if (n > 0) {
       outlined(ctx, lugar.cx - 5, lugar.feet - h / 2 - 6, 10, 11, destacado ? C.gold : C.ink);
@@ -1794,6 +1792,10 @@ export class Renderer {
     if (a.stage >= 3 && !a.noGrowth) this.brilhoDoAdulto(lugar.cx, lugar.feet, h, larg, now);
     this.bib?.desenhar(ctx, esc, UNIT, "frente", { livre: true, pixelFisico: this.scale, atrasDe: a.uid }); // os ossos que se erguem ficam atrás dele
     const escuro = lugar.fileira === "tras" && "filter" in ctx;
+    if (comDica && indice >= 0 && this.game.mirando && this.game.miraEmAliados) {
+      ctx.filter = "none";
+      anim.desenhar(ctx, lugar.cx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, contorno: { ...this.contornoDeMira(this.game.mira === indice), soContorno: true } });
+    }
     if (escuro) ctx.filter = "brightness(0.8)";
     anim.desenhar(ctx, lugar.cx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, flash: comDica && !!golpe && emFlash(now - golpe.t0) });
     if (escuro) ctx.filter = "none";
@@ -1832,7 +1834,7 @@ export class Renderer {
     this.sobre.push(() => this.barraDoAliado(a, lugar, visado));
     const h = 22 * fk;
     if (visado > 0) text(ctx, `!${visado > 1 ? visado : ""}`, lugar.cx, lugar.feet - h - 10, { bold: true, align: "center", color: C.coral });
-    this.miraDoAliado(lugar, h, indice);
+    this.miraDoAliado(lugar, h, indice, true);
   }
 
   /** O herói atual tem rosto de combate para o HUD? */
@@ -1933,12 +1935,13 @@ export class Renderer {
   }
 
   /** O inimigo com arte: sombra no chão, o sprite na escala única do jogo (pés na linha do chão; a fileira de trás escurecida) e o flash do golpe. */
-  private inimigoComArte(pos: Rect, lugar: Lugar, arte: SpriteDeInimigo, anim: SpriteAnimado, flash: boolean, base: Rect): void {
+  private inimigoComArte(pos: Rect, lugar: Lugar, arte: SpriteDeInimigo, anim: SpriteAnimado, flash: boolean, base: Rect, contorno?: ContornoDeMira): void {
     const { ctx } = this;
     const esc = this.escalaArte(lugar.fileira) * arte.escala;
     const dx = pos.x - base.x; // tremor, recuo e investida
     const larg = Math.round(arte.largura * esc / UNIT);
     this.sombraOval(lugar.cx + dx, lugar.feet, larg * 1.1, lugar.fileira);
+    if (contorno) anim.desenhar(ctx, lugar.cx + dx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, contorno: { ...contorno, soContorno: true } }); // por baixo do sprite, sem o escurecimento da fileira de trás
     const escuro = lugar.fileira === "tras" && "filter" in ctx;
     if (escuro) ctx.filter = "brightness(0.8)";
     anim.desenhar(ctx, lugar.cx + dx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, flash });
@@ -1960,12 +1963,24 @@ export class Renderer {
     if (escuro) ctx.filter = "none";
   }
 
-  /** O contorno de quem pode ser mirado (o destacado tem dois). */
-  private destaqueDeAlvo(r: Rect, destacado: boolean): void {
+  /**
+   * O contorno de quem pode ser mirado: fino (1 px) e pulsando devagar em todo alvo válido; forte (2 px) e firme no que está sob o
+   * mouse/dedo. Sempre na cor de destaque das cartas (dourado), para qualquer carta que peça alvo.
+   */
+  private contornoDeMira(destacado: boolean): ContornoDeMira {
+    if (destacado) return { cor: C.gold, px: 2, alfa: 1 };
+    const pulso = 0.5 + 0.5 * Math.sin((this.game.time / 1400) * Math.PI * 2);
+    return { cor: C.gold, px: 1, alfa: 0.55 + 0.45 * pulso };
+  }
+
+  /** O mesmo contorno em retângulo (quem não tem sprite animado). */
+  private contornoEmRetangulo(r: Rect, c: ContornoDeMira): void {
     const { ctx } = this;
-    const pulse = Math.floor(this.game.time / 200) % 2;
-    strokeRect(ctx, r.x - 2 - pulse, r.y - 2 - pulse, r.w + 4 + pulse * 2, r.h + 2 + pulse * 2, destacado ? C.snow : C.gold);
-    if (destacado) strokeRect(ctx, r.x - 4 - pulse, r.y - 4 - pulse, r.w + 8 + pulse * 2, r.h + 6 + pulse * 2, C.gold);
+    const antes = ctx.globalAlpha;
+    ctx.globalAlpha = antes * c.alfa;
+    strokeRect(ctx, r.x - 1, r.y - 1, r.w + 2, r.h + 2, c.cor);
+    if (c.px >= 2) strokeRect(ctx, r.x - 2, r.y - 2, r.w + 4, r.h + 4, c.cor);
+    ctx.globalAlpha = antes;
   }
 
   private sprite(r: Rect, color: string, name: string, path: string | undefined, targetable: boolean, destacado = false): void {
@@ -1980,11 +1995,7 @@ export class Renderer {
       const top = r.y + Math.floor((r.h - 2 - lines.length * 9) / 2);
       lines.forEach((l, i) => text(ctx, l, r.x + r.w / 2, top + i * 9, { align: "center", color: C.snow }));
     }
-    if (targetable) {
-      const pulse = Math.floor(this.game.time / 200) % 2;
-      strokeRect(ctx, r.x - 2 - pulse, r.y - 2 - pulse, r.w + 4 + pulse * 2, r.h + 2 + pulse * 2, destacado ? C.snow : C.gold);
-      if (destacado) strokeRect(ctx, r.x - 4 - pulse, r.y - 4 - pulse, r.w + 8 + pulse * 2, r.h + 6 + pulse * 2, C.gold);
-    }
+    if (targetable) this.contornoEmRetangulo({ x: r.x, y: r.y, w: r.w, h: r.h - 2 }, this.contornoDeMira(destacado));
   }
 
   /**

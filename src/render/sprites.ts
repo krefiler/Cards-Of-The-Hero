@@ -106,6 +106,8 @@ interface Recursos {
   folha: Fonte;
   escudo: Fonte | null;
   criarCanvas?: DepsDeCarregamento["criarCanvas"];
+  /** Silhuetas já pintadas (cache por quadro e cor) para o contorno de mira. */
+  silhuetas?: Map<string, CanvasLike>;
 }
 
 const cache = new Map<string, Promise<Recursos>>();
@@ -178,6 +180,11 @@ export interface OpcoesDeDesenho {
    * escala escolhida para dar um número inteiro de pixels de tela por pixel da arte, todo pixel da arte sai do mesmo tamanho.
    */
   pixelFisico?: number;
+  /**
+   * Contorno na silhueta do quadro (o destaque de quem pode ser mirado): a silhueta pintada de `cor`, deslocada `px` pixels internos nas
+   * 8 direções, por baixo do sprite. `soContorno` desenha só ele (o sprite vem depois, em outra chamada). Sem canvas de apoio, não faz nada.
+   */
+  contorno?: { cor: string; px: number; alfa?: number; soContorno?: boolean };
 }
 
 export class SpriteAnimado {
@@ -373,6 +380,40 @@ function desenharQuadro(
       sx = 0;
     }
   }
+  if (opcoes.contorno) {
+    const { cor, px: espessura, alfa = 1 } = opcoes.contorno;
+    const sil = silhueta(r, imagem, n, largura, altura, cor);
+    if (sil) {
+      const d = espessura / ppu; // espessura pixels internos, em unidades
+      const antes = ctx.globalAlpha;
+      ctx.globalAlpha = antes * alfa;
+      for (const [ox, oy] of OITO_DIRECOES) ctx.drawImage(sil as unknown as CanvasImageSource, 0, 0, largura, altura, destino.x + ox * d, destino.y + oy * d, destino.w, destino.h);
+      ctx.globalAlpha = antes;
+    }
+    if (opcoes.contorno.soContorno) { ctx.restore(); return; }
+  }
   ctx.drawImage(origem, sx, 0, largura, altura, destino.x, destino.y, destino.w, destino.h);
   ctx.restore();
+}
+
+const OITO_DIRECOES: readonly (readonly [number, number])[] = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+
+/** A silhueta (canal alfa) do quadro, pintada de `cor`; fica em cache por quadro e cor (a folha é compartilhada entre os inimigos iguais). */
+function silhueta(r: Recursos, imagem: Fonte, quadro: number, largura: number, altura: number, cor: string): CanvasLike | null {
+  if (!r.criarCanvas) return null;
+  const mapa = (r.silhuetas ??= new Map());
+  const chave = `${quadro}|${cor}`;
+  const pronto = mapa.get(chave);
+  if (pronto) return pronto;
+  const c = r.criarCanvas(largura, altura);
+  const g = c.getContext("2d");
+  if (!g) return null;
+  g.clearRect(0, 0, largura, altura);
+  g.drawImage(imagem as unknown as CanvasImageSource, quadro * largura, 0, largura, altura, 0, 0, largura, altura);
+  g.globalCompositeOperation = "source-in";
+  g.fillStyle = cor;
+  g.fillRect(0, 0, largura, altura);
+  g.globalCompositeOperation = "source-over";
+  mapa.set(chave, c);
+  return c;
 }
