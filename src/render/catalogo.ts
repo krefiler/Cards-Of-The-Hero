@@ -110,6 +110,8 @@ export interface SpriteDeInimigo {
   aDireita?: true;
   /** A intenção fica à esquerda da cabeça, na altura dela, em vez de na linha fixa do alto (o rei ogro, que quase toca as barras). */
   intencaoAoLado?: true;
+  /** Gesto do sprite por ação do inimigo (id da ação em enemies.json → animação da folha); vale mais que o gesto pela intenção. */
+  gestos?: Readonly<Record<string, string>>;
 }
 
 const PASTA_INIMIGOS = "/assets/sprites/inimigos/";
@@ -142,6 +144,15 @@ export const SPRITES_INIMIGOS: Record<string, SpriteDeInimigo> = {
   "cavaleiro-negro": { ...sp("cavaleiro_negro", 151, 164), escala: 0.9 },
   "golem-de-pedra": { ...sp("golem_de_pedra", 166, 120), escala: 0.82 },
   "senhor-da-cripta": { ...sp("senhor_da_cripta", 186, 137), escala: 0.8, morteMs: 1000, aDireita: true, intencaoAoLado: true }, // magro: com 0.7 ficava quase do tamanho do herói
+  // Ato 3 (corpo parado, em pixels da arte). Os grandes reduzidos para a intenção caber acima da cabeça.
+  "cavaleiro-de-fogo": sp("cavaleiro_de_fogo", 132, 118),
+  "mago-das-tempestades": sp("arauto_da_tempestade", 135, 105), // Arauto da Tempestade
+  "ogro-ancestral": { ...sp("ogro_ancestral", 167, 186), escala: 0.8 },
+  "guardiao-do-cume": { ...sp("sentinela_do_cume", 169, 106), escala: 0.8 }, // Sentinela do Cume
+  "dragao-do-cume": {
+    ...sp("dragao_do_cume", 197, 211), escala: 0.85, morteMs: 1000, aDireita: true, intencaoAoLado: true, // Vharzul
+    gestos: { garra: "atacar", rajada: "atacar", sopro: "sopro", "sopro-infernal": "sopro", "furia-do-dragao": "rugido", escamas: "parado" },
+  },
   "rei-ogro": { ...sp("rei_ogro", 218, 176), escala: 0.7, morteMs: 1000, aDireita: true, intencaoAoLado: true }, // 8 quadros a 8 fps; reduzido o mínimo para caber na tela
 };
 

@@ -675,7 +675,9 @@ export class Renderer {
         case "lunge":
           this.lunges.set(this.key(fx.enemy), entry.t);
           // Gesto do sprite: ataque → "atacar"; buff → "rugido" (se a folha tem); as demais ações ficam paradas.
-          if (fx.acao?.startsWith("chamar")) this.tocarDoInimigo(fx.enemy, "invocar"); // o Senhor da Cripta chamando esqueletos
+          const gesto = fx.acao ? SPRITES_INIMIGOS[this.game.view.enemies[fx.enemy]?.defId ?? ""]?.gestos?.[fx.acao] : undefined;
+          if (gesto) this.tocarDoInimigo(fx.enemy, gesto); // o gesto escolhido para a ação (o Dragão: garra, sopro, rugido...)
+          else if (fx.acao?.startsWith("chamar")) this.tocarDoInimigo(fx.enemy, "invocar"); // o Senhor da Cripta chamando esqueletos
           else if (fx.intencao === "attack") this.tocarDoInimigo(fx.enemy, "atacar");
           else if (fx.intencao === "buff") this.tocarDoInimigo(fx.enemy, "rugido");
           break;
