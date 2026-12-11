@@ -1388,7 +1388,7 @@ export class Renderer {
         const bw = Math.round(Math.min(52 * lugar.escala, Math.max(34, espaco - 4)));
         this.barraDoTopo(lugar.cx, { ...en, bw, inimigo: true, owner: `e${i}`, espaco });
         if (!en.intentHidden) this.intent(intentRect(i, n, en.defId, ids), intentInfo(content, state, i));
-        else { const ir = intentRect(i, n, en.defId, ids); this.hud.desenhar(ctx, "intencao_desconhecido", Math.round(ir.x + ir.w / 2 - 5), ir.y + 1, 9, 9); } // intenção escondida: só com arte
+        else { const ir = intentRect(i, n, en.defId, ids); const hx = Math.round(ir.x + ir.w / 2 - 5); if (this.hud.tem("painel")) this.hud.desenhar(ctx, "painel", hx - 3, ir.y - 1, 15, INTENCAO_H + 2); this.hud.desenhar(ctx, "intencao_desconhecido", hx, ir.y + 1, 9, 9); } // intenção escondida: só com arte
       });
     }
 
@@ -1928,6 +1928,8 @@ export class Renderer {
       : info.kind === "attack" ? (/\d+x\d+/.test(info.label) ? "intencao_ataque_multiplo" : "intencao_ataque")
       : /invoca/.test(info.description ?? "") ? "intencao_invocar"
       : info.kind === "defend" ? "intencao_defesa" : info.kind === "buff" ? "intencao_buff" : "intencao_debuff";
+    // O selo: o painel (9-slice) atrás da intenção, só com arte; o ícone e o número ficam por cima.
+    if (this.hud.tem("painel")) this.hud.desenhar(ctx, "painel", x - 3, y - 2, total + 6, INTENCAO_H + 2);
     if (!this.hud.desenhar(ctx, peca, x, y, 9, 9) && !(peca === "intencao_ataque_multiplo" && this.hud.desenhar(ctx, "intencao_ataque", x, y, 9, 9))) {
       icon.forEach((row, ry) => [...row].forEach((c, rx) => { if (c === "1") rect(ctx, x + rx, y + 1 + ry, 1, 1, color); }));
     }
@@ -2001,12 +2003,14 @@ export class Renderer {
   private energy(): void {
     const { ctx, game } = this;
     const { cx, cy, r } = ENERGY_ORB;
-    if (!this.hud.desenhar(ctx, game.view.energy > 0 ? "orbe_energia_cheio" : "orbe_energia_vazio", cx - r - 1, cy - r - 1, 2 * r + 2, 2 * r + 2)) {
+    const comArte = this.hud.desenhar(ctx, game.view.energy > 0 ? "orbe_energia_cheio" : "orbe_energia_vazio", cx - r - 1, cy - r - 1, 2 * r + 2, 2 * r + 2);
+    if (!comArte) {
       disc(ctx, cx, cy, r + 1, C.ink);
       disc(ctx, cx, cy, r, C.gold);
       disc(ctx, cx, cy, r - 3, C.coral);
     }
-    text(ctx, `${game.view.energy}/${game.view.maxEnergy}`, cx, cy - 4, { bold: true, align: "center", color: C.ink, shadow: false });
+    // Sobre a esfera da arte (laranja ou cinza), o número claro com sombra lê melhor que o escuro.
+    text(ctx, `${game.view.energy}/${game.view.maxEnergy}`, cx, cy - 4, { bold: true, align: "center", color: comArte ? C.snow : C.ink, shadow: comArte });
     // Ouro: moedinha e número, logo acima da energia.
     const o = OURO_POS;
     if (!this.hud.desenhar(ctx, "icone_ouro", o.x, o.y, 8, 8)) {
@@ -2259,7 +2263,7 @@ export class Renderer {
   private endButton(): void {
     const { ctx, game } = this;
     const off = game.busy || game.result !== null;
-    if (!this.hud.desenhar(ctx, `botao_grande_${off ? "desligado" : game.hoverEnd ? "hover" : "normal"}`, END_TURN.x, END_TURN.y, END_TURN.w, END_TURN.h)) {
+    if (!this.hud.desenhar(ctx, `botao_grande_${off ? "desligado" : game.pressEnd ? "pressionado" : game.hoverEnd ? "hover" : "normal"}`, END_TURN.x, END_TURN.y, END_TURN.w, END_TURN.h)) {
       outlined(ctx, END_TURN.x, END_TURN.y, END_TURN.w, END_TURN.h, off ? C.slate : game.hoverEnd ? C.green : C.teal);
     }
     if (game.contandoAutoFim) {

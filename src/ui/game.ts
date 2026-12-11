@@ -47,6 +47,8 @@ export class Game {
   hoverEnemy = -1;
   hoverHero = false;
   hoverEnd = false;
+  /** Botão "Encerrar turno" sob o dedo/mouse apertado (a arte "pressionado"). */
+  pressEnd = false;
   hoverPile: PileName | null = null;
   hoverEnergy = false;
   /** Relíquia e poção sob o mouse (-1 se nenhuma). */
@@ -209,6 +211,7 @@ export class Game {
   }
 
   update(dtMs: number): void {
+    if (!this.busy) this.pressEnd = false;
     if (this.paradoMs > 0) {
       const usado = Math.min(dtMs, this.paradoMs);
       this.paradoMs -= usado;
@@ -438,6 +441,7 @@ export class Game {
     this.hoverEnemy = -1;
     this.hoverHero = false;
     this.hoverEnd = false;
+    this.pressEnd = false;
     this.hoverEnergy = false;
     this.hoverRelic = -1;
     this.hoverPotion = -1;
@@ -509,6 +513,7 @@ export class Game {
       return;
     }
     if (inside(END_TURN, x, y)) {
+      this.pressEnd = true;
       this.endTurn();
       return;
     }
