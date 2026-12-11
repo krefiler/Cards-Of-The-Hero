@@ -1,0 +1,25 @@
+{
+  "card_selecao": {
+    "arquivo": "elfa_card_selecao_pixel.png",
+    "largura": 272,
+    "altura": 470
+  },
+  "expressoes": {
+    "arquivo": "elfa_rosto_expressoes_pixel.png",
+    "frame": {
+      "largura": 96,
+      "altura": 96
+    },
+    "quadros": {
+      "neutro": 0,
+      "dano": 1,
+      "vitoria": 2
+    }
+  },
+  "icone": {
+    "32": "elfa_icone_pixel_32.png",
+    "48": "elfa_icone_pixel_48.png"
+  },
+  "reliquia": "elfa_reliquia_84.png",
+  "observacao": "O quadro 'neutro' das expressoes serve de retrato do HUD."
+}
