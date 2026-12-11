@@ -174,6 +174,7 @@ botaoTelaCheia.onmouseenter = () => { botaoTelaCheia.style.opacity = "1"; };
 botaoTelaCheia.onmouseleave = () => { botaoTelaCheia.style.opacity = "0.45"; };
 botaoTelaCheia.onclick = () => { alternarTelaCheia(); botaoTelaCheia.blur(); };
 app.telaCheiaDisponivel = document.fullscreenEnabled && !toque;
+app.modoToque = toque;
 app.onTelaCheia = alternarTelaCheia;
 if (document.fullscreenEnabled && !toque) document.body.appendChild(botaoTelaCheia); // no celular a tela cheia vem sozinha ao começar a run
 document.addEventListener("fullscreenchange", resize);

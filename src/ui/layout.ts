@@ -603,7 +603,7 @@ export const OPCOES_COMBAT_BUTTON: Rect = { x: 458, y: 2, w: 18, h: 16 };
 /** Tela cheia (só no computador): ao lado do menu, entre ele e as poções. */
 export const TELA_CHEIA_BUTTON: Rect = { x: 436, y: 2, w: 18, h: 16 };
 /** Linhas da tela de Opções (as mesmas das listas de desbloqueios e do Santuário do Herói). */
-export const OPCOES_LINHAS = 2;
+export const OPCOES_LINHAS = 3;
 
 /** Botão "Voltar" no canto de cima (escolha de personagem e desbloqueios). */
 export const BACK_BUTTON: Rect = { x: 404, y: 4, w: 72, h: 14 };

@@ -70,6 +70,8 @@ export class App {
   hoverBotaoOpcoes = false;
   /** O computador pode pôr a tela em tela cheia: o combate desenha o botão ao lado do menu (`onTelaCheia` alterna). */
   telaCheiaDisponivel = false;
+  /** Aparelho de toque (celular): o cenário usa menos partículas. */
+  modoToque = false;
   onTelaCheia: (() => void) | null = null;
   hoverTelaCheia = false;
   /** Há uma run em andamento (que "Continuar" retoma). */
@@ -315,6 +317,14 @@ export class App {
       this.profile = comEncerrarTurnoAuto(this.profile, !this.encerrarTurnoAuto);
       this.savePlayerProfile();
     } else if (index === 1) this.alternarReduzirMovimento();
+    else if (index === 2) this.alternarEfeitosDeCenario();
+  }
+
+  /** Liga e desliga as partículas do cenário e guarda a escolha. */
+  alternarEfeitosDeCenario(): void {
+    this.opcoes = { ...this.opcoes, efeitosDeCenario: this.opcoes.efeitosDeCenario === false };
+    guardarOpcoes(this.armazenamento, this.opcoes);
+    this.notice = `Efeitos de cenário: ${this.opcoes.efeitosDeCenario === false ? "desligado" : "ligado"}`;
   }
 
   // ---------- Começo e fim da run ----------

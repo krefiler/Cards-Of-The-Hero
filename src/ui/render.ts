@@ -24,6 +24,7 @@ import { tipoDeJogada } from "../render/animacao";
 import { corDaFita, corDoTipo, desenharAnelDeExaurir, tingirFaixaDoNome, trocarPaletaDoOrbe } from "../render/tipos-de-carta";
 import { TAMANHO_VISIVEL_POR_EFEITO, carregarEfeitos, type BibliotecaDeEfeitos, type EfeitoAtivo } from "../render/efeitos";
 import { FLASH_ALVO_MS, HIT_STOP_MS, emFlash, recuoDoAlvo, tremorDeTela } from "../render/impacto";
+import { LUZ_AMBIENTE, ParticulasDeCenario, escolherCenario, tipoDeCenarioDaLuta } from "../render/cenario";
 import { SPRITES_ALIADOS, SPRITES_INIMIGOS, caminhosDoSprite, type SpriteDeInimigo } from "../render/catalogo";
 import { TEXTO_DE_PRIVACIDADE } from "./conta";
 import { carregarRetratos, expressaoAgora, type Retratos } from "../render/retratos";
@@ -306,6 +307,10 @@ interface Fantasma { ally: ViewAlly; index: number; total: number; t0: number; a
 
 export class Renderer {
   private sprites = new SpriteStore();
+  /** Imagem de fundo da luta (null: os retângulos de antes) e as partículas leves do ato. */
+  private cenarioPath: string | null = null;
+  private particulas: ParticulasDeCenario | null = null;
+  private particulasT = 0;
   private cardPos = new Map<number, Pt>();
   /** Progresso (0 a 1) da ampliação de cada carta da mão, por uid. */
   private zoomT = new Map<number, number>();
@@ -452,6 +457,7 @@ export class Renderer {
     this.background();
     this.topBar();
     this.entities();
+    this.luzAmbiente();
     this.bib?.desenhar(ctx, this.escalaArte(), UNIT, "frente", { livre: true, pixelFisico: this.scale });
     this.drawFloats();
     this.piles();
@@ -584,6 +590,10 @@ export class Renderer {
     this.agendados = [];
     this.erguerDepoisDe = 0;
     this.banner = null;
+    // Cenário da luta: a imagem do ato e do tipo de sala (variação sorteada pela semente da luta) e as partículas do ato.
+    const g = this.game;
+    this.cenarioPath = escolherCenario(g.state.act, tipoDeCenarioDaLuta(g.state.kind), g.seed);
+    this.particulas = new ParticulasDeCenario(g.state.act, g.seed, { w: W, h: H, chaoY: CHAO_Y }, this.app.modoToque ? 0.5 : 1);
   }
 
   /** Depois de lidos os efeitos do quadro, a posição de quem saiu da mão não serve mais. */
@@ -1145,15 +1155,87 @@ export class Renderer {
 
   private background(): void {
     const { ctx } = this;
-    // Céu/parede acima da linha do chão; piso abaixo dela (até a faixa da mão).
-    rect(ctx, 0, 0, W, 48, C.sky1);
-    rect(ctx, 0, 48, W, 48, C.sky2);
-    rect(ctx, 0, 96, W, CHAO_Y - 96, C.sky3);
-    rect(ctx, 0, CHAO_Y, W, H - CHAO_Y, C.floor); // o piso desce até a borda: a mão fica por cima dele
-    rect(ctx, 0, CHAO_Y, W, 1, C.slate);
-    rect(ctx, 0, CHAO_Y + 13, W, 1, "rgba(26,28,44,0.35)"); // juntas do piso, para dar profundidade
-    rect(ctx, 0, CHAO_Y + 28, W, 1, "rgba(26,28,44,0.35)");
-    rect(ctx, 0, CHAO_Y + 46, W, 1, "rgba(26,28,44,0.35)");
+    const img = this.cenarioPath ? this.sprites.get(this.cenarioPath) : null;
+    if (img) {
+      // O cenário já tem o chão nas alturas dos pés (CHAO_Y e a fileira de trás): sem faixas nem juntas desenhadas por cima.
+      const suave = ctx.imageSmoothingEnabled;
+      ctx.imageSmoothingEnabled = true; // é uma pintura, não pixel art: a escala fracionária do celular não pode serrilhar
+      ctx.drawImage(img, 0, 0, W, H);
+      ctx.imageSmoothingEnabled = suave;
+    } else {
+      // Céu/parede acima da linha do chão; piso abaixo dela (até a faixa da mão).
+      rect(ctx, 0, 0, W, 48, C.sky1);
+      rect(ctx, 0, 48, W, 48, C.sky2);
+      rect(ctx, 0, 96, W, CHAO_Y - 96, C.sky3);
+      rect(ctx, 0, CHAO_Y, W, H - CHAO_Y, C.floor); // o piso desce até a borda: a mão fica por cima dele
+      rect(ctx, 0, CHAO_Y, W, 1, C.slate);
+      rect(ctx, 0, CHAO_Y + 13, W, 1, "rgba(26,28,44,0.35)"); // juntas do piso, para dar profundidade
+      rect(ctx, 0, CHAO_Y + 28, W, 1, "rgba(26,28,44,0.35)");
+      rect(ctx, 0, CHAO_Y + 46, W, 1, "rgba(26,28,44,0.35)");
+    }
+    this.vinheta();
+    this.particulasDoCenario();
+  }
+
+  /** Vinheta suave: as bordas escurecem (sobre o cenário, sob os personagens e a interface). */
+  private vinheta(): void {
+    const { ctx } = this;
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+    ctx.scale(W / H, 1); // a elipse acompanha a proporção da tela
+    const raio = H * 0.95;
+    const g = ctx.createRadialGradient(0, 0, raio * 0.55, 0, 0, raio) as CanvasGradient | undefined;
+    if (!g) { ctx.restore(); return; } // (contexto de teste sem gradientes)
+    g.addColorStop(0, "rgba(6,8,20,0)");
+    g.addColorStop(1, "rgba(6,8,20,0.5)");
+    ctx.fillStyle = g;
+    ctx.fillRect(-W, -H, W * 2, H * 2);
+    ctx.restore();
+  }
+
+  /** As partículas do ato, atrás dos personagens (desligáveis nas opções; sem elas com "reduzir movimento"). */
+  private particulasDoCenario(): void {
+    const o = this.app.opcoes;
+    if (!this.particulas || o.efeitosDeCenario === false || o.reduzirMovimento) return;
+    const dt = Math.min(50, this.game.time - this.particulasT);
+    this.particulasT = this.game.time;
+    this.particulas.atualizar(dt);
+    this.particulas.desenhar(this.ctx);
+  }
+
+  /** Luz ambiente do ato sobre os sprites (opção do código `luzAmbiente`, desligada por padrão). */
+  private luzAmbiente(): void {
+    if (!this.app.opcoes.luzAmbiente) return;
+    const tom = LUZ_AMBIENTE[this.game.state.act] ?? LUZ_AMBIENTE[1]!;
+    const { ctx } = this;
+    ctx.save();
+    ctx.globalCompositeOperation = "soft-light";
+    ctx.fillStyle = tom;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+
+  /**
+   * Sombra oval sob um personagem: preta (~55%), com a borda suave, de largura proporcional ao corpo; a fileira de trás
+   * é um pouco menor. `feet` é a linha dos pés.
+   */
+  private sombraOval(cx: number, feet: number, larguraDoCorpo: number, fileira: "frente" | "tras" = "frente"): void {
+    const { ctx } = this;
+    const w = Math.max(8, larguraDoCorpo * (fileira === "tras" ? 0.85 : 1));
+    const h = Math.max(3, w * 0.26);
+    ctx.save();
+    ctx.translate(cx, feet + 0.5);
+    ctx.scale(1, h / w);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, w / 2) as CanvasGradient | undefined;
+    if (!g) { ctx.restore(); return; } // (contexto de teste sem gradientes)
+    g.addColorStop(0, "rgba(0,0,0,0.55)");
+    g.addColorStop(0.6, "rgba(0,0,0,0.5)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, w / 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
   private topBar(): void {
@@ -1479,7 +1561,7 @@ export class Renderer {
     const esc = this.escalaArte(lugar.fileira) * fator;
     const h = (altura * esc) / UNIT; // altura do corpo, em unidades
     const larg = Math.round(h * 0.5);
-    rect(ctx, Math.round(lugar.cx - larg / 2), Math.round(lugar.feet - 1), larg, 3, "rgba(26,28,44,0.5)"); // sombra
+    this.sombraOval(lugar.cx, lugar.feet, larg * 1.3, lugar.fileira);
     const golpe = this.impactos.get(`a${a.uid}`);
     if (a.stage >= 3 && !a.noGrowth) this.brilhoDoAdulto(lugar.cx, lugar.feet, h, larg, now);
     this.bib?.desenhar(ctx, esc, UNIT, "frente", { livre: true, pixelFisico: this.scale, atrasDe: a.uid }); // os ossos que se erguem ficam atrás dele
@@ -1508,7 +1590,7 @@ export class Renderer {
     const base: Rect = { x: Math.round(lugar.cx - W_ / 2), y: Math.round(lugar.feet - 21), w: W_, h: 21 };
     const r = comDica ? this.offset(`a${a.uid}`, base, now, false) : base;
     const cor = this.app.content.allies[a.defId]?.cor ?? C.green;
-    rect(ctx, r.x + 1, r.y + 19, W_ - 2, 3, "rgba(26,28,44,0.5)"); // sombra
+    this.sombraOval(lugar.cx, lugar.feet, W_, lugar.fileira);
     outlined(ctx, r.x + 2, r.y + 3, W_ - 4, 16, cor);
     const golpe = this.impactos.get(`a${a.uid}`);
     if (comDica && golpe && emFlash(now - golpe.t0)) rect(ctx, r.x + 2, r.y + 3, W_ - 4, 16, "rgba(255,255,255,0.9)");
@@ -1555,7 +1637,7 @@ export class Renderer {
   private heroAnimado(now: number): void {
     const { ctx } = this;
     const s = this.heroAnim!;
-    rect(ctx, HERO_CX - 26, CHAO_Y - 1, 52, 4, "rgba(26,28,44,0.5)"); // sombra, como a dos outros
+    this.sombraOval(HERO_CX, CHAO_Y, 56);
     const reduzir = this.app.opcoes.reduzirMovimento;
     const tremor = !reduzir && now < this.tremorAte ? (Math.floor(now / 40) % 2 === 0 ? 1 : -1) * (TREMOR_DANO_PX / UNIT) : 0;
     const impacto = this.impactos.get("p");
@@ -1626,7 +1708,7 @@ export class Renderer {
     const esc = this.escalaArte(lugar.fileira) * arte.escala;
     const dx = pos.x - base.x; // tremor, recuo e investida
     const larg = Math.round(arte.largura * esc / UNIT);
-    rect(ctx, Math.round(lugar.cx + dx - larg / 2), Math.round(lugar.feet - 1), larg, 3, "rgba(26,28,44,0.5)");
+    this.sombraOval(lugar.cx + dx, lugar.feet, larg * 1.1, lugar.fileira);
     const escuro = lugar.fileira === "tras" && "filter" in ctx;
     if (escuro) ctx.filter = "brightness(0.8)";
     anim.desenhar(ctx, lugar.cx + dx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, flash });
@@ -1658,7 +1740,7 @@ export class Renderer {
 
   private sprite(r: Rect, color: string, name: string, path: string | undefined, targetable: boolean, destacado = false): void {
     const { ctx } = this;
-    rect(ctx, r.x + 1, r.y + r.h - 3, r.w - 2, 4, "rgba(26,28,44,0.5)");
+    this.sombraOval(r.x + r.w / 2, r.y + r.h - 1, r.w);
     const img = this.sprites.get(path);
     if (img) {
       ctx.drawImage(img, r.x + Math.floor((r.w - img.naturalWidth) / 2), r.y + r.h - img.naturalHeight);
@@ -2164,6 +2246,7 @@ export class Renderer {
     const linhas = [
       { nome: "Encerrar turno automaticamente", ligado: app.encerrarTurnoAuto, ajuda: "Sem carta jogável, termina o turno em ~0,5 s (clique no botão cancela)" },
       { nome: "Reduzir movimento", ligado: app.opcoes.reduzirMovimento, ajuda: "Sem tremor de tela, recuo dos golpes e barra suave (tecla M)" },
+      { nome: "Efeitos de cenário", ligado: app.opcoes.efeitosDeCenario !== false, ajuda: "Poeira, folhas, névoa, fagulhas e brasas ao fundo do combate" },
     ];
     linhas.forEach((l, i) => {
       const r = unlockRowRect(i);
