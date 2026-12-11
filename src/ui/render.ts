@@ -24,6 +24,7 @@ import { tipoDeJogada } from "../render/animacao";
 import { corDaFita, corDoTipo, desenharAnelDeExaurir, tingirFaixaDoNome, trocarPaletaDoOrbe } from "../render/tipos-de-carta";
 import { TAMANHO_VISIVEL_POR_EFEITO, carregarEfeitos, type BibliotecaDeEfeitos, type EfeitoAtivo } from "../render/efeitos";
 import { FLASH_ALVO_MS, HIT_STOP_MS, emFlash, recuoDoAlvo, tremorDeTela } from "../render/impacto";
+import { ArteDaHud } from "../render/hud";
 import { LUZ_AMBIENTE, ParticulasDeCenario, escolherCenario, tipoDeCenarioDaLuta, type TipoDeCenario } from "../render/cenario";
 import { SPRITES_ALIADOS, SPRITES_INIMIGOS, caminhosDoSprite, type SpriteDeInimigo } from "../render/catalogo";
 import { TEXTO_DE_PRIVACIDADE } from "./conta";
@@ -388,7 +389,18 @@ export class Renderer {
     private carregar: (url: string) => Promise<SpriteAnimado> = carregarSprite,
     private carregarFx: (url: string) => Promise<BibliotecaDeEfeitos> = carregarEfeitos,
     private carregarRet: (url: string, rostoCombate?: string) => Promise<Retratos> = (url, rosto) => carregarRetratos(url, undefined, rosto),
-  ) {}
+  ) {
+    // A arte da interface (opcional): sem o manifesto ou sem a peça, tudo é desenhado como sempre.
+    if (typeof fetch === "function" && typeof Image !== "undefined") void this.hud.carregar((u) => fetch(u));
+  }
+
+  /** A arte da HUD (molduras 9-slice e peças soltas, de public/assets/hud/hud.json). */
+  readonly hud = new ArteDaHud(this.sprites);
+
+  /** Um painel (caixa de contador, dica): a peça `painel` em 9 fatias ou, sem ela, o retângulo com contorno de sempre. */
+  private painel(x: number, y: number, w: number, h: number, cor: string): void {
+    if (!this.hud.desenhar(this.ctx, "painel", x, y, w, h)) outlined(this.ctx, x, y, w, h, cor);
+  }
 
   setScale(scale: number): void {
     this.scale = Math.max(0.25, scale); // inteira quando a sobra é pequena, fracionada quando não
@@ -1257,7 +1269,7 @@ export class Renderer {
       const r = potionSlotRect(i, slots);
       const id = game.view.potions[i];
       if (!id) {
-        strokeRect(ctx, r.x, r.y, r.w, r.h, C.mist);
+        if (!this.hud.desenhar(ctx, "slot_pocao_vazio", r.x, r.y, r.w, r.h)) strokeRect(ctx, r.x, r.y, r.w, r.h, C.mist);
         continue;
       }
       const def = this.app.content.potions[id]!;
@@ -1273,13 +1285,13 @@ export class Renderer {
     const { ctx, game } = this;
     const r = OPCOES_COMBAT_BUTTON;
     const hover = this.app.hoverBotaoOpcoes && !game.busy;
-    outlined(ctx, r.x, r.y, r.w, r.h, hover ? C.green : C.teal);
+    if (!this.hud.desenhar(ctx, hover ? "botao_quadrado_hover" : "botao_quadrado_normal", r.x, r.y, r.w, r.h)) outlined(ctx, r.x, r.y, r.w, r.h, hover ? C.green : C.teal);
     for (let i = 0; i < 3; i++) rect(ctx, r.x + 4, r.y + 4 + i * 3, r.w - 8, 1, C.snow);
     this.hotspots.push({ key: "menu", rect: r, title: "Menu e opções (O)", body: `Semente ${game.seed}${this.app.opcoes.reduzirMovimento ? ". Movimento reduzido." : ""}`, color: C.teal });
     if (this.app.telaCheiaDisponivel) {
       // Tela cheia: ao lado do menu, no mesmo canto (as poções ficam à esquerda dos dois).
       const t = TELA_CHEIA_BUTTON, cor = C.snow;
-      outlined(ctx, t.x, t.y, t.w, t.h, this.app.hoverTelaCheia ? C.green : C.teal);
+      if (!this.hud.desenhar(ctx, this.app.hoverTelaCheia ? "botao_quadrado_hover" : "botao_quadrado_normal", t.x, t.y, t.w, t.h)) outlined(ctx, t.x, t.y, t.w, t.h, this.app.hoverTelaCheia ? C.green : C.teal);
       // Quatro cantos (o ícone de tela cheia).
       for (const [x, y, dx, dy] of [[t.x + 4, t.y + 4, 1, 1], [t.x + t.w - 5, t.y + 4, -1, 1], [t.x + 4, t.y + t.h - 5, 1, -1], [t.x + t.w - 5, t.y + t.h - 5, -1, -1]] as const) {
         rect(ctx, dx > 0 ? x : x - 3, y, 4, 1, cor); rect(ctx, x, dy > 0 ? y : y - 3, 1, 4, cor);
@@ -1372,6 +1384,7 @@ export class Renderer {
         const bw = Math.round(Math.min(52 * lugar.escala, Math.max(34, espaco - 4)));
         this.barraDoTopo(lugar.cx, { ...en, bw, inimigo: true, owner: `e${i}`, espaco });
         if (!en.intentHidden) this.intent(intentRect(i, n, en.defId, ids), intentInfo(content, state, i));
+        else { const ir = intentRect(i, n, en.defId, ids); this.hud.desenhar(ctx, "intencao_desconhecido", Math.round(ir.x + ir.w / 2 - 5), ir.y + 1, 9, 9); } // intenção escondida: só com arte
       });
     }
 
@@ -1631,8 +1644,10 @@ export class Renderer {
     const r = this.rostoRect();
     const expressao = expressaoAgora({ vitoria: this.rostoVenceu, morto: this.rostoMorto, msDesdeODano: now - this.rostoDanoT0 });
     // Moldura de 2 px (1 unidade) dourada, a cor dos textos do HUD.
-    rect(this.ctx, r.x - ROSTO_BORDA, r.y - ROSTO_BORDA, r.w + 2 * ROSTO_BORDA, r.h + 2 * ROSTO_BORDA, C.gold);
+    const moldura = this.hud.tem("retrato_moldura");
+    if (!moldura) rect(this.ctx, r.x - ROSTO_BORDA, r.y - ROSTO_BORDA, r.w + 2 * ROSTO_BORDA, r.h + 2 * ROSTO_BORDA, C.gold);
     ret.desenharRostoDeCombate(this.ctx, expressao, r.x, r.y, 1, UNIT);
+    if (moldura) this.hud.desenhar(this.ctx, "retrato_moldura", r.x - ROSTO_BORDA, r.y - ROSTO_BORDA, r.w + 2 * ROSTO_BORDA, r.h + 2 * ROSTO_BORDA);
   }
 
   /** O herói animado: pés no chão do herói, olhando para a direita, com flash e tremor quando toma dano. */
@@ -1773,9 +1788,13 @@ export class Renderer {
     // O contador de classe tem um espaço fixo ao lado da barra do herói: as barras dos inimigos começam depois dele.
     if (o.inimigo && this.temContador() && cx - o.bw / 2 < CONTADOR_FIM) cx = CONTADOR_FIM + o.bw / 2;
     const bx = Math.round(cx - o.bw / 2);
-    rect(ctx, bx - 1, y - 1, o.bw + 2, BARRA_H + 2, o.block > 0 ? C.ice : C.ink);
+    const comMoldura = this.hud.tem("barra_moldura");
+    if (!comMoldura) rect(ctx, bx - 1, y - 1, o.bw + 2, BARRA_H + 2, o.block > 0 ? C.ice : C.ink);
     rect(ctx, bx, y, o.bw, BARRA_H, C.plum);
-    rect(ctx, bx, y, Math.round((o.bw * Math.max(0, o.hp)) / o.maxHp), BARRA_H, o.inimigo ? C.red : C.green);
+    const cheio = Math.round((o.bw * Math.max(0, o.hp)) / o.maxHp);
+    rect(ctx, bx, y, cheio, BARRA_H, o.inimigo ? C.red : C.green);
+    if (cheio > 0) this.hud.desenhar(ctx, "barra_brilho", bx, y, cheio, BARRA_H); // a faixa de brilho por cima do preenchimento
+    if (comMoldura) this.hud.desenhar(ctx, "barra_moldura", bx - 1, y - 1, o.bw + 2, BARRA_H + 2);
     text(ctx, `${o.hp}/${o.maxHp}`, cx, y + 1, { align: "center", color: C.snow, maxW: o.bw - 2 });
     this.hotspots.push({ key: `vida:${o.owner}`, rect: { x: bx, y, w: o.bw, h: BARRA_H }, title: `Vida ${o.hp}/${o.maxHp}`, body: o.block > 0 ? `Bloqueio ${o.block}.` : "", color: o.inimigo ? C.red : C.green });
     // Bloqueio e Armadura: ícone + número.
@@ -1900,7 +1919,14 @@ export class Renderer {
       buff: ["0001000", "0011100", "0111110", "1011101", "0001000", "0001000", "0001000"],
       debuff: ["0001000", "0001000", "0001000", "1011101", "0111110", "0011100", "0001000"],
     }[info.kind];
-    icon.forEach((row, ry) => [...row].forEach((c, rx) => { if (c === "1") rect(ctx, x + rx, y + 1 + ry, 1, 1, color); }));
+    // Com arte da HUD, a peça da intenção (ataque, ataque múltiplo, defesa, reforço, enfraquecimento, invocar, atordoado) toma o lugar do ícone.
+    const peca = info.label === "Congelado" ? "intencao_atordoado"
+      : info.kind === "attack" ? (/\d+x\d+/.test(info.label) ? "intencao_ataque_multiplo" : "intencao_ataque")
+      : /invoca/.test(info.description ?? "") ? "intencao_invocar"
+      : info.kind === "defend" ? "intencao_defesa" : info.kind === "buff" ? "intencao_buff" : "intencao_debuff";
+    if (!this.hud.desenhar(ctx, peca, x, y, 9, 9) && !(peca === "intencao_ataque_multiplo" && this.hud.desenhar(ctx, "intencao_ataque", x, y, 9, 9))) {
+      icon.forEach((row, ry) => [...row].forEach((c, rx) => { if (c === "1") rect(ctx, x + rx, y + 1 + ry, 1, 1, color); }));
+    }
     text(ctx, label, x + 9, y, { bold: true, color });
     const dica = {
       attack: ["Ataque", "O inimigo vai atacar no fim do turno (o número é o dano)."],
@@ -1947,19 +1973,21 @@ export class Renderer {
   private piles(): void {
     const { game } = this;
     const v = game.view;
-    this.pile(DRAW_PILE, "Compra", v.drawCount, C.blue);
-    this.pile(DISCARD_PILE, "Descarte", v.discardCount, C.slate);
-    this.pile(EXHAUST_PILE, "Exaur.", v.exhaustCount, C.plum);
+    this.pile(DRAW_PILE, "Compra", v.drawCount, C.blue, "icone_compra");
+    this.pile(DISCARD_PILE, "Descarte", v.discardCount, C.slate, "icone_descarte");
+    this.pile(EXHAUST_PILE, "Exaur.", v.exhaustCount, C.plum, "icone_exaustao");
   }
 
   /** Um montinho de cartas (até 3 camadas, conforme a quantidade) com o número no topo. */
-  private pile(r: Rect, label: string, count: number, color: string): void {
+  private pile(r: Rect, label: string, count: number, color: string, peca?: string): void {
     const { ctx } = this;
     ctx.globalAlpha = count > 0 ? 1 : 0.55;
     const camadas = count >= 10 ? 3 : count >= 3 ? 2 : 1;
     const lado = r.w <= 22; // o ícone menor do exaurido
     const w = r.w - 2 * (camadas - 1), h = r.h - 2 * (camadas - 1);
-    for (let k = camadas - 1; k >= 0; k--) outlined(ctx, r.x + 2 * (camadas - 1 - k), r.y + 2 * (camadas - 1 - k), w, h, k === 0 ? color : C.ink);
+    // Com arte, a peça inteira ocupa o espaço da pilha (a altura do montinho fica por conta da arte); o número vai por cima.
+    const comArte = peca !== undefined && this.hud.desenhar(ctx, peca, r.x, r.y, r.w, r.h);
+    if (!comArte) for (let k = camadas - 1; k >= 0; k--) outlined(ctx, r.x + 2 * (camadas - 1 - k), r.y + 2 * (camadas - 1 - k), w, h, k === 0 ? color : C.ink);
     const topo = { x: r.x + 2 * (camadas - 1), y: r.y + 2 * (camadas - 1) };
     text(ctx, `${count}`, topo.x + w / 2, topo.y + Math.floor((h - (lado ? 8 : 12)) / 2), { size: lado ? 8 : 12, bold: true, align: "center", color: C.snow });
     ctx.globalAlpha = 1;
@@ -1969,15 +1997,19 @@ export class Renderer {
   private energy(): void {
     const { ctx, game } = this;
     const { cx, cy, r } = ENERGY_ORB;
-    disc(ctx, cx, cy, r + 1, C.ink);
-    disc(ctx, cx, cy, r, C.gold);
-    disc(ctx, cx, cy, r - 3, C.coral);
+    if (!this.hud.desenhar(ctx, game.view.energy > 0 ? "orbe_energia_cheio" : "orbe_energia_vazio", cx - r - 1, cy - r - 1, 2 * r + 2, 2 * r + 2)) {
+      disc(ctx, cx, cy, r + 1, C.ink);
+      disc(ctx, cx, cy, r, C.gold);
+      disc(ctx, cx, cy, r - 3, C.coral);
+    }
     text(ctx, `${game.view.energy}/${game.view.maxEnergy}`, cx, cy - 4, { bold: true, align: "center", color: C.ink, shadow: false });
     // Ouro: moedinha e número, logo acima da energia.
     const o = OURO_POS;
-    disc(ctx, o.x + 4, o.y + 4, 4, C.ink);
-    disc(ctx, o.x + 4, o.y + 4, 3, C.gold);
-    rect(ctx, o.x + 3, o.y + 2, 1, 4, C.ink);
+    if (!this.hud.desenhar(ctx, "icone_ouro", o.x, o.y, 8, 8)) {
+      disc(ctx, o.x + 4, o.y + 4, 4, C.ink);
+      disc(ctx, o.x + 4, o.y + 4, 3, C.gold);
+      rect(ctx, o.x + 3, o.y + 2, 1, 4, C.ink);
+    }
     text(ctx, `${this.app.run.gold}`, o.x + 11, o.y, { bold: true, color: C.gold });
     this.hotspots.push({ key: "ouro", rect: { x: o.x - 1, y: o.y - 1, w: 40, h: 11 }, title: "Ouro", body: `${this.app.run.gold} de ouro. Baralho: ${this.app.run.deck.length} cartas.`, color: C.gold });
   }
@@ -2062,7 +2094,7 @@ export class Renderer {
     const larguraDoNumero = Math.ceil(measurer(ctx, 12, true)(numero)), larguraDaPalavra = Math.ceil(measurer(ctx, 8, false)("Almas"));
     // Chama, número e palavra lado a lado (como o contador de frascos do Alquimista): a caixa cresce com o número.
     const w = 14 + larguraDoNumero + 3 + larguraDaPalavra + 4;
-    outlined(ctx, x0, y0, w, h, ROXO_ESCURO);
+    this.painel(x0, y0, w, h, ROXO_ESCURO);
     // Chama espectral em pixels: base larga, ponta fina.
     const chama = ["...#...", "..##...", "..###..", ".#####.", ".#####.", ".#####.", "..###.."];
     chama.forEach((linha, py) => {
@@ -2101,7 +2133,7 @@ export class Renderer {
     const numero = `${n}`;
     const larguraDoNumero = Math.ceil(measurer(ctx, 12, true)(numero)), larguraDaPalavra = Math.ceil(measurer(ctx, 8, false)("Fúria"));
     const w = 14 + larguraDoNumero + 3 + larguraDaPalavra + 4;
-    outlined(ctx, x0, y0, w, h, FURIA_ESCURA);
+    this.painel(x0, y0, w, h, FURIA_ESCURA);
     const chama = ["...#...", "..##...", "..###..", ".#####.", ".#####.", ".#####.", "..###.."];
     chama.forEach((linha, py) => {
       for (let px = 0; px < linha.length; px++) if (linha[px] === "#") rect(ctx, x0 + 3 + px, y0 + 3 + py, 1, 1, py < 3 ? C.gold : FURIA_VIVA);
@@ -2136,7 +2168,7 @@ export class Renderer {
     const numero = `${n}`;
     const larguraDoNumero = Math.ceil(measurer(ctx, 12, true)(numero)), larguraDaPalavra = Math.ceil(measurer(ctx, 8, false)("Mira"));
     const w = 14 + larguraDoNumero + 3 + larguraDaPalavra + 4;
-    outlined(ctx, x0, y0, w, h, MIRA_ESCURA);
+    this.painel(x0, y0, w, h, MIRA_ESCURA);
     const alvo = ["..###..", ".#...#.", "#..#..#", "#.###.#", "#..#..#", ".#...#.", "..###.."];
     alvo.forEach((linha, py) => {
       for (let px = 0; px < linha.length; px++) if (linha[px] === "#") rect(ctx, x0 + 3 + px, y0 + 3 + py, 1, 1, MIRA_VIVA);
@@ -2170,7 +2202,7 @@ export class Renderer {
     const numero = `${n}`;
     const larguraDoNumero = Math.ceil(measurer(ctx, 12, true)(numero)), larguraDaPalavra = Math.ceil(measurer(ctx, 8, false)("Ressonância"));
     const w = 14 + larguraDoNumero + 3 + larguraDaPalavra + 4;
-    outlined(ctx, x0, y0, w, h, RESSO_ESCURA);
+    this.painel(x0, y0, w, h, RESSO_ESCURA);
     const espiral = ["..###..", ".#...#.", "#..#..#", "#.###.#", "#.....#", ".#...#.", "..###.."];
     espiral.forEach((linha, py) => {
       for (let px = 0; px < linha.length; px++) if (linha[px] === "#") rect(ctx, x0 + 3 + px, y0 + 3 + py, 1, 1, RESSO_VIVA);
@@ -2203,7 +2235,7 @@ export class Renderer {
     const numero = `${n}`;
     const larguraDoNumero = Math.ceil(measurer(ctx, 12, true)(numero)), larguraDaPalavra = Math.ceil(measurer(ctx, 8, false)("Sombra"));
     const w = 6 + larguraDoNumero + 3 + larguraDaPalavra + 4 + 3 * 8;
-    outlined(ctx, x0, y0, w, h, SOMBRA_ESCURA);
+    this.painel(x0, y0, w, h, SOMBRA_ESCURA);
     for (let i = 0; i < 3; i++) {
       const cx = x0 + 6 + i * 8, cy = y0 + 8;
       const cor = i < n ? SOMBRA_VIVA : SOMBRA_APAGADA;
@@ -2223,7 +2255,9 @@ export class Renderer {
   private endButton(): void {
     const { ctx, game } = this;
     const off = game.busy || game.result !== null;
-    outlined(ctx, END_TURN.x, END_TURN.y, END_TURN.w, END_TURN.h, off ? C.slate : game.hoverEnd ? C.green : C.teal);
+    if (!this.hud.desenhar(ctx, `botao_grande_${off ? "desligado" : game.hoverEnd ? "hover" : "normal"}`, END_TURN.x, END_TURN.y, END_TURN.w, END_TURN.h)) {
+      outlined(ctx, END_TURN.x, END_TURN.y, END_TURN.w, END_TURN.h, off ? C.slate : game.hoverEnd ? C.green : C.teal);
+    }
     if (game.contandoAutoFim) {
       // Contagem para encerrar sozinho: "Encerrando..." e a barra enchendo (em passos de 25% com "reduzir movimento").
       const p = game.autoFimProgresso;
@@ -2477,8 +2511,10 @@ export class Renderer {
       ...game.state.relics.map((_, i) => relicCombatRect(i)),
     ];
     const box = placeTooltip(hot.rect, { w: width, h: height }, avoid);
-    rect(ctx, box.x - 1, box.y - 1, box.w + 2, box.h + 2, hot.color);
-    rect(ctx, box.x, box.y, box.w, box.h, C.ink);
+    if (!this.hud.desenhar(ctx, "painel", box.x - 1, box.y - 1, box.w + 2, box.h + 2)) {
+      rect(ctx, box.x - 1, box.y - 1, box.w + 2, box.h + 2, hot.color);
+      rect(ctx, box.x, box.y, box.w, box.h, C.ink);
+    }
     text(ctx, hot.title, box.x + 5, box.y + 4, { bold: true, color: hot.color });
     body.forEach((l, k) => text(ctx, l, box.x + 5, box.y + 4 + 9 * (k + 1), { color: C.snow }));
   }
@@ -2677,7 +2713,8 @@ export class Renderer {
 
   private button(r: Rect, label: string, state: "normal" | "hover" | "off" | "active"): void {
     const fill = state === "off" ? C.slate : state === "active" ? C.gold : state === "hover" ? C.green : C.teal;
-    outlined(this.ctx, r.x, r.y, r.w, r.h, fill);
+    const peca = { normal: "normal", hover: "hover", active: "pressionado", off: "desligado" }[state];
+    if (!this.hud.desenhar(this.ctx, `botao_grande_${peca}`, r.x, r.y, r.w, r.h)) outlined(this.ctx, r.x, r.y, r.w, r.h, fill);
     text(this.ctx, label, r.x + r.w / 2, r.y + Math.floor((r.h - 8) / 2), {
       align: "center", color: state === "active" ? C.ink : C.snow, maxW: r.w - 4, shadow: state !== "active",
     });

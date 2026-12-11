@@ -1,0 +1,117 @@
+{
+  "versao": 1,
+  "pixelsPorUnidade": 2,
+  "ajuda": "Para ligar uma peça: ponha o PNG nesta pasta e troque \"ativa\" para true. \"borda\" (pixels da imagem) liga o 9-slice. Sem arquivo ou com ativa:false, o jogo desenha como antes. Medidas de cada peça: relatorios/hud/medidas.md.",
+  "pecas": {
+    "barra_moldura": {
+      "arquivo": "barra_moldura.png",
+      "ativa": false,
+      "borda": 3
+    },
+    "barra_brilho": {
+      "arquivo": "barra_brilho.png",
+      "ativa": false
+    },
+    "retrato_moldura": {
+      "arquivo": "retrato_moldura.png",
+      "ativa": false
+    },
+    "painel": {
+      "arquivo": "painel.png",
+      "ativa": false,
+      "borda": 4
+    },
+    "botao_grande_normal": {
+      "arquivo": "botao_grande_normal.png",
+      "ativa": false,
+      "borda": 4
+    },
+    "botao_grande_hover": {
+      "arquivo": "botao_grande_hover.png",
+      "ativa": false,
+      "borda": 4
+    },
+    "botao_grande_pressionado": {
+      "arquivo": "botao_grande_pressionado.png",
+      "ativa": false,
+      "borda": 4
+    },
+    "botao_grande_desligado": {
+      "arquivo": "botao_grande_desligado.png",
+      "ativa": false,
+      "borda": 4
+    },
+    "botao_quadrado_normal": {
+      "arquivo": "botao_quadrado_normal.png",
+      "ativa": false
+    },
+    "botao_quadrado_hover": {
+      "arquivo": "botao_quadrado_hover.png",
+      "ativa": false
+    },
+    "botao_quadrado_pressionado": {
+      "arquivo": "botao_quadrado_pressionado.png",
+      "ativa": false
+    },
+    "orbe_energia_cheio": {
+      "arquivo": "orbe_energia_cheio.png",
+      "ativa": false
+    },
+    "orbe_energia_vazio": {
+      "arquivo": "orbe_energia_vazio.png",
+      "ativa": false
+    },
+    "icone_ouro": {
+      "arquivo": "icone_ouro.png",
+      "ativa": false
+    },
+    "icone_compra": {
+      "arquivo": "icone_compra.png",
+      "ativa": false
+    },
+    "icone_descarte": {
+      "arquivo": "icone_descarte.png",
+      "ativa": false
+    },
+    "icone_exaustao": {
+      "arquivo": "icone_exaustao.png",
+      "ativa": false
+    },
+    "intencao_ataque": {
+      "arquivo": "intencao_ataque.png",
+      "ativa": false
+    },
+    "intencao_ataque_multiplo": {
+      "arquivo": "intencao_ataque_multiplo.png",
+      "ativa": false
+    },
+    "intencao_defesa": {
+      "arquivo": "intencao_defesa.png",
+      "ativa": false
+    },
+    "intencao_buff": {
+      "arquivo": "intencao_buff.png",
+      "ativa": false
+    },
+    "intencao_debuff": {
+      "arquivo": "intencao_debuff.png",
+      "ativa": false
+    },
+    "intencao_invocar": {
+      "arquivo": "intencao_invocar.png",
+      "ativa": false
+    },
+    "intencao_desconhecido": {
+      "arquivo": "intencao_desconhecido.png",
+      "ativa": false
+    },
+    "intencao_atordoado": {
+      "arquivo": "intencao_atordoado.png",
+      "ativa": false
+    },
+    "slot_pocao_vazio": {
+      "arquivo": "slot_pocao_vazio.png",
+      "ativa": false
+    }
+  }
+}
