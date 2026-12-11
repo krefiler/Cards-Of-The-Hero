@@ -51,7 +51,7 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
   },
   // Sem retratos nem rostoCombate por enquanto (os campos são opcionais e a interface usa os mesmos fallbacks de antes da arte).
   necromante: {
-    folha: `${PASTA_NECROMANTE}necromante_160_v1.json`,
+    folha: `${PASTA_NECROMANTE}necromante_160_v2.json`,
     efeitos: `${PASTA_NECROMANTE}efeitos/necromante_efeitos.json`,
     retratos: `${PASTA_NECROMANTE}retratos/necromante_retratos.json`,
     rostoCombate: `${PASTA_NECROMANTE}retratos/necromante_rosto_expressoes_pixel_48.png`,

@@ -318,7 +318,7 @@ interface Fantasma { ally: ViewAlly; index: number; total: number; t0: number; a
 /** Altura (em pixels da arte) do desenho de cada herói parado, sem o espaço vazio do quadro: base para a mesma altura na tela. */
 const ALTURA_VISIVEL_HEROI: Record<string, number> = {
   alquimista_errante: 117, assassino: 113, bruxa_astral: 148, espadachim_arcano: 134,
-  guardiao_silvestre: 113, guerreiro: 119, maga: 134, necromante: 114,
+  guardiao_silvestre: 113, guerreiro: 119, maga: 134, necromante: 141,
 };
 /** Altura alvo de todo herói nas telas de título, menu e página (unidades). */
 const ALTURA_HEROI_TELA = 148;

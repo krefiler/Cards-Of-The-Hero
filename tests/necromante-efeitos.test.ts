@@ -26,7 +26,7 @@ beforeEach(() => { limparCacheDeEfeitos(); limparCacheDeSprites(); });
 describe("arquivos e catálogo", () => {
   it("o catálogo aponta a folha, os efeitos e os retratos do Necromante, e o personagem cita o sprite", () => {
     expect(SPRITES["necromante"]).toEqual({
-      folha: "/assets/sprites/herois/necromante/necromante_160_v1.json",
+      folha: "/assets/sprites/herois/necromante/necromante_160_v2.json",
       efeitos: "/assets/sprites/herois/necromante/efeitos/necromante_efeitos.json",
       retratos: "/assets/sprites/herois/necromante/retratos/necromante_retratos.json",
       rostoCombate: "/assets/sprites/herois/necromante/retratos/necromante_rosto_expressoes_pixel_48.png",
@@ -68,7 +68,7 @@ async function combate() {
   g.state.enemies.forEach((e) => { e.hp = e.maxHp = 999; });
   g.view.enemies.forEach((e) => { e.hp = 999; });
   const sprite: DepsDeCarregamento = {
-    json: async () => lerJson("necromante_160_v1.json"),
+    json: async () => lerJson("necromante_160_v2.json"),
     imagem: async () => ({ width: 60 * 160, height: 160 } as unknown as Fonte),
     criarCanvas: (w, h) => ({ width: w, height: h, getContext: () => fakeCtx() }) as never,
   };

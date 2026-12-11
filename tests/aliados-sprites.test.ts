@@ -52,7 +52,7 @@ async function combate(relics: string[] = []) {
   g.state.enemies.forEach((e) => { e.hp = e.maxHp = 999; });
   g.view.enemies.forEach((e) => { e.hp = 999; });
   const deps: DepsDeCarregamento = {
-    json: async (u) => (u.includes("/aliados/") ? lerJson(u) : lerJson("/assets/sprites/herois/necromante/necromante_160_v1.json")),
+    json: async (u) => (u.includes("/aliados/") ? lerJson(u) : lerJson("/assets/sprites/herois/necromante/necromante_160_v2.json")),
     imagem: async () => ({ width: 60 * 160, height: 160 } as unknown as Fonte),
     criarCanvas: (w, h) => ({ width: w, height: h, getContext: () => fakeCtx() }) as never,
   };
