@@ -9,7 +9,7 @@ import {
   potionSlotAt, relicCombatRect, relicIndexAt, type Rect,
 } from "./layout";
 import { caminhosDoSprite } from "../render/catalogo";
-import { KEYWORD_NAMES, cardSummary, intentInfo, statusName } from "./text";
+import { KEYWORD_NAMES, intentInfo, semMarcas, statusName, textoDaCartaComMarcas } from "./text";
 import {
   applyEvent, finishBatch, initialView, snapView, type Fx, type Temporizacao, type View,
 } from "./view";
@@ -569,11 +569,14 @@ export class Game {
     return modifiedCard(this.content.cards[id]!, this.state.modifiers);
   }
 
-  /** Texto da carta: o da descrição, ou o resumo calculado quando uma melhoria mudou os números. */
+  /** Texto da carta: a descrição escrita (com os números que um talento mudou já trocados) ou, se não der, o resumo calculado. */
   cardText(id: string): string {
-    const base = this.content.cards[id]!;
-    const def = this.cardDef(id);
-    return def === base ? base.description ?? cardSummary(base).join(", ") : cardSummary(def).join(", ");
+    return semMarcas(this.cardTextMarcado(id));
+  }
+
+  /** O mesmo texto, com os números que subiram entre marcas (`MARCA_ABRE`/`MARCA_FECHA`) para a tela pintar de verde. */
+  cardTextMarcado(id: string): string {
+    return textoDaCartaComMarcas(this.content.cards[id]!, this.state.modifiers);
   }
 
   // ---------- Texto da linha de informação ----------

@@ -5,7 +5,7 @@ import { loreData } from "../data";
 import {
   EngineError, availableRooms, potionSlotsOf, ascensionLevels, evaluateCombatEnd, evaluateRunEnd, fullProfile, 
   lockedIds, maxAscension, restoreRun, seedFromText, serializeRun, unlockProgress,
-  type Profile, type RunSummary, type UnlockDef, activeModifiers, buyTalent, buyWorkshop, resetTalents, resetWorkshop, workshopSpent, claimHeritage, levelProgress, talentPoints, talentsOf, talentLevel, treeOf, treeBlock, talentState,
+  type CardDef, type Modifier, type Profile, type RunSummary, type UnlockDef, activeModifiers, buyTalent, buyWorkshop, resetTalents, resetWorkshop, workshopSpent, claimHeritage, levelProgress, talentPoints, talentsOf, talentLevel, treeOf, treeBlock, talentState,
   workshopCost, workshopLevel, buyCard, buyPotion, buyRelic, buyRemoval, campfireHealAmount, campfireHealRate, chooseEventOption, claimCard,
   claimPotion, claimRelic, relicPending, createRun, discardPotion, enterRoom, eventOptionBlocked, eventPickCard, eventRemoveCard, eventUpgradeCard,
   finishCombat, leaveEvent, leaveShop, leaveTreasure, openChest, removalPrice, restCampfire, skipCard, upgradeCard,
@@ -24,7 +24,7 @@ import {
 } from "./layout";
 import { carregarOpcoes, guardarOpcoes, type Opcoes } from "./opcoes";
 import { Persistence, type KeyValueStore } from "./storage";
-import { cardSummary, eventRewardHint, unlockRewardText } from "./text";
+import { eventRewardHint, semMarcas, textoDaCartaComMarcas, unlockRewardText } from "./text";
 
 export type Screen = "title" | "epilogo" | "diario" | "unlocks" | "summary" | "talents" | "workshop" | "conta" | "opcoes" | "select" | "heritage" | "map" | "combat" | "reward" | "campfire" | "shop" | "event" | "treasure" | "won";
 export type Button = "skip" | "rest" | "upgrade" | "potion" | "relic" | "deck" | null;
@@ -625,6 +625,23 @@ export class App {
   /** O personagem aberto (pode estar bloqueado: aí a tela só mostra o requisito). */
   get viewed() {
     return this.characters[this.viewIndex] ?? this.characters[0]!;
+  }
+
+  /** Os talentos que valem para as cartas na tela de agora: os do combate, os da run ou, na página do herói, os dele. */
+  private modsDasCartas(): Modifier[] {
+    if (this.screen === "combat" && this.game) return this.game.state.modifiers;
+    if (this.screen === "select") return this.balancedMode ? [] : activeModifiers(this.content, this.profile, this.viewed.id);
+    return this.run.modifiers;
+  }
+
+  /** O texto da carta com os talentos aplicados (números novos no lugar dos antigos), com marcas nos que subiram. */
+  textoMarcadoDaCarta(def: CardDef): string {
+    if (this.screen === "combat" && this.game) return this.game.cardTextMarcado(def.id);
+    return textoDaCartaComMarcas(this.content.cards[def.id] ?? def, this.modsDasCartas());
+  }
+
+  textoDaCarta(def: CardDef): string {
+    return semMarcas(this.textoMarcadoDaCarta(def));
   }
 
   get viewedLiberado(): boolean {
@@ -1707,13 +1724,13 @@ export class App {
     if (this.deckPicker && this.viewingDeck) {
       const card = this.run.deck[this.hoverCard];
       const def = card ? this.content.cards[card.id] : undefined;
-      return def ? [`${def.name} (custo ${def.cost})`, def.description ?? cardSummary(def).join(", ")]
+      return def ? [`${def.name} (custo ${def.cost})`, this.textoDaCarta(def)]
         : [`Seu baralho: ${this.run.deck.length} cartas`, "D ou Esc volta à escolha"];
     }
     if (this.screen === "heritage") {
       const id = this.run.heritage![this.hoverCard] ?? "";
       const def = this.content.cards[id];
-      return def ? [`${def.name} (custo ${def.cost})${this.ownedNote(id)}`, def.description ?? cardSummary(def).join(", ")]
+      return def ? [`${def.name} (custo ${def.cost})${this.ownedNote(id)}`, this.textoDaCarta(def)]
         : ["Herança: escolha 1 carta para começar a run (teclas 1-3)", "D mostra o seu baralho"];
     }
     const { content, run } = this;
@@ -1749,14 +1766,14 @@ export class App {
     if (this.screen === "reward") {
       const id = run.reward!.cards[this.hoverCard];
       const def = id ? content.cards[id] : undefined;
-      if (def) return [`${def.name} (custo ${def.cost})${this.ownedNote(def.id)}`, def.description ?? cardSummary(def).join(", ")];
+      if (def) return [`${def.name} (custo ${def.cost})${this.ownedNote(def.id)}`, this.textoDaCarta(def)];
       return ["Escolha 1 carta para o baralho ou pule (um baralho menor costuma ser mais forte)", "D mostra o seu baralho"];
     }
     // fogueira
     const card = run.deck[this.hoverCard];
     const def = card ? content.cards[card.id] : undefined;
     if (def && this.upgrading) return this.upgradePreview(def);
-    if (def) return [`${def.name} (custo ${def.cost})`, def.description ?? cardSummary(def).join(", ")];
+    if (def) return [`${def.name} (custo ${def.cost})`, this.textoDaCarta(def)];
     if (this.hoverButton === "rest") {
       return [`Descansar: recupera ${campfireHealAmount(content, run)} de vida (${Math.round(campfireHealRate(content, run) * 100)}% do máximo)`];
     }
@@ -1769,7 +1786,7 @@ export class App {
     const up = upgradedId(this.content, def.id);
     if (!up) return [`${def.name}: não pode ser melhorada`];
     const to = this.content.cards[up]!;
-    return [`${def.name} → ${to.name}`, to.description ?? cardSummary(to).join(", ")];
+    return [`${def.name} → ${to.name}`, this.textoDaCarta(to)];
   }
 
   private titleInfo(): string[] {
@@ -1864,13 +1881,13 @@ export class App {
     const prompt = ev.prompt;
     if (prompt?.type === "pickCard") {
       const card = content.cards[prompt.cards[this.hoverCard] ?? ""];
-      return card ? [`${card.name} (custo ${card.cost})`, card.description ?? cardSummary(card).join(", ")] : ["Escolha 1 carta (teclas 1-3)"];
+      return card ? [`${card.name} (custo ${card.cost})`, this.textoDaCarta(card)] : ["Escolha 1 carta (teclas 1-3)"];
     }
     if (prompt) {
       const verb = prompt.type === "removeCard" ? "remover" : "melhorar";
       const card = run.deck[this.hoverCard] ? content.cards[run.deck[this.hoverCard]!.id] : undefined;
       if (card && prompt.type === "upgradeCard") return this.upgradePreview(card);
-      return card ? [`${card.name}: clique para ${verb}`, card.description ?? cardSummary(card).join(", ")] : [`Escolha a carta a ${verb}`];
+      return card ? [`${card.name}: clique para ${verb}`, this.textoDaCarta(card)] : [`Escolha a carta a ${verb}`];
     }
     return ["Clique em Continuar (Enter)"];
   }
@@ -1881,7 +1898,7 @@ export class App {
     const cost = (price: number, sold: boolean) => (sold ? "vendido" : `${price} de ouro${price > run.gold ? " (ouro insuficiente)" : ""}`);
     if (this.removing) {
       const def = run.deck[this.hoverCard] ? content.cards[run.deck[this.hoverCard]!.id] : undefined;
-      if (def) return [`Remover ${def.name} por ${removalPrice(content, run)} de ouro`, def.description ?? cardSummary(def).join(", ")];
+      if (def) return [`Remover ${def.name} por ${removalPrice(content, run)} de ouro`, this.textoDaCarta(def)];
       return [`Escolha a carta a remover (${removalPrice(content, run)} de ouro; Esc cancela)`];
     }
     const held = run.potions[this.hoverPotion];
@@ -1890,7 +1907,7 @@ export class App {
     if (hit?.kind === "card") {
       const item = shop.cards[hit.index]!;
       const def = content.cards[item.id]!;
-      return [`${def.name} (custo ${def.cost}): ${cost(item.price, item.sold)}`, def.description ?? cardSummary(def).join(", ")];
+      return [`${def.name} (custo ${def.cost}): ${cost(item.price, item.sold)}`, this.textoDaCarta(def)];
     }
     if (hit?.kind === "relic") {
       const item = shop.relics[hit.index]!;

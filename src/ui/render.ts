@@ -5,7 +5,7 @@
 // Texto: fonte pixelada, só nos tamanhos de `typography.ts` (mínimo 16 px internos), sempre com sombra escura de
 // 1 pixel interno e em posições de pixel interno inteiro.
 import { personagemLiberado } from "./liberacao";
-import { CORES_DA_LUA, LUA_PX, destacarFases, dicaDaLua, faseBate, faseDaLinha, pixelsDaLua, trechosDaLinha, volatilAtivo } from "./lua";
+import { CORES_DA_LUA, LUA_PX, destacarFases, dicaDaLua, faseBate, faseDaLinha, partirMarcas, pixelsDaLua, trechosDaLinha, volatilAtivo } from "./lua";
 import {
   STATUSES, nomeDoHeroi, type TalentDef, availableRooms, levelFromXp, levelProgress, talentLevel, talentPoints, talentsOf, treeOf, talentState, workshopCost, workshopLevel, potionSlotsOf,  unlockProgress, campfireHealAmount, cardCostFor, currentRoom, relicPending, eventOptionBlocked, removalPrice, upgradedId,
   type CardDef, type CardInstance, type CharacterDef, type MapNode, type PotionDef, type RelicDef, type RoomType,
@@ -31,7 +31,7 @@ import { SPRITES_ALIADOS, SPRITES_INIMIGOS, caminhosDoSprite, type SpriteDeInimi
 import { TEXTO_DE_PRIVACIDADE } from "./conta";
 import { carregarRetratos, expressaoAgora, type Retratos } from "../render/retratos";
 import { QUADRO_EFEITO, QUADRO_IMPACTO, QUADRO_LANCAMENTO, TREMOR_DANO_PX, carregarSprite, type SpriteAnimado } from "../render/sprites";
-import { KEYWORD_NAMES, avisoDeFimDeTurno, cardSummary, intentInfo, statusName, unlockRewardText } from "./text";
+import { KEYWORD_NAMES, avisoDeFimDeTurno, cardSummary, intentInfo, semMarcas, statusName, unlockRewardText } from "./text";
 import {
   CHIP_H, CHIP_ICON, GLYPHS, PLAY_FLIGHT_MS, TooltipTimer, destinationOf, layoutChips, powerCounter, powerIcons, statusStyle, iconeDaFonte,
   type CardDestination, type StatusStyle,
@@ -2715,16 +2715,16 @@ export class Renderer {
     text(ctx, `${TYPE_NAME[def.type]}  ${RARITY_NAME[def.rarity]}`, r.x + 5, r.y + 27, { color: C.mist, maxW: r.w - 8 });
     // Texto da carta
     rect(ctx, r.x + 3, r.y + 38, r.w - 6, r.h - 42, C.ink);
-    const body = game.cardText(def.id);
+    const body = game.cardTextMarcado(def.id);
     const kws = (def.keywords ?? []).map((k) => KEYWORD_NAMES[k]).join(", ");
-    const lines = wrapLines(measurer(ctx, 8, false), kws && !body.includes(kws) ? `${body} [${kws}]` : body, r.w - 12, 8);
-    // "Crescente:", "Cheia:" e "Minguante:" ganham destaque quando a fase de agora é a da carta.
-    const trechos = destacarFases(lines, game.view.fase, game.view.player.statuses, game.view.instabilidade);
     const medida = measurer(ctx, 8, false);
+    const lines = wrapLines((t) => medida(semMarcas(t)), kws && !semMarcas(body).includes(kws) ? `${body} [${kws}]` : body, r.w - 12, 8);
+    // "Crescente:", "Cheia:" e "Minguante:" ganham destaque quando a fase de agora é a da carta.
+    const trechos = partirMarcas(destacarFases(lines, game.view.fase, game.view.player.statuses, game.view.instabilidade));
     trechos.forEach((partes, k) => {
       let px = r.x + 6;
       for (const p of partes) {
-        text(ctx, p.texto, px, r.y + 42 + k * 9, { color: p.destaque ? C.gold : C.snow });
+        text(ctx, p.texto, px, r.y + 42 + k * 9, { color: p.verde ? C.lime : p.destaque ? C.gold : C.snow });
         px += medida(p.texto);
       }
     });
@@ -2851,20 +2851,21 @@ export class Renderer {
     const kws = (def.keywords ?? []).map((k) => KEYWORD_NAMES[k]).join(", ");
     // Status e maldição que agem no fim do turno: um aviso curto no lugar do texto longo ("Fim do turno: 2 de dano").
     const aviso = avisoDeFimDeTurno(def);
-    const corpo = aviso ?? (emCombate ? this.game.cardText(def.id) : def.description ?? cardSummary(def).join(", "));
-    const texto = kws && !corpo.includes(kws) ? `${corpo} ${kws}.` : corpo;
+    const corpo = aviso ?? this.app.textoMarcadoDaCarta(def);
+    const texto = kws && !semMarcas(corpo).includes(kws) ? `${corpo} ${kws}.` : corpo;
     const larg = M.caixa.w - 8;
     const MAX_LINHAS = 5, PASSO = 11;
-    let linhas = wrapLines(medirTexto, texto, larg, 99);
-    if (linhas.length > MAX_LINHAS) linhas = cardSummary(def).map((l) => fitLine(medirTexto, l, larg)).slice(0, MAX_LINHAS);
+    const medirSemMarcas = (t: string) => medirTexto(semMarcas(t));
+    let linhas = wrapLines(medirSemMarcas, texto, larg, 99);
+    if (linhas.length > MAX_LINHAS) linhas = cardSummary(emCombate ? def : this.app.content.cards[def.id] ?? def).map((l) => fitLine(medirTexto, l, larg)).slice(0, MAX_LINHAS);
     const altura = (linhas.length - 1) * PASSO + 7; // do topo das maiúsculas à base da última linha
     const base0 = Math.round(M.caixa.y + (M.caixa.h - altura) / 2) + 7;
-    const trechos = emCombate ? destacarFases(linhas, this.game.view.fase, this.game.view.player.statuses, this.game.view.instabilidade) : linhas.map((l) => [{ texto: l, destaque: false }]);
+    const trechos = partirMarcas(emCombate ? destacarFases(linhas, this.game.view.fase, this.game.view.player.statuses, this.game.view.instabilidade) : linhas.map((l) => [{ texto: l, destaque: false }]));
     ctx.textAlign = "left";
     trechos.forEach((partes, i) => {
       let px = M.caixa.x + M.caixa.w / 2 - partes.reduce((t, p) => t + medirTexto(p.texto), 0) / 2;
       for (const p of partes) {
-        escreverMisto(p.texto, px, base0 + i * PASSO, false, p.destaque ? C.gold : C.snow);
+        escreverMisto(p.texto, px, base0 + i * PASSO, false, p.verde ? C.lime : p.destaque ? C.gold : C.snow);
         px += medirTexto(p.texto);
       }
     });
@@ -3344,7 +3345,7 @@ export class Renderer {
     const cor = dono?.cor ?? C.gold;
     const bold = measurer(ctx, 8, true), plain = measurer(ctx, 8, false);
     const titulo = `${def.name}${dono ? ` (${dono.name})` : ""} - custo ${def.cost}`;
-    const corpo = wrapLines(plain, def.description ?? cardSummary(def).join(", "), 150, 5);
+    const corpo = wrapLines(plain, app.textoDaCarta(def), 150, 5);
     const w = Math.ceil(Math.max(bold(titulo), ...corpo.map((l) => plain(l)))) + 10, h = 8 + 9 * (1 + corpo.length) + 2;
     const box = placeTooltip(hot.rect, { w, h }, []);
     rect(ctx, box.x - 1, box.y - 1, box.w + 2, box.h + 2, cor);

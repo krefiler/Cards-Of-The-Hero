@@ -109,7 +109,22 @@ export function faseBate(fase: number | null, statuses: Record<string, number>, 
   return fase !== null && (fase === da || (statuses["eclipseTotal"] ?? 0) > 0);
 }
 
-export interface Trecho { texto: string; destaque: boolean }
+export interface Trecho { texto: string; destaque: boolean; /** Número que subiu por um talento: pintado de verde. */ verde?: boolean }
+
+/** Tira as marcas de número aumentado (`MARCA_ABRE`/`MARCA_FECHA`) das linhas e parte os trechos nelas; o verde segue pelas linhas se a marca não fechou. */
+export function partirMarcas(linhas: Trecho[][]): Trecho[][] {
+  let verde = false;
+  return linhas.map((partes) => partes.flatMap((p) => {
+    const out: Trecho[] = [];
+    let atual = "";
+    const fecha = () => { if (atual) out.push({ texto: atual, destaque: p.destaque, ...(verde ? { verde: true } : {}) }); atual = ""; };
+    for (const ch of p.texto) {
+      if (ch === "\u0001") { fecha(); verde = true; } else if (ch === "\u0002") { fecha(); verde = false; } else atual += ch;
+    }
+    fecha();
+    return out;
+  }));
+}
 
 /**
  * Parte as linhas já quebradas do texto de uma carta em trechos, marcando como destaque o que vem depois de um rótulo

@@ -1,5 +1,5 @@
 // Textos de interface derivados dos dados do jogo. Puro, sem DOM.
-import { STATUSES, getIntent, type CardDef, type CombatState, type Content, type Keyword, type UnlockDef } from "../engine";
+import { STATUSES, getIntent, modifiedCard, type CardDef, type CombatState, type Content, type Effect, type Keyword, type Modifier, type UnlockDef } from "../engine";
 
 export const KEYWORD_NAMES: Record<Keyword, string> = {
   exhaust: "Exaurir", ethereal: "Etérea", innate: "Inata", retain: "Reter", unplayable: "Injogável", potion: "Poção",
@@ -50,7 +50,7 @@ export function cardSummary(def: CardDef): string[] {
       else if (e.perUltimoDano) lines.push(`${e.perUltimoDano}x dano recebido`);
       else if (e.scaleSelfStatus && e.amount === 0) lines.push(`${e.scaleSelfStatus.mult} dano/${statusName(e.scaleSelfStatus.status).split(" ").pop()}`);
       else if (e.scaleSelfStatus) lines.push(`${e.amount}+${e.scaleSelfStatus.mult}/${statusName(e.scaleSelfStatus.status).split(" ").pop()} dano`);
-      else if (e.scaleBlock) lines.push(`dano=bloq${e.scaleBlock > 1 ? ` x${e.scaleBlock}` : ""}${mark}`);
+      else if (e.scaleBlock) lines.push(`dano=bloq${e.scaleBlock > 1 ? ` x${e.scaleBlock}` : ""}${e.amount > 0 ? ` +${e.amount}` : ""}${mark}`);
       else lines.push(`${e.amount}${hits} ${e.random ? "dano aleat." : "dano"}${mark}`);
       if (e.blockFromDamage) lines.push("bloq=dano");
       if (e.bonus?.if.type === "hasStatus" && e.bonus.if.who === "self") lines.push(`${statusName(e.bonus.if.status)} ${e.bonus.if.min ?? 1}: ${e.bonus.amount === e.amount ? "dobra" : `+${e.bonus.amount}`}`);
@@ -83,6 +83,7 @@ export function cardSummary(def: CardDef): string[] {
     else if (e.type === "spendStatus") { if (e.all) lines.push(`gasta ${statusName(e.status)}`); }
     else if (e.type === "spendSouls") lines.push(e.all ? "gasta as Almas" : `gasta ${e.amount} Alma${(e.amount ?? 0) > 1 ? "s" : ""}`);
     else if (e.type === "sacrifice") lines.push(e.all ? "sacrifica todos" : "sacrifica 1 aliado");
+    else if (e.type === "repeat") lines.push(`${VEZES[e.times] ?? `${e.times} vezes`}: ${e.effects.map(fraseDoEfeito).join(" e ")}`);
     if (bonusDeFase && e.type === "damage") {
       lines.push(`${ROTULO_CURTO[bonusDeFase.if.type === "fase" ? bonusDeFase.if.fase : "cheia"]}: ${e.amount + bonusDeFase.amount}${(e.hits ?? 1) > 1 ? ` x${e.hits}` : ""}`);
     }
@@ -99,7 +100,76 @@ export function cardSummary(def: CardDef): string[] {
     }
   }
   for (const k of def.keywords ?? []) lines.push(KEYWORD_NAMES[k]);
+  if (lines.length === 0) lines.push(def.description ?? "Sem efeito"); // nunca devolve texto vazio
   return lines;
+}
+
+const VEZES: Record<number, string> = { 2: "Duas vezes", 3: "Três vezes", 4: "Quatro vezes" };
+
+/** Um efeito dentro de "Duas vezes: ..." em frase ("cause 3 de dano", "aplique 2 Sangramento"). */
+function fraseDoEfeito(e: Effect): string {
+  if (e.type === "damage" && !e.scaleTargetStatus && !e.perCombo && !e.perCardPlayed && !e.perInstability && !e.perAlly && !e.perSoul && !e.perAllyAttack && !e.perUltimoDano && !e.scaleSelfStatus && !e.scaleBlock) return `cause ${e.amount} de dano`;
+  if (e.type === "block" && !e.per) return `ganhe ${e.amount} de bloqueio`;
+  if (e.type === "applyStatus" && !e.to) return `aplique ${e.amount} ${statusName(e.status)}`;
+  return cardSummary({ effects: [e] } as CardDef).join(", ");
+}
+
+/** Marcas que cercam um número que subiu por um talento; as telas desenham o trecho em verde e o resto do código as tira com `semMarcas`. */
+export const MARCA_ABRE = "\u0001";
+export const MARCA_FECHA = "\u0002";
+export const semMarcas = (t: string): string => t.replace(/[\u0001\u0002]/g, "");
+
+type Numerico = { tipo: "dano" | "bloqueio" | "vida" | "status"; status?: string; valor: number };
+export function numericos(effects: readonly Effect[], out: Numerico[] = []): Numerico[] {
+  for (const e of effects) {
+    if (e.type === "repeat") numericos(e.effects, out);
+    else if (e.type === "damage") out.push({ tipo: "dano", valor: e.amount });
+    else if (e.type === "block") out.push({ tipo: "bloqueio", valor: e.amount });
+    else if (e.type === "loseHp") out.push({ tipo: "vida", valor: e.amount });
+    else if (e.type === "applyStatus") out.push({ tipo: "status", status: e.status, valor: e.amount });
+  }
+  return out;
+}
+
+function padraoDe(n: Numerico): RegExp {
+  const v = String(n.valor);
+  if (n.tipo === "dano") return new RegExp(`\\b${v}(?=( de)? dano)`, "i");
+  if (n.tipo === "bloqueio") return new RegExp(`\\b${v}(?=( de)? bloqueio)`, "i");
+  if (n.tipo === "vida") return new RegExp(`\\b${v}(?=( de)? vida)`, "i");
+  const nome = statusName(n.status!);
+  return new RegExp(`\\b${v}(?=( de)? ${nome})|(?<=${nome} )${v}\\b`, "i");
+}
+
+/**
+ * A descrição escrita da carta com os números que um talento mudou trocados pelos novos (os que subiram vão entre
+ * `MARCA_ABRE` e `MARCA_FECHA`). Null se não der para casar todos os números com o texto: aí vale o resumo.
+ */
+export function descricaoAtualizada(base: CardDef, def: CardDef): string | null {
+  if (!base.description) return null;
+  const antes = numericos(base.effects), depois = numericos(def.effects.slice(0, base.effects.length));
+  let texto = base.description;
+  const feitos = new Set<string>();
+  for (let i = 0; i < antes.length; i++) {
+    const a = antes[i]!, d = depois[i];
+    if (!d || a.valor === d.valor) continue;
+    const chave = `${a.tipo}:${a.status ?? ""}:${a.valor}>${d.valor}`;
+    if (feitos.has(chave)) continue; // golpe repetido: o número é o mesmo no texto
+    const m = padraoDe(a).exec(texto);
+    if (!m) return null;
+    const novo = d.valor > a.valor ? `${MARCA_ABRE}${d.valor}${MARCA_FECHA}` : `${d.valor}`;
+    texto = texto.slice(0, m.index) + novo + texto.slice(m.index + m[0].length);
+    feitos.add(chave);
+  }
+  const extras = def.effects.slice(base.effects.length);
+  if (extras.length > 0) texto = `${texto} Extra: ${cardSummary({ ...def, effects: extras, keywords: [], description: undefined } as CardDef).join(", ")}.`;
+  return texto;
+}
+
+/** O texto da carta com os talentos aplicados: a descrição escrita com os números novos, ou o resumo automático. Pode ter marcas (veja `semMarcas`). */
+export function textoDaCartaComMarcas(base: CardDef, mods: readonly Modifier[]): string {
+  const def = modifiedCard(base, mods);
+  if (def === base) return base.description ?? cardSummary(base).join(", ");
+  return descricaoAtualizada(base, def) ?? cardSummary(def).join(", ");
 }
 
 /** Nome curto de carta para textos (sem acesso ao conteúdo: usa o id como está). */
