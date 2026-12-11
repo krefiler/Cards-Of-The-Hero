@@ -12,6 +12,7 @@ export type TipoDeCenario = "combate" | "elite" | "chefe" | "fogueira" | "loja" 
 export const CENARIOS_DISPONIVEIS: Readonly<Record<number, Partial<Record<TipoDeCenario, number>>>> = {
   1: { combate: 3, elite: 1, chefe: 1, fogueira: 1, loja: 1, evento: 1 },
   2: { combate: 3, elite: 1, chefe: 1, fogueira: 1, loja: 1, evento: 1 },
+  3: { combate: 3, elite: 1, chefe: 1, fogueira: 1, loja: 1, evento: 1 },
 };
 
 /** Se não há imagem do tipo pedido, tenta estes, em ordem (chefe → elite → combate). */

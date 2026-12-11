@@ -21,8 +21,9 @@ describe("cenário: escolha da imagem", () => {
     expect(escolherCenario(1, "combate", 5, so)).toBe(caminhoDoCenario(1, "combate", 1));
     for (const t of ["elite", "chefe", "fogueira", "loja", "evento"] as const) expect(escolherCenario(1, t, 5, so), t).toBe(caminhoDoCenario(1, "combate", 1));
     expect(escolherCenario(2, "combate", 5, so)).toBeNull();
-    expect(escolherCenario(3, "chefe", 5)).toBeNull(); // o Ato 3 ainda não tem arte
+    expect(escolherCenario(4, "chefe", 5)).toBeNull(); // sem arte do ato
     expect(escolherCenario(2, "chefe", 5)).toBe("/assets/cenarios/ato2/ato2_chefe.webp");
+    expect(escolherCenario(3, "fogueira", 5)).toBe("/assets/cenarios/ato3/ato3_fogueira.webp");
   });
 
   it("com várias variações, a semente escolhe (sempre a mesma) e todas aparecem", () => {

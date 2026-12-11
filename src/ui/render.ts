@@ -24,7 +24,7 @@ import { tipoDeJogada } from "../render/animacao";
 import { corDaFita, corDoTipo, desenharAnelDeExaurir, tingirFaixaDoNome, trocarPaletaDoOrbe } from "../render/tipos-de-carta";
 import { TAMANHO_VISIVEL_POR_EFEITO, carregarEfeitos, type BibliotecaDeEfeitos, type EfeitoAtivo } from "../render/efeitos";
 import { FLASH_ALVO_MS, HIT_STOP_MS, emFlash, recuoDoAlvo, tremorDeTela } from "../render/impacto";
-import { LUZ_AMBIENTE, ParticulasDeCenario, escolherCenario, tipoDeCenarioDaLuta } from "../render/cenario";
+import { LUZ_AMBIENTE, ParticulasDeCenario, escolherCenario, tipoDeCenarioDaLuta, type TipoDeCenario } from "../render/cenario";
 import { SPRITES_ALIADOS, SPRITES_INIMIGOS, caminhosDoSprite, type SpriteDeInimigo } from "../render/catalogo";
 import { TEXTO_DE_PRIVACIDADE } from "./conta";
 import { carregarRetratos, expressaoAgora, type Retratos } from "../render/retratos";
@@ -2646,9 +2646,24 @@ export class Renderer {
 
   // ---------- Mapa, recompensa e fogueira ----------
 
-  private plainBackground(): void {
+  /**
+   * Fundo das telas fora do combate. `cenario`: o tipo de sala (fogueira, loja, evento) cuja imagem fica por baixo da interface,
+   * escurecida para os textos continuarem legíveis; sem imagem, a cor lisa de antes.
+   */
+  private plainBackground(cenario?: TipoDeCenario): void {
     const { ctx } = this;
+    const run0 = this.app.run;
+    const caminho = cenario ? escolherCenario(run0.act, cenario, run0.seed + run0.fights) : null;
+    const img = caminho ? this.sprites.get(caminho) : null;
     rect(ctx, 0, 0, W, H, C.sky1);
+    if (img) {
+      const suave = ctx.imageSmoothingEnabled;
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(img, 0, 0, W, H);
+      ctx.imageSmoothingEnabled = suave;
+      rect(ctx, 0, 0, W, H, "rgba(10,12,28,0.38)");
+      this.vinheta();
+    }
     rect(ctx, 0, 0, W, 16, C.ink);
     const { run, content } = this.app;
     text(ctx, `PV ${run.hp}/${run.maxHp}`, 6, 4, { color: C.lime });
@@ -3421,7 +3436,7 @@ export class Renderer {
   private campfireScreen(): void {
     const { ctx, app } = this;
     const run = app.run;
-    this.plainBackground();
+    this.plainBackground("fogueira");
     text(ctx, "FOGUEIRA", 6, 25, { size: 12, bold: true, color: C.gold });
     const heal = campfireHealAmount(app.content, run);
     this.button(CAMP_REST, `Descansar +${heal} PV (R)`, app.hoverButton === "rest" ? "hover" : "normal");
@@ -3458,7 +3473,7 @@ export class Renderer {
     const { ctx, app } = this;
     const { run, content } = app;
     const shop = run.shop!;
-    this.plainBackground();
+    this.plainBackground("loja");
     text(ctx, "LOJA", 6, 20, { size: 12, bold: true, color: C.gold });
     text(ctx, `Ouro ${run.gold}`, 70, 24, { color: C.gold });
 
@@ -3561,7 +3576,7 @@ export class Renderer {
     const { run, content } = app;
     const ev = run.event!;
     const def = content.events[ev.id]!;
-    this.plainBackground();
+    this.plainBackground("evento");
     text(ctx, def.name.toUpperCase(), W / 2, 22, { size: 12, bold: true, align: "center", color: C.gold });
     const prompt = ev.prompt;
 
