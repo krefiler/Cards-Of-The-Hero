@@ -177,7 +177,9 @@ describe("barra de Poderes ativos", () => {
       for (const other of [HERO, ...[0, 1, 2, 3, 4].flatMap((e) => [enemyRect(e, 5), intentRect(e, 5)]), relicCombatRect(0)]) expect(overlap(r, other)).toBe(false);
       if (i > 0) expect(r.x).toBeGreaterThanOrEqual(powerRect(i - 1).x + 16);
     }
-    expect(powerRect(0).x).toBeGreaterThanOrEqual(HERO.x + HERO.w); // à direita do herói, que em 2x ocupa o alto da esquerda
+    // Na coluna do herói, abaixo das fileiras de status e acima da cabeça: junto da barra de vida, nunca solta na arena.
+    expect(powerRect(0).y).toBeGreaterThanOrEqual(CHIPS_Y + 2 * 12);
+    expect(powerRect(0).y + POWER_ICON).toBeLessThanOrEqual(HERO.y);
   });
 
   it("não choca com as relíquias nem com as poções", () => {

@@ -235,8 +235,14 @@ export const POWER_ICON = 16;
 export const HUD_X0 = 100;
 
 /** Ícone do Poder `index`: fileira no alto, logo à direita do herói (`dx` a desloca, para abrir espaço ao rosto do herói) (16 unidades = 32 pixels internos). */
+/**
+ * Os Poderes ativos ficam na coluna do herói, logo abaixo das duas fileiras de ícones de status dele (que terminam em y 53) e acima
+ * da cabeça (o sprite começa em y 96): junto da barra de vida, nunca soltos no meio da arena.
+ */
+export const PODERES_X0 = 34;
+export const PODERES_Y = 54;
 export function powerRect(index: number, dx = 0): Rect {
-  return { x: HUD_X0 + dx + index * (POWER_ICON + 3), y: 58, w: POWER_ICON, h: POWER_ICON };
+  return { x: PODERES_X0 + dx + index * (POWER_ICON + 3), y: PODERES_Y, w: POWER_ICON, h: POWER_ICON };
 }
 
 // ---------- Dicas (tooltips) ----------

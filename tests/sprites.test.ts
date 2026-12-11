@@ -710,6 +710,35 @@ describe("defesa e vitória no combate", () => {
     expect(c.anim()!.nome).toBe("morrer");
   });
 
+  it("Segunda Chance: o herói salvo no último instante não cai (o sprite não toca 'morrer') e a morte só vem na derrota definitiva", async () => {
+    const c = await combate();
+    const estado = c.g.state as unknown as { revive: number | null; turn: number };
+    c.g.state.player.hp = 1;
+    estado.revive = 0.5;
+    c.g.state.hand = [];
+    const nomes = new Set<string>();
+    c.g.dispatch({ type: "endTurn" });
+    for (let i = 0; i < 400 && estado.turn < 2; i++) { c.frames(1, 16); nomes.add(c.anim()!.nome); }
+    c.frames(100, 16);
+    expect(c.g.state.player.hp).toBeGreaterThan(1);
+    expect(nomes.has("morrer")).toBe(false);
+    expect(c.anim()!.nome).not.toBe("morrer");
+    expect(c.g.result).toBeNull();
+  });
+
+  it("se o sprite já estava deitado no 'morrer' e a vida volta, ele levanta (dano e depois parado)", async () => {
+    const c = await combate();
+    c.g.view.player.hp = 0;
+    c.renderer.debugAnimacao("morrer");
+    c.frames(2, 16);
+    expect(c.anim()!.nome).toBe("morrer");
+    c.g.view.player.hp = 12; // a vida voltou (cura no mesmo instante)
+    c.frames(3, 16);
+    expect(c.anim()!.nome).toBe("dano");
+    c.frames(60, 16);
+    expect(c.anim()!.nome).toBe("parado");
+  });
+
   it("o atalho de depuração dispara as 7 animações (1 a 7)", async () => {
     const c = await combate();
     const ordem = ["parado", "atacar", "dano", "morrer", "defesa", "vitoria", "habilidade"] as const;

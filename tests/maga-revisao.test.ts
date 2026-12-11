@@ -182,6 +182,29 @@ describe("Maga: saves antigos", () => {
   });
 });
 
+describe("morte do herói", () => {
+  const abate = (revive: number | null) => {
+    const s = open();
+    s.player.hp = 1;
+    s.revive = revive;
+    s.hand = [];
+    return endTurn(C, s);
+  };
+  it("a morte só é anunciada na derrota definitiva (antes do fim do combate)", () => {
+    const r = abate(null);
+    const tipos = r.events.map((e) => e.type);
+    expect(r.state.phase).toBe("lost");
+    expect(tipos.filter((t) => t === "death")).toHaveLength(1);
+    expect(tipos.indexOf("death")).toBeLessThan(tipos.indexOf("combatEnd"));
+  });
+  it("com Segunda Chance não há evento de morte do herói e o combate segue", () => {
+    const r = abate(0.5);
+    expect(r.events.some((e) => e.type === "death" && e.target === "player")).toBe(false);
+    expect(r.state.phase).toBe("player");
+    expect(r.state.player.hp).toBeGreaterThan(1);
+  });
+});
+
 describe("Maga: o motor continua sabendo agir sozinho (intenção)", () => {
   it("getIntent funciona com Congelado", () => {
     const s = open();

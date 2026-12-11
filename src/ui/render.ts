@@ -443,6 +443,8 @@ export class Renderer {
     this.sincronizarCongelados();
     // A contagem para encerrar o turno sozinho espera as cartas voarem, o herói parar de animar e os efeitos acabarem.
     g.telaOcupada = () => this.flying.length > 0 || (this.heroAnim !== null && this.heroAnim.nome !== "parado") || (this.bib?.ativos.some((e) => e.nome !== "congelado") ?? false) || this.agendados.length > 0;
+    // O herói voltou à vida (Segunda Chance, Imortalidade, cura) com o sprite deitado no "morrer": levanta (toca o "dano" e volta ao "parado").
+    if (this.heroAnim?.nome === "morrer" && g.view.player.hp > 0) { this.rostoMorto = false; this.heroAnim.tocar(this.heroAnim.tem("dano") ? "dano" : "parado"); }
     this.heroAnim?.atualizar(dt);
     for (const s of this.aliadoAnims.values()) s.atualizar(dt);
     for (const s of this.inimigoAnims.values()) s.atualizar(dt);
@@ -1809,9 +1811,10 @@ export class Renderer {
     const dosChips = o.owner === "p" && this.temFuria() ? semGuerreiro : o.owner === "p" && this.temSombras() ? semSombra : o.owner === "p" && this.temMira() ? semElfa : o.owner === "p" && this.temRessonancia() ? semMaga : o.statuses;
     const desloc = !aoLado && itens.length > 0 ? largura : 0; // sem espaço ao lado: bloqueio e Armadura abrem a fileira de baixo
     if (desloc > 0) { let x = Math.round(cx - (largura + this.larguraDosChips(dosChips)) / 2); for (const it of itens) { it.desenhar(x, CHIPS_Y); x += it.w + 2; } }
-    const todos = layoutChips(dosChips, cx + desloc / 2, CHIPS_Y, medir, o.owner === "p" ? 62 : Math.max(60, Math.min(110, (o.espaco ?? 110) - 4)));
-    // Os inimigos têm uma fileira só (a de baixo é da intenção): o que não cabe vira "+N", com os nomes na dica.
-    const chips = o.inimigo ? todos.filter((c) => c.rect.y === CHIPS_Y) : todos;
+    const todos = layoutChips(dosChips, cx + desloc / 2, CHIPS_Y, medir, o.owner === "p" ? 92 : Math.max(60, Math.min(110, (o.espaco ?? 110) - 4)));
+    // Os inimigos têm uma fileira só (a de baixo é da intenção) e o herói duas (os Poderes ocupam o andar seguinte): o que não cabe
+    // vira "+N", com os nomes na dica.
+    const chips = o.inimigo ? todos.filter((c) => c.rect.y === CHIPS_Y) : todos.filter((c) => c.rect.y <= CHIPS_Y + CHIP_H + 1);
     // Os ícones são mais largos que a barra: se passariam do começo do espaço do contador, a fileira inteira anda para a direita.
     if (o.inimigo && this.temContador() && chips.length > 0) {
       const dx = CONTADOR_FIM - Math.min(...chips.map((c) => c.rect.x));
@@ -1821,7 +1824,7 @@ export class Renderer {
     const escondidos = todos.filter((c) => !chips.includes(c));
     if (escondidos.length > 0 && chips.length > 0) {
       const ultimo = chips[chips.length - 1]!.rect;
-      const w = Math.ceil(medir(`+${escondidos.length}`)) + 2, r = { x: ultimo.x + ultimo.w + 2, y: CHIPS_Y, w, h: CHIP_H };
+      const w = Math.ceil(medir(`+${escondidos.length}`)) + 2, r = { x: ultimo.x + ultimo.w + 2, y: ultimo.y, w, h: CHIP_H };
       text(ctx, `+${escondidos.length}`, r.x + 1, r.y + 2, { color: C.mist });
       this.hotspots.push({ key: `s:${o.owner}:mais`, rect: r, title: "Mais status", body: escondidos.map((c) => `${statusName(c.id)} ${c.n}`).join(", "), color: C.mist });
     }
