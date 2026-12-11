@@ -131,6 +131,16 @@ export const SPRITES_INIMIGOS: Record<string, SpriteDeInimigo> = {
   "capitao-esqueleto": sp("capitao_esqueleto", 126, 125),
   "ogro-brutamontes": { ...sp("ogro_brutamontes", 182, 156), escala: 0.78 }, // reduzido o mínimo para a intenção caber acima da cabeça
   "mago-sombrio": sp("mago_sombrio", 132, 97, 7), // já flutua no desenho
+  // Ato 2 (medidas: corpo parado, em pixels da arte). Os de 229 px reduzidos para a intenção caber acima da cabeça.
+  "rato-gigante": sp("rato_gigante", 69, 95),
+  aranha: { ...sp("aranha", 56, 100), escala: 1.3 }, // ficou pequena
+  zumbi: sp("zumbi", 118, 60),
+  "cavaleiro-caido": sp("cavaleiro_caido", 128, 121),
+  necromante: sp("sacerdote_da_cripta", 115, 91), // Sacerdote da Cripta
+  bruxa: sp("bruxa_do_pantano", 104, 62), // Bruxa do Pântano
+  gargula: { ...sp("gargula", 139, 123), escala: 0.95 },
+  "cavaleiro-negro": { ...sp("cavaleiro_negro", 151, 164), escala: 0.9 },
+  "golem-de-pedra": { ...sp("golem_de_pedra", 166, 120), escala: 0.82 },
   "rei-ogro": { ...sp("rei_ogro", 218, 176), escala: 0.7, morteMs: 1000, aDireita: true, intencaoAoLado: true }, // 8 quadros a 8 fps; reduzido o mínimo para caber na tela
 };
 
