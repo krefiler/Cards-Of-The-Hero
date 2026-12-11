@@ -20,5 +20,6 @@
     "32": "necromante_icone_pixel_32.png",
     "48": "necromante_icone_pixel_48.png"
   },
-  "observacao": "O quadro 'neutro' das expressoes serve de retrato do HUD."
+  "observacao": "O quadro 'neutro' das expressoes serve de retrato do HUD.",
+  "reliquia": "necromante_reliquia_84.png"
 }
