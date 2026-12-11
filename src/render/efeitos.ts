@@ -12,6 +12,8 @@ export interface DefEfeitoDaBiblioteca {
   quadros: number[];
   fps: number;
   loop: boolean;
+  /** Quadro próprio deste efeito, quando difere do `frame` da biblioteca (os sopros do Vharzul têm 384x192). */
+  frame?: { largura: number; altura: number };
 }
 
 export interface DefBibliotecaDeEfeitos {
@@ -145,8 +147,9 @@ async function carregarRecursos(urlJson: string, deps: DepsDeCarregamento): Prom
   await Promise.all(Object.entries(def.efeitos).map(async ([nome, e]) => {
     const img = await deps.imagem(pasta + e.arquivo);
     const maior = Math.max(...e.quadros);
-    if ((maior + 1) * def.frame.largura > img.width) {
-      throw new Error(`Efeitos inválidos (${urlJson}): "${nome}" usa o quadro ${maior}, mas a folha tem ${Math.floor(img.width / def.frame.largura)}`);
+    const larg = (e.frame ?? def.frame).largura;
+    if ((maior + 1) * larg > img.width) {
+      throw new Error(`Efeitos inválidos (${urlJson}): "${nome}" usa o quadro ${maior}, mas a folha tem ${Math.floor(img.width / larg)}`);
     }
     imagens[nome] = img;
   }));
@@ -182,6 +185,11 @@ export class BibliotecaDeEfeitos {
     return this.recursos.def.frame;
   }
 
+  /** Medida do quadro do efeito: a própria (`frame` dentro dele) ou a da biblioteca. */
+  frameDe(nome: string): { largura: number; altura: number } {
+    return this.recursos.def.efeitos[nome]?.frame ?? this.recursos.def.frame;
+  }
+
   def(nome: string): DefEfeitoDaBiblioteca {
     const e = this.recursos.def.efeitos[nome];
     if (!e) throw new Error(`Efeito desconhecido: ${nome}`);
@@ -205,7 +213,7 @@ export class BibliotecaDeEfeitos {
    */
   tocarEfeito(nome: string, x: number, y: number, opcoes: OpcoesDoEfeito = {}): EfeitoAtivo {
     const def = this.def(nome);
-    const f = this.recursos.def.frame;
+    const f = this.frameDe(nome);
     const efeito: EfeitoAtivo = {
       nome, x, y, tempo: 0, espelhar: opcoes.espelhar ?? false, duracaoMs: opcoes.duracaoMs,
       origem: opcoes.origem ?? ORIGEM_POR_EFEITO[nome] ?? { x: f.largura / 2, y: f.altura / 2 },
@@ -265,7 +273,6 @@ export class BibliotecaDeEfeitos {
     opcoes: { /** aceita escala fracionada (a tela escolhe a que dá pixels de tela inteiros) */ livre?: boolean; /** pixels físicos por pixel interno */ pixelFisico?: number; /** só os efeitos que vão atrás do sprite deste aliado (os demais ficam de fora) */ atrasDe?: number; /** só os que vão na frente do sprite deste aliado */ frenteDe?: number } = {},
   ): void {
     if (opcoes.livre ? !(escala > 0) : !Number.isInteger(escala) || escala < 1) throw new Error(`A escala dos efeitos deve ser um inteiro >= 1 (veio ${escala})`);
-    const { largura, altura } = this.recursos.def.frame;
     const fis = opcoes.pixelFisico ?? 1;
     const snap = (v: number) => Math.round(v * pixelsPorUnidade * fis) / (pixelsPorUnidade * fis);
     for (const e of this.tocando) {
@@ -274,6 +281,7 @@ export class BibliotecaDeEfeitos {
       if (!doAliado && camadaDoEfeito(e.nome) !== camada) continue;
       const k = (e.escala ?? escala) / pixelsPorUnidade;
       const img = this.recursos.imagens[e.nome]!;
+      const { largura, altura } = this.frameDe(e.nome);
       ctx.save();
       ctx.imageSmoothingEnabled = false;
       ctx.globalCompositeOperation = "lighter";

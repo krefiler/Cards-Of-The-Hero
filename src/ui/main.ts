@@ -76,6 +76,8 @@ const app = new App(content, {
   exportText: downloadSave, requestImport: pickSaveFile,
   prefereMenosMovimento: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
 });
+app.splash = true; // a tela de título aparece só ao abrir o jogo (voltar de uma run vai direto ao menu)
+app.sortearHeroiDoTitulo(Math.random);
 const renderer = new Renderer(ctx, app);
 
 /**

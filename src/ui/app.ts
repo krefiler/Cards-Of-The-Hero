@@ -19,14 +19,14 @@ import { ControladorDeConta, type TelaDeConta } from "./conta";
 import type { RepositorioDeSaves, ServicoDeConta } from "../nuvem/tipos";
 import {
   CAMP_REST, CAMP_UPGRADE, EVENT_CONTINUE, MAP_POTION, MAP_RELIC, REWARD_POTION, REWARD_RELIC, REWARD_RELIC_TAKE, TREASURE_TAKE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
-  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, DECK_CLOSE, REWARD_DECK, RESET_BUTTON, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, SELECT_PLAY_BUTTON, listRowIndexAt, talentChipAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
+  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, DECK_CLOSE, REWARD_DECK, RESET_BUTTON, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, SELECT_PLAY_BUTTON, SELECT_BACK, SELECT_DECK, MENU_HEROI, selectTabRect, miniCartaRect, SELECT_RELIC, SELECT_MECANICA, listRowIndexAt, talentChipAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
   inside, type Rect, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
 import { carregarOpcoes, guardarOpcoes, type Opcoes } from "./opcoes";
 import { Persistence, type KeyValueStore } from "./storage";
 import { cardSummary, eventRewardHint, unlockRewardText } from "./text";
 
-export type Screen = "title" | "epilogo" | "diario" | "unlocks" | "summary" | "character" | "talents" | "workshop" | "conta" | "opcoes" | "select" | "heritage" | "map" | "combat" | "reward" | "campfire" | "shop" | "event" | "treasure" | "won";
+export type Screen = "title" | "epilogo" | "diario" | "unlocks" | "summary" | "talents" | "workshop" | "conta" | "opcoes" | "select" | "heritage" | "map" | "combat" | "reward" | "campfire" | "shop" | "event" | "treasure" | "won";
 export type Button = "skip" | "rest" | "upgrade" | "potion" | "relic" | "deck" | null;
 
 export const ROOM_NAMES = {
@@ -74,7 +74,7 @@ export class App {
    * Tela de fora da run: `title` (Continuar / Nova run / Abandonar run...), `unlocks` ou `select` (escolha do herói,
    * da Ascensão e da semente). null: jogando a run.
    */
-  mode: "title" | "epilogo" | "diario" | "unlocks" | "summary" | "character" | "talents" | "workshop" | "conta" | "opcoes" | "select" | null;
+  mode: "title" | "epilogo" | "diario" | "unlocks" | "summary" | "talents" | "workshop" | "conta" | "opcoes" | "select" | null;
   /** De onde a tela de Opções foi aberta (e para onde "Voltar" leva): a tela inicial ou o combate. */
   private opcoesVoltaPara: "title" | null = null;
   /** Linha da tela de Opções sob o mouse (-1 se nenhuma) e o botão "Opções" (tela inicial e combate) sob o mouse. */
@@ -92,6 +92,21 @@ export class App {
   profile: Profile;
   /** Marcos liberados desde que a última run começou (mostrados na tela inicial e na vitória). */
   lastUnlocked: UnlockDef[] = [];
+  /** Tela de título (logotipo e "Clique para começar"): só na abertura do jogo; ao voltar de uma run o menu vem direto. */
+  splash = false;
+  /** O herói que aparece grande na tela de título e no menu (sorteado entre os liberados na abertura). */
+  heroiDoTitulo = "";
+  /** A seleção foi aberta pelo Salão dos Heróis (ver os heróis e os talentos; não começa run com uma em andamento). */
+  salao = false;
+  /** Aba do painel do herói: 0 = Baralho, 1 = Talentos (abre a árvore), 2 = Feitos. */
+  heroTab = 0;
+  /** De onde o Santuário foi aberto: da página do Salão dos Heróis (aba Santuário) ou, nos testes, direto do menu. */
+  private santuarioVolta: "title" | "select" = "title";
+  /** Texto da seleção em destaque (relíquia ou mecânica): sob o mouse, ou o último tocado (celular). */
+  hoverDica: "relic" | "mecanica" | null = null;
+  dicaFixa: "relic" | "mecanica" | null = null;
+  /** Carta do baralho inicial mostrada em tamanho grande (clique numa mini-carta; clique ou Esc fecha). */
+  cartaAmpliada: string | null = null;
   /** Personagem sob o mouse na escolha, ou -1. */
   hoverCharacter = -1;
   /** O personagem destacado na tela de escolha (o painel da direita mostra ele); Enter ou o botão Jogar começa a run. */
@@ -206,6 +221,7 @@ export class App {
       if (loaded.error) this.notice = loaded.error;
     }
     this.run = createRun(content, { seed: opts.seed, character: opts.character, locked: this.lockedNow() });
+    this.heroiDoTitulo = this.viewable[0]?.id ?? opts.character;
     this.mode = opts.title ? "title" : opts.chooseCharacter ? "select" : null;
     if (opts.title) this.carregarRun();
     if (opts.exigirLogin && this.conta) this.mode = "conta"; // o portão: a tela de login vem antes de tudo
@@ -316,6 +332,11 @@ export class App {
     this.notice = "";
   }
 
+  /** Linhas da tela de Opções: no menu entram Exportar e Importar save; no combate, só as três de ligar e desligar. */
+  get linhasDasOpcoes(): number {
+    return this.opcoesVoltaPara === "title" ? OPCOES_LINHAS : 3;
+  }
+
   fecharOpcoes(): void {
     if (this.mode !== "opcoes") return;
     this.mode = this.opcoesVoltaPara;
@@ -330,6 +351,7 @@ export class App {
       this.savePlayerProfile();
     } else if (index === 1) this.alternarReduzirMovimento();
     else if (index === 2) this.alternarEfeitosDeCenario();
+    else if ((index === 3 || index === 4) && this.opcoesVoltaPara === "title") this.pressTitle(this.titleButtons.findIndex((b) => b.id === (index === 3 ? "export" : "import")));
   }
 
   /** Liga e desliga as partículas do cenário e guarda a escolha. */
@@ -383,16 +405,46 @@ export class App {
   selectCharacter(index: number): void {
     if (this.mode !== "select" || index < 0 || index >= this.characters.length) return;
     this.selected = index;
+    this.cartaAmpliada = null;
     this.notice = "";
   }
 
-  /** Move a seleção pela grade (3 colunas): `dx` colunas e `dy` linhas, sem passar das bordas. */
-  moveSelection(dx: number, dy: number): void {
-    const n = this.characters.length;
-    const col = Math.min(2, Math.max(0, (this.selected % 3) + dx));
-    const row = Math.max(0, Math.floor(this.selected / 3) + dy);
-    const i = row * 3 + col;
-    if (i < n) this.selectCharacter(i);
+  /** Setas: esquerda e direita andam pela faixa de retratos (param nas pontas). */
+  moveSelection(dx: number): void {
+    this.selectCharacter(Math.min(this.characters.length - 1, Math.max(0, this.selected + dx)));
+  }
+
+  /** Troca a aba do painel do herói; "Talentos" abre a árvore dele (Esc volta para cá). */
+  abrirAba(aba: number): void {
+    if (this.mode !== "select") return;
+    this.cartaAmpliada = null;
+    if (aba === 1) {
+      if (!personagemLiberado(this.content, this.profile, this.characters[this.selected]?.id ?? "")) { this.notice = "Libere o herói para ver os talentos dele"; return; }
+      this.heroTab = 1;
+      this.mode = "talents";
+      this.viewIndex = this.selected;
+      this.talentScroll = 0;
+      this.talentFocus = 0;
+      this.confirmReset = false;
+      return;
+    }
+    if (aba === 3) {
+      this.mode = "workshop";
+      this.santuarioVolta = "select";
+      this.listScroll = 0;
+      this.confirmReset = false;
+      return;
+    }
+    this.heroTab = aba === 2 ? 2 : 0;
+  }
+
+  /** Volta do Santuário para a página do herói (ou para o menu, se foi aberto de lá). */
+  private sairDoSantuario(): void {
+    this.mode = this.santuarioVolta;
+    this.santuarioVolta = "title";
+    this.heroTab = 0;
+    this.confirmReset = false;
+    this.notice = "";
   }
 
   /** Começa a run com o personagem destacado. */
@@ -404,6 +456,7 @@ export class App {
   pickCharacter(index: number): void {
     const ch = this.characters[index];
     if (!ch || this.mode !== "select") return;
+    if (this.salao && this.active) { this.notice = "Há uma run em andamento: continue ou abandone"; return; }
     if (!personagemLiberado(this.content, this.profile, ch.id)) {
       this.notice = `${ch.name} (bloqueado): ${this.unlockFor(ch.id)?.description ?? ""}`;
       return;
@@ -457,19 +510,21 @@ export class App {
   // ---------- Tela inicial ----------
 
   /** Botões da tela inicial, na ordem em que aparecem. */
-  get titleButtons(): { id: "continue" | "new" | "abandon" | "characters" | "workshop" | "unlocks" | "diario" | "export" | "import" | "logout"; label: string; enabled: boolean }[] {
+  get titleButtons(): { id: "continue" | "new" | "abandon" | "characters" | "workshop" | "unlocks" | "diario" | "export" | "import" | "logout"; label: string; enabled: boolean; visible: boolean }[] {
     const hasSave = this.active || this.persistence?.savedText() != null;
+    const ativo = this.active;
     return [
-      { id: "continue", label: "Continuar", enabled: this.active },
-      { id: "new", label: "Nova run", enabled: !this.active },
-      { id: "abandon", label: this.confirmAbandon ? "Confirmar abandono" : "Abandonar run", enabled: this.active },
-      { id: "characters", label: "Personagens", enabled: true },
-      { id: "workshop", label: "Santuário do Herói", enabled: true },
-      { id: "unlocks", label: "Feitos do Herói", enabled: true },
-      { id: "diario", label: "Diário", enabled: true },
-      { id: "export", label: "Exportar save", enabled: hasSave },
-      { id: "import", label: "Importar save", enabled: !this.active },
-      ...(this.opts.exigirLogin && this.conta ? [{ id: "logout" as const, label: "Sair da conta", enabled: true }] : []),
+      { id: "continue", label: "Continuar", enabled: ativo, visible: ativo },
+      { id: "new", label: "Nova jornada", enabled: !ativo, visible: !ativo },
+      { id: "abandon", label: this.confirmAbandon ? "Confirmar abandono" : "Abandonar run", enabled: ativo, visible: ativo },
+      { id: "characters", label: "Salão dos Heróis", enabled: true, visible: true },
+      { id: "workshop", label: "Santuário", enabled: true, visible: false },
+      { id: "unlocks", label: "Feitos", enabled: true, visible: false },
+      { id: "diario", label: "Diário", enabled: true, visible: true },
+      // Exportar e Importar vivem nas Opções e "Sair" na Conta; continuam aqui para o resto do código (e as teclas 8 e 9).
+      { id: "export", label: "Exportar save", enabled: hasSave, visible: false },
+      { id: "import", label: "Importar save", enabled: !ativo, visible: false },
+      ...(this.opts.exigirLogin && this.conta ? [{ id: "logout" as const, label: "Sair da conta", enabled: true, visible: false }] : []),
     ];
   }
 
@@ -496,8 +551,7 @@ export class App {
         this.startGameIfCombat();
         break;
       case "new":
-        this.mode = "select";
-        this.ascensionChoice = Math.min(this.ascensionChoice, this.ascensionCeiling);
+        this.abrirHeroi(this.characters[this.indiceDoUltimoJogado()]?.id ?? this.opts.character, false);
         break;
       case "abandon":
         if (!this.confirmAbandon) {
@@ -511,13 +565,11 @@ export class App {
         this.mode = "summary";
         break;
       case "characters":
-        this.mode = "character";
-        this.viewIndex = this.indiceDoUltimoJogado();
-        this.talentScroll = 0;
-        this.talentFocus = 0;
+        this.abrirHeroi(this.characters[this.indiceDoUltimoJogado()]?.id ?? this.opts.character);
         break;
       case "workshop":
         this.mode = "workshop";
+        this.santuarioVolta = "title";
         this.listScroll = 0;
         break;
       case "unlocks":
@@ -544,6 +596,23 @@ export class App {
     return this.characters.filter((c) => personagemLiberado(this.content, this.profile, c.id));
   }
 
+  /** Sorteia o herói da tela de título entre os liberados (`rand` devolve [0, 1)). */
+  sortearHeroiDoTitulo(rand: () => number): void {
+    const livres = this.viewable;
+    if (livres.length > 0) this.heroiDoTitulo = livres[Math.min(livres.length - 1, Math.floor(rand() * livres.length))]!.id;
+  }
+
+  /** Abre a página do herói `id` (a seleção, com ele destacado); `salao`: vindo do menu, sem começar run se há uma em andamento. */
+  abrirHeroi(id: string, salao = true): void {
+    const i = this.characters.findIndex((c) => c.id === id);
+    this.mode = "select";
+    this.salao = salao;
+    this.selected = Math.max(0, i);
+    this.heroTab = 0;
+    this.cartaAmpliada = null;
+    this.ascensionChoice = Math.min(this.ascensionChoice, this.ascensionCeiling);
+  }
+
   /** O personagem aberto (pode estar bloqueado: aí a tela só mostra o requisito). */
   get viewed() {
     return this.characters[this.viewIndex] ?? this.characters[0]!;
@@ -557,6 +626,15 @@ export class App {
   private indiceDoUltimoJogado(): number {
     const id = this.profile.preferencias?.ultimoPersonagem ?? (this.active ? this.run.character : this.opts.character);
     return Math.max(0, this.characters.findIndex((c) => c.id === id));
+  }
+
+  /** Volta da árvore de talentos para a página do herói (com o herói que estava aberto na árvore). */
+  private sairDosTalentos(): void {
+    this.mode = "select";
+    this.selected = this.viewIndex;
+    this.heroTab = 0;
+    this.confirmReset = false;
+    this.notice = "";
   }
 
   /** Abre o personagem `index` da grade: a árvore volta ao topo. */
@@ -576,12 +654,6 @@ export class App {
   private cycleViewed(step: number): void {
     const n = Math.min(this.characters.length, 9);
     this.verPersonagem((this.viewIndex + step + n) % n);
-  }
-
-  /** Setas na grade 3x3: esquerda/direita andam de um em um, cima/baixo de linha em linha; param nas bordas. */
-  private moveViewed(dx: number, dy: number): void {
-    const n = Math.min(this.characters.length, 9);
-    this.verPersonagem(Math.min(n - 1, Math.max(0, this.viewIndex + dx + dy * 3)));
   }
 
   /** Os ramos da árvore nova do personagem aberto (null: ele usa a lista simples de talentos). */
@@ -903,14 +975,14 @@ export class App {
     if (this.falas && this.mode === null) { this.hoverPular = inside(FALA_PULAR, x, y); return; }
     if (this.mode === "conta") { this.conta?.mover(x, y); return; }
     if (this.mode === "title") {
-      this.hoverTitle = titleButtonAt(this.titleButtons.length, x, y);
+      this.hoverTitle = this.splash ? -1 : titleButtonAt(this.titleButtons.length, x, y, this.titleButtons.map((b) => b.visible));
       this.hoverBotaoOpcoes = inside(OPCOES_TITLE_BUTTON, x, y);
       this.hoverConta = !!this.conta && inside(CONTA_BUTTON, x, y);
       return;
     }
     if (this.mode === "opcoes") {
       this.hoverBack = inside(BACK_BUTTON, x, y);
-      this.hoverOpcao = listRowIndexAt(OPCOES_LINHAS, x, y);
+      this.hoverOpcao = listRowIndexAt(this.linhasDasOpcoes, x, y);
       return;
     }
     if (this.mode === "diario") { this.hoverBack = inside(BACK_BUTTON, x, y); return; }
@@ -919,22 +991,23 @@ export class App {
       this.hoverUnlock = listRowIndexAt(this.content.unlocks.length, x, y, this.listScroll);
       return;
     }
-    if (this.mode === "character" || this.mode === "talents" || this.mode === "workshop") {
+    if (this.mode === "talents" || this.mode === "workshop") {
       this.hoverBack = inside(BACK_BUTTON, x, y);
-      this.hoverAction = this.mode === "character" && inside(CHAR_TALENTS_BUTTON, x, y) ? 0 : inside(RESET_BUTTON, x, y) ? 1 : -1;
+      this.hoverAction = inside(RESET_BUTTON, x, y) ? 1 : -1;
       if (this.mode === "workshop") {
         this.hoverRow = listRowIndexAt(this.content.progression.workshop.length, x, y, this.listScroll);
         return;
       }
-      this.hoverCharacter = this.mode === "talents" ? talentChipAt(Math.min(this.characters.length, 9), x, y) : characterPanelAt(this.characters.length, x, y);
-      this.hoverRow = this.mode === "talents" ? this.talentAt(x, y) : -1;
+      this.hoverCharacter = talentChipAt(Math.min(this.characters.length, 9), x, y);
+      this.hoverRow = this.talentAt(x, y);
       if (this.hoverRow >= 0) this.talentFocus = this.hoverRow;
       return;
     }
     if (this.mode === "summary") return;
     if (this.mode === "select") {
       this.hoverCharacter = characterPanelAt(this.characters.length, x, y);
-      this.hoverBack = !!this.opts.title && inside(BACK_BUTTON, x, y);
+      this.hoverDica = inside(SELECT_RELIC, x, y) ? "relic" : inside(SELECT_MECANICA, x, y) ? "mecanica" : null;
+      this.hoverBack = !!this.opts.title && inside(SELECT_BACK, x, y);
       this.hoverPlay = inside(SELECT_PLAY_BUTTON, x, y);
       return;
     }
@@ -1103,14 +1176,16 @@ export class App {
     }
     if (button === 0 && this.mode === "opcoes") {
       if (inside(BACK_BUTTON, x, y)) this.fecharOpcoes();
-      else this.alternarOpcao(listRowIndexAt(OPCOES_LINHAS, x, y));
+      else this.alternarOpcao(listRowIndexAt(this.linhasDasOpcoes, x, y));
       return;
     }
     if (button === 0 && this.mode === "title") {
+      if (this.splash) { this.splash = false; return; } // "Clique para começar"
       if (inside(OPCOES_TITLE_BUTTON, x, y)) { this.abrirOpcoes(); return; }
       if (this.conta && inside(CONTA_BUTTON, x, y)) { this.openConta(); return; }
-      const i = titleButtonAt(this.titleButtons.length, x, y);
+      const i = titleButtonAt(this.titleButtons.length, x, y, this.titleButtons.map((b) => b.visible));
       if (i >= 0) this.pressTitle(i);
+      else if (inside(MENU_HEROI, x, y)) this.abrirHeroi(this.heroiDoTitulo); // clicar no herói abre a página dele
       return;
     }
     if (button === 0 && this.mode === "epilogo") { this.avancarEpilogo(); return; }
@@ -1127,15 +1202,8 @@ export class App {
       this.mode = "title";
       return;
     }
-    if (button === 0 && this.mode === "character") {
-      const tile = characterPanelAt(this.characters.length, x, y);
-      if (inside(BACK_BUTTON, x, y)) this.mode = "title";
-      else if (inside(CHAR_TALENTS_BUTTON, x, y)) this.mode = "talents";
-      else if (tile >= 0) this.verPersonagem(tile);
-      return;
-    }
     if (button === 0 && this.mode === "talents") {
-      if (inside(BACK_BUTTON, x, y)) this.mode = "character";
+      if (inside(BACK_BUTTON, x, y)) this.sairDosTalentos();
       else if (inside(RESET_BUTTON, x, y)) this.pressReset();
       else {
         const chip = talentChipAt(Math.min(this.characters.length, 9), x, y);
@@ -1148,22 +1216,31 @@ export class App {
       return;
     }
     if (button === 0 && this.mode === "workshop") {
-      if (inside(BACK_BUTTON, x, y)) this.mode = "title";
+      if (inside(BACK_BUTTON, x, y)) this.sairDoSantuario();
       else if (inside(RESET_BUTTON, x, y)) this.pressReset();
       else this.buyWorkshopAt(listRowIndexAt(this.content.progression.workshop.length, x, y, this.listScroll));
       return;
     }
     if (this.mode === "select") {
       if (button !== 0) return;
-      this.seedFocus = inside(SEED_FIELD, x, y);
+      if (this.cartaAmpliada) { this.cartaAmpliada = null; return; } // qualquer clique fecha a carta grande
+      this.seedFocus = inside(SEED_FIELD, x, y) || inside(SEED_ICON, x, y);
+      this.dicaFixa = inside(SELECT_RELIC, x, y) ? "relic" : inside(SELECT_MECANICA, x, y) ? "mecanica" : null; // tocar mostra o texto inteiro
       if (inside(BALANCED_BUTTON, x, y)) this.balancedMode = !this.balancedMode;
-      else if (inside(BACK_BUTTON, x, y)) this.back();
+      else if (inside(SELECT_BACK, x, y)) this.back();
       else if (inside(ASC_MINUS, x, y)) this.setAscension(this.ascensionChoice - 1);
       else if (inside(ASC_PLUS, x, y)) this.setAscension(this.ascensionChoice + 1);
       else {
         const i = characterPanelAt(this.characters.length, x, y);
-        if (i >= 0) this.selectCharacter(i);
-        else if (inside(SELECT_PLAY_BUTTON, x, y)) this.confirmSelection();
+        if (i >= 0) { this.selectCharacter(i); return; }
+        if (inside(SELECT_PLAY_BUTTON, x, y)) { this.confirmSelection(); return; }
+        for (let t = 0; t < 4; t++) if (inside(selectTabRect(t), x, y)) { this.abrirAba(t); return; }
+        const ch = this.characters[this.selected];
+        if (ch && this.heroTab === 0 && personagemLiberado(this.content, this.profile, ch.id)) {
+          const ids = [...new Set(ch.starterDeck)];
+          const k = ids.findIndex((_, n) => inside(miniCartaRect(n, ids.length), x, y));
+          if (k >= 0) this.cartaAmpliada = ids[k]!;
+        }
       }
       return;
     }
@@ -1282,6 +1359,7 @@ export class App {
       return;
     }
     if (this.mode === "conta") { this.conta?.tecla(key); return; }
+    if (this.mode === "title" && this.splash) { this.splash = false; return; } // qualquer tecla passa da tela de título
     if (this.mode === "title" && key.toLowerCase() === "c" && this.conta) { this.openConta(); return; }
     if (this.mode === "opcoes") {
       if (key === "Escape" || key === "Enter") this.fecharOpcoes();
@@ -1299,7 +1377,7 @@ export class App {
     }
     if (this.mode === "title") {
       if (/^[1-9]$/.test(key)) this.pressTitle(Number(key) - 1);
-      else if (key === "Enter" && this.active) this.pressTitle(0);
+      else if (key === "Enter") this.pressTitle(this.active ? 0 : 1);
       return;
     }
     if (this.mode === "epilogo") {
@@ -1323,22 +1401,16 @@ export class App {
       if (key === "Escape" || key === "Enter" || key === " ") this.mode = "title";
       return;
     }
-    if (this.mode === "character" || this.mode === "talents") {
+    if (this.mode === "talents") {
       const k = key.toLowerCase();
-      if (this.mode === "talents" && key.startsWith("Arrow")) {
-        this.moverFoco(key === "ArrowLeft" ? -1 : key === "ArrowRight" ? 1 : 0, key === "ArrowUp" ? -1 : key === "ArrowDown" ? 1 : 0);
-      } else if (key === "ArrowLeft") this.moveViewed(-1, 0);
-      else if (key === "ArrowRight") this.moveViewed(1, 0);
-      else if (key === "ArrowUp") this.moveViewed(0, -1);
-      else if (key === "ArrowDown") this.moveViewed(0, 1);
+      if (key.startsWith("Arrow")) this.moverFoco(key === "ArrowLeft" ? -1 : key === "ArrowRight" ? 1 : 0, key === "ArrowUp" ? -1 : key === "ArrowDown" ? 1 : 0);
       else if (k === "q" || key === "PageUp") this.cycleViewed(-1);
       else if (k === "e" || key === "PageDown") this.cycleViewed(1);
       else if (/^[1-9]$/.test(key)) this.verPersonagem(Number(key) - 1);
-      else if (this.mode === "character" && (key === "Enter" || k === "t")) this.mode = "talents";
-      else if (this.mode === "talents" && key === "Tab") this.focarTalento(this.talentFocus + 1);
-      else if (this.mode === "talents" && (key === "Enter" || key === " ")) this.buyTalentAt(this.talentFocus);
-      else if (this.mode === "talents" && k === "r") this.pressReset();
-      else if (key === "Escape") this.mode = this.mode === "talents" ? "character" : "title";
+      else if (key === "Tab") this.focarTalento(this.talentFocus + 1);
+      else if (key === "Enter" || key === " ") this.buyTalentAt(this.talentFocus);
+      else if (k === "r") this.pressReset();
+      else if (key === "Escape") this.sairDosTalentos();
       return;
     }
     if (this.mode === "workshop") {
@@ -1346,7 +1418,7 @@ export class App {
       else if (key === "ArrowUp" || key === "PageUp") this.wheel(-1);
       else if (/^[1-9]$/.test(key)) this.buyWorkshopAt(Number(key) - 1);
       else if (key.toLowerCase() === "r") this.pressReset();
-      else if (key === "Escape") this.mode = "title";
+      else if (key === "Escape") this.sairDoSantuario();
       return;
     }
     if (this.mode === "select") {
@@ -1356,11 +1428,14 @@ export class App {
         else if (key.length === 1 && this.seedText.length < 16 && /[\w-]/.test(key)) this.seedText += key;
         return;
       }
+      if (this.cartaAmpliada) { this.cartaAmpliada = null; return; }
       if (/^[1-9]$/.test(key)) this.selectCharacter(Number(key) - 1);
-      else if (key === "ArrowLeft") this.moveSelection(-1, 0);
-      else if (key === "ArrowRight") this.moveSelection(1, 0);
-      else if (key === "ArrowUp") this.moveSelection(0, -1);
-      else if (key === "ArrowDown") this.moveSelection(0, 1);
+      else if (key.toLowerCase() === "t") this.abrirAba(1);
+      else if (key.toLowerCase() === "b") this.abrirAba(0);
+      else if (key.toLowerCase() === "f") this.abrirAba(2);
+      else if (key.toLowerCase() === "a") this.abrirAba(3);
+      else if (key === "ArrowLeft") this.moveSelection(-1);
+      else if (key === "ArrowRight") this.moveSelection(1);
       else if (key === "Enter") this.confirmSelection();
       else if (key === "-") this.setAscension(this.ascensionChoice - 1);
       else if (key === "+" || key === "=") this.setAscension(this.ascensionChoice + 1);
@@ -1615,7 +1690,6 @@ export class App {
     if (this.mode === "summary") return ["Clique ou Enter para continuar", ""];
     if (this.mode === "epilogo") return ["Clique ou Enter para continuar", ""];
     if (this.mode === "diario") return ["Clique nas abas (ou use as setas) para trocar; role a lista com a roda ou arrastando", "Esc volta"];
-    if (this.mode === "character") return this.characterInfo();
     if (this.mode === "talents") return this.talentsInfo();
     if (this.mode === "workshop") return this.workshopInfo();
     if (this.mode === "select") return this.selectInfo();
@@ -1695,7 +1769,7 @@ export class App {
       continue: "Volta à run salva, no início da sala em que parou",
       new: "Escolha o herói, a Ascensão e (se quiser) a semente",
       abandon: "Encerra a run e a registra como derrota",
-      characters: "Nível, XP e talentos de cada personagem",
+      characters: "Os heróis: baralho inicial, talentos e feitos de cada um",
       workshop: "Melhorias compartilhadas, compradas com Essência",
       diario: "Frases e epílogos dos heróis, e os monstros que você já derrotou",
       unlocks: "Marcos que liberam personagens, cartas, relíquias, eventos e Ascensão",
@@ -1727,16 +1801,6 @@ export class App {
   private ownedNote(id: string): string {
     const n = this.ownedCount(id);
     return n > 0 ? ` — você tem ${n}` : "";
-  }
-
-  private characterInfo(): string[] {
-    if (this.notice) return [this.notice];
-    const ch = this.viewed;
-    if (!this.viewedLiberado) return [`${ch.name}: bloqueado`, this.unlockFor(ch.id)?.description ?? ""];
-    const p = levelProgress(this.content, this.profile.xp[ch.id] ?? 0);
-    const pts = talentPoints(this.content, this.profile, ch.id);
-    return [`${ch.name}: nível ${p.level}, ${pts.free} Ponto${pts.free === 1 ? "" : "s"} de Talento livre${pts.free === 1 ? "" : "s"}`,
-      "Clique, 1-9, setas ou Q/E trocam de personagem; T abre a árvore"];
   }
 
   private talentsInfo(): string[] {

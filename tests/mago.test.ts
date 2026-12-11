@@ -851,12 +851,12 @@ describe("tela de escolha do personagem", () => {
     expect(app.infoLines()[0]).toContain("Escolha");
   });
 
-  it("os nove retratos cabem na grade da esquerda (3x3), sem se sobrepor, e o painel do selecionado fica à direita", () => {
+  it("os nove retratos cabem na faixa do alto, sem se sobrepor, e o painel do selecionado fica abaixo deles", () => {
     const rs = Array.from({ length: 9 }, (_, i) => characterTileRect(i)) as Rect[];
     for (const r of rs) {
       expect(r.x).toBeGreaterThanOrEqual(0);
-      expect(r.x + r.w).toBeLessThanOrEqual(SELECT_DETAIL.x);
-      expect(r.y + r.h).toBeLessThanOrEqual(270);
+      expect(r.x + r.w).toBeLessThanOrEqual(480);
+      expect(r.y + r.h).toBeLessThanOrEqual(SELECT_DETAIL.y);
     }
     for (let i = 0; i < 9; i++) for (let j = i + 1; j < 9; j++) {
       const a = rs[i]!, b = rs[j]!;
@@ -937,20 +937,20 @@ describe("tela de escolha do personagem", () => {
     expect([app.screen, app.run.character]).toEqual(["map", "guerreiro"]);
   });
 
-  it("as setas movem a seleção pela grade e Enter confirma", () => {
+  it("as setas andam pela faixa de retratos (e param nas pontas)", () => {
     const app = newApp();
     app.keyDown("ArrowRight");
-    app.keyDown("ArrowDown");
-    expect(app.selected).toBe(4);
+    app.keyDown("ArrowRight");
+    expect(app.selected).toBe(2);
     app.keyDown("ArrowLeft");
-    app.keyDown("ArrowUp");
-    expect(app.selected).toBe(0);
-    app.keyDown("ArrowUp");
+    app.keyDown("ArrowLeft");
     app.keyDown("ArrowLeft");
     expect(app.selected).toBe(0);
+    for (let i = 0; i < 12; i++) app.keyDown("ArrowRight");
+    expect(app.selected).toBe(app.characters.length - 1);
     app.keyDown("ArrowDown");
-    app.keyDown("ArrowDown");
-    expect(app.selected).toBe(6); // só há 7 heróis: a 3ª linha tem só o 7º
+    app.keyDown("ArrowUp");
+    expect(app.selected).toBe(app.characters.length - 1);
   });
 
   it("sem a escolha, a run começa direto com o personagem dado (comportamento anterior)", () => {

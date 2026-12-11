@@ -709,18 +709,28 @@ describe("telas: resumo, árvore de talentos, Santuário do Herói e personagem"
     expect(app.infoLines()[0]).toMatch(/continuar/i);
   });
 
-  it("personagem: mostra nível e XP de cada personagem liberado; setas trocam", () => {
+  it("Salão dos Heróis: abre a página do herói; as setas trocam de herói e Esc volta ao menu", () => {
     liberacao.personagens = false; // aqui valem as regras de desbloqueio (o interruptor temporário volta no afterEach)
     const app = mkApp(profile({ unlocked: ["chefe-do-ato-1", ...MARCOS_DOS_HEROIS_NOVOS], xp: { guerreiro: 130, mago: 0 } }));
     press(app, "characters");
-    expect(app.screen).toBe("character");
+    expect(app.screen).toBe("select");
     expect(app.viewable.map((c) => c.id)).toEqual(["guerreiro", "mago", "guardiao", "alquimista", "espadachim", "necromante", "assassino", "bruxa_astral"]); // a Elfa está bloqueada
-    expect(app.infoLines()[0]).toMatch(/Guerreiro: nível 2, 1 Ponto de Talento livre/);
+    expect(app.characters[app.selected]!.id).toBe("guerreiro");
     app.keyDown("ArrowRight");
-    expect(app.viewed.id).toBe("mago");
-    expect(app.infoLines()[0]).toMatch(/Maga: nível 1, 0 Pontos de Talento livres/);
+    expect(app.characters[app.selected]!.id).toBe("mago");
     app.keyDown("Escape");
     expect(app.screen).toBe("title");
+  });
+
+  it("Salão dos Heróis: com uma run em andamento dá para ver os heróis, mas Jogar não começa outra", () => {
+    const app = mkApp(profile({ unlocked: [], xp: {} }));
+    app.active = true; // há uma run para continuar
+    press(app, "characters");
+    const antes = app.run;
+    app.keyDown("Enter");
+    expect(app.screen).toBe("select");
+    expect(app.run).toBe(antes);
+    expect(app.notice).toMatch(/run em andamento/);
   });
 
   it("talentos: comprar pelo teclado e pelo mouse; sem pontos, avisa", () => {
@@ -737,7 +747,7 @@ describe("telas: resumo, árvore de talentos, Santuário do Herói e personagem"
     expect(app.notice).toMatch(/Pontos de Talento insuficientes/);
     expect(app.profile.talents.guerreiro).toEqual({ "pele-grossa": 1 });
     app.keyDown("Escape");
-    expect(app.screen).toBe("character");
+    expect(app.screen).toBe("select"); // a árvore volta para a página do herói
   });
 
   it("Santuário do Herói: comprar com Essência; sem Essência suficiente, avisa e não compra", () => {
@@ -1028,7 +1038,7 @@ describe("talentos do Espadachim Arcano e da Bruxa Astral", () => {
     const app = new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: new MemoryStore(), profile: profile({ unlocked: [], xp: { espadachim: 5000, bruxa_astral: 5000 } }) }, () => 9);
     app.pressTitle(app.titleButtons.findIndex((b) => b.id === "characters"));
     for (const ch of ["espadachim", "bruxa_astral"]) {
-      while (app.viewed.id !== ch) app.keyDown("ArrowRight");
+      while (app.characters[app.selected]!.id !== ch) app.keyDown("ArrowRight");
       app.keyDown("t");
       expect(app.screen).toBe("talents");
       for (let i = 0; i < 6; i++) app.buyTalentAt(i);

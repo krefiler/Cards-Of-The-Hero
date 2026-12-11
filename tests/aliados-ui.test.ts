@@ -7,7 +7,7 @@ import { alturaDoAliado, fatorDoAliado, CHAO_Y, HAND_Y, HERO, PROFUNDIDADE, W, a
 import { Renderer } from "../src/ui/render";
 import { intentInfo } from "../src/ui/text";
 import { applyEvent, initialView, snapView } from "../src/ui/view";
-import { withHand } from "./helpers";
+import { fillTextJuntando, withHand } from "./helpers";
 
 const overlap = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
@@ -18,7 +18,7 @@ function fakeCtx() {
     get(t, p) {
       if (p in t) return t[p];
       if (p === "measureText") return (s: string) => ({ width: s.length * 6 });
-      if (p === "fillText") return (s: string) => { texts.push(s); };
+      if (p === "fillText") return fillTextJuntando(texts);
       return () => undefined;
     },
     set(t, p, v) { t[p] = v; return true; },

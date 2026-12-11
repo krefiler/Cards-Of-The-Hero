@@ -112,6 +112,10 @@ export interface SpriteDeInimigo {
   intencaoAoLado?: true;
   /** Gesto do sprite por ação do inimigo (id da ação em enemies.json → animação da folha); vale mais que o gesto pela intenção. */
   gestos?: Readonly<Record<string, string>>;
+  /** JSON dos efeitos visuais do inimigo (o sopro do Vharzul...). */
+  efeitos?: string;
+  /** Quanto a ação espera (ms) antes de os eventos seguintes (o dano) acontecerem; padrão 480. O sopro espera o fogo chegar. */
+  esperaMs?: Readonly<Record<string, number>>;
 }
 
 const PASTA_INIMIGOS = "/assets/sprites/inimigos/";
@@ -152,6 +156,8 @@ export const SPRITES_INIMIGOS: Record<string, SpriteDeInimigo> = {
   "dragao-do-cume": {
     ...sp("dragao_do_cume", 197, 211), escala: 0.85, morteMs: 1000, aDireita: true, intencaoAoLado: true, // Vharzul
     gestos: { garra: "atacar", rajada: "atacar", sopro: "sopro", "sopro-infernal": "sopro", "furia-do-dragao": "rugido", escamas: "parado" },
+    efeitos: `${PASTA_INIMIGOS}dragao_do_cume/efeitos/vharzul_efeitos.json`,
+    esperaMs: { sopro: 1000, "sopro-infernal": 1000, "furia-do-dragao": 800 },
   },
   "rei-ogro": { ...sp("rei_ogro", 218, 176), escala: 0.7, morteMs: 1000, aDireita: true, intencaoAoLado: true }, // 8 quadros a 8 fps; reduzido o mínimo para caber na tela
 };

@@ -522,7 +522,7 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
       if (!keepsBlockAmong(e.statuses)) e.block = 0; // o bloqueio some no começo do turno do inimigo
       e.intentHidden = true;
       const intencao = content.enemies[e.defId]?.actions.find((a) => a.id === ev.action)?.intent;
-      return { delay: 480, fx: [{ type: "lunge", enemy: ev.enemy, intencao, acao: ev.action }] };
+      return { delay: SPRITES_INIMIGOS[e.defId]?.esperaMs?.[ev.action] ?? 480, fx: [{ type: "lunge", enemy: ev.enemy, intencao, acao: ev.action }] };
     }
 
     case "combatEnd":

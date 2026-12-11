@@ -17,7 +17,7 @@ import { App } from "../src/ui/app";
 import { characterTileRect } from "../src/ui/layout";
 import { Renderer, QUADRO_GOLPE_HABILIDADE } from "../src/ui/render";
 import { statusStyle } from "../src/ui/statusicons";
-import { withHand, withStatus } from "./helpers";
+import { fillTextJuntando, withHand, withStatus } from "./helpers";
 
 const ESP = "espadachim";
 const RELICS = ["bussola-arcana"];
@@ -516,7 +516,7 @@ describe("seleção de herói e interface", () => {
       get(t, p) {
         if (p in t) return t[p];
         if (p === "measureText") return (s: string) => ({ width: s.length * 6 });
-        if (p === "fillText") return (s: string) => { texts.push(s); };
+        if (p === "fillText") return fillTextJuntando(texts);
         return () => undefined;
       },
       set(t, p, v) { t[p] = v; return true; },

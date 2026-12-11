@@ -1,0 +1,99 @@
+{
+  "frame": {
+    "largura": 192,
+    "altura": 192
+  },
+  "efeitos": {
+    "sopro": {
+      "arquivo": "vharzul_sopro.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 14,
+      "loop": false,
+      "frame": {
+        "largura": 384,
+        "altura": 192
+      }
+    },
+    "sopro_infernal": {
+      "arquivo": "vharzul_sopro_infernal.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 14,
+      "loop": false,
+      "frame": {
+        "largura": 384,
+        "altura": 192
+      }
+    },
+    "garra": {
+      "arquivo": "vharzul_garra.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 16,
+      "loop": false,
+      "frame": {
+        "largura": 192,
+        "altura": 192
+      }
+    },
+    "rugido": {
+      "arquivo": "vharzul_rugido.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 12,
+      "loop": false,
+      "frame": {
+        "largura": 192,
+        "altura": 192
+      }
+    },
+    "impacto_fogo": {
+      "arquivo": "vharzul_impacto_fogo.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 14,
+      "loop": false,
+      "frame": {
+        "largura": 192,
+        "altura": 192
+      }
+    }
+  }
+}

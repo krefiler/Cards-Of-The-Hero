@@ -1,5 +1,6 @@
 // Encerrar turno automaticamente: a contagem de ~1 s sem nenhuma carta jogável, o cancelamento, a opção no perfil e a tela de Opções.
 import { readFileSync, readdirSync } from "node:fs";
+import { fillTextJuntando } from "./helpers";
 import { describe, expect, it } from "vitest";
 import { createProfile, encerrarTurnoAuto, fullProfile, makeProfileFile, restoreProfile, type CombatState, type Profile } from "../src/engine";
 import { content as C } from "../src/data";
@@ -305,7 +306,7 @@ describe("tela de Opções", () => {
       get(t, p) {
         if (p in t) return t[p];
         if (p === "measureText") return (s: string) => ({ width: s.length * 6 });
-        if (p === "fillText") return (s: string) => { textos.push(s); };
+        if (p === "fillText") return fillTextJuntando(textos);
         return () => undefined;
       },
       set(t, p, v) { t[p] = v; return true; },
@@ -330,7 +331,7 @@ describe("o botão durante a contagem", () => {
       get(t, p) {
         if (p in t) return t[p];
         if (p === "measureText") return (s: string) => ({ width: s.length * 6 });
-        if (p === "fillText") return (s: string) => { textos.push(s); };
+        if (p === "fillText") return fillTextJuntando(textos);
         if (p === "fillRect") return (...a: number[]) => { rects.push(a); };
         return () => undefined;
       },

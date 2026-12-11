@@ -1,4 +1,5 @@
 // Telas de conta no jogo: teclado, validação, fluxos e o aviso "Salvo na nuvem" (com o Supabase de mentira).
+import { fillTextJuntando } from "./helpers";
 import { describe, expect, it } from "vitest";
 import { content as C } from "../src/data";
 import { createProfile, serializeProfile } from "../src/engine";
@@ -30,7 +31,7 @@ function ctxFalso(textos: string[]): CanvasRenderingContext2D {
     get(t, p) {
       if (p in t) return t[p];
       if (p === "measureText") return (s: string) => ({ width: s.length * 6 });
-      if (p === "fillText") return (s: string) => { textos.push(s); };
+      if (p === "fillText") return fillTextJuntando(textos);
       return () => undefined;
     },
     set(t, p, v) { t[p] = v; return true; },

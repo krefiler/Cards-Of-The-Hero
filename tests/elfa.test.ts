@@ -626,18 +626,18 @@ describe("seleção de personagem com três opções", () => {
     new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: new MemoryStore(), profile }, () => 99);
   const toSelect = (app: App) => app.pressTitle(app.titleButtons.findIndex((b) => b.id === "new"));
 
-  it("a tela de escolha tem seis retratos na grade (3 colunas), dentro da tela", () => {
+  it("a tela de escolha tem os nove retratos numa fileira no alto, em ordem e dentro da tela", () => {
     const app = mk();
     toSelect(app);
     expect(app.characters.map((c) => c.id)).toEqual(["guerreiro", "mago", "guardiao", "alquimista", "espadachim", "necromante", ELFA, "assassino", "bruxa_astral"]);
-    const rects = [0, 1, 2, 3, 4, 5].map((i) => characterTileRect(i));
+    const rects = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => characterTileRect(i));
     for (const r of rects) {
       expect(r.x).toBeGreaterThanOrEqual(0);
       expect(r.x + r.w).toBeLessThanOrEqual(480);
     }
     expect(rects[1]!.x).toBeGreaterThanOrEqual(rects[0]!.x + rects[0]!.w);
     expect(rects[2]!.x).toBeGreaterThanOrEqual(rects[1]!.x + rects[1]!.w);
-    expect(rects[3]!.y).toBeGreaterThanOrEqual(rects[0]!.y + rects[0]!.h); // 3 colunas: a 4ª fica na 2ª linha
+    expect(rects[3]!.y).toBe(rects[0]!.y); // uma fileira só
   });
 
   it("a Elfa começa bloqueada e a mensagem diz como liberar", () => {

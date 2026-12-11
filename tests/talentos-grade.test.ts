@@ -34,7 +34,7 @@ function fakeCtx() {
     get(t, p) {
       if (p in t) return t[p];
       if (p === "measureText") return (s: string) => ({ width: s.length * 6 });
-      if (p === "fillText") return (s: string, x: number, y: number) => { texts.push({ s, x, y, align: String(store["textAlign"] ?? "left") }); };
+      if (p === "fillText") return (s: string, x: number, y: number) => { const u = texts[texts.length - 1]; if (u && u.y === y && Math.abs(u.x + u.s.length * 6 - x) < 0.01) u.s += s; else texts.push({ s, x, y, align: String(store["textAlign"] ?? "left") }); };
       return () => undefined;
     },
     set(t, p, v) { t[p] = v; return true; },
@@ -44,19 +44,20 @@ function fakeCtx() {
 
 function abre(content: Content = C9, profile: Profile = fullProfile(content), over: Record<string, unknown> = {}) {
   const app = new App(content, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: new MemoryStore(), profile, ...over }, () => 9);
-  app.pressTitle(app.titleButtons.findIndex((b) => b.id === "characters"));
+  app.pressTitle(app.titleButtons.findIndex((b) => b.id === "characters")); // o Salão dos Heróis: a página do herói
+  app.keyDown("t"); // a aba Talentos abre a árvore
   return app;
 }
 const centro = (r: Rect) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
 const dentro = (r: Rect) => r.x >= 0 && r.y >= 0 && r.x + r.w <= W && r.y + r.h <= H;
 
 describe("grade de personagens (nove retratos, a mesma da escolha de herói)", () => {
-  it("a tela mostra os 9 do conteúdo simulado, dentro da tela e sem tocar o painel da direita", () => {
+  it("a página mostra os 9 do conteúdo simulado, dentro da tela e sem tocar o painel (a faixa fica acima dele)", () => {
     expect(Object.keys(C9.characters)).toHaveLength(10);
     for (let i = 0; i < 9; i++) {
       const r = characterTileRect(i);
       expect(dentro(r)).toBe(true);
-      expect(r.x + r.w).toBeLessThan(SELECT_DETAIL.x);
+      expect(r.y + r.h).toBeLessThan(SELECT_DETAIL.y);
     }
   });
 
@@ -77,24 +78,11 @@ describe("grade de personagens (nove retratos, a mesma da escolha de herói)", (
       app.keyDown(String(i));
       expect(app.viewIndex).toBe(i - 1);
     }
-    expect(app.screen).toBe("character");
+    expect(app.screen).toBe("talents");
   });
 
-  it("setas andam pela grade (3 colunas) e param nas bordas; Q/E e PageUp/PageDown dão a volta", () => {
+  it("Q/E e PageUp/PageDown dão a volta pelos personagens", () => {
     const app = abre();
-    app.keyDown("1");
-    app.keyDown("ArrowLeft");
-    expect(app.viewIndex).toBe(0);
-    app.keyDown("ArrowRight");
-    expect(app.viewIndex).toBe(1);
-    app.keyDown("ArrowDown");
-    expect(app.viewIndex).toBe(4);
-    app.keyDown("ArrowDown");
-    expect(app.viewIndex).toBe(7);
-    app.keyDown("ArrowDown");
-    expect(app.viewIndex).toBe(8); // não passa do último
-    app.keyDown("ArrowUp");
-    expect(app.viewIndex).toBe(5);
     app.keyDown("9");
     app.keyDown("e");
     expect(app.viewIndex).toBe(0);
@@ -125,7 +113,7 @@ describe("grade de personagens (nove retratos, a mesma da escolha de herói)", (
   it("abre já no último personagem jogado", () => {
     const store = new MemoryStore();
     const app = abre(C9, fullProfile(C9), { storage: store });
-    app.keyDown("Escape");
+    app.keyDown("Escape"); // volta da árvore para a página do herói
     app.pressTitle(app.titleButtons.findIndex((b) => b.id === "new"));
     app.keyDown("4");
     app.keyDown("Enter");
@@ -134,7 +122,7 @@ describe("grade de personagens (nove retratos, a mesma da escolha de herói)", (
     app.pressTitle(app.titleButtons.findIndex((b) => b.id === "abandon"));
     app.pointerDown(5, 5); // fecha o resumo
     app.pressTitle(app.titleButtons.findIndex((b) => b.id === "characters"));
-    expect(app.viewIndex).toBe(3);
+    expect(app.selected).toBe(3);
   });
 
   it("sem run jogada, abre no personagem inicial", () => {
@@ -315,16 +303,12 @@ describe("nada fica cortado", () => {
     }
   });
 
-  it("a tela do personagem e a de talentos desenham o nível de cada um embaixo do retrato", () => {
+  it("a tela de talentos desenha o nível de cada um no chip do personagem", () => {
     const app = abre();
     const { ctx, texts } = fakeCtx();
     const r = new Renderer(ctx, app, 1);
     r.frame();
-    expect(texts.filter((t) => /^Nv \d+$/.test(t.s))).toHaveLength(9);
-    app.keyDown("t");
-    texts.length = 0;
-    r.frame();
-    expect(texts.filter((t) => /^Nv \d+$/.test(t.s))).toHaveLength(9);
+    expect(texts.filter((t) => /^Nv \d+/.test(t.s))).toHaveLength(9);
   });
 });
 

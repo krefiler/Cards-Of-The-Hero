@@ -589,55 +589,92 @@ export const TREASURE_BUTTON: Rect = { x: 150, y: 176, w: 180, h: 20 };
 
 // ---------- Escolha de personagem ----------
 
-/** Lado de um retrato na grade de escolha (3 colunas x 3 linhas) e o espaço entre eles. */
-export const SELECT_TILE = 52;
-const SELECT_GAP = 6;
-export const SELECT_COLS = 3;
+/** Retrato do herói na faixa do alto da seleção: 48 unidades de lado (o rosto de 48 px em 2x, sem fração) e 4 de espaço entre eles. */
+export const SELECT_TILE = 48;
+const SELECT_GAP = 4;
+export const SELECT_Y = 3;
 
-/** Retrato do personagem `index` na grade da esquerda (3 colunas, preenchida por linhas). */
+/** Retrato do personagem `index` na faixa do alto (uma fileira com os 9, na ordem de liberação). */
 export function characterTileRect(index: number): Rect {
-  const col = index % SELECT_COLS, row = Math.floor(index / SELECT_COLS);
-  return { x: 12 + col * (SELECT_TILE + SELECT_GAP), y: 50 + row * (SELECT_TILE + SELECT_GAP), w: SELECT_TILE, h: SELECT_TILE };
+  return { x: 8 + index * (SELECT_TILE + SELECT_GAP), y: SELECT_Y, w: SELECT_TILE, h: SELECT_TILE };
 }
-/** Painel do personagem selecionado, à direita da grade. */
-export const SELECT_DETAIL: Rect = { x: 192, y: 44, w: 280, h: 196 };
-/** Botão "Jogar" no canto de baixo do painel. */
-export const SELECT_PLAY_BUTTON: Rect = { x: 372, y: 218, w: 96, h: 18 };
+/** Painel de bronze à direita: nome, abas, atributos, mecânica e o baralho inicial. */
+export const SELECT_DETAIL: Rect = { x: 160, y: 54, w: 312, h: 180 };
+/** Abas do painel (Baralho, Talentos, Feitos e o Santuário geral). */
+export function selectTabRect(i: number): Rect {
+  const larguras = [58, 66, 54, 78]; // Baralho, Talentos, Feitos, Santuário: cada rótulo cabe inteiro
+  const x = SELECT_DETAIL.x + 6 + larguras.slice(0, i).reduce((s, w) => s + w + 4, 0);
+  return { x, y: SELECT_DETAIL.y + 32, w: larguras[i] ?? 58, h: 13 };
+}
+/** Caixa do baralho inicial (ou dos feitos), no pé do painel. */
+export const SELECT_DECK: Rect = { x: SELECT_DETAIL.x + 6, y: SELECT_DETAIL.y + 100, w: SELECT_DETAIL.w - 12, h: 76 };
+/** Mini-carta `i` de `n` no baralho inicial (mesma linha; larguras iguais). */
+export function miniCartaRect(i: number, n: number): Rect {
+  const gap = n > 4 ? 1 : 6, w = Math.min(60, Math.floor((SELECT_DECK.w - 4 - (n - 1) * gap) / n));
+  const total = n * w + (n - 1) * gap;
+  return { x: SELECT_DECK.x + Math.floor((SELECT_DECK.w - total) / 2) + i * (w + gap), y: SELECT_DECK.y + 11, w, h: SELECT_DECK.h - 15 };
+}
+/** Relíquia inicial (na linha de atributos) e a linha da mecânica: passar o mouse ou tocar mostra o texto inteiro. */
+export const SELECT_RELIC: Rect = { x: SELECT_DETAIL.x + 74, y: SELECT_DETAIL.y + 47, w: 150, h: 16 };
+export const SELECT_MECANICA: Rect = { x: SELECT_DETAIL.x + 6, y: SELECT_DETAIL.y + 64, w: SELECT_DETAIL.w - 12, h: 29 };
+/** Botão "Jogar" (peça botao_grande) no canto de baixo à direita. */
+export const SELECT_PLAY_BUTTON: Rect = { x: 336, y: 243, w: 136, h: 22 };
+/** "Voltar" no canto de baixo à esquerda da seleção. */
+export const SELECT_BACK: Rect = { x: 8, y: 245, w: 52, h: 18 };
 
 /** Botão "Opções" no canto de cima da tela inicial e logo abaixo do "Encerrar turno" no combate. */
-export const OPCOES_TITLE_BUTTON: Rect = { x: 4, y: 4, w: 84, h: 14 };
+export const OPCOES_TITLE_BUTTON: Rect = { x: 344, y: 6, w: 28, h: 16 };
 export const OPCOES_COMBAT_BUTTON: Rect = { x: 458, y: 2, w: 18, h: 16 };
 /** Tela cheia (só no computador): ao lado do menu, entre ele e as poções. */
 export const TELA_CHEIA_BUTTON: Rect = { x: 436, y: 2, w: 18, h: 16 };
 /** Linhas da tela de Opções (as mesmas das listas de desbloqueios e do Santuário do Herói). */
-export const OPCOES_LINHAS = 3;
+export const OPCOES_LINHAS = 5;
 
 /** Botão "Voltar" no canto de cima (escolha de personagem e desbloqueios). */
-export const BACK_BUTTON: Rect = { x: 404, y: 4, w: 72, h: 14 };
-/** Ascensão na escolha: "-" valor "+". */
-export const ASC_MINUS: Rect = { x: 64, y: 222, w: 14, h: 14 };
-export const ASC_PLUS: Rect = { x: 104, y: 222, w: 14, h: 14 };
-/** Campo da semente (opcional). */
-export const SEED_FIELD: Rect = { x: 58, y: 240, w: 130, h: 14 };
+export const BACK_BUTTON: Rect = { x: 392, y: 4, w: 84, h: 14 };
+/** Ascensão na escolha: caixa "Ascensão - 0 +" no pé da seleção. */
+export const ASC_BOX: Rect = { x: 200, y: 245, w: 130, h: 18 };
+export const ASC_MINUS: Rect = { x: 266, y: 247, w: 14, h: 14 };
+export const ASC_PLUS: Rect = { x: 310, y: 247, w: 14, h: 14 };
+/** Semente (opcional): o ícone e, ao lado dele, o campo. */
+export const SEED_ICON: Rect = { x: 64, y: 247, w: 14, h: 14 };
+export const SEED_FIELD: Rect = { x: 80, y: 247, w: 72, h: 14 };
 /** Liga e desliga o Modo Equilibrado. */
-export const BALANCED_BUTTON: Rect = { x: 266, y: 218, w: 102, h: 18 };
+export const BALANCED_BUTTON: Rect = { x: 156, y: 245, w: 40, h: 18 };
 
 // ---------- Tela inicial e desbloqueios ----------
 
+/**
+ * Onde cada botão do menu fica (na ordem de `app.titleButtons`): Continuar e Nova jornada dividem o botão grande; Exportar, Importar e
+ * Sair ficam nas Opções e na Conta (retângulo vazio: nunca recebem clique).
+ */
+const MENU_SLOTS: Rect[] = [
+  { x: 246, y: 62, w: 152, h: 46 }, { x: 246, y: 62, w: 152, h: 46 }, { x: 270, y: 112, w: 104, h: 12 },
+  { x: 250, y: 130, w: 144, h: 22 }, { x: 250, y: 182, w: 70, h: 14 }, { x: 324, y: 182, w: 70, h: 14 }, { x: 250, y: 156, w: 144, h: 22 },
+  { x: 0, y: 0, w: 0, h: 0 }, { x: 0, y: 0, w: 0, h: 0 }, { x: 0, y: 0, w: 0, h: 0 },
+];
 export function titleButtonRect(index: number): Rect {
-  return { x: 160, y: 48 + index * 20, w: 160, h: 17 };
+  return MENU_SLOTS[index] ?? MENU_SLOTS[MENU_SLOTS.length - 1]!;
 }
 
-export function titleButtonAt(count: number, x: number, y: number): number {
-  for (let i = 0; i < count; i++) if (inside(titleButtonRect(i), x, y)) return i;
+/** O botão do menu sob (x, y); `visiveis[i]` diz se o botão `i` está na tela (Continuar e Nova jornada nunca aparecem juntos). */
+export function titleButtonAt(count: number, x: number, y: number, visiveis?: readonly boolean[]): number {
+  for (let i = 0; i < count; i++) if (visiveis?.[i] !== false && inside(titleButtonRect(i), x, y)) return i;
   return -1;
 }
 
-/** Botão "Árvore de talentos" da tela de personagem (embaixo do painel da direita). */
-export const CHAR_TALENTS_BUTTON: Rect = { x: 200, y: 216, w: 180, h: 18 };
+/** O herói do menu (clique abre a página dele) e o logotipo da tela de título e do canto. */
+export const MENU_HEROI: Rect = { x: 40, y: 90, w: 110, h: 160 };
+export const LOGO_TITULO: Rect = { x: 214, y: 14, w: 172, h: 155 };
+export const LOGO_CANTO: Rect = { x: 8, y: 5, w: 48, h: 43 };
+/** Faixa com o nome e a frase do herói, embaixo no menu. */
+export const MENU_FRASE: Rect = { x: 142, y: 200, w: 190, h: 56 };
+/** Chão do herói da tela de título e do menu (os pés), e o centro dele. */
+export const TITULO_HEROI_X = 95, TITULO_HEROI_PES = 246;
+
 
 /** Botão de resetar, no alto das telas de talentos e do Santuário do Herói. */
-export const RESET_BUTTON: Rect = { x: 296, y: 4, w: 104, h: 14 };
+export const RESET_BUTTON: Rect = { x: 284, y: 4, w: 104, h: 14 };
 
 /** Linha `index` das listas de desbloqueios e do Santuário do Herói, com a rolagem `scroll` (em pixels) já descontada. */
 export function listRowIndexAt(count: number, x: number, y: number, scroll = 0): number {
@@ -679,7 +716,7 @@ export function talentChipRect(index: number, count: number): Rect {
   const n = Math.max(1, count);
   const gap = 3;
   const w = Math.floor((W - 16 - (n - 1) * gap) / n);
-  return { x: 8 + index * (w + gap), y: 20, w, h: 16 };
+  return { x: 8 + index * (w + gap), y: 20, w, h: 18 };
 }
 export function talentChipAt(count: number, x: number, y: number): number {
   for (let i = 0; i < count; i++) if (inside(talentChipRect(i, count), x, y)) return i;
@@ -766,7 +803,7 @@ export function characterPanelAt(count: number, x: number, y: number): number {
 // ---------- Conta (login e save na nuvem) ----------
 
 /** Botão "Conta" no canto da tela inicial. */
-export const CONTA_BUTTON: Rect = { x: 372, y: 4, w: 104, h: 14 };
+export const CONTA_BUTTON: Rect = { x: 376, y: 6, w: 98, h: 16 };
 
 export interface LayoutDeConta {
   /** Caixas dos campos de texto (o rótulo fica 10 unidades acima). */
@@ -799,7 +836,7 @@ export function contaLayout(nCampos: number, comAceite: boolean, nBotoes: number
   let links: LayoutDeConta["links"] = null;
   if (comAceite && compacto) {
     aceite = { x: 130, y: y + 2, w: 12, h: 12 };
-    links = { termos: { x: 130, y: y + 17, w: 82, h: 10 }, privacidade: { x: 218, y: y + 17, w: 144, h: 10 } };
+    links = { termos: { x: 130, y: y + 17, w: 94, h: 10 }, privacidade: { x: 230, y: y + 17, w: 144, h: 10 } };
     y += 32;
   } else if (comAceite) {
     textoDePrivacidade = { x: 130, y: y + 2, w: 220, h: 36 };

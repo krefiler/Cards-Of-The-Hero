@@ -1,3 +1,4 @@
+import { fillTextJuntando } from "./helpers";
 // Retratos do Espadachim Arcano: card da tela de seleção, rosto com expressões no HUD e ícones.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -9,7 +10,7 @@ import {
 } from "../src/render/retratos";
 import { limparCacheDeSprites, type DepsDeCarregamento, type Fonte } from "../src/render/sprites";
 import { App } from "../src/ui/app";
-import { SELECT_DETAIL, HERO, powerRect } from "../src/ui/layout";
+import { SELECT_DETAIL, HERO, powerRect, characterTileRect } from "../src/ui/layout";
 import { Renderer } from "../src/ui/render";
 import { MemoryStore } from "../src/ui/storage";
 
@@ -46,7 +47,7 @@ function fakeCtx() {
     get(t, p) {
       if (p in t) return t[p];
       if (p === "measureText") return (s: string) => ({ width: s.length * 6 });
-      if (p === "fillText") return (s: string, x: number, y: number) => { texts.push(s); calls.push({ fn: "fillText", args: [s, x, y] }); };
+      if (p === "fillText") return (s: string, x: number, y: number) => { fillTextJuntando(texts)(s, x, y); calls.push({ fn: "fillText", args: [s, x, y] }); };
       return (...args: unknown[]) => { calls.push({ fn: String(p), args }); };
     },
     set(t, p, v) { t[p] = v; return true; },
@@ -220,36 +221,34 @@ async function selecao() {
 }
 
 describe("tela de seleção de herói", () => {
-  it("o Espadachim mostra o card em pixel art (1x), com o nome e a descrição vindos do jogo, e só ele", async () => {
+  it("sem o sprite animado, o herói grande à esquerda é o card em pixel art (1x), e o nome e a mecânica vêm do jogo", async () => {
     const s = await selecao();
     const cards = draws(s.calls).filter((c) => imagemDe(c) === "espadachim_arcano_card_selecao_pixel.png");
     expect(cards).toHaveLength(1);
     const d = cards[0]!.args as number[];
     expect(d.slice(1, 5)).toEqual([0, 0, 272, 470]); // a medida real, sem esticar
     expect([d[7], d[8]]).toEqual([68, 117.5]);
-    // O card fica dentro do painel do selecionado (à direita da grade).
-    const p = SELECT_DETAIL;
-    expect(d[5]).toBeGreaterThanOrEqual(p.x);
-    expect(d[5]! + d[7]!).toBeLessThanOrEqual(p.x + p.w);
-    expect(d[6]! + d[8]!).toBeLessThanOrEqual(p.y + p.h);
-    // Texto: nome, números e descrição, do jogo.
-    expect(s.texts.some((t) => t.startsWith("Espadachim"))).toBe(true);
-    expect(s.texts.some((t) => /^PV 72\s+Energia 3/.test(t))).toBe(true);
-    expect(s.texts).toContain("Espadachim Arcano"); // o nome inteiro, sem cortar
-    expect(s.texts).toContain("Dificuldade");
-    expect(s.texts.join(" ")).toMatch(/Dano em sequência/);
+    // O card fica na área do herói (à esquerda do painel e abaixo da faixa de retratos), com os pés no chão.
+    expect(d[5]! + d[7]!).toBeLessThanOrEqual(SELECT_DETAIL.x);
+    expect(d[6]).toBeGreaterThanOrEqual(characterTileRect(0).y + characterTileRect(0).h);
+    expect(Math.abs(d[6]! + d[8]! - 229)).toBeLessThanOrEqual(1);
+    // Texto: nome da classe e mecânica, do jogo.
+    const ch = C.characters["espadachim"]!;
+    expect(s.texts).toContain(ch.name);
+    expect(s.texts.some((t) => t.startsWith(ch.description!.slice(0, 12)))).toBe(true);
     expect(C.characters["espadachim"]!.description).toMatch(/Combo/);
-    // Os outros heróis ficam só na grade (um número em cada retrato), sem card.
-    expect(["1", "2", "3", "4", "5", "6"].every((n) => s.texts.includes(n))).toBe(true);
+    expect(s.texts).toEqual(expect.arrayContaining(["Baralho", "Talentos", "Feitos", "Baralho inicial"]));
   });
 
-  it("a moldura do card é desenhada no código (retângulos), não faz parte da imagem", async () => {
+  it("os retratos da faixa usam o rosto de 48 px em 2x (96 px) dentro de quadrados de 48 unidades", async () => {
     const s = await selecao();
-    const molduras = s.calls.filter((c) => c.fn === "fillRect" && (c.args[2] as number) === 72 && (c.args[3] as number) === 122);
-    expect(molduras.length).toBe(1);
+    const rostos = draws(s.calls).filter((c) => imagemDe(c) === "espadachim_arcano_rosto_expressoes_pixel_48.png");
+    expect(rostos).toHaveLength(1); // só o Espadachim (o 5º retrato) tem esta tira
+    const t = characterTileRect(4);
+    expect((rostos[0]!.args as number[]).slice(5)).toEqual([t.x, t.y, 48, 48]); // 48 px de arte x 2 = 96 px = 48 unidades: o quadrado inteiro
   });
 
-  it("enquanto os retratos não chegam (ou se falharem), o painel é o de antes", async () => {
+  it("enquanto os retratos não chegam (ou se falharem), a página é a de antes, sem imagens", async () => {
     const app = new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: new MemoryStore(), profile: fullProfile(C) }, () => 9);
     app.pressTitle(app.titleButtons.findIndex((b) => b.id === "new"));
     const { ctx, calls, texts } = tela();
@@ -258,8 +257,8 @@ describe("tela de seleção de herói", () => {
     await new Promise((r) => setTimeout(r, 20));
     renderer.frame();
     expect(draws(calls)).toHaveLength(0);
-    expect(texts).toContain("Guerreiro"); // o painel do selecionado, sem imagem: quadro com o nome
-    expect(texts).toContain("Dificuldade");
+    expect(texts).toContain("Guerreiro"); // o painel do selecionado, sem imagem: faixa com o nome
+    expect(texts).toContain("Baralho inicial");
   });
 });
 
@@ -331,11 +330,13 @@ describe("HUD de combate: o rosto no canto superior esquerdo", () => {
     const c = await combate();
     c.rosto(); // limpa as chamadas e desenha um quadro já com os retratos carregados
     const r = c.renderer.rostoRect();
-    const turno = c.calls.filter((x) => x.fn === "fillText" && String(x.args[0]).startsWith("Turno"));
+    // O texto é desenhado caractere a caractere: o "T" de "Turno" é o que vem antes de "u", "r", "n", "o".
+    const letras = c.calls.filter((x) => x.fn === "fillText");
+    const turno = letras.filter((x, i) => x.args[0] === "T" && "urno".split("").every((ch, k) => letras[i + 1 + k]?.args[0] === ch));
     expect(turno.length).toBeGreaterThan(0);
     for (const t of turno) expect(t.args[1] as number).toBeGreaterThan(r.x + r.w + 1); // depois da moldura do rosto
     // Sem a faixa de cima: o ouro é um número junto da energia (não mais "Ouro N" no centro).
-    expect(c.calls.some((x) => x.fn === "fillText" && String(x.args[0]).startsWith("Ouro"))).toBe(false);
+    expect(letras.some((x, i) => x.args[0] === "O" && "uro".split("").every((ch, k) => letras[i + 1 + k]?.args[0] === ch))).toBe(false);
     expect(powerRect(0).x).toBeGreaterThan(r.x + r.w + 1); // os poderes ficam à direita do herói, longe do rosto
   });
 

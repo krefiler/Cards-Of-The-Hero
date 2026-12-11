@@ -1,5 +1,6 @@
 // Interface do combate: carta jogada voa até o destino, carta ampliada só no mouse sobre a mão, barra de Poderes,
 // ícones de status, dicas com atraso, e nada cobrindo personagens, inimigos e intenções.
+import { fillTextJuntando } from "./helpers";
 import { describe, expect, it } from "vitest";
 import { createProfile, fullProfile, type CardInstance } from "../src/engine";
 import { content as C } from "../src/data";
@@ -24,7 +25,7 @@ function fakeCtx() {
     get(t, p) {
       if (p in t) return t[p];
       if (p === "measureText") return (s: string) => ({ width: s.length * 6 });
-      if (p === "fillText") return (s: string) => { texts.push(s); };
+      if (p === "fillText") return fillTextJuntando(texts);
       return () => undefined;
     },
     set(t, p, v) { t[p] = v; return true; },

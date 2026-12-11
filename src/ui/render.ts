@@ -16,7 +16,7 @@ import {
   CARD_H, CARD_W, HAND_ESCALA, HAND_CARD_W, HAND_CARD_H, CAMP_REST, CAMP_UPGRADE, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EVENT_CONTINUE, EXHAUST_PILE, GRID,
   H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, RESET_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
-  ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, CHAR_TALENTS_BUTTON, SEED_FIELD, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, TALENT_ROW_H, talentChipRect, TREE_ROW_H, TREE_NODE_H, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
+  ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, TALENT_ROW_H, talentChipRect, TREE_ROW_H, TREE_NODE_H, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
   shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, INTENCAO_H, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
 } from "./layout";
 import { SpriteStore } from "./sprites";
@@ -25,6 +25,7 @@ import { corDaFita, corDoTipo, desenharAnelDeExaurir, tingirFaixaDoNome, trocarP
 import { TAMANHO_VISIVEL_POR_EFEITO, carregarEfeitos, type BibliotecaDeEfeitos, type EfeitoAtivo } from "../render/efeitos";
 import { FLASH_ALVO_MS, HIT_STOP_MS, emFlash, recuoDoAlvo, tremorDeTela } from "../render/impacto";
 import { ArteDaHud } from "../render/hud";
+import { FundoAnimado } from "../render/fundo";
 import { LUZ_AMBIENTE, ParticulasDeCenario, caminhoDoCenario, escolherCenario, tipoDeCenarioDaLuta, type TipoDeCenario } from "../render/cenario";
 import { SPRITES_ALIADOS, SPRITES_INIMIGOS, caminhosDoSprite, type SpriteDeInimigo } from "../render/catalogo";
 import { TEXTO_DE_PRIVACIDADE } from "./conta";
@@ -35,7 +36,7 @@ import {
   CHIP_H, CHIP_ICON, GLYPHS, PLAY_FLIGHT_MS, TooltipTimer, destinationOf, layoutChips, powerCounter, powerIcons, statusStyle, iconeDaFonte,
   type CardDestination, type StatusStyle,
 } from "./statusicons";
-import { FONTE_DAS_CARTAS, FONT_FAMILY, TAMANHO_BASE_DAS_CARTAS, ellipsize, fitLine, snapPos, snapSize, wrapLines, type Measure } from "./typography";
+import { FONTE_DAS_CARTAS, FONTE_DOS_DIGITOS, TAMANHO_BASE_DAS_CARTAS, baseDoTexto, ellipsize, fitLine, partirDigitos, snapPos, snapSize, tamanhoDosDigitos, wrapLines, type Measure } from "./typography";
 import type { FxColor, FxTarget, ViewAlly, ViewEnemy, ViewEntity } from "./view";
 
 // Paleta de 22 cores; o contorno é um azul quase preto, não preto puro.
@@ -52,6 +53,12 @@ const RARITY: Record<CardDef["rarity"], string> = { basic: C.mist, common: C.sno
 const TYPE_COLOR: Record<CardDef["type"], string> = { attack: C.red, skill: C.blue, power: "#a9791f", status: C.slate, curse: C.slate };
 const TYPE_LABEL: Record<CardDef["type"], string> = { attack: "ATQ", skill: "HAB", power: "PDR", status: "EST", curse: "MLD" };
 /** Carta montada (moldura pronta + ilustração): 132x184 pixels, 1 pixel da arte = 1 pixel interno. */
+/** A boca do Vharzul (a ponta do focinho com a cabeça esticada no sopro) em relação à âncora dos pés, em pixels da arte; o corpo, para o rugido. */
+const BOCA_DO_DRAGAO_PX = { x: 123, y: 101 };
+const CORPO_DO_DRAGAO_PX = 100;
+/** O sopro dura 8 quadros; ele sai quando o dragão estica a cabeça (quadro 3 da animação). Comprimento visível do sopro: 380 px. */
+const SOPRO_COMECA_MS = 300;
+const SOPRO_VISIVEL_PX = 380;
 const MONTADA = { w: 132, h: 184, arte: { x: 6, y: 8, w: 120, h: 90 }, orbe: { x: 13, y: 13 }, fita: { y: 96, h: 16, x: 12, w: 108 }, caixa: { x: 10, y: 116, w: 112, h: 58 } };
 const MOLDURA_DA_RARIDADE: Record<CardDef["rarity"], string> = { basic: "comum", common: "comum", uncommon: "incomum", rare: "rara" };
 /** Quanto a carta montada ocupa na tela, em unidades (cada unidade = 2 pixels internos). */
@@ -173,10 +180,6 @@ function calcularSilhuetas(img: { moldura: HTMLImageElement; sobre: HTMLImageEle
 
 /** Tamanho (px da carta) dos dígitos, na fonte do jogo: 16 = 2x a grade de 8 dela, nítido. */
 const TAMANHO_DOS_DIGITOS = 16;
-/** Separa o texto em trechos de letras e de dígitos (cada um com a sua fonte). */
-function partirDigitos(t: string): { texto: string; digitos: boolean }[] {
-  return t.split(/(\d+)/).filter(Boolean).map((texto) => ({ texto, digitos: /^\d+$/.test(texto) }));
-}
 
 const ENEMY_COLORS = [C.red, C.green, C.coral, C.plum, C.teal];
 const FX_COLOR: Record<FxColor, string> = {
@@ -306,12 +309,24 @@ const ROSTO_X = 4, ROSTO_Y = 4, ROSTO_BORDA = 1, ROSTO_LADO = 24;
 /** Aliado que acabou de sair do campo: com arte, o sprite toca o "morrer" até o fim; sem arte, some em 0,5 s. */
 interface Fantasma { ally: ViewAlly; index: number; total: number; t0: number; anim?: SpriteAnimado; fimT?: number }
 
+/** Altura (em pixels da arte) do desenho de cada herói parado, sem o espaço vazio do quadro: base para a mesma altura na tela. */
+const ALTURA_VISIVEL_HEROI: Record<string, number> = {
+  alquimista_errante: 117, assassino: 113, bruxa_astral: 148, espadachim_arcano: 134,
+  guardiao_silvestre: 113, guerreiro: 119, maga: 134, necromante: 114,
+};
+/** Altura alvo de todo herói nas telas de título, menu e página (unidades). */
+const ALTURA_HEROI_TELA = 148;
+
 export class Renderer {
   private sprites = new SpriteStore();
   /** Imagem de fundo da luta (null: os retângulos de antes) e as partículas leves do ato. */
   private cenarioPath: string | null = null;
   private particulas: ParticulasDeCenario | null = null;
   private particulasT = 0;
+  /** O fundo animado da tela inicial e do login (sorteado na primeira vez que aparece). */
+  private fundoAnimado: FundoAnimado | null = null;
+  private fundoT: number | null = null;
+  private fundoParticulas = new Map<number, ParticulasDeCenario>();
   private cardPos = new Map<number, Pt>();
   /** Progresso (0 a 1) da ampliação de cada carta da mão, por uid. */
   private zoomT = new Map<number, number>();
@@ -356,6 +371,10 @@ export class Renderer {
 
   // Sprite animado do herói (quando o personagem tem um) e o que acontece em volta dele.
   private sprites_animados = new Map<string, SpriteAnimado>();
+  /** Os sprites "parado" do herói nas telas de título e de seleção (cada tela tem o dela, fora do combate). */
+  private heroisDeTela = new Map<string, SpriteAnimado>();
+  private heroisDeTelaPedidos = new Set<string>();
+  private heroiTelaT: number | null = null;
   private heroAnim: SpriteAnimado | null = null;
   /** Retratos dos personagens que têm (card de seleção, rostos, ícones), por id; chegam depois de carregar. */
   private retratos = new Map<string, Retratos>();
@@ -367,6 +386,11 @@ export class Renderer {
   /** Efeitos visuais (corte, impacto, redemoinho, estocada) do herói; null enquanto não carregam ou se ele não tem. */
   private bib: BibliotecaDeEfeitos | null = null;
   private bibsCarregadas = new Map<string, BibliotecaDeEfeitos>();
+  /** Efeitos próprios de inimigos (o sopro do Vharzul), por JSON: bibliotecas separadas da do herói. */
+  private bibsDosInimigos = new Map<string, BibliotecaDeEfeitos>();
+  private bibsDosInimigosPedidas = new Set<string>();
+  /** O último golpe de garra ou rajada: o efeito da garra cai nos alvos que apanham logo depois. */
+  private ultimaGarra: { enemy: number; t: number } | null = null;
   /** Aura da vitória (em loop até sair do combate): as duas camadas, ou o redemoinho nas bibliotecas sem elas. */
   private auraVitoria: EfeitoAtivo[] = [];
   /** Até quando a explosão do Detonador (da carta) vale por a do evento "Detonação!" (tempo do jogo, ms). */
@@ -432,7 +456,6 @@ export class Renderer {
     if (app.screen === "title") return this.titleScreen();
     if (app.screen === "conta") return this.contaScreen();
     if (app.screen === "summary") return this.summaryScreen();
-    if (app.screen === "character") return this.characterScreen();
     if (app.screen === "talents") return this.talentsScreen();
     if (app.screen === "workshop") return this.workshopScreen();
     if (app.screen === "opcoes") return this.opcoesScreen();
@@ -464,6 +487,8 @@ export class Renderer {
     for (const s of this.inimigoAnims.values()) s.atualizar(dt);
     for (const f of this.fantasmas) f.anim?.atualizar(dt);
     this.bib?.atualizar(dt);
+    this.garantirEfeitosDosInimigos();
+    for (const b of this.bibsDosInimigos.values()) b.atualizar(dt);
     this.forgetCardsOutsideHand();
     this.hotspots = [];
     this.sobreMao = [];
@@ -475,6 +500,7 @@ export class Renderer {
     this.entities();
     this.luzAmbiente();
     this.bib?.desenhar(ctx, this.escalaArte(), UNIT, "frente", { livre: true, pixelFisico: this.scale });
+    for (const b of this.bibsDosInimigos.values()) b.desenhar(ctx, this.escalaArte(), UNIT, "frente", { livre: true, pixelFisico: this.scale });
     this.drawFloats();
     this.piles();
     this.energy();
@@ -583,6 +609,8 @@ export class Renderer {
     this.pararAuraVitoria();
     this.bib?.limpar();
     this.bib = null;
+    for (const b of this.bibsDosInimigos.values()) b.limpar();
+    this.ultimaGarra = null;
     this.congelados.clear();
     this.impactos.clear();
     this.tremorTelaT0 = -1e9;
@@ -670,12 +698,14 @@ export class Renderer {
           this.impactoEm(this.key(fx.target), true);
           if (typeof fx.target === "object") this.aliadoAnims.get(fx.target.ally)?.tocar("dano"); // aliado com arte: animação de dano
           else if (fx.target !== "player") this.tocarDoInimigo(fx.target, "dano");
+          if (typeof fx.target !== "number" && this.ultimaGarra && g.time - this.ultimaGarra.t < 1500) this.garraNoAlvo(fx.target);
           if (fx.target === "player" && this.heroAnim && !(fx.propria && this.heroAnim.nome === "habilidade")) this.iniciarDano();
           break;
         case "lunge":
           this.lunges.set(this.key(fx.enemy), entry.t);
           // Gesto do sprite: ataque → "atacar"; buff → "rugido" (se a folha tem); as demais ações ficam paradas.
           const gesto = fx.acao ? SPRITES_INIMIGOS[this.game.view.enemies[fx.enemy]?.defId ?? ""]?.gestos?.[fx.acao] : undefined;
+          if (fx.acao) this.efeitosDaAcaoDoInimigo(fx.enemy, fx.acao);
           if (gesto) this.tocarDoInimigo(fx.enemy, gesto); // o gesto escolhido para a ação (o Dragão: garra, sopro, rugido...)
           else if (fx.acao?.startsWith("chamar")) this.tocarDoInimigo(fx.enemy, "invocar"); // o Senhor da Cripta chamando esqueletos
           else if (fx.intencao === "attack") this.tocarDoInimigo(fx.enemy, "atacar");
@@ -891,6 +921,75 @@ export class Renderer {
   private opcoesDoImpacto(nome: string, alvo: Rect): { escala?: number } {
     const visivel = TAMANHO_VISIVEL_POR_EFEITO[nome];
     return visivel ? { escala: this.escalaDoEfeito(alvo.w * UNIT * this.scale, visivel.w) } : {};
+  }
+
+  /** Pede os efeitos próprios dos inimigos que estão no combate (uma vez por JSON); eles aparecem quando chegam. */
+  private garantirEfeitosDosInimigos(): void {
+    for (const en of this.game.view.enemies) {
+      const url = SPRITES_INIMIGOS[en.defId]?.efeitos;
+      if (!url || this.bibsDosInimigosPedidas.has(url)) continue;
+      this.bibsDosInimigosPedidas.add(url);
+      this.carregarFx(url).then((b) => { this.bibsDosInimigos.set(url, b); })
+        .catch((e) => console.warn(`Efeitos do inimigo indisponíveis: ${e instanceof Error ? e.message : String(e)}`));
+    }
+  }
+
+  /** A biblioteca de efeitos, o lugar e a escala do inimigo `i` (null se ele não tem efeitos próprios ou ainda não chegaram). */
+  private efeitosDoInimigo(i: number): { bib: BibliotecaDeEfeitos; arte: SpriteDeInimigo; lugar: Lugar; esc: number } | null {
+    const en = this.game.view.enemies[i];
+    const arte = en ? SPRITES_INIMIGOS[en.defId] : undefined;
+    const bib = arte?.efeitos ? this.bibsDosInimigos.get(arte.efeitos) : undefined;
+    if (!en || !arte || !bib) return null;
+    const ids = this.game.view.enemies.map((e) => e.defId);
+    const lugar = enemyPlace(i, ids.length, ids);
+    return { bib, arte, lugar, esc: this.escalaArte(lugar.fileira) * arte.escala };
+  }
+
+  /**
+   * Os efeitos das ações do Vharzul: o sopro sai da boca e vai para a esquerda até o herói (junto com a animação "sopro") e, ao
+   * terminar, o impacto_fogo cai no herói e nos aliados; o rugido nasce no corpo dele; a garra cai nos alvos (ver `garraNoAlvo`).
+   */
+  private efeitosDaAcaoDoInimigo(i: number, acao: string): void {
+    if (acao !== "garra" && acao !== "rajada") this.ultimaGarra = null;
+    const e = this.efeitosDoInimigo(i);
+    if (!e) return;
+    const { bib, lugar, esc } = e;
+    const u = (px: number) => (px * esc) / UNIT; // pixels da arte do dragão em unidades da tela
+    const agora = this.game.time;
+    if (acao === "sopro" || acao === "sopro-infernal") {
+      const nome = acao === "sopro" ? "sopro" : "sopro_infernal";
+      if (!bib.nomes.includes(nome)) return;
+      const boca = { x: lugar.cx - u(BOCA_DO_DRAGAO_PX.x), y: lugar.feet - u(BOCA_DO_DRAGAO_PX.y) };
+      // O fogo cobre da boca até o herói: o comprimento visível do sopro (380 px da arte) vira essa distância.
+      const alcance = Math.max(40, boca.x - (HERO.x + HERO.w / 2));
+      const k = (alcance * UNIT) / SOPRO_VISIVEL_PX;
+      this.agendados.push({ ate: agora + SOPRO_COMECA_MS, fn: () => {
+        bib.tocarEfeito(nome, boca.x, boca.y, {
+          origem: { x: 383, y: 95 }, escala: k,
+          aoTerminar: () => this.impactoDoSopro(bib),
+        });
+      } });
+    } else if (acao === "furia-do-dragao") {
+      if (bib.nomes.includes("rugido")) bib.tocarEfeito("rugido", lugar.cx, lugar.feet - u(CORPO_DO_DRAGAO_PX), { escala: esc });
+    } else if (acao === "garra" || acao === "rajada") this.ultimaGarra = { enemy: i, t: agora };
+  }
+
+  /** O fogo do sopro chegou: o impacto_fogo cai no herói e em cada aliado vivo. */
+  private impactoDoSopro(bib: BibliotecaDeEfeitos): void {
+    if (!bib.nomes.includes("impacto_fogo")) return;
+    const alvos: FxTarget[] = ["player", ...this.game.view.allies.filter((a) => a.hp > 0).map((a) => ({ ally: a.uid }))];
+    for (const t of alvos) {
+      const r = this.rectDoAlvo(t);
+      bib.tocarEfeito("impacto_fogo", r.x + r.w / 2, r.y + r.h / 2, { escala: this.escalaDoEfeito(r.h * UNIT * this.scale * 1.1, 167) });
+    }
+  }
+
+  /** A garra do dragão cai em quem apanhou o golpe dele (no quadro em que o dano entra). */
+  private garraNoAlvo(alvo: FxTarget): void {
+    const e = this.ultimaGarra ? this.efeitosDoInimigo(this.ultimaGarra.enemy) : null;
+    if (!e || !e.bib.nomes.includes("garra")) return;
+    const r = this.rectDoAlvo(alvo);
+    e.bib.tocarEfeito("garra", r.x + r.w / 2, r.y + r.h / 2, { escala: this.escalaDoEfeito(r.h * UNIT * this.scale * 1.1, 168) });
   }
 
   private rodarAgendados(agora: number): void {
@@ -1195,6 +1294,53 @@ export class Renderer {
     }
     this.vinheta();
     this.particulasDoCenario();
+  }
+
+  /**
+   * Fundo da tela inicial e do login: um cenário de combate ou de chefe sorteado, com zoom lento e deslocamento leve,
+   * as partículas do ato dele, vinheta, e a troca por outro cenário a cada ~12 s com fusão de 1,5 s. Com "reduzir movimento":
+   * sem zoom, deslocamento nem partículas, só a fusão. O relógio só anda em quadros curtos (aba oculta não conta).
+   */
+  private fundoDaTelaInicial(): void {
+    const { ctx, app } = this;
+    rect(ctx, 0, 0, W, H, C.sky1);
+    const fundo = (this.fundoAnimado ??= new FundoAnimado());
+    const dt = this.fundoT === null ? 0 : app.time - this.fundoT;
+    this.fundoT = app.time;
+    fundo.atualizar(dt, (c) => this.sprites.get(c) !== null);
+    const reduzir = app.opcoes.reduzirMovimento;
+    const particulasLigadas = !reduzir && app.opcoes.efeitosDeCenario !== false;
+    const quadro = Math.max(0, Math.min(100, dt));
+    let desenhou = false;
+    for (const camada of fundo.camadas(reduzir)) {
+      const img = this.sprites.get(camada.cenario.caminho);
+      if (!img) continue;
+      desenhou = true;
+      const { zoom, dx, dy } = camada.enq;
+      ctx.save();
+      ctx.globalAlpha = camada.alpha;
+      ctx.imageSmoothingEnabled = true; // pintura, não pixel art
+      ctx.translate(W / 2 + dx, H / 2 + dy);
+      ctx.scale(zoom, zoom);
+      ctx.drawImage(img, -W / 2, -H / 2, W, H);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+    ctx.imageSmoothingEnabled = false;
+    if (!desenhou) return;
+    rect(ctx, 0, 0, W, H, "rgba(10,12,28,0.34)"); // escurece para o menu e o formulário continuarem legíveis
+    this.vinheta();
+    if (!particulasLigadas) return;
+    const porAto = new Map<number, number>(); // cada ato desenha uma vez, com a maior opacidade das suas camadas
+    for (const camada of fundo.camadas(reduzir)) porAto.set(camada.cenario.ato, Math.max(porAto.get(camada.cenario.ato) ?? 0, camada.alpha));
+    for (const [ato, alpha] of [...porAto].sort((x, y) => x[1] - y[1])) {
+      let ps = this.fundoParticulas.get(ato);
+      if (!ps) this.fundoParticulas.set(ato, (ps = new ParticulasDeCenario(ato, 7, { w: W, h: H, chaoY: CHAO_Y }, app.modoToque ? 0.5 : 1)));
+      ps.atualizar(quadro);
+      ctx.globalAlpha = alpha;
+      ps.desenhar(ctx);
+    }
+    ctx.globalAlpha = 1;
   }
 
   /** Vinheta suave: as bordas escurecem (sobre o cenário, sob os personagens e a interface). */
@@ -1801,7 +1947,9 @@ export class Renderer {
     rect(ctx, bx, y, cheio, BARRA_H, o.inimigo ? C.red : C.green);
     if (cheio > 0) this.hud.desenhar(ctx, "barra_brilho", bx, y, cheio, BARRA_H); // a faixa de brilho por cima do preenchimento
     if (comMoldura) this.hud.desenhar(ctx, "barra_moldura", bx - 1, y - 1, o.bw + 2, BARRA_H + 2);
-    text(ctx, `${o.hp}/${o.maxHp}`, cx, y + 1, { align: "center", color: C.snow, maxW: o.bw - 2 });
+    // Números grandes (o Dragão: 300/300) não cabem em dígitos de 24 px: caem para os compactos (Silkscreen de 16 px).
+    const vida = `${o.hp}/${o.maxHp}`;
+    text(ctx, vida, cx, y + 1, { align: "center", color: C.snow, maxW: o.bw - 2, compacto: larguraMista(ctx, vida, 8, false) > o.bw - 2 });
     this.hotspots.push({ key: `vida:${o.owner}`, rect: { x: bx, y, w: o.bw, h: BARRA_H }, title: `Vida ${o.hp}/${o.maxHp}`, body: o.block > 0 ? `Bloqueio ${o.block}.` : "", color: o.inimigo ? C.red : C.green });
     // Bloqueio e Armadura: ícone + número.
     const medir = measurer(ctx, 8, false);
@@ -2012,7 +2160,7 @@ export class Renderer {
       disc(ctx, cx, cy, r - 3, C.coral);
     }
     // Sobre a esfera da arte (laranja ou cinza), o número claro com sombra lê melhor que o escuro.
-    text(ctx, `${game.view.energy}/${game.view.maxEnergy}`, cx, cy - 4, { bold: true, align: "center", color: comArte ? C.snow : C.ink, shadow: comArte });
+    text(ctx, `${game.view.energy}/${game.view.maxEnergy}`, cx, cy - 4, { bold: true, align: "center", color: comArte ? C.snow : C.ink, shadow: comArte, compacto: true });
     // Ouro: moedinha e número, logo acima da energia.
     const o = OURO_POS;
     if (!this.hud.desenhar(ctx, "icone_ouro", o.x, o.y, 8, 8)) {
@@ -2290,17 +2438,25 @@ export class Renderer {
     rect(ctx, 0, 0, W, H, C.sky1);
     text(ctx, "OPÇÕES", 16, 6, { size: 12, bold: true, color: C.gold });
     this.button(BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
-    const linhas = [
+    const linhas: { nome: string; ligado: boolean; ajuda: string; acao?: string }[] = [
       { nome: "Encerrar turno automaticamente", ligado: app.encerrarTurnoAuto, ajuda: "Sem carta jogável, termina o turno em ~0,5 s (clique no botão cancela)" },
       { nome: "Reduzir movimento", ligado: app.opcoes.reduzirMovimento, ajuda: "Sem tremor de tela, recuo dos golpes e barra suave (tecla M)" },
       { nome: "Efeitos de cenário", ligado: app.opcoes.efeitosDeCenario !== false, ajuda: "Poeira, folhas, névoa, fagulhas e brasas ao fundo do combate" },
     ];
+    if (app.linhasDasOpcoes > 3) {
+      const hasSave = app.titleButtons.find((b) => b.id === "export")!.enabled;
+      const podeImportar = app.titleButtons.find((b) => b.id === "import")!.enabled;
+      linhas.push(
+        { nome: "Exportar save", ligado: false, ajuda: "Entrega o JSON do save, para guardar ou levar a outro navegador", acao: hasSave ? "EXPORTAR" : "SEM SAVE" },
+        { nome: "Importar save", ligado: false, ajuda: "Carrega um save exportado (só sem run em andamento)", acao: podeImportar ? "IMPORTAR" : "RUN ATIVA" },
+      );
+    }
     linhas.forEach((l, i) => {
       const r = unlockRowRect(i);
       outlined(ctx, r.x, r.y, r.w, r.h, l.ligado ? C.night : C.ink);
       if (app.hoverOpcao === i) strokeRect(ctx, r.x, r.y, r.w, r.h, C.gold);
       text(ctx, `${i + 1}. ${l.nome}`, r.x + 6, r.y + 3, { color: l.ligado ? C.gold : C.snow, maxW: 330 });
-      text(ctx, l.ligado ? "LIGADO" : "DESLIGADO", r.x + r.w - 6, r.y + 3, { align: "right", color: l.ligado ? C.lime : C.mist });
+      text(ctx, l.acao ?? (l.ligado ? "LIGADO" : "DESLIGADO"), r.x + r.w - 6, r.y + 3, { align: "right", color: l.ligado ? C.lime : C.mist });
       text(ctx, l.ajuda, r.x + 6, r.y + 14, { color: C.mist, maxW: r.w - 12 });
     });
     text(ctx, `Semente ${app.run.seed}`, W / 2, 226, { align: "center", color: C.mist });
@@ -2724,9 +2880,11 @@ export class Renderer {
   private button(r: Rect, label: string, state: "normal" | "hover" | "off" | "active"): void {
     const fill = state === "off" ? C.slate : state === "active" ? C.gold : state === "hover" ? C.green : C.teal;
     const peca = { normal: "normal", hover: "hover", active: "pressionado", off: "desligado" }[state];
-    if (!this.hud.desenhar(this.ctx, `botao_grande_${peca}`, r.x, r.y, r.w, r.h)) outlined(this.ctx, r.x, r.y, r.w, r.h, fill);
+    const comArte = this.hud.desenhar(this.ctx, `botao_grande_${peca}`, r.x, r.y, r.w, r.h);
+    if (!comArte) outlined(this.ctx, r.x, r.y, r.w, r.h, fill);
+    const escuro = state === "active" && !comArte; // o dourado do desenho antigo pede texto escuro; a arte "pressionado" é escura
     text(this.ctx, label, r.x + r.w / 2, r.y + Math.floor((r.h - 8) / 2), {
-      align: "center", color: state === "active" ? C.ink : C.snow, maxW: r.w - 4, shadow: state !== "active",
+      align: "center", color: escuro ? C.ink : C.snow, maxW: r.w - 4, shadow: !escuro,
     });
   }
 
@@ -2747,19 +2905,84 @@ export class Renderer {
     });
   }
 
-  /** Tela inicial: Continuar, Nova run, Abandonar run, Feitos do Herói, Exportar e Importar. */
+  /** Fundo animado, herói sorteado de pé à esquerda e, por cima, o que a tela de título e o menu têm de seu. */
+  private cenaDoTitulo(): void {
+    const { app } = this;
+    this.fundoDaTelaInicial();
+    this.animarHeroiDeTela(app.heroiDoTitulo);
+    this.heroiGrande(app.heroiDoTitulo, TITULO_HEROI_X, TITULO_HEROI_PES, 226);
+  }
+
+  /** Logotipo do jogo (uma imagem pronta; reduzida com suavização, pois não é pixel art na escala da tela). */
+  private logotipo(r: Rect): void {
+    const { ctx } = this;
+    const img = this.sprites.get("/assets/hud/logo.png");
+    if (!img || img.naturalWidth === 0) {
+      text(ctx, "CARDS OF THE HERO", r.x + r.w / 2, r.y + r.h / 2 - 8, { size: r.w > 100 ? 24 : 12, bold: true, align: "center", color: C.gold, maxW: r.w + 40 });
+      return;
+    }
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(img, r.x, r.y, r.w, r.h);
+    ctx.restore();
+  }
+
+  /**
+   * A tela de título (ao abrir o jogo): o herói sorteado, o logotipo e "Clique para começar" piscando devagar. Depois dela vem o menu:
+   * Continuar (ou Nova jornada), Abandonar run, Salão dos Heróis e Diário, a engrenagem das Opções e a Conta.
+   */
   private titleScreen(): void {
     const { ctx, app } = this;
-    rect(ctx, 0, 0, W, H, C.sky1);
-    text(ctx, "CARDS OF THE HERO", W / 2, 10, { size: 24, bold: true, align: "center", color: C.gold });
-    text(ctx, "Um roguelike de cartas", W / 2, 38, { align: "center", color: C.mist });
-    this.button(OPCOES_TITLE_BUTTON, "Opções (O)", app.hoverBotaoOpcoes ? "hover" : "normal");
-    app.titleButtons.forEach((b, i) => {
-      const hover = app.hoverTitle === i;
-      this.button(titleButtonRect(i), `${i + 1}. ${b.label}`, !b.enabled ? "off" : hover ? "hover" : "normal");
-    });
+    this.cenaDoTitulo();
+    if (app.splash) {
+      this.logotipo(LOGO_TITULO);
+      const pisca = app.opcoes.reduzirMovimento ? 1 : 0.55 + 0.45 * Math.sin(app.time / 450);
+      ctx.globalAlpha = pisca;
+      text(ctx, "Clique para começar", LOGO_TITULO.x + LOGO_TITULO.w / 2, 222, { size: 14, align: "center", color: C.snow });
+      ctx.globalAlpha = 1;
+      return;
+    }
+    this.logotipo(LOGO_CANTO);
+    // Engrenagem (Opções) e conta.
+    const g = OPCOES_TITLE_BUTTON;
+    this.hud.desenhar(ctx, `botao_quadrado_${app.hoverBotaoOpcoes ? "hover" : "normal"}`, g.x, g.y, g.w, g.h) || outlined(ctx, g.x, g.y, g.w, g.h, app.hoverBotaoOpcoes ? C.green : C.teal);
+    this.pixelArt(["..#.#..", ".#####.", "##...##", ".#...#.", "##...##", ".#####.", "..#.#.."], g.x + g.w / 2 - 5.25, g.y + g.h / 2 - 5.25, 1.5, C.gold);
     if (app.conta) this.button(CONTA_BUTTON, app.conta.rotuloDoBotao, app.hoverConta ? "hover" : "normal");
-    this.infoAt(app.titleButtons.length > 8 ? 252 : 238, W / 2);
+    // Botões do menu.
+    const botoes = app.titleButtons;
+    const aparece = (id: string) => botoes.findIndex((b) => b.id === id && b.visible);
+    const grande = botoes.findIndex((b) => (b.id === "continue" || b.id === "new") && b.visible);
+    if (grande >= 0) {
+      const r = titleButtonRect(grande), b = botoes[grande]!;
+      const estado = app.hoverTitle === grande ? "hover" : "normal";
+      if (!this.hud.desenhar(ctx, `botao_grande_${estado}`, r.x, r.y, r.w, r.h)) outlined(ctx, r.x, r.y, r.w, r.h, estado === "hover" ? C.green : C.teal);
+      strokeRect(ctx, r.x + 3, r.y + 3, r.w - 6, r.h - 6, C.gold);
+      text(ctx, b.label, r.x + r.w / 2, r.y + r.h / 2 - 9, { size: 14, bold: true, align: "center", color: C.gold, maxW: r.w - 14 });
+    }
+    const ab = aparece("abandon");
+    if (ab >= 0) {
+      const r = titleButtonRect(ab), b = botoes[ab]!;
+      const cor = app.confirmAbandon ? C.coral : app.hoverTitle === ab ? C.gold : C.mist;
+      text(ctx, b.label, r.x + r.w / 2, r.y, { align: "center", color: cor, maxW: r.w + 20 });
+      const larg = Math.min(r.w + 20, Math.ceil(measurer(ctx, 8, false)(b.label)));
+      rect(ctx, r.x + r.w / 2 - larg / 2, r.y + 11, larg, 1, cor);
+    }
+    botoes.forEach((b, i) => {
+      if (!b.visible || i === grande || i === ab) return;
+      this.button(titleButtonRect(i), b.label, app.hoverTitle === i ? "hover" : "normal");
+    });
+    // Faixa com o nome e a frase do herói sorteado (da lore).
+    const lore = app.lore.herois[app.heroiDoTitulo];
+    if (lore) {
+      const F = MENU_FRASE;
+      this.painel(F.x, F.y, F.w, F.h, C.night);
+      const cab = wrapLines(measurer(ctx, 8, true), nomeDoHeroi(app.lore, app.heroiDoTitulo ?? "") ?? lore.nome, F.w - 16, 2);
+      cab.forEach((l, k) => text(ctx, l, F.x + 8, F.y + 4 + k * 10, { bold: true, color: C.gold }));
+      const yl = F.y + 5 + cab.length * 10;
+      rect(ctx, F.x + 8, yl, F.w - 16, 1, "#a9791f");
+      wrapLines(measurer(ctx, 8, false), `"${lore.frase}"`, F.w - 16, cab.length > 1 ? 2 : 3).forEach((l, k) => text(ctx, l, F.x + 8, yl + 3 + k * 10, { color: C.mist, shadow: false }));
+    }
+    if (app.notice) text(ctx, app.notice, 300, 257, { align: "center", color: C.gold, maxW: 330 });
   }
 
   /** Aviso discreto da nuvem ("Salvo na nuvem", "Sem conexão") no canto de baixo, em qualquer tela. */
@@ -2777,7 +3000,7 @@ export class Renderer {
   private contaScreen(): void {
     const { ctx } = this;
     const c = this.app.conta!;
-    rect(ctx, 0, 0, W, H, C.sky1);
+    this.fundoDaTelaInicial();
     const titulos: Record<string, string> = {
       entrar: "ENTRAR", criar: "CRIAR CONTA", esqueci: "ESQUECI A SENHA", novaSenha: "SENHA NOVA", apelido: "APELIDO", conta: "CONTA", conflito: "SAVES DIFERENTES",
       carregando: "CARDS OF THE HERO", indisponivel: "CARDS OF THE HERO", primeiroLogin: "PROGRESSO DESTE APARELHO",
@@ -2803,7 +3026,7 @@ export class Renderer {
     const l = c.layout;
     c.campos.forEach((campo, i) => {
       const r = l.campos[i]!;
-      text(ctx, campo.rotulo, r.x, r.y - 10, { color: C.mist, maxW: r.w });
+      text(ctx, campo.rotulo, r.x, r.y - 11, { color: C.mist, maxW: r.w });
       outlined(ctx, r.x, r.y, r.w, r.h, C.ink);
       if (c.foco === i) strokeRect(ctx, r.x, r.y, r.w, r.h, C.gold);
       const mostrado = campo.senha ? "*".repeat(campo.valor.length) : campo.valor;
@@ -2819,7 +3042,7 @@ export class Renderer {
       text(ctx, "Li e aceito os", l.aceite.x + 18, l.aceite.y + 2, { color: C.snow });
       const link = (r: Rect, rotulo: string) => {
         text(ctx, rotulo, r.x, r.y, { color: C.sky, maxW: r.w });
-        rect(ctx, r.x, r.y + 9, Math.min(r.w, measurer(ctx, 8, false)(rotulo)), 1, C.sky);
+        rect(ctx, r.x, r.y + 10, Math.min(r.w, measurer(ctx, 8, false)(rotulo)), 1, C.sky);
       };
       link(l.links.termos, "Termos de Uso");
       link(l.links.privacidade, "Política de Privacidade");
@@ -3057,68 +3280,102 @@ export class Renderer {
     corpo.forEach((l, k) => text(ctx, l, box.x + 5, box.y + 4 + 9 * (k + 1), { color: C.snow }));
   }
 
-  /** Escolha do personagem: um painel por herói, com vida, relíquia inicial e o baralho com que ele começa. */
+  /** A página do herói: retratos no alto, o herói grande à esquerda e, à direita, o painel de bronze com as abas Baralho, Talentos e Feitos. */
   private selectScreen(): void {
     const { ctx, app } = this;
-    const { content } = app;
-    rect(ctx, 0, 0, W, H, C.sky1);
-    text(ctx, "ESCOLHA SEU HERÓI", 16, 6, { size: 12, bold: true, color: C.gold });
-    if (app.hasTitle) this.button(BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
-    // Ascensão e semente (opcionais).
-    text(ctx, "Ascensão", 12, 225, { color: C.snow });
-    this.button(ASC_MINUS, "-", "normal");
-    text(ctx, `${app.ascensionChoice}`, (ASC_MINUS.x + ASC_PLUS.x + ASC_PLUS.w) / 2, 225, { align: "center", color: C.gold, bold: true });
-    this.button(ASC_PLUS, "+", "normal");
-    text(ctx, "Semente", 12, 243, { color: C.snow });
-    this.button(BALANCED_BUTTON, app.balancedMode ? "Equilibrado: SIM" : "Equilibrado: não", app.balancedMode ? "active" : "normal");
-    if (app.balancedMode) text(ctx, "MODO EQUILIBRADO: sem melhorias, Essência nem XP (conta para os Feitos do Herói)", W / 2, 24, { align: "center", color: C.gold });
-    outlined(ctx, SEED_FIELD.x, SEED_FIELD.y, SEED_FIELD.w, SEED_FIELD.h, app.seedFocus ? C.dusk : C.ink);
-    if (app.seedFocus) strokeRect(ctx, SEED_FIELD.x, SEED_FIELD.y, SEED_FIELD.w, SEED_FIELD.h, C.gold);
-    const blink = app.seedFocus && Math.floor(app.time / 400) % 2 === 0 ? "_" : "";
-    text(ctx, app.seedText ? `${app.seedText}${blink}` : app.seedFocus ? blink : "aleatória", SEED_FIELD.x + 4, SEED_FIELD.y + 3, {
-      color: app.seedText ? C.snow : C.slate, maxW: SEED_FIELD.w - 8, shadow: false,
-    });
+    this.fundoDaTelaInicial();
     const chars = app.characters;
-    chars.forEach((ch, i) => this.retratoDaGrade(ch, i, i === app.selected, app.hoverCharacter === i));
+    chars.forEach((c, i) => this.retratoDaFaixa(c, i, i === app.selected, app.hoverCharacter === i));
     const ch = chars[app.selected];
-    if (ch) this.painelDoSelecionado(ch);
-    this.infoAt(246, 340, 272);
+    if (ch) {
+      this.animarHeroiDeTela(ch.id);
+      const livre = personagemLiberado(app.content, app.profile, ch.id);
+      this.heroiGrande(ch.id, 82, 229, 172, !livre);
+      if (!livre) this.cadeado(82, 150);
+      this.painelDoHeroi(ch);
+    }
+    this.rodapeDaSelecao(ch);
+    this.dicaDaSelecao(ch);
+    if (app.cartaAmpliada) this.cartaGrande(app.cartaAmpliada);
+    if (app.notice) text(ctx, app.notice, 8, 233, { color: C.gold, maxW: 180 });
   }
 
-  /** Um quadrado da grade de escolha: o rosto (ou a inicial na cor da classe), a moldura e, se bloqueado, o cadeado. */
-  private retratoDaGrade(ch: CharacterDef, i: number, selecionado: boolean, hover: boolean, nivel?: number): void {
+  /** O herói do título e das páginas: o sprite "parado" animado (escala inteira em pixels de tela, pés no chão) ou, sem sprite, o card de seleção. */
+  private heroiGrande(id: string, cx: number, pes: number, altMax: number, silhueta = false): void {
+    const { ctx } = this;
+    ctx.fillStyle = "rgba(8,10,24,0.42)";
+    ctx.beginPath();
+    ctx.ellipse(cx, pes - 0.5, 30, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.save();
+    if (silhueta) (ctx as unknown as { filter: string }).filter = "brightness(0) opacity(0.78)";
+    const s = this.heroiDeTela(id);
+    if (s) {
+      // Todos os heróis com a mesma altura na tela: a escala (inteira, em pixels de tela por pixel da arte) sai da altura visível do desenho.
+      const vis = ALTURA_VISIVEL_HEROI[this.app.content.characters[id]?.spriteAnimado ?? ""] ?? s.def.ancora.y - 8;
+      const k = Math.max(1, Math.min(Math.floor((altMax * UNIT * this.scale) / vis), Math.round((ALTURA_HEROI_TELA * UNIT * this.scale) / vis)));
+      s.desenhar(ctx, cx, pes, k / this.scale, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale });
+    } else {
+      const ret = this.retratos.get(id);
+      if (ret) {
+        const w = (ret.card.largura * ret.escalaDoCard) / UNIT, h = (ret.card.altura * ret.escalaDoCard) / UNIT;
+        ret.desenharCard(ctx, Math.round(cx - w / 2), Math.round(pes - h), ret.escalaDoCard, UNIT);
+      } else if (!silhueta) {
+        const cor = this.app.content.characters[id]?.cor ?? C.slate;
+        rect(ctx, cx - 24, pes - 70, 48, 70, cor);
+        text(ctx, (this.app.content.characters[id]?.name ?? "?").charAt(0).toUpperCase(), cx, pes - 46, { size: 24, bold: true, align: "center", color: C.ink, shadow: false });
+      }
+    }
+    ctx.restore();
+  }
+
+  /** O sprite animado do herói para as telas de título e de seleção (carrega na primeira vez; null enquanto não chega ou se não tem). */
+  private heroiDeTela(id: string): SpriteAnimado | null {
+    const url = caminhosDoSprite(this.app.content.characters[id]?.spriteAnimado)?.folha;
+    if (!url) return null;
+    const pronto = this.heroisDeTela.get(url);
+    if (pronto) return pronto;
+    if (!this.heroisDeTelaPedidos.has(url)) {
+      this.heroisDeTelaPedidos.add(url);
+      this.carregar(url).then((s) => { s.tocar("parado"); this.heroisDeTela.set(url, s); })
+        .catch((e) => console.warn(`Sprite do herói indisponível: ${e instanceof Error ? e.message : String(e)}`));
+    }
+    return null;
+  }
+
+  /** Anda a animação do herói das telas de fora do combate (o tempo é o do relógio da tela). */
+  private animarHeroiDeTela(id: string): void {
+    const s = this.heroiDeTela(id);
+    const dt = this.heroiTelaT === null ? 0 : this.app.time - this.heroiTelaT;
+    this.heroiTelaT = this.app.time;
+    if (s && !this.app.opcoes.reduzirMovimento) s.atualizar(Math.max(0, Math.min(100, dt)));
+  }
+
+  /** Um quadrado da faixa de retratos: o rosto em moldura de bronze; dourado se selecionado; bloqueado vira silhueta com cadeado. */
+  private retratoDaFaixa(ch: CharacterDef, i: number, selecionado: boolean, hover: boolean): void {
     const { ctx, app } = this;
     const r = characterTileRect(i);
     const locked = !personagemLiberado(app.content, app.profile, ch.id);
-    rect(ctx, r.x, r.y, r.w, r.h, C.ink);
-    rect(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, hover && !selecionado ? C.dusk : C.night);
+    rect(ctx, r.x, r.y, r.w, r.h, hover && !selecionado ? C.dusk : C.night);
     const ret = this.retratos.get(ch.id);
     if (ret?.temRostoDeCombate) {
-      const lado = ret.rostoDeCombate.largura * 2 / UNIT;
+      const lado = (ret.rostoDeCombate.largura * 2) / UNIT;
       ret.desenharRostoDeCombate(ctx, "neutro", r.x + Math.floor((r.w - lado) / 2), r.y + Math.floor((r.h - lado) / 2), 2, UNIT);
     } else if (ret && ret.tamanhosDeIcone.includes("48")) {
-      const lado = this.iconeDe(ch.id, "48", r.x + 2, r.y + 2);
-      void lado;
+      this.iconeDe(ch.id, "48", r.x + Math.floor((r.w - 24) / 2), r.y + Math.floor((r.h - 24) / 2));
     } else {
-      rect(ctx, r.x + 6, r.y + 6, r.w - 12, r.h - 12, ch.cor ?? C.slate);
+      rect(ctx, r.x + 8, r.y + 8, r.w - 16, r.h - 16, ch.cor ?? C.slate);
       text(ctx, ch.name.charAt(0).toUpperCase(), r.x + r.w / 2, r.y + r.h / 2 - 8, { size: 16, bold: true, align: "center", color: C.ink, shadow: false });
     }
-    text(ctx, `${i + 1}`, r.x + 4, r.y + 3, { color: locked ? C.slate : C.mist });
-    if (nivel !== undefined && !locked) {
-      rect(ctx, r.x + 1, r.y + r.h - 12, r.w - 2, 11, "rgba(26,28,44,0.8)");
-      text(ctx, `Nv ${nivel}`, r.x + r.w / 2, r.y + r.h - 10, { align: "center", color: C.gold, shadow: false });
-    }
     if (locked) {
-      ctx.fillStyle = "rgba(26,28,44,0.72)";
-      ctx.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
-      this.cadeado(r.x + r.w / 2, r.y + r.h / 2 - 6);
-      const curta = app.content.unlocks.find((u) => u.reward.type === "character" && u.reward.ids.includes(ch.id))?.curta;
-      if (curta) wrapLines(measurer(ctx, 8, false), curta, r.w - 4, 2).forEach((l, k) => text(ctx, l, r.x + r.w / 2, r.y + r.h - 22 + k * 9, { align: "center", color: C.snow, shadow: true }));
+      rect(ctx, r.x, r.y, r.w, r.h, "rgba(10,12,26,0.93)"); // a silhueta: só o contorno escuro do rosto
+      this.cadeado(r.x + r.w / 2, r.y + r.h / 2 - 3);
     }
+    if (!this.hud.desenhar(ctx, "retrato_moldura", r.x - 2, r.y - 2, r.w + 4, r.h + 4)) strokeRect(ctx, r.x - 1, r.y - 1, r.w + 2, r.h + 2, "#a9791f");
     if (selecionado) {
+      strokeRect(ctx, r.x - 2, r.y - 2, r.w + 4, r.h + 4, C.gold);
       strokeRect(ctx, r.x - 1, r.y - 1, r.w + 2, r.h + 2, C.gold);
-      strokeRect(ctx, r.x, r.y, r.w, r.h, C.gold);
-    } else if (hover) strokeRect(ctx, r.x, r.y, r.w, r.h, locked ? C.slate : C.mist);
+    } else if (hover) strokeRect(ctx, r.x - 1, r.y - 1, r.w + 2, r.h + 2, locked ? C.slate : C.mist);
   }
 
   /** Cadeado em pixel art simples, centrado em (cx, cy). */
@@ -3143,95 +3400,225 @@ export class Renderer {
     ctx.stroke();
   }
 
+  /** Desenha um ícone de pixel art (`#` = pixel pintado) com células de `k` unidades, canto de cima à esquerda em (x, y). */
+  private pixelArt(linhas: readonly string[], x: number, y: number, k: number, cor: string): void {
+    linhas.forEach((l, r) => [...l].forEach((c, q) => { if (c === "#") rect(this.ctx, x + q * k, y + r * k, k, k, cor); }));
+  }
+
   /**
-   * O painel da direita: o card de seleção grande (1x, sem suavização) ou um quadro com o nome, e ao lado o nome inteiro, a função,
-   * a dificuldade (1 a 3 losangos), vida, energia, relíquia inicial, a mecânica própria e o baralho inicial resumido. Abaixo do
-   * card ficam o nível e os talentos. Bloqueado: só o requisito.
+   * O painel de bronze à direita: o nome da classe em destaque, "Nome, título", as abas, a linha de atributos (vida, energia,
+   * relíquia e dificuldade), a mecânica (duas ou três linhas, sem cortar) e o conteúdo da aba (o baralho inicial em cartas reais, ou os feitos).
    */
-  private painelDoSelecionado(ch: CharacterDef): void {
+  private painelDoHeroi(ch: CharacterDef): void {
     const { ctx, app } = this;
     const { content } = app;
     const P = SELECT_DETAIL;
-    outlined(ctx, P.x, P.y, P.w, P.h, C.night);
+    this.painel(P.x, P.y, P.w, P.h, C.night);
     const locked = !personagemLiberado(content, app.profile, ch.id);
-    const ret = this.retratos.get(ch.id);
-    // Coluna do card (esquerda).
-    const cx = P.x + 6, cy = P.y + 6;
-    let cw = 68, chh = 118;
-    if (ret) {
-      cw = (ret.card.largura * ret.escalaDoCard) / UNIT;
-      chh = (ret.card.altura * ret.escalaDoCard) / UNIT;
-      rect(ctx, cx - 2, cy - 2, cw + 4, chh + 4, locked ? C.slate : C.gold);
-      rect(ctx, cx - 1, cy - 1, cw + 2, chh + 2, C.ink);
-      ret.desenharCard(ctx, cx, cy, ret.escalaDoCard, UNIT);
-      if (locked) { ctx.fillStyle = "rgba(26,28,44,0.75)"; ctx.fillRect(cx, cy, cw, chh); this.cadeado(cx + cw / 2, cy + chh / 2); }
-    } else {
-      rect(ctx, cx - 2, cy - 2, cw + 4, chh + 4, locked ? C.slate : C.gold);
-      rect(ctx, cx - 1, cy - 1, cw + 2, chh + 2, C.ink);
-      rect(ctx, cx, cy, cw, chh, locked ? C.dusk : C.night);
-      if (locked) this.cadeado(cx + cw / 2, cy + chh / 2);
-      else {
-        rect(ctx, cx + 14, cy + 26, cw - 28, cw - 28, ch.cor ?? C.slate);
-        text(ctx, ch.name.charAt(0).toUpperCase(), cx + cw / 2, cy + 26 + (cw - 28) / 2 - 10, { size: 20, bold: true, align: "center", color: C.ink, shadow: false });
-        wrapLines(measurer(ctx, 8, true), ch.name, cw - 8, 3).forEach((l, k) => text(ctx, l, cx + cw / 2, cy + 82 + k * 9, { align: "center", color: C.gold, bold: true }));
-      }
-    }
-    // Coluna de texto (direita).
-    const tx = cx + cw + 10, tw = P.x + P.w - tx - 6;
-    text(ctx, ch.name, tx, P.y + 6, { size: 12, bold: true, color: locked ? C.slate : C.gold, maxW: tw });
+    // Faixa com o nome da classe e, numa linha própria logo abaixo, "Nome, título" (da lore).
+    const nome = ch.name;
+    const larguraNome = Math.min(P.w - 12, Math.ceil(measurer(ctx, 12, true)(nome)) + 24);
+    const faixa = { x: P.x + 6, y: P.y + 4, w: larguraNome, h: 17 };
+    rect(ctx, faixa.x, faixa.y, faixa.w, faixa.h, locked ? C.dusk : "#5b1f2c");
+    strokeRect(ctx, faixa.x, faixa.y, faixa.w, faixa.h, locked ? C.slate : C.gold);
+    text(ctx, nome, faixa.x + faixa.w / 2, faixa.y + 0.5, { size: 12, bold: true, align: "center", color: locked ? C.mist : C.gold, maxW: faixa.w - 6 });
+    const lore = locked ? "" : nomeDoHeroi(app.lore, ch.id);
+    if (lore) text(ctx, lore, P.x + 8, P.y + 23, { bold: true, color: C.snow, maxW: P.w - 16 });
     if (locked) {
-      text(ctx, "BLOQUEADO", tx, P.y + 24, { size: 12, bold: true, color: C.mist });
-      const why = content.unlocks.find((u) => u.reward.type !== "ascension" && u.reward.ids.includes(ch.id));
-      wrapLines(measurer(ctx, 8, false), why?.description ?? "", tw, 5).forEach((l, k) => text(ctx, l, tx, P.y + 42 + k * 10, { color: C.mist }));
-      this.button(SELECT_PLAY_BUTTON, "Bloqueado", "off");
+      this.painelBloqueadoDaSelecao(ch);
       return;
     }
-    let y = P.y + 20;
-    // Lore: "Nome, título" e a frase do herói, logo abaixo do nome da classe.
-    const nomeLore = nomeDoHeroi(app.lore, ch.id);
-    if (nomeLore) {
-      text(ctx, nomeLore, tx, y, { bold: true, color: C.snow, maxW: tw });
-      const frase = wrapLines(measurer(ctx, 8, false), `"${app.lore.herois[ch.id]!.frase}"`, tw, 2);
-      frase.forEach((l, k) => text(ctx, l, tx, y + 10 + k * 9, { color: C.mist }));
-      y += 11 + frase.length * 9;
-    }
-    if (ch.funcao) text(ctx, ch.funcao, tx, y, { color: C.mist, maxW: tw });
-    y += 11;
-    text(ctx, "Dificuldade", tx, y, { color: C.snow });
-    for (let d = 0; d < 3; d++) this.diamante(tx + 58 + d * 9, y + 4, 3.5, d < (ch.dificuldade ?? 1));
-    text(ctx, `PV ${ch.maxHp}  Energia ${ch.maxEnergy}`, tx + 92, y, { color: C.lime });
-    y += 12;
+    // Abas.
+    const nomes = ["Baralho", "Talentos", "Feitos", "Santuário"];
+    nomes.forEach((n, t) => {
+      const r = selectTabRect(t);
+      const sel = app.heroTab === t;
+      rect(ctx, r.x, r.y, r.w, r.h, sel ? C.teal : C.ink);
+      strokeRect(ctx, r.x, r.y, r.w, r.h, sel ? C.gold : "#a9791f");
+      text(ctx, n, r.x + r.w / 2, r.y + 1.5, { align: "center", color: sel ? C.gold : C.snow, maxW: r.w - 4, shadow: false });
+    });
+    // Atributos: vida, energia, relíquia inicial (dica completa ao passar o mouse ou tocar) e dificuldade.
+    const ay = P.y + 48, x0 = P.x + 8;
+    this.pixelArt(["..#.#..", ".#####.", ".#####.", "..###..", "...#..."], x0, ay + 3, 1.5, C.rose);
+    text(ctx, `${ch.maxHp}`, x0 + 14, ay + 1.5, { color: C.lime });
+    rect(ctx, x0 + 38, ay + 1, 1, 12, C.slate);
+    this.pixelArt(["...##", "..##.", ".##..", "#####", "..##.", ".##..", ".#..."], x0 + 43, ay + 2, 1.5, C.gold);
+    text(ctx, `${ch.maxEnergy}`, x0 + 55, ay + 1.5, { color: C.gold });
+    rect(ctx, x0 + 68, ay + 1, 1, 12, C.slate);
     const relic = ch.startingRelic ? content.relics[ch.startingRelic] : undefined;
+    const fimDoNome = P.x + P.w - 52;
     if (relic) {
-      this.relicChip({ x: tx, y: y - 2, w: 14, h: 14 }, relic, false);
-      text(ctx, relic.name, tx + 18, y + 2, { color: C.snow, maxW: tw - 18 });
-      const desc = wrapLines(measurer(ctx, 8, false), relic.description ?? "", tw, 2);
-      desc.forEach((l, k) => text(ctx, l, tx, y + 15 + k * 9, { color: C.mist }));
-      y += 15 + desc.length * 9 + 3;
+      this.relicChip({ x: x0 + 74, y: ay - 1, w: 16, h: 16 }, relic, app.hoverDica === "relic");
+      const nomeRel = wrapLines(measurer(ctx, 8, false), relic.name, fimDoNome - (x0 + 94) - 2, 2);
+      nomeRel.forEach((l, k) => text(ctx, l, x0 + 94, ay + (nomeRel.length === 1 ? 1.5 : -3 + k * 9), { color: C.snow }));
     }
-    if (ch.description) {
-      text(ctx, "Mecânica", tx, y, { color: C.gold });
-      const mec = wrapLines(measurer(ctx, 8, false), ch.description, tw, 3);
-      mec.forEach((l, k) => text(ctx, l, tx, y + 10 + k * 9, { color: C.snow }));
-      y += 10 + mec.length * 9 + 3;
+    rect(ctx, fimDoNome + 2, ay + 1, 1, 12, C.slate);
+    for (let d = 0; d < 3; d++) this.diamante(P.x + P.w - 38 + d * 14, ay + 7, 5, d < (ch.dificuldade ?? 1));
+    // Mecânica: inteira, em até três linhas (a dica repete o texto).
+    if (ch.description) wrapLines(measurer(ctx, 8, false), ch.description, P.w - 16, 3).forEach((l, k) => text(ctx, l, P.x + 8, P.y + 65 + k * 9, { color: C.mist, shadow: false }));
+    // Conteúdo da aba.
+    const D = SELECT_DECK;
+    rect(ctx, D.x - 1, D.y - 1, D.w + 2, D.h + 2, "#a9791f");
+    rect(ctx, D.x, D.y, D.w, D.h, C.ink);
+    const titulo = app.heroTab === 2 ? "Feitos" : "Baralho inicial";
+    const tw = Math.ceil(measurer(ctx, 8, true)(titulo)) + 16;
+    rect(ctx, D.x + D.w / 2 - tw / 2, D.y - 7, tw, 13, C.teal);
+    strokeRect(ctx, D.x + D.w / 2 - tw / 2, D.y - 7, tw, 13, C.gold);
+    text(ctx, titulo, D.x + D.w / 2, D.y - 5.5, { align: "center", bold: true, color: C.gold, shadow: false });
+    if (app.heroTab === 2) this.feitosDoHeroi(ch);
+    else this.baralhoInicial(ch);
+  }
+
+  /** Painel de um herói bloqueado: o que falta para liberar. */
+  private painelBloqueadoDaSelecao(ch: CharacterDef): void {
+    const { ctx, app } = this;
+    const P = SELECT_DETAIL;
+    const D = SELECT_DECK;
+    text(ctx, "BLOQUEADO", P.x + 8, P.y + 32, { size: 12, bold: true, color: C.mist });
+    const why = app.content.unlocks.find((u) => u.reward.type !== "ascension" && u.reward.ids.includes(ch.id));
+    wrapLines(measurer(ctx, 8, false), why?.description ?? "", P.w - 16, 6).forEach((l, k) => text(ctx, l, P.x + 8, P.y + 52 + k * 11, { color: C.mist }));
+    rect(ctx, D.x, D.y + 24, D.w, D.h - 24, C.ink);
+    this.cadeado(D.x + D.w / 2, D.y + 62);
+  }
+
+  /** O baralho inicial em mini-cartas de verdade (arte, nome e custo), com "x4" nas repetidas; clicar mostra a carta grande. */
+  private baralhoInicial(ch: CharacterDef): void {
+    const { ctx, app } = this;
+    const contagem = new Map<string, number>();
+    for (const id of ch.starterDeck) contagem.set(id, (contagem.get(id) ?? 0) + 1);
+    const itens = [...contagem];
+    itens.forEach(([id, n], i) => {
+      const def = app.content.cards[id];
+      if (def) this.miniCarta(def, miniCartaRect(i, itens.length), n);
+    });
+    void ctx;
+  }
+
+  /** Uma mini-carta: a ilustração, o orbe de custo, o nome na fita e, se repetida, o "x4". */
+  private miniCarta(def: CardDef, r: Rect, qtd: number): void {
+    const { ctx } = this;
+    const borda = def.rarity === "rare" ? C.gold : def.rarity === "uncommon" ? C.sky : "#a9791f";
+    rect(ctx, r.x, r.y, r.w, r.h, borda);
+    rect(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, C.dusk);
+    const ax = r.x + 1, ay = r.y + 1, aw = r.w - 2, ah = r.h - 2 - 22;
+    const img = this.sprites.get(arteDaCarta(def));
+    if (img && img.naturalWidth > 0) {
+      const sw = Math.min(img.naturalWidth, Math.round(img.naturalHeight * (aw / ah))); // recorte central, sem esticar
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, Math.floor((img.naturalWidth - sw) / 2), 0, sw, img.naturalHeight, ax, ay, aw, ah);
+      ctx.restore();
+    } else rect(ctx, ax, ay, aw, ah, TYPE_COLOR[def.type]);
+    // Orbe de custo.
+    disc(ctx, r.x + 8, r.y + 8, 6, C.ink);
+    disc(ctx, r.x + 8, r.y + 8, 5, C.blue);
+    text(ctx, `${def.cost}`, r.x + 8, r.y + 4.5, { align: "center", color: C.snow, compacto: true, shadow: false });
+    // Fita com o nome (até duas linhas).
+    const fy = ay + ah;
+    rect(ctx, ax, fy, aw, 22, "#d9a05b");
+    strokeRect(ctx, ax, fy, aw, 22, "#7a4a1f");
+    const nome = wrapLines(measurer(ctx, 8, false), def.name, aw, 2);
+    nome.forEach((l, k) => text(ctx, l, ax + aw / 2, fy + (nome.length === 1 ? 5.5 : 0.5 + k * 10), { align: "center", color: C.ink, shadow: false, maxW: aw }));
+    // "x4" no canto de cima da arte.
+    if (qtd > 1) {
+      const bx = r.x + r.w - 21, by = r.y + 3;
+      rect(ctx, bx, by, 18, 12, C.ink);
+      strokeRect(ctx, bx, by, 18, 12, "#a9791f");
+      text(ctx, `x${qtd}`, bx + 9, by + 1.5, { align: "center", color: C.snow, shadow: false });
     }
-    const counts = new Map<string, number>();
-    for (const id of ch.starterDeck) counts.set(id, (counts.get(id) ?? 0) + 1);
-    const baralho = [...counts].map(([id, n]) => `${n}x ${content.cards[id]!.name}`).join(", ");
-    text(ctx, `Baralho (${ch.starterDeck.length})`, tx, y, { color: C.gold });
-    wrapLines(measurer(ctx, 8, false), baralho, tw, 2).forEach((l, k) => text(ctx, l, tx, y + 10 + k * 9, { color: C.mist }));
-    // Nível e talentos, sob o card.
-    const ly = cy + chh + 6;
-    if (app.balancedMode) text(ctx, "Equilibrado: sem nível", cx, ly, { color: C.slate, maxW: cw + 8 });
-    else {
-      const pts = talentPoints(content, app.profile, ch.id);
-      const todos = talentsOf(content, ch.id);
-      const comprados = todos.filter((t) => talentLevel(app.profile, ch.id, t.id) > 0).length;
-      text(ctx, `Nv ${levelFromXp(content, app.profile.xp[ch.id] ?? 0)}`, cx, ly, { color: C.snow });
-      text(ctx, `Talentos ${comprados}/${todos.length}`, cx, ly + 9, { color: C.mist, maxW: cw + 8 });
-      if (pts.free > 0) text(ctx, `${pts.free} ponto${pts.free > 1 ? "s" : ""} livre${pts.free > 1 ? "s" : ""}`, cx, ly + 18, { color: C.lime, maxW: cw + 8 });
+  }
+
+  /** A carta do baralho inicial em tamanho grande, por cima da tela (clique ou Esc fecha). */
+  private cartaGrande(id: string): void {
+    const { ctx, app } = this;
+    const def = app.content.cards[id];
+    if (!def) return;
+    ctx.fillStyle = "rgba(8,10,24,0.72)";
+    ctx.fillRect(0, 0, W, H);
+    const esc = 2;
+    this.bigCard(def, Math.round((W - CARD_W * esc) / 2), Math.round((H - CARD_H * esc) / 2), esc, { dim: false, selected: false });
+    text(ctx, "Clique para fechar", W / 2, H - 14, { align: "center", color: C.mist });
+  }
+
+  /** Aba "Feitos": o progresso do herói (nível, melhor run, vitórias, talentos) e os marcos ligados a ele. */
+  private feitosDoHeroi(ch: CharacterDef): void {
+    const { ctx, app } = this;
+    const { content, profile } = app;
+    const D = SELECT_DECK;
+    const x = D.x + 8;
+    let y = D.y + 10;
+    const linha = (t: string, cor: string = C.snow) => { text(ctx, t, x, y, { color: cor, maxW: D.w - 16, shadow: false }); y += 11; };
+    const p = levelProgress(content, profile.xp[ch.id] ?? 0);
+    linha(app.balancedMode ? "Modo Equilibrado: sem nível" : `Nível ${p.level}${p.needed === null ? " (máximo)" : `  ${p.into}/${p.needed} XP`}`, C.gold);
+    const best = profile.best[ch.id];
+    linha(`Run mais longe: ${best ? `ato ${best.act}${best.won ? " (vitória)" : ""}` : "nenhuma ainda"}  ·  Vitórias: ${profile.wins[ch.id] ?? 0}`);
+    const todos = talentsOf(content, ch.id);
+    const comprados = todos.filter((t) => talentLevel(profile, ch.id, t.id) > 0).length;
+    const pts = talentPoints(content, profile, ch.id);
+    linha(`Talentos ${comprados}/${todos.length}${pts.free > 0 ? `  ·  ${pts.free} ponto${pts.free > 1 ? "s" : ""} livre${pts.free > 1 ? "s" : ""}` : ""}`, pts.free > 0 ? C.lime : C.mist);
+    const marcos = content.unlocks.filter((u) => u.character === ch.id || (u.reward.type === "character" && u.reward.ids.includes(ch.id)));
+    if (marcos.length === 0) linha("Sem marcos próprios ainda.", C.mist);
+    for (const u of marcos.slice(0, 4)) {
+      const feito = profile.unlocked.includes(u.id);
+      linha(`${feito ? "✔" : "·"} ${u.name}${feito ? "" : `: ${u.curta ?? u.description}`}`, feito ? C.lime : C.mist);
     }
-    this.button(SELECT_PLAY_BUTTON, "Jogar (Enter)", app.hoverPlay ? "hover" : "normal");
+  }
+
+  /** Pé da seleção: Voltar, semente (ícone e campo), Equilibrado, Ascensão (- 0 +) e Jogar. */
+  private rodapeDaSelecao(ch: CharacterDef | undefined): void {
+    const { ctx, app } = this;
+    if (app.hasTitle) this.button(SELECT_BACK, "Voltar", app.hoverBack ? "hover" : "normal");
+    // Semente: ícone e, ao lado, o campo.
+    this.painel(SEED_ICON.x - 1, SEED_ICON.y - 1, SEED_ICON.w + 2, SEED_ICON.h + 2, C.night);
+    this.pixelArt(["....##.", "...##..", "..###..", ".#####.", ".#####.", "..###..", "...#..."], SEED_ICON.x + 2, SEED_ICON.y + 2.5, 1.4, C.lime);
+    outlined(ctx, SEED_FIELD.x, SEED_FIELD.y, SEED_FIELD.w, SEED_FIELD.h, app.seedFocus ? C.dusk : C.ink);
+    if (app.seedFocus) strokeRect(ctx, SEED_FIELD.x, SEED_FIELD.y, SEED_FIELD.w, SEED_FIELD.h, C.gold);
+    const pisca = app.seedFocus && Math.floor(app.time / 400) % 2 === 0 ? "_" : "";
+    text(ctx, app.seedText ? `${app.seedText}${pisca}` : app.seedFocus ? pisca : "aleatória", SEED_FIELD.x + 3, SEED_FIELD.y + 1.5, {
+      color: app.seedText ? C.snow : C.slate, maxW: SEED_FIELD.w - 6, shadow: false,
+    });
+    this.button(BALANCED_BUTTON, "Equil.", app.balancedMode ? "active" : "normal");
+    // Ascensão.
+    this.painel(ASC_BOX.x, ASC_BOX.y, ASC_BOX.w, ASC_BOX.h, C.night);
+    text(ctx, "Ascensão", ASC_BOX.x + 6, ASC_BOX.y + 3.5, { color: C.snow });
+    this.hud.desenhar(ctx, "botao_quadrado_normal", ASC_MINUS.x, ASC_MINUS.y, ASC_MINUS.w, ASC_MINUS.h) || outlined(ctx, ASC_MINUS.x, ASC_MINUS.y, ASC_MINUS.w, ASC_MINUS.h, C.teal);
+    text(ctx, "-", ASC_MINUS.x + ASC_MINUS.w / 2, ASC_MINUS.y + 1.5, { align: "center", color: C.snow });
+    text(ctx, `${app.ascensionChoice}`, (ASC_MINUS.x + ASC_MINUS.w + ASC_PLUS.x) / 2, ASC_BOX.y + 3.5, { align: "center", color: C.gold, bold: true });
+    this.hud.desenhar(ctx, "botao_quadrado_normal", ASC_PLUS.x, ASC_PLUS.y, ASC_PLUS.w, ASC_PLUS.h) || outlined(ctx, ASC_PLUS.x, ASC_PLUS.y, ASC_PLUS.w, ASC_PLUS.h, C.teal);
+    text(ctx, "+", ASC_PLUS.x + ASC_PLUS.w / 2, ASC_PLUS.y + 1.5, { align: "center", color: C.snow });
+    const livre = !!ch && personagemLiberado(app.content, app.profile, ch.id);
+    const jogar = SELECT_PLAY_BUTTON;
+    const estado = !livre ? "desligado" : app.hoverPlay ? "hover" : "normal";
+    if (!this.hud.desenhar(ctx, `botao_grande_${estado}`, jogar.x, jogar.y, jogar.w, jogar.h)) outlined(ctx, jogar.x, jogar.y, jogar.w, jogar.h, livre ? C.teal : C.slate);
+    text(ctx, livre ? "Jogar" : "Bloqueado", jogar.x + jogar.w / 2, jogar.y + 3, { size: 12, bold: true, align: "center", color: livre ? C.gold : C.mist, maxW: jogar.w - 8 });
+  }
+
+  /** Dica de texto inteiro (relíquia ou mecânica) sob o mouse ou do último toque, e a dica do herói bloqueado sob o mouse. */
+  private dicaDaSelecao(ch: CharacterDef | undefined): void {
+    const { ctx, app } = this;
+    if (!ch) return;
+    const hoje = app.hoverDica ?? app.dicaFixa;
+    let titulo = "", corpo = "", ancora: Rect | null = null;
+    if (hoje === "relic" && ch.startingRelic) {
+      const rel = app.content.relics[ch.startingRelic];
+      if (rel) { titulo = rel.name; corpo = rel.description ?? ""; ancora = SELECT_RELIC; }
+    } else if (hoje === "mecanica" && ch.description) { titulo = "Mecânica"; corpo = ch.description; ancora = SELECT_MECANICA; }
+    else if (app.hoverCharacter >= 0) {
+      const h = app.characters[app.hoverCharacter];
+      if (h && !personagemLiberado(app.content, app.profile, h.id)) {
+        titulo = `${h.name} (bloqueado)`;
+        corpo = app.content.unlocks.find((u) => u.reward.type === "character" && u.reward.ids.includes(h.id))?.description ?? "";
+        ancora = characterTileRect(app.hoverCharacter);
+      }
+    }
+    if (!ancora || !corpo) return;
+    const linhas = wrapLines(measurer(ctx, 8, false), corpo, 170, 7);
+    const w = 182, h = 18 + linhas.length * 11;
+    const box = placeTooltip(ancora, { w, h }, []);
+    rect(ctx, box.x - 1, box.y - 1, box.w + 2, box.h + 2, C.gold);
+    rect(ctx, box.x, box.y, box.w, box.h, C.ink);
+    text(ctx, titulo, box.x + 6, box.y + 4, { bold: true, color: C.gold });
+    linhas.forEach((l, k) => text(ctx, l, box.x + 6, box.y + 4 + 11 * (k + 1), { color: C.snow }));
   }
 
   /** O ícone do personagem (32 ou 48 pixels), se ele tem retratos; devolve o tamanho desenhado em unidades (ou 0). */
@@ -3282,15 +3669,6 @@ export class Renderer {
     text(ctx, "Clique para continuar", W / 2, 236, { align: "center", color: C.mist });
   }
 
-  /** A grade 3x3 de retratos das telas de personagem e de talentos (a mesma da escolha de herói), com o nível embaixo de cada um. */
-  private gradeComNiveis(): void {
-    const { app } = this;
-    app.characters.slice(0, 9).forEach((ch, i) => {
-      const nivel = levelProgress(app.content, app.profile.xp[ch.id] ?? 0).level;
-      this.retratoDaGrade(ch, i, i === app.viewIndex, app.hoverCharacter === i, nivel);
-    });
-  }
-
   /** Painel do personagem bloqueado: o nome e o que falta para liberar. */
   private painelBloqueado(ch: CharacterDef): void {
     const { ctx, app } = this;
@@ -3299,21 +3677,6 @@ export class Renderer {
     text(ctx, "BLOQUEADO", P.x + 8, P.y + 24, { size: 12, bold: true, color: C.mist });
     const why = app.content.unlocks.find((u) => u.reward.type !== "ascension" && u.reward.ids.includes(ch.id));
     wrapLines(measurer(ctx, 8, false), why?.description ?? "", P.w - 16, 8).forEach((l, k) => text(ctx, l, P.x + 8, P.y + 44 + k * 10, { color: C.mist }));
-  }
-
-  /** Nome, nível, barra de XP e pontos livres, no alto do painel da direita (as telas de personagem e de talentos usam). */
-  private cabecalhoDoPersonagem(ch: CharacterDef): void {
-    const { ctx, app } = this;
-    const { content, profile } = app;
-    const P = SELECT_DETAIL;
-    const p = levelProgress(content, profile.xp[ch.id] ?? 0);
-    const pts = talentPoints(content, profile, ch.id);
-    text(ctx, `${ch.name}  —  NÍVEL ${p.level}`, P.x + 8, P.y + 4, { size: 12, bold: true, color: C.gold, maxW: P.w - 16 });
-    const barW = 150;
-    rect(ctx, P.x + 8, P.y + 22, barW, 7, C.ink);
-    rect(ctx, P.x + 8, P.y + 22, Math.round(barW * (p.needed === null ? 1 : Math.min(1, p.into / p.needed))), 7, C.lime);
-    text(ctx, p.needed === null ? "Nível máximo" : `${p.into}/${p.needed} XP`, P.x + 8 + barW + 8, P.y + 21, { color: C.snow, maxW: P.w - barW - 24 });
-    text(ctx, `Pontos de Talento: ${pts.free} livres (${pts.spent}/${pts.earned} gastos)`, P.x + 8, P.y + 33, { color: pts.free > 0 ? C.lime : C.mist, maxW: P.w - 16 });
   }
 
   /** Rolagem num retângulo: o que for desenhado em `fn` fica cortado na área, e a barra de rolagem aparece se não couber. */
@@ -3329,34 +3692,6 @@ export class Renderer {
     if (!barra) return;
     outlined(ctx, barra.trilha.x - 1, barra.trilha.y - 1, barra.trilha.w + 2, barra.trilha.h + 2, C.ink);
     rect(ctx, barra.polegar.x, barra.polegar.y, barra.polegar.w, barra.polegar.h, C.gold);
-  }
-
-  /** Personagem: grade de retratos à esquerda; à direita nível, XP, Pontos de Talento e os talentos já comprados. */
-  private characterScreen(): void {
-    const { ctx, app } = this;
-    const { content, profile } = app;
-    rect(ctx, 0, 0, W, H, C.sky1);
-    text(ctx, "PERSONAGEM", 16, 6, { size: 12, bold: true, color: C.gold });
-    this.button(BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
-    this.gradeComNiveis();
-    const ch = app.viewed;
-    const P = SELECT_DETAIL;
-    outlined(ctx, P.x, P.y, P.w, P.h, C.night);
-    if (!app.viewedLiberado) {
-      this.painelBloqueado(ch);
-      this.infoAt(246, W / 2);
-      return;
-    }
-    this.cabecalhoDoPersonagem(ch);
-    const best = profile.best[ch.id];
-    text(ctx, `Run mais longe: ${best ? `ato ${best.act}${best.won ? " (vitória)" : ""}` : "nenhuma ainda"}`, P.x + 8, P.y + 47, { color: C.mist, maxW: P.w - 16 });
-    text(ctx, `Vitórias: ${profile.wins[ch.id] ?? 0}`, P.x + 8, P.y + 58, { color: C.mist });
-    text(ctx, "Talentos ativos", P.x + 8, P.y + 76, { color: C.gold });
-    const active = talentsOf(content, ch.id).filter((t) => talentLevel(profile, ch.id, t.id) > 0);
-    if (active.length === 0) text(ctx, "Nenhum ainda: gaste os pontos na árvore.", P.x + 8, P.y + 90, { color: C.mist, maxW: P.w - 16 });
-    active.forEach((t, i) => text(ctx, `${t.name} ${talentLevel(profile, ch.id, t.id)}/${t.costs.length}`, P.x + 8, P.y + 90 + i * 12, { color: C.snow, maxW: P.w - 16 }));
-    this.button(CHAR_TALENTS_BUTTON, "Árvore de talentos (T)", app.hoverAction === 0 ? "hover" : "normal");
-    this.infoAt(246, W / 2);
   }
 
   /** Tela de talentos: faixa com todos os personagens no alto, o cabeçalho do escolhido e a árvore (ou a lista) numa área que rola. */
@@ -3377,7 +3712,7 @@ export class Renderer {
       if (sel) strokeRect(ctx, r.x, r.y, r.w, r.h, C.gold);
       else if (app.hoverCharacter === i) strokeRect(ctx, r.x, r.y, r.w, r.h, C.mist);
       const livres = livre ? talentPoints(content, profile, c.id).free : 0;
-      text(ctx, `${i + 1} ${c.name}`, r.x + 3, r.y + 2, { color: !livre ? C.slate : sel ? C.gold : C.snow, maxW: r.w - 6, shadow: false });
+      text(ctx, `${i + 1} ${c.name}`, r.x + 3, r.y + 0.5, { color: !livre ? C.slate : sel ? C.gold : C.snow, maxW: r.w - 6, shadow: false });
       if (livre) text(ctx, `Nv ${levelProgress(content, profile.xp[c.id] ?? 0).level}${livres > 0 ? ` +${livres}` : ""}`, r.x + 3, r.y + 9, { color: livres > 0 ? C.lime : C.mist, maxW: r.w - 6, shadow: false });
     });
     if (!app.viewedLiberado) {
@@ -3393,7 +3728,7 @@ export class Renderer {
     const talentos = talentsOf(content, ch.id);
     const layout = app.talentLayout;
     const arvore = treeOf(content, ch.id);
-    if (arvore) arvore.branches.forEach((b, c) => text(ctx, b.name.toUpperCase(), layout.columns[c]!, 49, { align: "center", color: C.gold, shadow: false }));
+    if (arvore) arvore.branches.forEach((b, c) => text(ctx, b.name, layout.columns[c]!, 49, { align: "center", color: C.gold, shadow: false }));
     const medida = measurer(ctx, 8, false);
     const dy = -app.talentScroll;
     this.rolavel(TALENT_VIEW, layout.height, app.talentScroll, () => {
@@ -3443,7 +3778,7 @@ export class Renderer {
     const { content, profile } = app;
     rect(ctx, 0, 0, W, H, C.sky1);
     text(ctx, "SANTUÁRIO DO HERÓI", 16, 6, { size: 12, bold: true, color: C.gold });
-    text(ctx, `Essência: ${profile.essence}`, 290, 8, { color: C.gold, align: "right" });
+    text(ctx, `Essência: ${profile.essence}`, 280, 8, { color: C.gold, align: "right" });
     this.button(RESET_BUTTON, app.confirmReset ? "Confirmar? (R)" : "Resetar (R)", app.confirmReset ? "active" : app.hoverAction === 1 ? "hover" : "normal");
     this.button(BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
     this.rolavel(LIST_VIEW, content.progression.workshop.length * LIST_ROW_H, app.listScroll, () => content.progression.workshop.forEach((w, i) => {
@@ -3579,8 +3914,8 @@ export class Renderer {
       for (const node of floor) this.mapNode(node, sizes[node.floor - 1]!, visited, here, reachable);
     }
     // Legenda
-    wrapLines(measurer(ctx, 8, false), `Ato ${run.act}: ${app.content.acts[run.act - 1]!.name}`, 90, 3).forEach((l, i) =>
-      text(ctx, l, 6, 22 + i * 9, { color: C.gold }));
+    wrapLines(measurer(ctx, 8, false), `Ato ${run.act}: ${app.content.acts[run.act - 1]!.name}`, 74, 3).forEach((l, i) =>
+      text(ctx, l, 6, 22 + i * 10, { color: C.gold })); // 74: os números dos andares (dígitos largos) começam em x = 82
     (["combat", "elite", "rest", "shop", "event", "treasure", "boss"] as const).forEach((t, i) => {
       const y = 189 + i * 11;
       outlined(ctx, 8, y, 9, 9, ROOM_COLOR[t]);
@@ -3595,7 +3930,7 @@ export class Renderer {
     app.infoLines().slice(0, 2).forEach((l, i) => {
       for (const part of wrapLines(measure, l, 98, 5)) {
         text(ctx, part, 376, y, { color: i === 0 ? C.gold : C.snow });
-        y += 9;
+        y += 10;
       }
       y += 3;
     });
@@ -3771,7 +4106,7 @@ export class Renderer {
     const ev = run.event!;
     const def = content.events[ev.id]!;
     this.plainBackground("evento");
-    text(ctx, def.name.toUpperCase(), W / 2, 22, { size: 12, bold: true, align: "center", color: C.gold });
+    text(ctx, def.name, W / 2, 22, { size: 12, bold: true, align: "center", color: C.gold });
     const prompt = ev.prompt;
 
     if (ev.chosen === null) {
@@ -3909,9 +4244,11 @@ function disc(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, 
 /** Fonte do jogo em pixels da carta montada (8 e 16 px ficam nítidos: a fonte é desenhada numa grade de 8). */
 /** Fonte do texto das cartas (nome em negrito). */
 const fonteDaCarta = (px: number, negrito: boolean) => `${negrito ? "bold " : ""}${px}px ${FONTE_DAS_CARTAS}`;
-const fontePx = (px: number) => `${px}px ${FONT_FAMILY}`;
+/** Fonte dos dígitos (Silkscreen) num tamanho em px. */
+const fontePx = (px: number) => `${px}px ${FONTE_DOS_DIGITOS}`;
 
-const fontFor = (size: number, bold: boolean) => `${bold ? "bold " : ""}${snapSize(size)}px ${FONT_FAMILY}`;
+const fontFor = (size: number, bold: boolean) => `${bold ? "bold " : ""}${snapSize(size)}px ${FONTE_DAS_CARTAS}`;
+const fonteDosDigitos = (size: number, bold: boolean) => `${bold ? "bold " : ""}${tamanhoDosDigitos(snapSize(size))}px ${FONTE_DOS_DIGITOS}`;
 
 /** Medidor de largura de texto no tamanho e peso dados. */
 /** Leva uma medida em unidades de tela ao pixel interno inteiro mais próximo (1 unidade = UNIT pixels internos). */
@@ -3926,11 +4263,45 @@ const ESPECTRAL_FORTE = "#2fc98a";
 /** Linhas da descrição de um talento na árvore (a linha de cima é o nome, o nível e o custo). */
 export const DESCRICAO_TALENTO_LINHAS = 2;
 
+/**
+ * Avanço de cada caractere, em unidades de tela, arredondado ao pixel da fonte (1/11 do corpo nas letras, 1/8 nos
+ * dígitos). Assim cada letra cai numa posição inteira da grade, sem os meios-pixels do espaçamento original e sem
+ * kerning nem ligaduras ("fi" vira um "A" na Pixelify): o texto é desenhado caractere a caractere.
+ */
+const AVANCOS = new WeakMap<object, Map<string, number>>();
+function avanco(ctx: CanvasRenderingContext2D, ch: string, fonte: string, pixel: number): number {
+  let m = AVANCOS.get(ctx);
+  if (!m) AVANCOS.set(ctx, (m = new Map()));
+  const k = `${fonte}|${ch}`;
+  let v = m.get(k);
+  if (v === undefined) {
+    ctx.font = fonte;
+    v = Math.max(pixel, Math.round(ctx.measureText(ch).width / pixel) * pixel);
+    m.set(k, v);
+  }
+  return v;
+}
+
+/** Fonte e pixel (em unidades) do trecho: letras na Pixelify Sans, dígitos na Silkscreen. */
+function fonteDoTrecho(size: number, bold: boolean, digitos: boolean, compacto = false): { fonte: string; pixel: number } {
+  // Compacto (só números, como o "3/3" do orbe): tudo em Silkscreen de 8 unidades (16 px internos, pixel de 1 unidade).
+  if (compacto) return { fonte: `${bold ? "bold " : ""}8px ${FONTE_DOS_DIGITOS}`, pixel: 1 };
+  const t = snapSize(size);
+  return digitos ? { fonte: fonteDosDigitos(size, bold), pixel: tamanhoDosDigitos(t) / 8 } : { fonte: fontFor(size, bold), pixel: t / 11 };
+}
+
+/** Largura do texto: letras em Pixelify Sans e dígitos em Silkscreen (cada trecho na sua fonte). */
+function larguraMista(ctx: CanvasRenderingContext2D, s: string, size: number, bold: boolean, compacto = false): number {
+  let w = 0;
+  for (const p of partirDigitos(s)) {
+    const { fonte, pixel } = fonteDoTrecho(size, bold, p.digitos, compacto);
+    for (const ch of p.texto) w += avanco(ctx, ch, fonte, pixel);
+  }
+  return w;
+}
+
 function measurer(ctx: CanvasRenderingContext2D, size: number, bold: boolean): Measure {
-  return (s) => {
-    ctx.font = fontFor(size, bold);
-    return ctx.measureText(s).width;
-  };
+  return (s) => larguraMista(ctx, s, size, bold);
 }
 
 /**
@@ -3940,19 +4311,32 @@ function measurer(ctx: CanvasRenderingContext2D, size: number, bold: boolean): M
  */
 function text(
   ctx: CanvasRenderingContext2D, s: string, x: number, y: number,
-  o: { size?: number; color?: string; align?: CanvasTextAlign; bold?: boolean; shadow?: boolean; maxW?: number },
+  o: { size?: number; color?: string; align?: CanvasTextAlign; bold?: boolean; shadow?: boolean; maxW?: number; compacto?: boolean },
 ): void {
   if (!s) return;
   const size = o.size ?? 8;
-  ctx.font = fontFor(size, o.bold ?? false);
-  const str = o.maxW !== undefined ? ellipsize((t) => ctx.measureText(t).width, s, o.maxW) : s;
-  ctx.textAlign = o.align ?? "left";
-  ctx.textBaseline = "top";
+  const bold = o.bold ?? false;
+  const str = o.maxW !== undefined ? ellipsize((t) => larguraMista(ctx, t, size, bold, o.compacto), s, o.maxW) : s;
+  const total = larguraMista(ctx, str, size, bold, o.compacto);
   const px = snapPos(x), py = snapPos(y);
-  if (o.shadow !== false) {
-    ctx.fillStyle = C.ink;
-    ctx.fillText(str, px + 0.5, py + 0.5);
-  }
-  ctx.fillStyle = o.color ?? C.snow;
-  ctx.fillText(str, px, py);
+  const x0 = o.align === "center" ? px - total / 2 : o.align === "right" || o.align === "end" ? px - total : px;
+  // Linha de base num pixel interno inteiro: o topo pedido mais um pixel de respiro e as maiúsculas da fonte.
+  const base = py + (o.compacto ? 6.5 : baseDoTexto(snapSize(size) * UNIT) / UNIT);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  const passe = (dx: number, cor: string) => {
+    ctx.fillStyle = cor;
+    let cx = x0 + dx;
+    for (const p of partirDigitos(str)) {
+      const { fonte, pixel } = fonteDoTrecho(size, bold, p.digitos, o.compacto);
+      ctx.font = fonte;
+      for (const ch of p.texto) {
+        ctx.fillText(ch, cx, base + dx);
+        cx += avanco(ctx, ch, fonte, pixel);
+        ctx.font = fonte;
+      }
+    }
+  };
+  if (o.shadow !== false) passe(0.5, C.ink);
+  passe(0, o.color ?? C.snow);
 }

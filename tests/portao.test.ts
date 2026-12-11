@@ -1,4 +1,5 @@
 // Login obrigatório: o portão, a sessão lembrada, a sessão que expira, sair da conta, o primeiro login com save local e o servidor fora do ar.
+import { fillTextJuntando } from "./helpers";
 import { describe, expect, it } from "vitest";
 import { content as C } from "../src/data";
 import { fullProfile, serializeProfile } from "../src/engine";
@@ -110,7 +111,7 @@ describe("servidor fora do ar", () => {
     await app.iniciarNuvem();
     const textos: string[] = [];
     const ctx = new Proxy({} as Record<string | symbol, unknown>, {
-      get(t, p) { if (p in t) return t[p]; if (p === "measureText") return (s: string) => ({ width: s.length * 6 }); if (p === "fillText") return (s: string) => { textos.push(s); }; return () => undefined; },
+      get(t, p) { if (p in t) return t[p]; if (p === "measureText") return (s: string) => ({ width: s.length * 6 }); if (p === "fillText") return fillTextJuntando(textos); return () => undefined; },
       set(t, p, v) { t[p] = v; return true; },
     }) as unknown as CanvasRenderingContext2D;
     new Renderer(ctx, app, 1).frame();
