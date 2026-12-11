@@ -7,20 +7,22 @@ import { carregarOpcoes, guardarOpcoes, OPCOES_KEY } from "../src/ui/opcoes";
 const PUBLIC = new URL("../public", import.meta.url).pathname;
 
 describe("cenário: escolha da imagem", () => {
-  it("o caminho segue ato<N>/ato<N>_<tipo>_<n>.png", () => {
-    expect(caminhoDoCenario(1, "combate", 1)).toBe("/assets/cenarios/ato1/ato1_combate_1.png");
-    expect(caminhoDoCenario(2, "chefe", 3)).toBe("/assets/cenarios/ato2/ato2_chefe_3.png");
+  it("o caminho segue ato<N>/ato<N>_combate_<n>.webp, e os outros tipos ato<N>_<tipo>.webp", () => {
+    expect(caminhoDoCenario(1, "combate", 1)).toBe("/assets/cenarios/ato1/ato1_combate_1.webp");
+    expect(caminhoDoCenario(2, "chefe", 1)).toBe("/assets/cenarios/ato2/ato2_chefe.webp");
   });
 
   it("o tipo vem do tipo da luta", () => {
     expect([tipoDeCenarioDaLuta("normal"), tipoDeCenarioDaLuta("elite"), tipoDeCenarioDaLuta("boss")]).toEqual(["combate", "elite", "chefe"]);
   });
 
-  it("elite, chefe e as salas sem arte caem em combate; ato sem imagem não tem cenário", () => {
-    expect(escolherCenario(1, "combate", 5)).toBe("/assets/cenarios/ato1/ato1_combate_1.png");
-    for (const t of ["elite", "chefe", "fogueira", "loja", "evento"] as const) expect(escolherCenario(1, t, 5), t).toBe("/assets/cenarios/ato1/ato1_combate_1.png");
-    expect(escolherCenario(2, "combate", 5)).toBeNull();
-    expect(escolherCenario(3, "chefe", 5)).toBeNull();
+  it("sem imagem do tipo, cai no mais próximo do mesmo ato; sem nenhuma, null", () => {
+    const so = { 1: { combate: 1 } };
+    expect(escolherCenario(1, "combate", 5, so)).toBe(caminhoDoCenario(1, "combate", 1));
+    for (const t of ["elite", "chefe", "fogueira", "loja", "evento"] as const) expect(escolherCenario(1, t, 5, so), t).toBe(caminhoDoCenario(1, "combate", 1));
+    expect(escolherCenario(2, "combate", 5, so)).toBeNull();
+    expect(escolherCenario(3, "chefe", 5)).toBeNull(); // o Ato 3 ainda não tem arte
+    expect(escolherCenario(2, "chefe", 5)).toBe("/assets/cenarios/ato2/ato2_chefe.webp");
   });
 
   it("com várias variações, a semente escolhe (sempre a mesma) e todas aparecem", () => {
@@ -37,7 +39,7 @@ describe("cenário: escolha da imagem", () => {
       for (const [tipo, n] of Object.entries(tipos)) {
         for (let i = 1; i <= n!; i++) expect(existsSync(`${PUBLIC}${caminhoDoCenario(Number(ato), tipo as never, i)}`), `${ato} ${tipo} ${i}`).toBe(true);
       }
-      const arquivos = readdirSync(`${PUBLIC}/assets/cenarios/ato${ato}`).filter((f) => /^ato\d+_[a-z]+_\d+\.png$/.test(f));
+      const arquivos = readdirSync(`${PUBLIC}/assets/cenarios/ato${ato}`).filter((f) => /^ato\d+_[a-z]+(_\d+)?\.webp$/.test(f));
       const contados = Object.values(tipos).reduce((x, y) => x + (y ?? 0), 0);
       expect(arquivos.length, `ato${ato}: arquivos no padrão`).toBe(contados);
     }

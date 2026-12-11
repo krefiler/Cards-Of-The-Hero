@@ -5,11 +5,13 @@ import type { EncounterKind } from "../engine/types";
 export type TipoDeCenario = "combate" | "elite" | "chefe" | "fogueira" | "loja" | "evento";
 
 /**
- * Quantas imagens existem em public/assets/cenarios/ato<N>/ato<N>_<tipo>_<n>.png (n de 1 até a contagem). A lista é
+ * Quantas imagens existem em public/assets/cenarios/ato<N>/ (ato<N>_combate_<n>.webp, n de 1 até a contagem; os outros tipos
+ * têm uma só, ato<N>_<tipo>.webp). A lista é
  * explícita para o jogo saber, sem pedir arquivos que não existem; o teste `cenario.test.ts` confere com o disco.
  */
 export const CENARIOS_DISPONIVEIS: Readonly<Record<number, Partial<Record<TipoDeCenario, number>>>> = {
-  1: { combate: 1 },
+  1: { combate: 3, elite: 1, chefe: 1, fogueira: 1, loja: 1, evento: 1 },
+  2: { combate: 3, elite: 1, chefe: 1, fogueira: 1, loja: 1, evento: 1 },
 };
 
 /** Se não há imagem do tipo pedido, tenta estes, em ordem (chefe → elite → combate). */
@@ -22,7 +24,8 @@ const ALTERNATIVAS: Record<TipoDeCenario, readonly TipoDeCenario[]> = {
   evento: ["combate"],
 };
 
-export const caminhoDoCenario = (ato: number, tipo: TipoDeCenario, n: number): string => `/assets/cenarios/ato${ato}/ato${ato}_${tipo}_${n}.png`;
+export const caminhoDoCenario = (ato: number, tipo: TipoDeCenario, n: number): string =>
+  `/assets/cenarios/ato${ato}/ato${ato}_${tipo}${tipo === "combate" ? `_${n}` : ""}.webp`;
 
 /** O tipo de cenário de uma luta (normal → combate, elite → elite, chefe → chefe). */
 export const tipoDeCenarioDaLuta = (kind: EncounterKind): TipoDeCenario => (kind === "boss" ? "chefe" : kind === "elite" ? "elite" : "combate");
