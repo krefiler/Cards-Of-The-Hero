@@ -141,6 +141,7 @@ export const SPRITES_INIMIGOS: Record<string, SpriteDeInimigo> = {
   gargula: { ...sp("gargula", 139, 123), escala: 0.95 },
   "cavaleiro-negro": { ...sp("cavaleiro_negro", 151, 164), escala: 0.9 },
   "golem-de-pedra": { ...sp("golem_de_pedra", 166, 120), escala: 0.82 },
+  "senhor-da-cripta": { ...sp("senhor_da_cripta", 186, 137), escala: 0.8, morteMs: 1000, aDireita: true, intencaoAoLado: true }, // magro: com 0.7 ficava quase do tamanho do herói
   "rei-ogro": { ...sp("rei_ogro", 218, 176), escala: 0.7, morteMs: 1000, aDireita: true, intencaoAoLado: true }, // 8 quadros a 8 fps; reduzido o mínimo para caber na tela
 };
 

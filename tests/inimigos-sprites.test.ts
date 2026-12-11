@@ -19,7 +19,7 @@ describe("catálogo dos inimigos", () => {
   it("liga os ids aos inimigos dos Atos 1 e 2; o goblin-menor é o goblin a 85%", () => {
     expect(Object.keys(SPRITES_INIMIGOS).sort()).toEqual([
       "aranha", "bruxa", "capitao-esqueleto", "cavaleiro-caido", "cavaleiro-negro", "cultista", "esqueleto", "gargula", "goblin", "goblin-menor", "golem-de-pedra",
-      "mago-sombrio", "morcego", "necromante", "ogro", "ogro-brutamontes", "rato-gigante", "rei-ogro", "slime-verde", "zumbi",
+      "mago-sombrio", "morcego", "necromante", "ogro", "ogro-brutamontes", "rato-gigante", "rei-ogro", "senhor-da-cripta", "slime-verde", "zumbi",
     ]);
     expect(SPRITES_INIMIGOS["aranha"]!.escala).toBe(1.3);
     expect(SPRITES_INIMIGOS["necromante"]!.folha).toMatch(/sacerdote_da_cripta\/inimigo_sacerdote_da_cripta_v1\.json$/);
@@ -39,7 +39,7 @@ describe("catálogo dos inimigos", () => {
   it("as folhas têm as quatro animações, âncora no chão e a duração do morrer bate com o catálogo", () => {
     for (const [id, arte] of Object.entries(SPRITES_INIMIGOS)) {
       const j = json(arte.folha);
-      expect(Object.keys(j.animacoes).sort(), id).toEqual(id === "rei-ogro" ? ["atacar", "dano", "morrer", "parado", "rugido"] : ["atacar", "dano", "morrer", "parado"]);
+      expect(Object.keys(j.animacoes).sort(), id).toEqual(id === "rei-ogro" ? ["atacar", "dano", "morrer", "parado", "rugido"] : id === "senhor-da-cripta" ? ["atacar", "dano", "invocar", "morrer", "parado", "rugido"] : ["atacar", "dano", "morrer", "parado"]);
       expect(j.animacoes.parado.loop).toBe(true);
       for (const n of ["atacar", "dano", "morrer"]) expect(j.animacoes[n].loop, `${id} ${n}`).toBe(false);
       // Âncora: no meio do quadro (±1) e nos pés, 8 pixels acima da borda de baixo (160 → 152, 229 → 221, 274 → 266).
@@ -59,7 +59,7 @@ describe("área do inimigo = o corpo visível", () => {
     expect(slime.h).toBe(Math.round(34 * k(1)));
     expect(slime.y + slime.h).toBe(CHAO_Y);
     expect(Math.abs(slime.x + slime.w / 2 - enemyPlace(0, 1).cx)).toBeLessThanOrEqual(1);
-    expect(enemyRect(0, 1, "senhor-da-cripta")).toEqual(enemyRect(0, 1)); // sem arte
+    expect(enemyRect(0, 1, "dragao-do-cume")).toEqual(enemyRect(0, 1)); // sem arte
     expect(enemyRect(0, 1).h).toBe(92);
   });
 

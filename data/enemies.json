@@ -678,7 +678,7 @@
   },
   {
     "id": "necromante",
-    "name": "Necromante",
+    "name": "Sacerdote da Cripta",
     "act": 2,
     "maxHp": 36,
     "actions": [
@@ -828,7 +828,7 @@
   },
   {
     "id": "bruxa",
-    "name": "Bruxa",
+    "name": "Bruxa do Pântano",
     "act": 2,
     "maxHp": 66,
     "actions": [
@@ -1081,7 +1081,7 @@
   },
   {
     "id": "mago-das-tempestades",
-    "name": "Mago das Tempestades",
+    "name": "Arauto da Tempestade",
     "act": 3,
     "maxHp": 60,
     "actions": [
@@ -1185,7 +1185,7 @@
   },
   {
     "id": "guardiao-do-cume",
-    "name": "Guardião do Cume",
+    "name": "Sentinela do Cume",
     "act": 3,
     "maxHp": 100,
     "actions": [

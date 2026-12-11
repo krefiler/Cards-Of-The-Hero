@@ -509,13 +509,13 @@ Conteúdo original para a etapa 7. Os números são ponto de partida.
 | Aranha | 28 | Ataca 7 e aplica 3 Veneno. Ganha 6 de bloqueio | Fácil |
 | Zumbi | 36 | Ataca 10. Ganha 8 de bloqueio. Ataca 12 | Fácil |
 | Cavaleiro Caído | 48 | Ganha 10 de bloqueio. Ataca 8 duas vezes. Ataca 14 | Difícil |
-| Necromante | 36 | Invoca 1 Esqueleto (máximo 2). Aplica 2 Fraco. Ataca 9 | Difícil |
+| Sacerdote da Cripta | 36 | Invoca 1 Esqueleto (máximo 2). Aplica 2 Fraco. Ataca 9 | Difícil |
 | Gárgula | 55 | Ataca 14. Ganha 3 Força. Ataca 10 e aplica 2 Vulnerável | Difícil |
 
 | Elite | Vida | Ações | Pune |
 | --- | --- | --- | --- |
 | Cavaleiro Negro | 80 | Ataca 16. Ganha 14 de bloqueio. Ataca 8 três vezes | Baralho sem bloqueio |
-| Bruxa | 66 | Aplica 4 Veneno. Coloca 1 Pavor na pilha de compra. Ataca 12 | Baralho sem cura |
+| Bruxa do Pântano | 66 | Aplica 4 Veneno. Coloca 1 Pavor na pilha de compra. Ataca 12 | Baralho sem cura |
 | Golem de Pedra | 90 | Prepara (não ataca). Prepara. Ataca 30 | Baralho de dano lento |
 
 **Chefe do ato 2: Senhor da Cripta (200 de vida).** Fase 1: invoca 2 Esqueletos, aplica 2 Fraco e ataca 14, em ciclo. Fase 2, abaixo de 50%: ganha 3 Força, aplica 5 Veneno e ataca 10 duas vezes, e a cada 3 turnos invoca 1 Esqueleto.
@@ -525,18 +525,18 @@ Conteúdo original para a etapa 7. Os números são ponto de partida.
 | Inimigo novo | Vida | Ações (ciclo) | Grupo |
 | --- | --- | --- | --- |
 | Cavaleiro de Fogo | 70 | Ataca 14 e coloca 1 Queimadura na pilha de compra. Ganha 12 de bloqueio. Ataca 18 | Difícil |
-| Mago das Tempestades | 60 | Aplica 2 Vulnerável em todos. Ataca 12 em todos. Ganha 2 Força | Difícil |
+| Arauto da Tempestade | 60 | Aplica 2 Vulnerável em todos. Ataca 12 em todos. Ganha 2 Força | Difícil |
 
 | Elite | Vida | Ações | Pune |
 | --- | --- | --- | --- |
 | Ogro Ancestral | 120 | Ataca 20. Ganha 4 Força. Ataca 14 e aplica 2 Fraco | Quem não escala bloqueio |
-| Guardião do Cume | 100 | Ganha 20 de bloqueio. Ataca 12 duas vezes. Aplica 2 Vulnerável e 2 Fraco | Baralho sem dano alto |
+| Sentinela do Cume | 100 | Ganha 20 de bloqueio. Ataca 12 duas vezes. Aplica 2 Vulnerável e 2 Fraco | Baralho sem dano alto |
 
 **Chefe final: Dragão do Cume (300 de vida).** Fase 1: ataca 18, ganha 10 de bloqueio, sopra fogo e causa 10 de dano com 1 Queimadura na pilha, em ciclo. Fase 2, abaixo de 50%: ganha 4 Força e passa a atacar 12 três vezes, com um sopro de 25 de dano a cada 3 turnos. A fase 2 é anunciada antes de acontecer.
 
 **Recompensas por ato.** Ato 2: normal 15 a 25 de ouro, elite 30 a 40, chefe 80 a 100. Ato 3: normal 20 a 30, elite 35 a 50, chefe final sem ouro e com a tela de vitória.
 
-**Para o motor.** Sala de evento com escolhas em dados (texto, custo, efeito), e as peças de efeito "perder vida", "remover carta", "ganhar carta aleatória por raridade", "ganhar relíquia" e "sorteio com chance". Cartas de maldição como tipo de carta. Invocação de inimigos durante o combate, para Necromante e Senhor da Cripta. Cada ato é um conjunto de dados (inimigos, elites, chefe, eventos).
+**Para o motor.** Sala de evento com escolhas em dados (texto, custo, efeito), e as peças de efeito "perder vida", "remover carta", "ganhar carta aleatória por raridade", "ganhar relíquia" e "sorteio com chance". Cartas de maldição como tipo de carta. Invocação de inimigos durante o combate, para o Sacerdote da Cripta e o Senhor da Cripta. Cada ato é um conjunto de dados (inimigos, elites, chefe, eventos).
 
 ## Segundo personagem: Mago (30 cartas, etapa 8)
 
@@ -1263,7 +1263,7 @@ Guardião da natureza que caminha entre florestas e fungos, invoca aliados natur
 - **Dados.** Tipos de aliado em `data/allies.json` (vida, ataque, `taunt`, `thorns`, `cor`); o estado do combate tem `allies` (uid, tipo, vida, vida máxima, ataque, estágio de crescimento 0–3, Provocação, Espinhos, status próprios). Estados sem a lista (saves e estados antigos) entram como vazio. As regras ficam em `src/engine/aliados.ts`.
 - **Efeitos novos de carta/relíquia:** `summonAlly` (aliado, quantidade, vida extra, só se houver espaço), `buffAllies`, `growAllies` (um ou todos), `healAllies`, `alliesAttack`; `damage.perAlly` e `damage.perAllyAttack`; `block.per: "ally"` (por aliado, no mínimo 1). Melhorias entre runs novas: `firstAllyGrowth` (Primeiro Broto); a Semente Forte usa `relicAmount` com `effect: "summonAlly"` (o bônus vira vida a mais).
 - **Fluxo do turno.** No início do turno do jogador, todo aliado cresce (+2 de vida máxima e atual, +1 de ataque, até 3 vezes). No fim, depois dos efeitos de fim de turno e antes dos inimigos, cada aliado ataca o primeiro inimigo vivo (bloqueio e Vulnerável do inimigo valem; Marca e Choque não são gastos).
-- **Quem leva o golpe.** O alvo do ataque de alvo único é sorteado na ação `escolherAlvos`, enfileirada por último no início de cada turno do jogador (e na hora, quando um inimigo muda de fase ou é invocado no meio do turno): um único sorteio do gerador do combate (determinístico pela semente; sem aliados nada é sorteado e o gerador não é gasto), 50% herói e 50% repartidos entre os aliados vivos. O resultado fica em `alvoAliado` (uid) no estado do inimigo e entra no hash. Na hora do ataque vale o primeiro aliado com Provocação; senão o sorteado (se ainda vive); senão o herói. Cada golpe é checado na hora (golpes marcados `escolhido` caem no herói ou na Provocação se o aliado morreu no meio do ataque múltiplo). A intenção (`getIntent`: `alvo`, `allyUid`) mostra o alvo desde o anúncio, com a seta pontilhada e a dica ("ataca Cogumelo Aliado por 6", "ataca você por 6" quando há aliados em campo). Ataques "a todos" (`area: true` na ação do inimigo) acertam o herói e todos os aliados, sem Provocação: hoje são o sopro e o sopro infernal do Dragão do Cume, o esmagar do Golem de Pedra, o relâmpago do Mago das Tempestades e a pisada do Ogro Ancestral. O bloqueio do herói não protege aliados. Efeitos que não são dano (Fraco, Veneno, cartas ruins) continuam no herói. Espinhos do herói (Escudo de Espinhos, Contra-Ataque) não disparam quando o golpe foi para um aliado; Espinhos do aliado ferem quem o atacou.
+- **Quem leva o golpe.** O alvo do ataque de alvo único é sorteado na ação `escolherAlvos`, enfileirada por último no início de cada turno do jogador (e na hora, quando um inimigo muda de fase ou é invocado no meio do turno): um único sorteio do gerador do combate (determinístico pela semente; sem aliados nada é sorteado e o gerador não é gasto), 50% herói e 50% repartidos entre os aliados vivos. O resultado fica em `alvoAliado` (uid) no estado do inimigo e entra no hash. Na hora do ataque vale o primeiro aliado com Provocação; senão o sorteado (se ainda vive); senão o herói. Cada golpe é checado na hora (golpes marcados `escolhido` caem no herói ou na Provocação se o aliado morreu no meio do ataque múltiplo). A intenção (`getIntent`: `alvo`, `allyUid`) mostra o alvo desde o anúncio, com a seta pontilhada e a dica ("ataca Cogumelo Aliado por 6", "ataca você por 6" quando há aliados em campo). Ataques "a todos" (`area: true` na ação do inimigo) acertam o herói e todos os aliados, sem Provocação: hoje são o sopro e o sopro infernal do Dragão do Cume, o esmagar do Golem de Pedra, o relâmpago do Arauto da Tempestade e a pisada do Ogro Ancestral. O bloqueio do herói não protege aliados. Efeitos que não são dano (Fraco, Veneno, cartas ruins) continuam no herói. Espinhos do herói (Escudo de Espinhos, Contra-Ataque) não disparam quando o golpe foi para um aliado; Espinhos do aliado ferem quem o atacou.
 - **Enraizamento** (`rooted`): o primeiro ataque do inimigo que causa dano gasta 1 ponto e causa metade do dano (para baixo, em cada golpe); defender, buffar ou ser atordoado não gasta. A intenção anunciada já mostra a metade.
 - **Intenção.** `getIntent` devolve `alvo` (`heroi`, `aliado` ou `todos`) e `allyUid`; a tela desenha uma seta pontilhada do inimigo ao alvo e marca o aliado visado.
 - **Campo.** Até 3 aliados (4 com a Floresta Antiga). Campo cheio: invocar fortalece o aliado de menor vida máxima + ataque (+3 de vida, +1 de ataque).
