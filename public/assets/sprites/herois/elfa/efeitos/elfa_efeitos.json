@@ -1,0 +1,163 @@
+{
+  "frame": {
+    "largura": 192,
+    "altura": 192
+  },
+  "efeitos": {
+    "flecha": {
+      "arquivo": "elfa_flecha.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 16,
+      "loop": true
+    },
+    "impacto_flecha": {
+      "arquivo": "elfa_impacto_flecha.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 16,
+      "loop": false
+    },
+    "flecha_carregada": {
+      "arquivo": "elfa_flecha_carregada.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 16,
+      "loop": true
+    },
+    "impacto_carregado": {
+      "arquivo": "elfa_impacto_carregado.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "chuva": {
+      "arquivo": "elfa_chuva.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "marca": {
+      "arquivo": "elfa_marca.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 8,
+      "loop": true
+    },
+    "detonar_marca": {
+      "arquivo": "elfa_detonar_marca.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "mira": {
+      "arquivo": "elfa_mira.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 10,
+      "loop": true
+    },
+    "salto": {
+      "arquivo": "elfa_salto.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "aura_atras": {
+      "arquivo": "elfa_aura_atras.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": true
+    },
+    "aura_frente": {
+      "arquivo": "elfa_aura_frente.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": true
+    }
+  }
+}
