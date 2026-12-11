@@ -59,6 +59,12 @@ export const TAMANHO_VISIVEL_POR_EFEITO: Record<string, { w: number; h: number }
   reacao_explosao: { w: 177, h: 177 },
   reacao_estilhaco: { w: 171, h: 149 },
   congelado: { w: 171, h: 167 },
+  // Elfa: o impacto, a chuva e a marca caem na escala do alvo.
+  impacto_flecha: { w: 149, h: 109 },
+  impacto_carregado: { w: 179, h: 175 },
+  chuva: { w: 160, h: 176 },
+  marca: { w: 163, h: 159 },
+  detonar_marca: { w: 166, h: 161 },
 };
 
 /** Efeitos desenhados ANTES (por trás) do sprite do herói; todos os outros são desenhados depois (na frente). */

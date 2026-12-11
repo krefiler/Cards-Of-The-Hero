@@ -16,7 +16,7 @@ import {
   CARD_H, CARD_W, HAND_ESCALA, HAND_CARD_W, HAND_CARD_H, CAMP_REST, CAMP_UPGRADE, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EVENT_CONTINUE, EXHAUST_PILE, GRID,
   H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, RESET_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
-  ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, TALENT_ROW_H, talentChipRect, TREE_ROW_H, TREE_NODE_H, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
+  ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, TALENT_ROW_H, talentChipRect, TREE_ROW_H, TREE_NODE_H, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
   shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, INTENCAO_H, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
 } from "./layout";
 import { SpriteStore } from "./sprites";
@@ -65,7 +65,7 @@ const MOLDURA_DA_RARIDADE: Record<CardDef["rarity"], string> = { basic: "comum",
 const LEGADO_W = 60, LEGADO_H = 82;
 
 /** Caminho da ilustração da carta (por id, sem o "+" da versão melhorada), se o personagem tem arte de cartas. */
-const PERSONAGENS_COM_ARTE = new Set(["espadachim", "bruxa_astral", "alquimista", "necromante", "guardiao", "assassino", "guerreiro", "mago"]);
+const PERSONAGENS_COM_ARTE = new Set(["espadachim", "bruxa_astral", "alquimista", "necromante", "guardiao", "assassino", "guerreiro", "mago", "elfa"]);
 export function arteDaCarta(def: Pick<CardDef, "id" | "character" | "upgradeOf">): string | undefined {
   if (!def.character || !PERSONAGENS_COM_ARTE.has(def.character)) return undefined;
   return `/assets/cartas/${def.character}/${def.upgradeOf ?? def.id.replace(/\+$/, "")}.png`;
@@ -249,11 +249,11 @@ const EFEITOS_SOBRE_INIMIGOS: ReadonlySet<string> = new Set(["nuvem_toxica", "de
 /** Efeitos de carta que ficam no herói mesmo quando a carta atinge inimigos (Ceifar e Apocalipse trazem a Legião do Véu). */
 const EFEITOS_NO_HEROI: ReadonlySet<string> = new Set(["pacto_funerario", "legiao_do_veu", "fumaca", "emboscada", "esquiva", "furia", "armadura"]);
 /** Efeitos de carta que voam da mão do herói até o alvo e, ao chegar, tocam o impacto (nome do projétil → nome do impacto). */
-const IMPACTO_DO_PROJETIL: Record<string, string> = { pocao_arremessada: "impacto_pocao", toque_espectral: "impacto_espectral", rajada_folhas: "impacto_folhas", projetil_fogo: "impacto_fogo", projetil_gelo: "impacto_gelo" };
+const IMPACTO_DO_PROJETIL: Record<string, string> = { pocao_arremessada: "impacto_pocao", toque_espectral: "impacto_espectral", rajada_folhas: "impacto_folhas", projetil_fogo: "impacto_fogo", projetil_gelo: "impacto_gelo", flecha: "impacto_flecha", flecha_carregada: "impacto_carregado" };
 /** Projéteis que giram para apontar ao alvo. */
-const PROJETEIS_QUE_GIRAM: ReadonlySet<string> = new Set(["projetil_fogo", "projetil_gelo"]);
+const PROJETEIS_QUE_GIRAM: ReadonlySet<string> = new Set(["projetil_fogo", "projetil_gelo", "flecha", "flecha_carregada"]);
 /** Efeitos que caem sobre o inimigo na escala dele (a largura da caixa) e não na do herói. */
-const EFEITOS_NA_ESCALA_DO_ALVO: ReadonlySet<string> = new Set(["impacto_fogo", "impacto_gelo", "reacao_vapor", "reacao_explosao", "reacao_estilhaco"]);
+const EFEITOS_NA_ESCALA_DO_ALVO: ReadonlySet<string> = new Set(["impacto_fogo", "impacto_gelo", "reacao_vapor", "reacao_explosao", "reacao_estilhaco", "impacto_flecha", "impacto_carregado", "chuva", "detonar_marca"]);
 /** Lápide do Pacto Funerário: quanto o ponto da base (o meio) fica à direita dos pés do herói, em pixels internos num sprite de 160 (a borda esquerda cai a ~21 px dele, fora do corpo). */
 export const PACTO_DESLOCAMENTO_PX = 8;
 /** Anel de ossos: largura em vezes a do aliado. */
@@ -290,6 +290,9 @@ const CHEGADAS_DAS_ALMAS = [2, 6, 9] as const;
 const CAMADAS_DA_AURA = ["aura_atras", "aura_frente"] as const;
 /** Uma volta da aura quando ela reforça o herói (ms); na vitória ela gira até sair do combate. */
 export const DURACAO_BUFF_MS = 800;
+
+/** Intervalo entre os golpes de uma carta de vários golpes (ms). */
+const SALVA_INTERVALO_MS = 190;
 
 /** Quanto tempo um efeito em loop (a singularidade) fica sobre o alvo (ms). */
 const DURACAO_LOOP_MS = 900;
@@ -478,8 +481,9 @@ export class Renderer {
     this.consumeFx();
     this.rodarAgendados(g.time);
     this.sincronizarCongelados();
+    this.sincronizarMarcaEMira();
     // A contagem para encerrar o turno sozinho espera as cartas voarem, o herói parar de animar e os efeitos acabarem.
-    g.telaOcupada = () => this.flying.length > 0 || (this.heroAnim !== null && this.heroAnim.nome !== "parado") || (this.bib?.ativos.some((e) => e.nome !== "congelado") ?? false) || this.agendados.length > 0;
+    g.telaOcupada = () => this.flying.length > 0 || (this.heroAnim !== null && this.heroAnim.nome !== "parado") || (this.bib?.ativos.some((e) => e.nome !== "congelado" && e.nome !== "marca" && e.nome !== "mira") ?? false) || this.agendados.length > 0;
     // O herói voltou à vida (Segunda Chance, Imortalidade, cura) com o sprite deitado no "morrer": levanta (toca o "dano" e volta ao "parado").
     if (this.heroAnim?.nome === "morrer" && g.view.player.hp > 0) { this.rostoMorto = false; this.heroAnim.tocar(this.heroAnim.tem("dano") ? "dano" : "parado"); }
     this.heroAnim?.atualizar(dt);
@@ -612,6 +616,9 @@ export class Renderer {
     for (const b of this.bibsDosInimigos.values()) b.limpar();
     this.ultimaGarra = null;
     this.congelados.clear();
+    this.marcas.clear();
+    this.miraAtiva = null;
+    this.salvas = null;
     this.impactos.clear();
     this.tremorTelaT0 = -1e9;
     this.escudos = [];
@@ -763,6 +770,9 @@ export class Renderer {
             const min = exige && exige.type === "spendStatus" && exige.if?.type === "hasStatus" ? (exige.if.min ?? 1) : null;
             if (min !== null && (fx.furia ?? 0) >= min) efeito = "corte_furia";
           }
+          // Elfa: o ataque que gasta Mira solta a flecha carregada; as cartas de vários golpes ou alvos mandam uma salva por golpe.
+          if (efeito === "flecha" && (fx.mira ?? 0) > 0 && this.bib?.nomes.includes("flecha_carregada")) efeito = "flecha_carregada";
+          if (efeito === "flecha" || efeito === "flecha_carregada" || efeito === "chuva") this.salvas = this.salvasDaCarta(jogada!, fx.target, vivos, efeito === "chuva");
           // O Detonador já ganha a explosão do evento "Detonação!": a da carta não repete.
           if (efeito === "detonacao" && jogada?.effects.some((e) => e.type === "detonate")) this.detonacaoDaCartaAte = g.time + 1500;
           // Pacto Funerário que invoca: os ossos só se erguem depois da lápide (que sai no auge do gesto e dura uma volta).
@@ -1015,6 +1025,30 @@ export class Renderer {
     });
   }
 
+  /** Elfa: o alvo da Marca em loop sobre cada inimigo marcado (some quando a Marca acaba) e a Mira em loop sobre ela enquanto ela a tiver. */
+  private marcas = new Map<number, EfeitoAtivo>();
+  private miraAtiva: EfeitoAtivo | null = null;
+  private sincronizarMarcaEMira(): void {
+    const bib = this.bib;
+    if (!bib) return;
+    if (bib.nomes.includes("marca")) {
+      this.game.view.enemies.forEach((en, i) => {
+        const marcado = !en.dead && (en.statuses["mark"] ?? 0) > 0;
+        const ativo = this.marcas.get(en.uid);
+        if (ativo && (!marcado || ativo.terminou)) { ativo.parar(); this.marcas.delete(en.uid); }
+        if (!marcado || this.marcas.has(en.uid)) return;
+        const r = this.game.areaDoInimigo(i);
+        const escala = this.escalaDoEfeito(r.h * UNIT * this.scale * 0.8, TAMANHO_VISIVEL_POR_EFEITO["marca"]!.h);
+        this.marcas.set(en.uid, bib.tocarEfeito("marca", r.x + r.w / 2, r.y + r.h / 2, { escala, duracaoMs: 600_000 }));
+      });
+    }
+    if (bib.nomes.includes("mira")) {
+      const tem = this.game.view.player.hp > 0 && (this.game.view.player.statuses["mira"] ?? 0) > 0;
+      if (this.miraAtiva && (!tem || this.miraAtiva.terminou)) { this.miraAtiva.parar(); this.miraAtiva = null; }
+      if (tem && !this.miraAtiva) { const { corpo } = this.pontosDoHeroi(); this.miraAtiva = bib.tocarEfeito("mira", corpo.x, corpo.y, { duracaoMs: 600_000 }); }
+    }
+  }
+
   /** Um efeito (corte_arcano, impacto, corte_dimensional...) com o centro sobre cada inimigo alvo (o herói que não o tem não mostra nada). */
   private efeitoSobreAlvos(alvos: number[], nome: string): void {
     if (!this.bib?.nomes.includes(nome)) return;
@@ -1030,6 +1064,33 @@ export class Renderer {
    * e, ao chegar, toca o impacto da poção no alvo; os demais caem sobre cada alvo.
    */
   private efeitoDaCarta(alvos: number[], nome: string): void {
+    // Carta de vários golpes (Flechas Gêmeas, Tempestade) ou de vários alvos (Ricocheteante): uma salva por golpe, uma depois da outra.
+    const salvas = this.salvas;
+    this.salvas = null;
+    if (salvas && salvas.length > 0 && this.bib?.nomes.includes(nome)) {
+      salvas.forEach((a, k) => { if (k === 0) this.efeitoDeUmaSalva(a, nome); else this.agendados.push({ ate: this.game.time + k * SALVA_INTERVALO_MS, fn: () => this.efeitoDeUmaSalva(a, nome) }); });
+      return;
+    }
+    this.efeitoDeUmaSalva(alvos, nome);
+  }
+
+  /** Os alvos de cada golpe da carta de flechas: a chuva cai em todos a cada golpe; a flecha vai ao alvo (e, no ricochete, aos outros). */
+  private salvasDaCarta(jogada: CardDef, alvo: number | undefined, vivos: number[], chuva: boolean): number[][] {
+    const dano = jogada.effects.find((e) => e.type === "damage");
+    const golpes = Math.max(1, dano && dano.type === "damage" ? dano.hits ?? 1 : 1);
+    const ricochete = dano && dano.type === "damage" && dano.others !== undefined && alvo !== undefined;
+    if (jogada.target === "allEnemies" || chuva) {
+      if (chuva || golpes === 1) return Array.from({ length: golpes }, () => vivos);
+      return Array.from({ length: golpes }, (_, k) => [vivos[k % Math.max(1, vivos.length)]!]); // golpes ao acaso: reparte entre os vivos
+    }
+    if (alvo === undefined) return [vivos.slice(0, 1)];
+    return Array.from({ length: golpes }, () => (ricochete ? [alvo, ...vivos.filter((i) => i !== alvo)] : [alvo]));
+  }
+
+  /** As salvas que a carta jogada manda (cada uma é a lista de alvos de um golpe); `efeitoDaCarta` as consome. */
+  private salvas: number[][] | null = null;
+
+  private efeitoDeUmaSalva(alvos: number[], nome: string): void {
     if (!this.bib) return;
     const frasco = nome === "pocao_arremessada";
     const impacto = IMPACTO_DO_PROJETIL[nome];
@@ -1071,7 +1132,7 @@ export class Renderer {
     if (!s) return;
     const frasco = this.bib?.nomes.includes("pocao_arremessada") === true;
     // Projéteis que viajam da mão ao alvo: o dano espera a chegada deles.
-    const voos = ["pocao_arremessada", "toque_espectral", "rajada_folhas", "projetil_fogo", "projetil_gelo"].filter((n) => this.bib?.nomes.includes(n)).map((n) => [n, this.bib!.duracaoMs(n)] as const);
+    const voos = ["pocao_arremessada", "toque_espectral", "rajada_folhas", "projetil_fogo", "projetil_gelo", "flecha", "flecha_carregada"].filter((n) => this.bib?.nomes.includes(n)).map((n) => [n, this.bib!.duracaoMs(n)] as const);
     g.tempo = {
       impactoMs: s.duracaoMs("atacar", s.quadroDe("atacar", frasco ? QUADRO_LANCAMENTO : QUADRO_IMPACTO)),
       morteMs: s.duracaoMs("morrer"),
@@ -3084,6 +3145,7 @@ export class Renderer {
     const { content, profile } = app;
     rect(ctx, 0, 0, W, H, C.sky1);
     text(ctx, "FEITOS DO HERÓI", 16, 6, { size: 12, bold: true, color: C.gold });
+    if (app.feitosDeOndeVeio === "select") this.seletorDeFeitos([feitosSeletorTelaRect(0), feitosSeletorTelaRect(1)], 1);
     this.button(BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
     this.rolavel(LIST_VIEW, content.unlocks.length * LIST_ROW_H, app.listScroll, () => content.unlocks.forEach((u, i) => {
       const r = unlockRowRect(i, app.listScroll);
@@ -3369,7 +3431,11 @@ export class Renderer {
     }
     if (locked) {
       rect(ctx, r.x, r.y, r.w, r.h, "rgba(10,12,26,0.93)"); // a silhueta: só o contorno escuro do rosto
-      this.cadeado(r.x + r.w / 2, r.y + r.h / 2 - 3);
+      this.cadeado(r.x + r.w / 2, r.y + 8);
+      // O marco que libera o herói, direto no retrato (em até 3 linhas curtas).
+      const marco = app.content.unlocks.find((u) => u.reward.type === "character" && u.reward.ids.includes(ch.id));
+      const linhas = wrapLines(measurer(ctx, 8, false), marco?.curta ?? marco?.description ?? "", r.w - 2, 4);
+      linhas.forEach((l, k) => text(ctx, l, r.x + r.w / 2, r.y + 15 + k * 8, { align: "center", color: C.mist, shadow: false }));
     }
     if (!this.hud.desenhar(ctx, "retrato_moldura", r.x - 2, r.y - 2, r.w + 4, r.h + 4)) strokeRect(ctx, r.x - 1, r.y - 1, r.w + 2, r.h + 2, "#a9791f");
     if (selecionado) {
@@ -3540,14 +3606,26 @@ export class Renderer {
     text(ctx, "Clique para fechar", W / 2, H - 14, { align: "center", color: C.mist });
   }
 
+  /** O seletor "Deste herói" | "Todos" (`ativo` é o aceso). */
+  private seletorDeFeitos(rects: [Rect, Rect], ativo: 0 | 1): void {
+    const { ctx } = this;
+    (["Deste herói", "Todos"] as const).forEach((n, i) => {
+      const r = rects[i]!, sel = ativo === i;
+      rect(ctx, r.x, r.y, r.w, r.h, sel ? C.teal : C.ink);
+      strokeRect(ctx, r.x, r.y, r.w, r.h, sel ? C.gold : "#a9791f");
+      text(ctx, n, r.x + r.w / 2, r.y + (r.h - 11) / 2 + 0.5, { align: "center", color: sel ? C.gold : C.snow, maxW: r.w - 4, shadow: false });
+    });
+  }
+
   /** Aba "Feitos": o progresso do herói (nível, melhor run, vitórias, talentos) e os marcos ligados a ele. */
   private feitosDoHeroi(ch: CharacterDef): void {
     const { ctx, app } = this;
     const { content, profile } = app;
     const D = SELECT_DECK;
     const x = D.x + 8;
-    let y = D.y + 10;
-    const linha = (t: string, cor: string = C.snow) => { text(ctx, t, x, y, { color: cor, maxW: D.w - 16, shadow: false }); y += 11; };
+    this.seletorDeFeitos([feitosSeletorRect(0), feitosSeletorRect(1)], 0);
+    let y = D.y + 23;
+    const linha = (t: string, cor: string = C.snow) => { text(ctx, t, x, y, { color: cor, maxW: D.w - 16, shadow: false }); y += 10; };
     const p = levelProgress(content, profile.xp[ch.id] ?? 0);
     linha(app.balancedMode ? "Modo Equilibrado: sem nível" : `Nível ${p.level}${p.needed === null ? " (máximo)" : `  ${p.into}/${p.needed} XP`}`, C.gold);
     const best = profile.best[ch.id];
@@ -3558,7 +3636,7 @@ export class Renderer {
     linha(`Talentos ${comprados}/${todos.length}${pts.free > 0 ? `  ·  ${pts.free} ponto${pts.free > 1 ? "s" : ""} livre${pts.free > 1 ? "s" : ""}` : ""}`, pts.free > 0 ? C.lime : C.mist);
     const marcos = content.unlocks.filter((u) => u.character === ch.id || (u.reward.type === "character" && u.reward.ids.includes(ch.id)));
     if (marcos.length === 0) linha("Sem marcos próprios ainda.", C.mist);
-    for (const u of marcos.slice(0, 4)) {
+    for (const u of marcos.slice(0, 2)) {
       const feito = profile.unlocked.includes(u.id);
       linha(`${feito ? "✔" : "·"} ${u.name}${feito ? "" : `: ${u.curta ?? u.description}`}`, feito ? C.lime : C.mist);
     }

@@ -2180,6 +2180,7 @@
     "rarity": "basic",
     "cost": 1,
     "target": "enemy",
+    "efeito": "flecha",
     "effects": [
       {
         "type": "damage",
@@ -2205,6 +2206,7 @@
     "rarity": "basic",
     "cost": 1,
     "target": "self",
+    "efeito": "salto",
     "effects": [
       {
         "type": "block",
@@ -2285,6 +2287,7 @@
     "rarity": "basic",
     "cost": 0,
     "target": "enemy",
+    "efeito": "flecha",
     "effects": [
       {
         "type": "damage",
@@ -2320,6 +2323,7 @@
     "rarity": "common",
     "cost": 1,
     "target": "enemy",
+    "efeito": "flecha",
     "effects": [
       {
         "type": "damage",
@@ -2348,6 +2352,7 @@
     "rarity": "common",
     "cost": 1,
     "target": "self",
+    "efeito": "salto",
     "effects": [
       {
         "type": "block",
@@ -2376,6 +2381,7 @@
     "rarity": "common",
     "cost": 1,
     "target": "enemy",
+    "efeito": "flecha",
     "effects": [
       {
         "type": "damage",
@@ -2411,6 +2417,7 @@
     "rarity": "common",
     "cost": 1,
     "target": "enemy",
+    "efeito": "flecha",
     "effects": [
       {
         "type": "damage",
@@ -2454,6 +2461,7 @@
     "rarity": "common",
     "cost": 2,
     "target": "enemy",
+    "efeito": "flecha_carregada",
     "effects": [
       {
         "type": "damage",
@@ -2482,6 +2490,7 @@
     "rarity": "common",
     "cost": 2,
     "target": "allEnemies",
+    "efeito": "chuva",
     "effects": [
       {
         "type": "damage",
@@ -2519,6 +2528,7 @@
     "rarity": "common",
     "cost": 1,
     "target": "allEnemies",
+    "efeito": "flecha",
     "effects": [
       {
         "type": "damage",
@@ -2615,6 +2625,7 @@
     "rarity": "common",
     "cost": 1,
     "target": "self",
+    "efeito": "salto",
     "effects": [
       {
         "type": "block",
@@ -2648,6 +2659,7 @@
     "rarity": "common",
     "cost": 0,
     "target": "self",
+    "efeito": "salto",
     "effects": [
       {
         "type": "block",
@@ -2676,6 +2688,7 @@
     "rarity": "uncommon",
     "cost": 1,
     "target": "enemy",
+    "efeito": "detonar_marca",
     "effects": [
       {
         "type": "damage",
@@ -2745,6 +2758,7 @@
     "rarity": "uncommon",
     "cost": 1,
     "target": "enemy",
+    "efeito": "flecha",
     "effects": [
       {
         "type": "damage",
@@ -2778,6 +2792,7 @@
     "rarity": "uncommon",
     "cost": 1,
     "target": "enemy",
+    "efeito": "flecha",
     "effects": [
       {
         "type": "damage",
@@ -2955,6 +2970,7 @@
     "rarity": "rare",
     "cost": 2,
     "target": "enemy",
+    "efeito": "flecha_carregada",
     "effects": [
       {
         "type": "damage",
@@ -3020,6 +3036,7 @@
     "rarity": "rare",
     "cost": 2,
     "target": "enemy",
+    "efeito": "flecha_carregada",
     "effects": [
       {
         "type": "damage",
@@ -3089,6 +3106,7 @@
     "rarity": "rare",
     "cost": 3,
     "target": "allEnemies",
+    "efeito": "chuva",
     "effects": [
       {
         "type": "damage",

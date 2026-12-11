@@ -176,6 +176,7 @@
     "dificuldade": 2,
     "cor": "#38b764",
     "description": "Marca e Mira: marque o alvo, segure a mão e solte um tiro enorme.",
+    "spriteAnimado": "elfa",
     "mira": true
   },
   {

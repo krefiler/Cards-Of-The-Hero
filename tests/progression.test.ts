@@ -752,7 +752,7 @@ describe("telas: resumo, árvore de talentos, Santuário do Herói e personagem"
 
   it("Santuário do Herói: comprar com Essência; sem Essência suficiente, avisa e não compra", () => {
     const app = mkApp(profile({ unlocked: [], essence: 100 }));
-    press(app, "workshop");
+    app.abrirSantuario();
     expect(app.screen).toBe("workshop");
     app.keyDown("1"); // Bolsa de Viagem, 40
     expect(app.profile.essence).toBe(60);
@@ -894,7 +894,7 @@ describe("resetar talentos e Santuário do Herói", () => {
 
   it("pela tela: confirmar pede de novo se mudou de ideia (comprar ou sair cancela)", () => {
     const app = new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: new MemoryStore(), profile: { ...spent, essence: 1000 } }, () => 9);
-    app.pressTitle(app.titleButtons.findIndex((b) => b.id === "workshop"));
+    app.abrirSantuario();
     expect(app.screen).toBe("workshop");
     app.keyDown("r");
     expect(app.confirmReset).toBe(true);
@@ -905,7 +905,7 @@ describe("resetar talentos e Santuário do Herói", () => {
     app.keyDown("r");
     app.keyDown("Escape");
     expect(app.confirmReset).toBe(false); // sair cancela
-    app.pressTitle(app.titleButtons.findIndex((b) => b.id === "workshop"));
+    app.abrirSantuario();
     const total = workshopSpent(C, app.profile) + app.profile.essence;
     app.keyDown("r");
     app.keyDown("r");

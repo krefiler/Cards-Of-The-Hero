@@ -5,7 +5,7 @@ import { createProfile, fullProfile } from "../src/engine";
 import { content as C } from "../src/data";
 import { App } from "../src/ui/app";
 import { liberacao } from "../src/ui/liberacao";
-import { BACK_BUTTON, MENU_HEROI, OPCOES_LINHAS, OPCOES_TITLE_BUTTON, titleButtonAt, selectTabRect, titleButtonRect, unlockRowRect } from "../src/ui/layout";
+import { BACK_BUTTON, feitosSeletorRect, MENU_HEROI, OPCOES_LINHAS, OPCOES_TITLE_BUTTON, titleButtonAt, selectTabRect, titleButtonRect, unlockRowRect } from "../src/ui/layout";
 import { Renderer } from "../src/ui/render";
 import { MemoryStore } from "../src/ui/storage";
 
@@ -132,6 +132,27 @@ describe("menu principal", () => {
     // Santuário e Feitos saíram do menu: ficam no Salão dos Heróis.
     expect(app.titleButtons.filter((b) => b.visible).map((b) => b.id)).not.toEqual(expect.arrayContaining(["workshop"]));
     expect(app.titleButtons.filter((b) => b.visible).map((b) => b.id)).not.toEqual(expect.arrayContaining(["unlocks"]));
+  });
+
+  it("aba Feitos: abre em \"Deste herói\"; \"Todos\" mostra a lista completa e o seletor volta", () => {
+    const app = mk();
+    app.pointerDown(...centro(titleButtonRect(id(app, "characters"))));
+    app.keyDown("f");
+    expect(app.screen).toBe("select");
+    expect(desenhar(app).join(" ")).toContain("Deste herói");
+    app.pointerDown(...centro(feitosSeletorRect(1)));
+    expect(app.screen).toBe("unlocks");
+    expect(desenhar(app).join(" ")).toContain("CONCLUÍDO");
+    app.keyDown("Escape");
+    expect([app.screen, app.heroTab]).toEqual(["select", 2]);
+  });
+
+  it("herói bloqueado mostra o marco que o libera no próprio retrato", () => {
+    liberacao.personagens = false;
+    const app = new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: new MemoryStore(), profile: createProfile() }, () => 9);
+    app.pressTitle(app.titleButtons.findIndex((b) => b.id === "characters"));
+    expect(desenhar(app).join(" ")).toMatch(/Chefe do/);
+    liberacao.personagens = true;
   });
 
   it("o Salão dos Heróis tem a aba Santuário (Essência e melhorias) e o Esc volta para a página", () => {

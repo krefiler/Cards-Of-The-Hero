@@ -693,7 +693,7 @@ describe("tela inicial: Continuar, Nova run e Abandonar run", () => {
     const app = mkApp();
     expect(app.screen).toBe("title");
     expect(app.titleButtons.map((b) => [b.id, b.enabled])).toEqual([
-      ["continue", false], ["new", true], ["abandon", false], ["characters", true], ["workshop", true], ["unlocks", true], ["diario", true],
+      ["continue", false], ["new", true], ["abandon", false], ["characters", true], ["diario", true],
       ["export", false], ["import", true],
     ]);
   });
@@ -795,7 +795,7 @@ describe("tela inicial: Continuar, Nova run e Abandonar run", () => {
     startRun(other);
     other.keyDown("Escape");
     press(other, "abandon");
-    press(other, "unlocks");
+    press(other, "diario");
     other.keyDown("Escape");
     press(other, "abandon");
     expect(other.active).toBe(true);
@@ -1023,7 +1023,7 @@ describe("seleção de personagem com Ascensão e semente", () => {
 describe("tela de desbloqueios", () => {
   it("lista os marcos, mostra o progresso e volta ao menu", () => {
     const app = mkApp();
-    press(app, "unlocks");
+    app.abrirFeitos();
     expect(app.screen).toBe("unlocks");
     expect(app.content.unlocks).toHaveLength(15);
     expect(app.infoLines()[0]).toMatch(/Ascensão liberada/);
@@ -1040,7 +1040,7 @@ describe("tela de desbloqueios", () => {
       return { run, combat };
     })()).profile;
     const app = mkApp(new MemoryStore(), { profile });
-    press(app, "unlocks");
+    app.abrirFeitos();
     app.keyDown("Enter");
     press(app, "new");
     app.pickCharacter(1);

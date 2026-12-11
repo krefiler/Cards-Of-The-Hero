@@ -389,20 +389,20 @@ async function combate(carregar?: (u: string) => Promise<SpriteAnimado>, charact
 }
 
 describe("o herói animado no combate", () => {
-  it("só o personagem com sprite animado usa o sprite; os outros continuam como estão", async () => {
+  it("cada personagem com sprite animado usa o sprite dele", async () => {
     // Os dados citam o nome no catálogo; o catálogo aponta para a v8.
     expect(C.characters["espadachim"]!.spriteAnimado).toBe("espadachim_arcano");
     expect(caminhosDoSprite("espadachim_arcano")).toEqual({ folha: URL_JSON, efeitos: URL_FX, retratos: expect.stringMatching(/retratos\/espadachim_arcano_retratos\.json$/), rostoCombate: expect.stringMatching(/retratos\/espadachim_arcano_rosto_expressoes_pixel_48\.png$/) });
     expect(URL_JSON).toMatch(/espadachim_arcano_160_v9\.json$/);
     expect(C.characters["mago"]!.spriteAnimado).toBe("maga");
     expect(C.characters["guerreiro"]!.spriteAnimado).toBe("guerreiro");
-    expect(C.characters["elfa"]!.spriteAnimado).toBeUndefined();
+    expect(C.characters["elfa"]!.spriteAnimado).toBe("elfa");
     const guerreiro = await combate();
     expect(guerreiro.anim()).not.toBeNull();
     expect(draws(guerreiro.calls).some((c) => (c.args[0] as { nome?: string }).nome === "folha")).toBe(true);
     const elfa = await combate(undefined, "elfa");
-    expect(elfa.anim()).toBeNull();
-    expect(draws(elfa.calls).some((c) => (c.args[0] as { nome?: string }).nome === "folha")).toBe(false);
+    expect(elfa.anim()).not.toBeNull();
+    expect(draws(elfa.calls).some((c) => (c.args[0] as { nome?: string }).nome === "folha")).toBe(true);
   });
 
   it("enquanto o sprite não chega (ou se falhar), o herói aparece como antes e o jogo segue", async () => {

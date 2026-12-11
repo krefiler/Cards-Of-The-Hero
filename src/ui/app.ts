@@ -19,7 +19,7 @@ import { ControladorDeConta, type TelaDeConta } from "./conta";
 import type { RepositorioDeSaves, ServicoDeConta } from "../nuvem/tipos";
 import {
   CAMP_REST, CAMP_UPGRADE, EVENT_CONTINUE, MAP_POTION, MAP_RELIC, REWARD_POTION, REWARD_RELIC, REWARD_RELIC_TAKE, TREASURE_TAKE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
-  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, DECK_CLOSE, REWARD_DECK, RESET_BUTTON, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, SELECT_PLAY_BUTTON, SELECT_BACK, SELECT_DECK, MENU_HEROI, selectTabRect, miniCartaRect, SELECT_RELIC, SELECT_MECANICA, listRowIndexAt, talentChipAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
+  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, DECK_CLOSE, REWARD_DECK, RESET_BUTTON, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, SELECT_PLAY_BUTTON, SELECT_BACK, SELECT_DECK, MENU_HEROI, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, SELECT_RELIC, SELECT_MECANICA, listRowIndexAt, talentChipAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
   inside, type Rect, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
 import { carregarOpcoes, guardarOpcoes, type Opcoes } from "./opcoes";
@@ -102,6 +102,9 @@ export class App {
   heroTab = 0;
   /** De onde o Santuário foi aberto: da página do Salão dos Heróis (aba Santuário) ou, nos testes, direto do menu. */
   private santuarioVolta: "title" | "select" = "title";
+  /** De onde a lista completa de Feitos foi aberta. */
+  get feitosDeOndeVeio(): "title" | "select" { return this.feitosVolta; }
+  private feitosVolta: "title" | "select" = "title";
   /** Texto da seleção em destaque (relíquia ou mecânica): sob o mouse, ou o último tocado (celular). */
   hoverDica: "relic" | "mecanica" | null = null;
   dicaFixa: "relic" | "mecanica" | null = null;
@@ -428,13 +431,7 @@ export class App {
       this.confirmReset = false;
       return;
     }
-    if (aba === 3) {
-      this.mode = "workshop";
-      this.santuarioVolta = "select";
-      this.listScroll = 0;
-      this.confirmReset = false;
-      return;
-    }
+    if (aba === 3) { this.abrirSantuario("select"); return; }
     this.heroTab = aba === 2 ? 2 : 0;
   }
 
@@ -510,7 +507,7 @@ export class App {
   // ---------- Tela inicial ----------
 
   /** Botões da tela inicial, na ordem em que aparecem. */
-  get titleButtons(): { id: "continue" | "new" | "abandon" | "characters" | "workshop" | "unlocks" | "diario" | "export" | "import" | "logout"; label: string; enabled: boolean; visible: boolean }[] {
+  get titleButtons(): { id: "continue" | "new" | "abandon" | "characters" | "diario" | "export" | "import" | "logout"; label: string; enabled: boolean; visible: boolean }[] {
     const hasSave = this.active || this.persistence?.savedText() != null;
     const ativo = this.active;
     return [
@@ -518,14 +515,35 @@ export class App {
       { id: "new", label: "Nova jornada", enabled: !ativo, visible: !ativo },
       { id: "abandon", label: this.confirmAbandon ? "Confirmar abandono" : "Abandonar run", enabled: ativo, visible: ativo },
       { id: "characters", label: "Salão dos Heróis", enabled: true, visible: true },
-      { id: "workshop", label: "Santuário", enabled: true, visible: false },
-      { id: "unlocks", label: "Feitos", enabled: true, visible: false },
       { id: "diario", label: "Diário", enabled: true, visible: true },
       // Exportar e Importar vivem nas Opções e "Sair" na Conta; continuam aqui para o resto do código (e as teclas 8 e 9).
       { id: "export", label: "Exportar save", enabled: hasSave, visible: false },
       { id: "import", label: "Importar save", enabled: !ativo, visible: false },
       ...(this.opts.exigirLogin && this.conta ? [{ id: "logout" as const, label: "Sair da conta", enabled: true, visible: false }] : []),
     ];
+  }
+
+  /** Abre a lista completa de Feitos (marcos): `volta` diz para onde o Esc leva (o Salão dos Heróis ou o menu). */
+  abrirFeitos(volta: "title" | "select" = "title"): void {
+    this.mode = "unlocks";
+    this.feitosVolta = volta;
+    this.listScroll = 0;
+    this.notice = "";
+  }
+
+  /** Abre o Santuário (melhorias com Essência); o Salão dos Heróis o abre pela aba "Santuário". */
+  abrirSantuario(volta: "title" | "select" = "title"): void {
+    this.mode = "workshop";
+    this.santuarioVolta = volta;
+    this.listScroll = 0;
+    this.confirmReset = false;
+  }
+
+  /** Sai da lista completa de Feitos para a aba "Feitos" do herói (ou o menu). */
+  private sairDosFeitos(): void {
+    this.mode = this.feitosVolta;
+    if (this.feitosVolta === "select") this.heroTab = 2;
+    this.feitosVolta = "title";
   }
 
   /** Aperta o botão `index` da tela inicial. */
@@ -566,15 +584,6 @@ export class App {
         break;
       case "characters":
         this.abrirHeroi(this.characters[this.indiceDoUltimoJogado()]?.id ?? this.opts.character);
-        break;
-      case "workshop":
-        this.mode = "workshop";
-        this.santuarioVolta = "title";
-        this.listScroll = 0;
-        break;
-      case "unlocks":
-        this.mode = "unlocks";
-        this.listScroll = 0;
         break;
       case "diario":
         this.mode = "diario";
@@ -1195,7 +1204,7 @@ export class App {
       return;
     }
     if (button === 0 && this.mode === "unlocks") {
-      if (inside(BACK_BUTTON, x, y)) this.mode = "title";
+      if (inside(BACK_BUTTON, x, y) || (this.feitosVolta === "select" && inside(feitosSeletorTelaRect(0), x, y))) this.sairDosFeitos();
       return;
     }
     if (button === 0 && this.mode === "summary") {
@@ -1235,6 +1244,7 @@ export class App {
         if (i >= 0) { this.selectCharacter(i); return; }
         if (inside(SELECT_PLAY_BUTTON, x, y)) { this.confirmSelection(); return; }
         for (let t = 0; t < 4; t++) if (inside(selectTabRect(t), x, y)) { this.abrirAba(t); return; }
+        if (this.heroTab === 2 && inside(feitosSeletorRect(1), x, y)) { this.abrirFeitos("select"); return; }
         const ch = this.characters[this.selected];
         if (ch && this.heroTab === 0 && personagemLiberado(this.content, this.profile, ch.id)) {
           const ids = [...new Set(ch.starterDeck)];
@@ -1392,7 +1402,7 @@ export class App {
       return;
     }
     if (this.mode === "unlocks") {
-      if (key === "Escape" || key === "Enter") this.mode = "title";
+      if (key === "Escape" || key === "Enter") this.sairDosFeitos();
       else if (key === "ArrowDown" || key === "PageDown") this.wheel(1);
       else if (key === "ArrowUp" || key === "PageUp") this.wheel(-1);
       return;

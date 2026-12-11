@@ -608,6 +608,13 @@ export function selectTabRect(i: number): Rect {
 }
 /** Caixa do baralho inicial (ou dos feitos), no pé do painel. */
 export const SELECT_DECK: Rect = { x: SELECT_DETAIL.x + 6, y: SELECT_DETAIL.y + 100, w: SELECT_DETAIL.w - 12, h: 76 };
+/** Seletor da aba Feitos ("Deste herói" | "Todos"), no alto da caixa; e o mesmo seletor no alto da lista completa de Feitos. */
+export function feitosSeletorRect(i: number): Rect {
+  return { x: SELECT_DECK.x + 6 + i * 92, y: SELECT_DECK.y + 8, w: i === 0 ? 88 : 56, h: 13 };
+}
+export function feitosSeletorTelaRect(i: number): Rect {
+  return { x: 172 + i * 92, y: 4, w: i === 0 ? 88 : 56, h: 14 };
+}
 /** Mini-carta `i` de `n` no baralho inicial (mesma linha; larguras iguais). */
 export function miniCartaRect(i: number, n: number): Rect {
   const gap = n > 4 ? 1 : 6, w = Math.min(60, Math.floor((SELECT_DECK.w - 4 - (n - 1) * gap) / n));
@@ -650,7 +657,7 @@ export const BALANCED_BUTTON: Rect = { x: 156, y: 245, w: 40, h: 18 };
  */
 const MENU_SLOTS: Rect[] = [
   { x: 246, y: 62, w: 152, h: 46 }, { x: 246, y: 62, w: 152, h: 46 }, { x: 270, y: 112, w: 104, h: 12 },
-  { x: 250, y: 130, w: 144, h: 22 }, { x: 250, y: 182, w: 70, h: 14 }, { x: 324, y: 182, w: 70, h: 14 }, { x: 250, y: 156, w: 144, h: 22 },
+  { x: 250, y: 130, w: 144, h: 22 }, { x: 250, y: 156, w: 144, h: 22 },
   { x: 0, y: 0, w: 0, h: 0 }, { x: 0, y: 0, w: 0, h: 0 }, { x: 0, y: 0, w: 0, h: 0 },
 ];
 export function titleButtonRect(index: number): Rect {

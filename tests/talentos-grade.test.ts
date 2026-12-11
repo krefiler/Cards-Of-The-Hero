@@ -318,7 +318,7 @@ describe("outras telas com listas", () => {
     expect(24 + n * LIST_ROW_H).toBeGreaterThan(LIST_VIEW.y + LIST_VIEW.h); // sem rolagem a lista invadiria a linha de informação
     const app = abre();
     app.keyDown("Escape");
-    app.pressTitle(app.titleButtons.findIndex((b) => b.id === "unlocks"));
+    app.abrirFeitos();
     expect(app.screen).toBe("unlocks");
     for (let i = 0; i < 20; i++) app.wheel(1);
     const r = unlockRowRect(n - 1, app.listScroll);

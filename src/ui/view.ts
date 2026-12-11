@@ -93,7 +93,7 @@ export type Fx =
   | { type: "allyLunge"; uid: number }
   /** O aliado morreu: some em fade no lugar `index` em que estava. */
   | { type: "allyGone"; ally: ViewAlly; index: number }
-  | { type: "cardPlay"; card: CardInstance; /** Inimigo alvo (se a carta tem um só). */ target?: number; /** O Volátil estava ativo na hora da jogada. */ volatil?: true; /** A Fúria que o herói tinha ao jogar (para o corte de Fúria). */ furia?: number }
+  | { type: "cardPlay"; card: CardInstance; /** Inimigo alvo (se a carta tem um só). */ target?: number; /** O Volátil estava ativo na hora da jogada. */ volatil?: true; /** A Fúria que o herói tinha ao jogar (para o corte de Fúria). */ furia?: number; /** A Mira que o herói tinha ao jogar (o ataque a gasta: a flecha vai carregada). */ mira?: number }
   /** Um efeito visual do herói sobre os inimigos vivos (a Detonação). */
   | { type: "efeitoSobreInimigos"; nome: string; alvos: number[] }
   /** Um efeito visual do herói no lugar `index` da fila de aliados (os ossos que se erguem, a explosão do sacrifício). */
@@ -256,6 +256,7 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
           // Pó de Faísca e afins: o "Volátil:" já vale quando a carta é jogada? (a Instabilidade desta carta ainda não entrou)
           ...(volatilAtivo(view.instabilidade) ? { volatil: true } : {}),
           ...((view.player.statuses["furia"] ?? 0) > 0 ? { furia: view.player.statuses["furia"]! } : {}),
+          ...((view.player.statuses["mira"] ?? 0) > 0 ? { mira: view.player.statuses["mira"]! } : {}),
         }],
       };
 

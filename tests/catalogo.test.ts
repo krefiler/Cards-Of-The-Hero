@@ -30,13 +30,14 @@ describe("catálogo de sprites", () => {
       if (ch.spriteAnimado === undefined) continue;
       expect(SPRITES[ch.spriteAnimado], `${ch.id}: ${ch.spriteAnimado}`).toBeDefined();
     }
-    expect(Object.values(C.characters).filter((c) => c.spriteAnimado).map((c) => c.spriteAnimado)).toEqual(["guerreiro", "maga", "guardiao_silvestre", "alquimista_errante", "espadachim_arcano", "necromante", "assassino", "bruxa_astral"]);
+    expect(Object.values(C.characters).filter((c) => c.spriteAnimado).map((c) => c.spriteAnimado)).toEqual(["guerreiro", "maga", "guardiao_silvestre", "alquimista_errante", "espadachim_arcano", "necromante", "elfa", "assassino", "bruxa_astral"]);
   });
 
   it("nome desconhecido ou ausente não tem caminhos (o herói cai no desenho de antes)", () => {
     expect(caminhosDoSprite(undefined)).toBeUndefined();
     expect(caminhosDoSprite("inexistente")).toBeUndefined();
-    const app = new App(C, { seed: 4, character: "elfa", profile: fullProfile(C) }, () => 1);
+    const semSprite = { ...C, characters: { ...C.characters, elfa: { ...C.characters["elfa"]!, spriteAnimado: undefined } } };
+    const app = new App(semSprite, { seed: 4, character: "elfa", profile: fullProfile(C) }, () => 1);
     app.run = { ...app.run, position: { floor: 1, index: 0 }, path: [{ floor: 1, index: 0 }], phase: "combat" };
     (app as unknown as { afterChange(p: string): void }).afterChange("map");
     expect(app.game.heroAnimado).toBeUndefined();
