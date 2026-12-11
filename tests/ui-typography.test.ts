@@ -1,35 +1,47 @@
 import { describe, expect, it } from "vitest";
-import { FONT_FAMILY, MIN_TEXT_PX, SIZES, ellipsize, fitLine, snapPos, snapSize, wrapLines } from "../src/ui/typography";
+import { FONTE_DOS_DIGITOS, FONT_FAMILY, MIN_TEXT_PX, SIZES, baseDoTexto, ellipsize, fitLine, partirDigitos, snapPos, snapSize, tamanhoDosDigitos, wrapLines } from "../src/ui/typography";
 import { UNIT } from "../src/ui/layout";
 
 /** Fonte falsa: cada caractere ocupa 5 unidades. */
 const measure = (s: string) => s.length * 5;
 
 describe("tamanhos de texto", () => {
-  it("só há tamanhos múltiplos de 8 pixels internos (a grade da fonte pixelada), e o menor tem 16 px internos", () => {
-    for (const size of SIZES) expect((size * UNIT) % 8).toBe(0);
+  it("só há tamanhos múltiplos de 11 pixels internos (a grade da Pixelify Sans): 22, 33 e 44", () => {
+    expect(SIZES.map((size) => size * UNIT)).toEqual([22, 33, 44]);
+    for (const size of SIZES) expect((size * UNIT) % 11).toBe(0);
     expect(Math.min(...SIZES) * UNIT).toBe(MIN_TEXT_PX);
-    expect(MIN_TEXT_PX).toBe(16);
+    expect(MIN_TEXT_PX).toBe(22);
   });
 
-  it("qualquer tamanho pedido vira um permitido, nunca abaixo de 8 unidades", () => {
-    expect([5, 6, 7, 8, 9].map(snapSize)).toEqual([8, 8, 8, 8, 8]);
-    expect([10, 11, 12, 13].map(snapSize)).toEqual([12, 12, 12, 12]);
-    expect([14, 16, 18].map(snapSize)).toEqual([16, 16, 16]);
-    expect([20, 24, 30].map(snapSize)).toEqual([24, 24, 24]);
+  it("qualquer tamanho pedido (na escala antiga) vira um permitido: 8 texto, 12 a 16 subtítulo, 20 em diante título", () => {
+    expect([5, 6, 7, 8, 9].map(snapSize)).toEqual([11, 11, 11, 11, 11]);
+    expect([10, 11, 12, 13, 14, 16, 18].map(snapSize)).toEqual([16.5, 16.5, 16.5, 16.5, 16.5, 16.5, 16.5]);
+    expect([20, 24, 30].map(snapSize)).toEqual([22, 22, 22]);
     for (let s = 1; s < 40; s += 0.5) {
       expect((SIZES as readonly number[]).includes(snapSize(s))).toBe(true);
       expect(snapSize(s) * UNIT).toBeGreaterThanOrEqual(MIN_TEXT_PX);
     }
   });
 
-  it("os títulos têm pelo menos 24 pixels internos", () => {
-    expect(snapSize(12) * UNIT).toBeGreaterThanOrEqual(24);
+  it("a fonte é a Pixelify Sans, com reserva monoespaçada; os dígitos vêm da Silkscreen", () => {
+    expect(FONT_FAMILY.startsWith('"Pixelify Sans"')).toBe(true);
+    expect(FONT_FAMILY).toContain("monospace");
+    expect(FONTE_DOS_DIGITOS.startsWith('"Silkscreen"')).toBe(true);
   });
 
-  it("a fonte é pixelada (Silkscreen), com reserva monoespaçada", () => {
-    expect(FONT_FAMILY.startsWith('"Silkscreen"')).toBe(true);
-    expect(FONT_FAMILY).toContain("monospace");
+  it("os dígitos têm um corpo de pixel inteiro (24, 32 e 48 px internos) e a linha de base cai em pixel inteiro", () => {
+    expect(SIZES.map((s) => tamanhoDosDigitos(s) * UNIT)).toEqual([24, 32, 48]);
+    for (const s of SIZES) {
+      expect((tamanhoDosDigitos(s) * UNIT) % 8).toBe(0);
+      expect(Number.isInteger(baseDoTexto(s * UNIT))).toBe(true);
+    }
+  });
+
+  it("separa o texto em trechos de letras e de dígitos", () => {
+    expect(partirDigitos("PV 72/84")).toEqual([
+      { texto: "PV ", digitos: false }, { texto: "72", digitos: true }, { texto: "/", digitos: false }, { texto: "84", digitos: true },
+    ]);
+    expect(partirDigitos("Ouro")).toEqual([{ texto: "Ouro", digitos: false }]);
   });
 });
 

@@ -130,3 +130,17 @@ export function withStatus(state: CombatState, ref: "player" | number, id: strin
   (ref === "player" ? s.player : s.enemies[ref]!).statuses[id] = n;
   return s;
 }
+
+/**
+ * fillText de mentira para os testes de tela: o jogo desenha letras (Pixelify Sans) e dígitos (Silkscreen) em trechos
+ * separados da mesma linha; aqui eles voltam a ser um texto só (a largura de mentira é 6 por caractere).
+ */
+const ultimoTrecho = new WeakMap<string[], { y: number; fim: number }>();
+export function fillTextJuntando(texts: string[]): (s: string, x?: number, y?: number) => void {
+  return (s, x = 0, y = 0) => {
+    const ult = ultimoTrecho.get(texts);
+    if (ult && ult.y === y && Math.abs(ult.fim - x) < 0.01 && texts.length > 0) texts[texts.length - 1] += s;
+    else texts.push(s);
+    ultimoTrecho.set(texts, { y, fim: x + s.length * 6 });
+  };
+}

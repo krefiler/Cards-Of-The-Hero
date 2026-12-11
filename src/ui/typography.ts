@@ -1,32 +1,59 @@
 // Regras de texto da tela. Puro, sem DOM: a medição de largura vem de fora (do canvas, ou de uma função falsa nos testes).
 //
-// A fonte é pixelada (Silkscreen), desenhada numa grade de 8 pixels. Para ela sair nítida, o tamanho tem que ser
-// múltiplo de 8 pixels *internos* (16, 24, 32, 48), que são 8, 12, 16 e 24 unidades de tela (1 unidade = 2 pixels internos).
-// Por isso só existem quatro tamanhos, e o menor deles (8 unidades = 16 px internos) é o mínimo legível.
-
-export const FONT_FAMILY = '"Silkscreen", "Courier New", monospace';
+// A fonte é pixelada (Pixelify Sans), desenhada numa grade de 11 pixels. Para sair nítida, o tamanho tem que ser múltiplo
+// de 11 pixels *internos* (22, 33, 44), que são 11, 16,5 e 22 unidades de tela (1 unidade = 2 pixels internos).
+// Por isso só existem três tamanhos, e o menor (22 px internos) é o mínimo legível.
 
 /**
- * Fonte do texto das cartas (nome e descrição). Pixelify Sans: o "pixel" dela mede 1/11 do tamanho, então 11, 22, 33...
- * ficam nítidos. Para trocar a fonte das cartas ou, depois, a do resto da interface, mude só estas constantes.
+ * Fonte de toda a interface: Pixelify Sans, em maiúsculas e minúsculas. O "pixel" dela mede 1/11 do tamanho, então só
+ * 11, 22, 33, 44... px ficam nítidos. Na tela (1 unidade = 2 px internos) isso dá 11, 16,5 e 22 unidades de tamanho.
  */
 export const FONTE_DAS_CARTAS = '"Pixelify Sans", "Courier New", monospace';
+export const FONT_FAMILY = FONTE_DAS_CARTAS;
 /** Tamanho (px da carta) em que o pixel da fonte das cartas vira 1 pixel da tela. */
 export const TAMANHO_BASE_DAS_CARTAS = 11;
 
-/** Tamanhos permitidos, em unidades de tela: texto, título, destaque e título grande. */
-export const SIZES = [8, 12, 16, 24] as const;
+/**
+ * Fonte dos dígitos (0 a 9): a Silkscreen, que desenha o 5 sem confundir com S (na Pixelify o 5 parece um S). Ela é feita
+ * numa grade de 8 pixels e os algarismos têm 5 de altura; para ficarem da altura das maiúsculas da Pixelify (7 de 11),
+ * o pixel dos dígitos é ~1,4x o das letras: letras 22 px -> dígitos 24 px, 33 -> 32, 44 -> 48 (pixels inteiros: 3, 4 e 6).
+ */
+export const FONTE_DOS_DIGITOS = '"Silkscreen", "Courier New", monospace';
+const DIGITOS_UNID: Record<number, number> = { 11: 12, 16.5: 16, 22: 24 };
+/** Corpo dos dígitos (em unidades de tela, como o das letras) para um corpo de letras dado em unidades. */
+export function tamanhoDosDigitos(tamanhoDasLetras: number): number {
+  return DIGITOS_UNID[tamanhoDasLetras] ?? Math.round((tamanhoDasLetras * 14) / 11 / 4) * 4;
+}
+
+/** Separa o texto em trechos de letras e de dígitos (cada trecho com a sua fonte). */
+export function partirDigitos(t: string): { texto: string; digitos: boolean }[] {
+  return t.split(/(\d+)/).filter(Boolean).map((texto) => ({ texto, digitos: /^\d+$/.test(texto) }));
+}
+
+/**
+ * Tamanhos permitidos, em unidades de tela: texto (22 px internos), subtítulo (33) e título (44). Os pedidos antigos de 8
+ * unidades viram texto, os de 12 a 16 viram subtítulo e os maiores viram título.
+ */
+export const SIZES = [11, 16.5, 22] as const;
 export type FontSize = (typeof SIZES)[number];
 
 /** Menor texto permitido, em pixels internos (960x540). */
-export const MIN_TEXT_PX = 16;
+export const MIN_TEXT_PX = 22;
 
-/** Leva qualquer tamanho pedido ao permitido mais próximo (nunca abaixo de 8). */
+/** Leva qualquer tamanho pedido (na escala antiga: 8, 12, 16, 24) ao permitido mais próximo. */
 export function snapSize(size: number): FontSize {
-  if (size < 10) return 8;
-  if (size < 14) return 12;
-  if (size < 20) return 16;
-  return 24;
+  if (size < 10) return 11;
+  if (size < 20) return 16.5;
+  return 22;
+}
+
+/**
+ * Distância, em pixels internos, do topo do pedido (y do texto) até a linha de base: um pixel da fonte de respiro mais a
+ * altura das maiúsculas (7 pixels da fonte). A base cai sempre num pixel interno inteiro.
+ */
+export function baseDoTexto(tamanhoPx: number): number {
+  const pixel = tamanhoPx / 11;
+  return Math.round(pixel * 8);
 }
 
 /** Posição em meia unidade: o mesmo que um pixel interno inteiro. */
