@@ -965,7 +965,7 @@ export class Renderer {
       const k = (alcance * UNIT) / SOPRO_VISIVEL_PX;
       this.agendados.push({ ate: agora + SOPRO_COMECA_MS, fn: () => {
         bib.tocarEfeito(nome, boca.x, boca.y, {
-          origem: { x: 383, y: 95 }, escala: k,
+          origem: { x: 383, y: 95 }, escala: k, escalaY: 1.4, // 1,4x mais grosso, mesmo comprimento
           aoTerminar: () => this.impactoDoSopro(bib),
         });
       } });

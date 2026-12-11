@@ -85,6 +85,8 @@ export interface OpcoesDoEfeito {
   aoTerminar?: () => void;
   /** Escala própria (pixels internos por pixel do efeito), em vez da escala dada a `desenhar` (a do herói). Pode ser fracionada. */
   escala?: number;
+  /** Esticar só na vertical (multiplica a altura; o comprimento fica). Sem suavizar, em pixels de tela inteiros. */
+  escalaY?: number;
   /** Desenha o efeito ATRÁS do sprite do aliado `uid`: só aparece em `desenhar(..., { atrasDe: uid })`. */
   atrasDe?: number;
   /** Desenha o efeito NA FRENTE do sprite do aliado `uid`: só aparece em `desenhar(..., { frenteDe: uid })`. */
@@ -105,6 +107,7 @@ export interface EfeitoAtivo {
   readonly aoTerminar?: () => void;
   readonly girar?: boolean;
   readonly escala?: number;
+  readonly escalaY?: number;
   readonly atrasDe?: number;
   readonly frenteDe?: number;
   /** O efeito acabou (sem loop, no último quadro) ou foi parado. */
@@ -221,6 +224,7 @@ export class BibliotecaDeEfeitos {
       ...(opcoes.aoTerminar ? { aoTerminar: opcoes.aoTerminar } : {}),
       ...(opcoes.girar ? { girar: true } : {}),
       ...(opcoes.escala !== undefined ? { escala: opcoes.escala } : {}),
+      ...(opcoes.escalaY !== undefined ? { escalaY: opcoes.escalaY } : {}),
       ...(opcoes.atrasDe !== undefined ? { atrasDe: opcoes.atrasDe } : {}),
       ...(opcoes.frenteDe !== undefined ? { frenteDe: opcoes.frenteDe } : {}),
       terminou: false,
@@ -290,7 +294,10 @@ export class BibliotecaDeEfeitos {
       ctx.translate(snap(e.ate ? e.x + (e.ate.x - e.x) * andou : e.x), snap(e.ate ? e.y + (e.ate.y - e.y) * andou : e.y));
       if (e.girar && e.ate) ctx.rotate(Math.atan2(e.ate.y - e.y, e.ate.x - e.x));
       if (e.espelhar) ctx.scale(-1, 1);
-      ctx.drawImage(img, this.quadroDe(e) * largura, 0, largura, altura, -e.origem.x * k, -e.origem.y * k, largura * k, altura * k);
+      const ky = k * (e.escalaY ?? 1);
+      const px = pixelsPorUnidade * fis; // pixels de tela por unidade: a altura esticada cai em pixels inteiros
+      const topo = Math.round(-e.origem.y * ky * px) / px, alto = Math.max(1 / px, Math.round(altura * ky * px) / px);
+      ctx.drawImage(img, this.quadroDe(e) * largura, 0, largura, altura, -e.origem.x * k, e.escalaY ? topo : -e.origem.y * k, largura * k, e.escalaY ? alto : altura * k);
       ctx.restore();
     }
   }
