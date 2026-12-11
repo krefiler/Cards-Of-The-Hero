@@ -1147,8 +1147,10 @@ export class App {
 
   /** Dedo encostado e parado: mostra a dica do que está sob ele (como o mouse parado). */
   segurar(x: number, y: number, folga = 0): void {
+    const antes = this.screen === "combat" ? (this.game as Game | undefined)?.hoverCard ?? -1 : -1;
     const p = this.pontoDoToque(x, y, folga);
     this.limparHover();
+    if (antes >= 0 && this.game) this.game.hoverCard = antes; // histerese: parte da carta que já estava em hover
     this.pointerMove(p.x, p.y);
   }
 
