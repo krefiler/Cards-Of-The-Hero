@@ -10,6 +10,11 @@ export interface CaminhosDoSprite {
   retratos?: string;
   /** Tira de expressões do rosto no HUD de combate (3 quadros neutro/dano/vitória, em pixel art de 48x48). */
   rostoCombate?: string;
+  /**
+   * Fator (padrão 1) nos efeitos presos ao corpo do herói (auras, escudo, esquiva, fumaça, brilho de habilidade) quando a
+   * folha foi desenhada menor que as outras. Projéteis e efeitos no inimigo ficam como estão.
+   */
+  escalaEfeitos?: number;
 }
 
 const PASTA_ESPADACHIM = "/assets/sprites/herois/espadachim_arcano/";
@@ -32,13 +37,15 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
     retratos: "/assets/sprites/herois/maga/retratos/maga_retratos.json",
     rostoCombate: "/assets/sprites/herois/maga/retratos/maga_rosto_expressoes_pixel_48.png" },
   guerreiro: {
-    folha: "/assets/sprites/herois/guerreiro/guerreiro_160_v1.json",
+    folha: "/assets/sprites/herois/guerreiro/guerreiro_160_v2.json",
+    escalaEfeitos: 0.8,
     efeitos: "/assets/sprites/herois/guerreiro/efeitos/guerreiro_efeitos.json",
     retratos: "/assets/sprites/herois/guerreiro/retratos/guerreiro_retratos.json",
     rostoCombate: "/assets/sprites/herois/guerreiro/retratos/guerreiro_rosto_expressoes_pixel_48.png",
   },
   alquimista_errante: {
-    folha: `${PASTA_ALQUIMISTA}alquimista_errante_160_v2.json`,
+    folha: `${PASTA_ALQUIMISTA}alquimista_errante_160_v3.json`,
+    escalaEfeitos: 0.9,
     efeitos: `${PASTA_ALQUIMISTA}efeitos/alquimista_efeitos.json`,
     retratos: `${PASTA_ALQUIMISTA}retratos/alquimista_errante_retratos.json`,
     rostoCombate: `${PASTA_ALQUIMISTA}retratos/alquimista_errante_rosto_expressoes_pixel_48.png`,
@@ -57,19 +64,22 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
     rostoCombate: `${PASTA_NECROMANTE}retratos/necromante_rosto_expressoes_pixel_48.png`,
   },
   assassino: {
-    folha: `${PASTA_ASSASSINO}assassino_160_v2.json`,
+    folha: `${PASTA_ASSASSINO}assassino_160_v3.json`,
+    escalaEfeitos: 0.8,
     efeitos: `${PASTA_ASSASSINO}efeitos/assassino_efeitos.json`,
     retratos: `${PASTA_ASSASSINO}retratos/assassino_retratos.json`,
     rostoCombate: `${PASTA_ASSASSINO}retratos/assassino_rosto_expressoes_pixel_48.png`,
   },
   guardiao_silvestre: {
-    folha: `${PASTA_GUARDIAO}guardiao_silvestre_160_v1.json`,
+    folha: `${PASTA_GUARDIAO}guardiao_silvestre_160_v2.json`,
+    escalaEfeitos: 0.9,
     efeitos: `${PASTA_GUARDIAO}efeitos/guardiao_efeitos.json`,
     retratos: `${PASTA_GUARDIAO}retratos/guardiao_silvestre_retratos.json`,
     rostoCombate: `${PASTA_GUARDIAO}retratos/guardiao_silvestre_rosto_expressoes_pixel_48.png`,
   },
   espadachim_arcano: {
-    folha: `${PASTA_ESPADACHIM}espadachim_arcano_160_v9.json`,
+    folha: `${PASTA_ESPADACHIM}espadachim_arcano_160_v10.json`,
+    escalaEfeitos: 0.8,
     efeitos: `${PASTA_ESPADACHIM}efeitos/espadachim_efeitos.json`,
     retratos: `${PASTA_ESPADACHIM}retratos/espadachim_arcano_retratos.json`,
     rostoCombate: `${PASTA_ESPADACHIM}retratos/espadachim_arcano_rosto_expressoes_pixel_48.png`,

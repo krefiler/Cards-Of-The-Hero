@@ -18,7 +18,7 @@ const DIR = new URL("../public/assets/sprites/herois/espadachim_arcano/", import
 const URL_JSON = SPRITES["espadachim_arcano"]!.folha;
 /** Os quadros de `de` a `ate`, inclusive. */
 const faixa = (de: number, ate: number): number[] => Array.from({ length: ate - de + 1 }, (_, i) => de + i);
-const jsonDaFolha = () => JSON.parse(readFileSync(new URL("espadachim_arcano_160_v9.json", DIR), "utf8"));
+const jsonDaFolha = () => JSON.parse(readFileSync(new URL("espadachim_arcano_160_v10.json", DIR), "utf8"));
 // A v9 traz só frame/âncora/animações (formato do Guerreiro e da Maga); os testes do carregador ainda
 // exercitam os campos opcionais de efeito, então juntamos os antigos aqui.
 const realJson = () => ({
@@ -76,7 +76,7 @@ beforeEach(() => { limparCacheDeSprites(); limparCacheDeEfeitos(); });
 describe("arquivos do Espadachim Arcano", () => {
   it("estão em public/assets/sprites/herois/espadachim_arcano/", () => {
     for (const f of [
-      "espadachim_arcano_160_v9.png", "espadachim_arcano_160_v9.json", "espadachim_arcano_escudo_v6.png", "espadachim_arcano_efeito.png",
+      "espadachim_arcano_160_v10.png", "espadachim_arcano_160_v10.json", "espadachim_arcano_escudo_v6.png", "espadachim_arcano_efeito.png",
       "efeitos/espadachim_efeitos.json",
       "efeitos/espadachim_corte_arcano.png", "efeitos/espadachim_impacto.png", "efeitos/espadachim_redemoinho.png", "efeitos/espadachim_estocada.png",
     ]) {
@@ -105,7 +105,7 @@ describe("arquivos do Espadachim Arcano", () => {
   });
 
   it("a folha é horizontal, com os 54 quadros de 160x160; o escudo tem 6", () => {
-    expect(pngSize("espadachim_arcano_160_v9.png")).toEqual({ w: 54 * 160, h: 160 });
+    expect(pngSize("espadachim_arcano_160_v10.png")).toEqual({ w: 54 * 160, h: 160 });
     expect(pngSize("espadachim_arcano_escudo_v6.png")).toEqual({ w: 6 * 160, h: 160 });
   });
 });
@@ -120,7 +120,7 @@ describe("carregarSprite", () => {
     expect(chamadas.json).toBe(1);
     // O efeito do golpe antigo não é mais carregado (o corte arcano o substitui); o escudo continua.
     expect(chamadas.imagem).toEqual([
-      "/assets/sprites/herois/espadachim_arcano/espadachim_arcano_160_v9.png",
+      "/assets/sprites/herois/espadachim_arcano/espadachim_arcano_160_v10.png",
       "/assets/sprites/herois/espadachim_arcano/espadachim_arcano_escudo_v6.png",
     ]);
     expect(a).not.toBe(b); // cada um tem o seu estado de animação
@@ -392,8 +392,8 @@ describe("o herói animado no combate", () => {
   it("cada personagem com sprite animado usa o sprite dele", async () => {
     // Os dados citam o nome no catálogo; o catálogo aponta para a v8.
     expect(C.characters["espadachim"]!.spriteAnimado).toBe("espadachim_arcano");
-    expect(caminhosDoSprite("espadachim_arcano")).toEqual({ folha: URL_JSON, efeitos: URL_FX, retratos: expect.stringMatching(/retratos\/espadachim_arcano_retratos\.json$/), rostoCombate: expect.stringMatching(/retratos\/espadachim_arcano_rosto_expressoes_pixel_48\.png$/) });
-    expect(URL_JSON).toMatch(/espadachim_arcano_160_v9\.json$/);
+    expect(caminhosDoSprite("espadachim_arcano")).toEqual({ folha: URL_JSON, efeitos: URL_FX, retratos: expect.stringMatching(/retratos\/espadachim_arcano_retratos\.json$/), rostoCombate: expect.stringMatching(/retratos\/espadachim_arcano_rosto_expressoes_pixel_48\.png$/), escalaEfeitos: 0.8 });
+    expect(URL_JSON).toMatch(/espadachim_arcano_160_v10\.json$/);
     expect(C.characters["mago"]!.spriteAnimado).toBe("maga");
     expect(C.characters["guerreiro"]!.spriteAnimado).toBe("guerreiro");
     expect(C.characters["elfa"]!.spriteAnimado).toBe("elfa");
@@ -911,7 +911,7 @@ describe("a folha da Bruxa Astral (v5)", () => {
 
 describe("os efeitos do Alquimista Errante", () => {
   const PASTA = new URL("../public/assets/sprites/herois/alquimista_errante/", import.meta.url);
-  const folhaJson = () => JSON.parse(readFileSync(new URL("alquimista_errante_160_v2.json", PASTA), "utf8"));
+  const folhaJson = () => JSON.parse(readFileSync(new URL("alquimista_errante_160_v3.json", PASTA), "utf8"));
   const fxJson = () => JSON.parse(readFileSync(new URL("efeitos/alquimista_efeitos.json", PASTA), "utf8"));
   const NOMES = ["pocao_arremessada", "impacto_pocao", "nuvem_toxica", "detonacao", "escudo_alquimico", "aura_alquimica"];
 

@@ -317,8 +317,8 @@ interface Fantasma { ally: ViewAlly; index: number; total: number; t0: number; a
 
 /** Altura (em pixels da arte) do desenho de cada herói parado, sem o espaço vazio do quadro: base para a mesma altura na tela. */
 const ALTURA_VISIVEL_HEROI: Record<string, number> = {
-  alquimista_errante: 117, assassino: 113, bruxa_astral: 148, espadachim_arcano: 134,
-  guardiao_silvestre: 113, guerreiro: 119, maga: 134, necromante: 141,
+  alquimista_errante: 104, assassino: 85, bruxa_astral: 145, elfa: 134, espadachim_arcano: 100,
+  guardiao_silvestre: 101, guerreiro: 92, maga: 134, necromante: 142,
 };
 /** Altura alvo de todo herói nas telas de título, menu e página (unidades). */
 const ALTURA_HEROI_TELA = 148;
@@ -1154,6 +1154,16 @@ export class Renderer {
     };
   }
 
+  /** Fator dos efeitos presos ao corpo deste herói (`escalaEfeitos` do catálogo; 1 se não tem). */
+  private fatorDoHeroi(): number {
+    return caminhosDoSprite(this.app.content.characters[this.app.run.character]?.spriteAnimado)?.escalaEfeitos ?? 1;
+  }
+
+  /** Toca um efeito preso ao corpo do herói, no tamanho certo para a folha dele. */
+  private tocarNoHeroi(nome: string, x: number, y: number, opcoes: Parameters<BibliotecaDeEfeitos["tocarEfeito"]>[3] = {}): EfeitoAtivo {
+    return this.bib!.tocarEfeito(nome, x, y, { ...opcoes, fator: this.fatorDoHeroi() });
+  }
+
   /** Efeito sobre o meio do corpo do herói (reforços e cartas de tempo): o que a carta pede, ou a aura (ou o que a biblioteca tem de parecido). */
   private efeitoNoCorpo(nome: string | undefined, duracaoMs?: number): void {
     const tem = (n: string) => !!this.bib?.nomes.includes(n);
@@ -1172,11 +1182,11 @@ export class Renderer {
       const visivel = TAMANHO_VISIVEL_POR_EFEITO[nome]!;
       const alturaDoHeroi = (this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) * 0.7 * this.pxDeTelaPorPixelDaArte("frente"); // corpo ~70% do quadro
       const escala = this.escalaDoEfeito(PACTO_ALTURA_MAX * alturaDoHeroi, visivel.h);
-      this.bib!.tocarEfeito(nome, chao.x + px(PACTO_DESLOCAMENTO_PX) + (visivel.w / 2) * escala / UNIT, chao.y, { escala });
+      this.tocarNoHeroi(nome, chao.x + px(PACTO_DESLOCAMENTO_PX) + (visivel.w / 2) * escala / UNIT, chao.y, { escala });
       return;
     }
-    if (nome === "legiao_do_veu") { this.bib!.tocarEfeito(nome, chao.x + px(LEGIAO_PX.x), chao.y + px(LEGIAO_PX.y)); return; }
-    this.bib!.tocarEfeito(nome, corpo.x, corpo.y, this.bib!.def(nome).loop ? { duracaoMs: duracaoMs ?? DURACAO_LOOP_MS } : nome === "troca_fase" ? { escala: ESCALA_DA_TROCA_DE_FASE * this.escalaArte() } : {});
+    if (nome === "legiao_do_veu") { this.tocarNoHeroi(nome, chao.x + px(LEGIAO_PX.x), chao.y + px(LEGIAO_PX.y)); return; }
+    this.tocarNoHeroi(nome, corpo.x, corpo.y, this.bib!.def(nome).loop ? { duracaoMs: duracaoMs ?? DURACAO_LOOP_MS } : nome === "troca_fase" ? { escala: ESCALA_DA_TROCA_DE_FASE * this.escalaArte() } : {});
   }
 
   /** A estocada sai da mão do herói; o herói sem estocada na biblioteca (o Guerreiro) usa o efeito da própria carta sobre os alvos. */
@@ -1211,7 +1221,7 @@ export class Renderer {
     const camadas = !nomes.includes("redemoinho"); // as auras novas giram no meio do corpo de 114 px; o redemoinho antigo, mais acima
     const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaArte();
     const y = camadas ? chao.y - Math.round(AURA_CENTRO_PX * k) / UNIT : corpo.y; // o redemoinho antigo fica no meio do corpo de antes
-    return nomes.map((n) => this.bib!.tocarEfeito(n, corpo.x, y, duracaoMs === undefined ? {} : { duracaoMs }));
+    return nomes.map((n) => this.tocarNoHeroi(n, corpo.x, y, duracaoMs === undefined ? {} : { duracaoMs }));
   }
 
   private pararAuraVitoria(): void {
@@ -1304,7 +1314,7 @@ export class Renderer {
   private tocarEscudoProprio(jaPassouMs = 0): void {
     const proprio = this.escudoProprio();
     if (!proprio || !this.heroAnim) return;
-    const e = this.bib!.tocarEfeito(proprio.nome, proprio.x, proprio.y, { duracaoMs: this.heroAnim.duracaoMs("defesa"), escala: (ESCALA_DO_ESCUDO_PROPRIO[proprio.nome] ?? 1) * this.escalaArte() });
+    const e = this.tocarNoHeroi(proprio.nome, proprio.x, proprio.y, { duracaoMs: this.heroAnim.duracaoMs("defesa"), escala: (ESCALA_DO_ESCUDO_PROPRIO[proprio.nome] ?? 1) * this.escalaArte() });
     e.tempo = Math.max(0, jaPassouMs);
   }
 
@@ -1893,7 +1903,7 @@ export class Renderer {
     this.brilhoDaLanterna();
     // Escudos da defesa: na frente do herói, com a mesma âncora dele.
     this.escudos = this.escudos.filter((t0) => now - t0 < s.duracaoEscudoMs);
-    for (const t0 of this.escudos) s.desenharEscudo(ctx, chao.x, chao.y, esc, now - t0, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale });
+    for (const t0 of this.escudos) s.desenharEscudo(ctx, chao.x, chao.y, esc * this.fatorDoHeroi(), now - t0, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale });
   }
 
   private offset(key: string, r: Rect, now: number, enemy: boolean): Rect {

@@ -358,7 +358,7 @@ describe("tipoDeJogada", () => {
 // ---------------------------------------------------------------- No combate
 
 const depsSprite = (): DepsDeCarregamento => ({
-  json: async () => lerJson("espadachim_arcano_160_v9.json"),
+  json: async () => lerJson("espadachim_arcano_160_v10.json"),
   imagem: async (url) => ({ width: url.includes("escudo") ? 960 : 54 * 160, height: 160, nome: url.includes("escudo") ? "escudo" : "folha" } as unknown as Fonte),
   criarCanvas: (w, h) => ({ width: w, height: h, getContext: () => fakeCtx().ctx, nome: "tinta" }) as never,
 });
@@ -480,7 +480,7 @@ describe("efeitos no combate", () => {
     expect([at, heroi, fr].every((i) => i >= 0)).toBe(true);
     expect(at).toBeLessThan(heroi);
     expect(fr).toBeGreaterThan(heroi);
-    for (const i of [at, fr]) expect(imagens[i]!.args.slice(-4)).toEqual([-96, -96, 192, 192]); // 192 px do efeito a 2x = 384 px internos, centrados
+    for (const i of [at, fr]) expect(imagens[i]!.args.slice(-4).map((v: any) => Math.round(v * 10) / 10)).toEqual([-76.8, -76.8, 153.6, 153.6]); // 192 px do efeito a 2x = 384 px internos, centrados; x0,8 (escalaEfeitos do Arcano)
   });
 
   it("a biblioteca separa as camadas: 'tras' desenha só o que fica por trás; 'frente' (o padrão), o resto", async () => {

@@ -54,7 +54,7 @@ describe("catálogo de sprites", () => {
 
   it("o espadachim usa a v9, e todos os arquivos que ela e os efeitos citam existem", () => {
     const { folha, efeitos } = SPRITES["espadachim_arcano"]!;
-    expect(folha).toMatch(/espadachim_arcano_160_v9\.json$/);
+    expect(folha).toMatch(/espadachim_arcano_160_v10\.json$/);
     expect(existsSync(noDisco(folha))).toBe(true);
     expect(existsSync(noDisco(folha.replace(/\.json$/, ".png")))).toBe(true); // a folha, com o mesmo nome
     // A v9 não cita mais o efeito antigo nem o escudo: o JSON só tem frame, âncora e animações.
@@ -71,7 +71,7 @@ describe("catálogo de sprites", () => {
     const itens = readdirSync(noDisco(pasta(SPRITES["espadachim_arcano"]!.folha))).sort();
     // (A pasta retratos/ guarda a arte de seleção e os rostos; ainda não é usada pelo jogo.)
     expect(itens).toEqual(expect.arrayContaining([
-      "efeitos", "espadachim_arcano_160_v9.json", "espadachim_arcano_160_v9.png", "espadachim_arcano_efeito.png", "espadachim_arcano_escudo_v6.png", "retratos",
+      "efeitos", "espadachim_arcano_160_v10.json", "espadachim_arcano_160_v10.png", "espadachim_arcano_efeito.png", "espadachim_arcano_escudo_v6.png", "retratos",
     ]));
   });
   it("toda carta com `efeito` aponta para um efeito que existe no JSON do herói dela (e as do Arcano escolhem o efeito certo)", () => {
@@ -105,5 +105,15 @@ describe("catálogo de sprites", () => {
     expect(m.rostoCombate).toBe("/assets/sprites/herois/maga/retratos/maga_rosto_expressoes_pixel_48.png");
     expect(existsSync(noDisco(m.retratos!))).toBe(true);
     expect(existsSync(noDisco(m.rostoCombate!))).toBe(true);
+  });
+});
+
+describe("escalaEfeitos", () => {
+  it("só os heróis desenhados menores levam o fator (padrão 1); as folhas citadas existem", async () => {
+    const { SPRITES } = await import("../src/render/catalogo");
+    const fator = (k: string) => SPRITES[k]!.escalaEfeitos ?? 1;
+    expect(["espadachim_arcano", "assassino", "guerreiro"].map(fator)).toEqual([0.8, 0.8, 0.8]);
+    expect(["alquimista_errante", "guardiao_silvestre"].map(fator)).toEqual([0.9, 0.9]);
+    expect(["maga", "elfa", "necromante", "bruxa_astral"].map(fator)).toEqual([1, 1, 1, 1]);
   });
 });

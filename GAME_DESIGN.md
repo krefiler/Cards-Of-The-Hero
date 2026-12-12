@@ -975,6 +975,22 @@ Fluxo validado com o Espadachim Arcano. Cada personagem novo repete os mesmos pa
 
 **Validador:** `python3 validar_sprites.py PASTA --perfil heroi` (cores, semitransparência, quadros, pés, quadros ampliados, quadro vazio ou cortado, fenda horizontal).
 
+### Padrão de escala dos heróis (decidido em 11/12/2026)
+
+O elenco foi desenhado em duas escalas: Guerreiro, Arcano e Assassino com a cabeça ~1,5x maior que Maga, Elfa, Necromante e Bruxa (Alquimista e Guardião no meio). **O padrão do jogo é a cabeça maior**, porque deixa os detalhes legíveis. Referência: Guerreiro v1 (mais forte e um pouco mais baixo, mesma proporção), Arcano v9 e Assassino v2 em 100%; imagem `relatorios/referencia/escala_padrao_herois.png`.
+
+**Medidas no quadro de entrega (224x224, pés em (112, 212), virado para a direita):**
+- Cabeça (topo do cabelo/capuz até o queixo): 28 a 32 px (vira 20 a 23 px no jogo).
+- Corpo em pé: 6 a 6,5 cabeças, ou seja, 180 a 190 px dos pés ao topo da cabeça (topo em y ≈ 24 a 32). Ombros com cerca de 2 cabeças de largura.
+- Chapéu, capuz alto, cajado ou arma podem passar da cabeça, mas nada acima de y = 6 nem fora das laterais.
+- A pose de parado pode ser de guarda (levemente agachada); a escala da cabeça não muda com a pose.
+- Personagem "alto" (Bruxa) ou "baixo e largo" (Guerreiro) muda a proporção do corpo, nunca o tamanho da cabeça.
+
+**Bloco obrigatório em todo prompt de sprite de herói para o GPT:**
+> ESCALA PADRÃO DO JOGO: quadro 224x224, pés em (112,212). Cabeça com 28 a 32 px de altura; corpo em pé com 6 a 6,5 cabeças (topo da cabeça em y≈24 a 32). Mesma escala do Arcano e do Assassino (anexar um quadro de parado de cada como referência de tamanho). Não desenhar com proporções esguias de 8 a 10 cabeças.
+
+**Situação atual (paliativo):** as folhas Arcano v10, Assassino v3 e Guerreiro v2 (80%) e Alquimista v3 e Guardião v2 (90%) foram reduzidas para igualar ao grupo esguio enquanto ele não é redesenhado. Quando Maga, Elfa, Necromante e Bruxa forem refeitos no padrão, voltar Arcano v9, Assassino v2, Guerreiro v1 e refazer Alquimista e Guardião no padrão (as folhas originais ficam guardadas na pasta de cada herói).
+
 ## Conta e save na nuvem (etapa 13) e co-op (etapa 14)
 
 **Decisões da etapa 13**

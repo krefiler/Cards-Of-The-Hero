@@ -93,6 +93,8 @@ export interface OpcoesDoEfeito {
   escala?: number;
   /** Esticar só na vertical (multiplica a altura; o comprimento fica). Sem suavizar, em pixels de tela inteiros. */
   escalaY?: number;
+  /** Multiplica a escala (a própria ou a do herói): efeitos presos ao corpo de um herói desenhado menor. */
+  fator?: number;
   /** Desenha o efeito ATRÁS do sprite do aliado `uid`: só aparece em `desenhar(..., { atrasDe: uid })`. */
   atrasDe?: number;
   /** Desenha o efeito NA FRENTE do sprite do aliado `uid`: só aparece em `desenhar(..., { frenteDe: uid })`. */
@@ -114,6 +116,7 @@ export interface EfeitoAtivo {
   readonly girar?: boolean;
   readonly escala?: number;
   readonly escalaY?: number;
+  readonly fator?: number;
   readonly atrasDe?: number;
   readonly frenteDe?: number;
   /** O efeito acabou (sem loop, no último quadro) ou foi parado. */
@@ -231,6 +234,7 @@ export class BibliotecaDeEfeitos {
       ...(opcoes.girar ? { girar: true } : {}),
       ...(opcoes.escala !== undefined ? { escala: opcoes.escala } : {}),
       ...(opcoes.escalaY !== undefined ? { escalaY: opcoes.escalaY } : {}),
+      ...(opcoes.fator !== undefined && opcoes.fator !== 1 ? { fator: opcoes.fator } : {}),
       ...(opcoes.atrasDe !== undefined ? { atrasDe: opcoes.atrasDe } : {}),
       ...(opcoes.frenteDe !== undefined ? { frenteDe: opcoes.frenteDe } : {}),
       terminou: false,
@@ -289,7 +293,7 @@ export class BibliotecaDeEfeitos {
       const doAliado = e.atrasDe !== undefined || e.frenteDe !== undefined;
       if (opcoes.atrasDe !== undefined || opcoes.frenteDe !== undefined ? e.atrasDe !== opcoes.atrasDe || e.frenteDe !== opcoes.frenteDe : doAliado) continue;
       if (!doAliado && camadaDoEfeito(e.nome) !== camada) continue;
-      const k = (e.escala ?? escala) / pixelsPorUnidade;
+      const k = ((e.escala ?? escala) * (e.fator ?? 1)) / pixelsPorUnidade;
       const img = this.recursos.imagens[e.nome]!;
       const { largura, altura } = this.frameDe(e.nome);
       ctx.save();
