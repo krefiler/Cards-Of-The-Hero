@@ -219,6 +219,44 @@ describe("poderes e relíquia", () => {
     expect(s.fase).toBe(1);
   });
 
+  it("Eclipse Total liga o efeito de fase de qualquer carta, não só o passivo", () => {
+    // Eclipse Parcial: o Vulnerável da Minguante vale mesmo na Crescente.
+    const parcial = cast("eclipse-parcial", 0, (s) => withStatus(s, "player", "eclipseTotal", 1));
+    expect(parcial.state.enemies[0]!.statuses["weak"]).toBe(2);
+    expect(parcial.state.enemies[0]!.statuses["vulnerable"]).toBe(2);
+    const sem = cast("eclipse-parcial", 0);
+    expect(sem.state.enemies[0]!.statuses["vulnerable"] ?? 0).toBe(0);
+
+    // Fragmento Estelar: entra a versão da Cheia (3 golpes), e a de "não Cheia" não soma em cima.
+    const frag = cast("fragmento-estelar", 2, (s) => withStatus(s, "player", "eclipseTotal", 1));
+    expect(dmg(frag.events).map((e) => e.amount)).toEqual([7, 7, 7]);
+
+    // Raio Lunar: a compra da Crescente vale na Minguante.
+    const raio = cast("raio-lunar", 2, (s) => {
+      s.drawPile = [{ uid: 810, id: "veu-estelar" }];
+      return withStatus(s, "player", "eclipseTotal", 1);
+    });
+    expect(raio.state.hand.map((c) => c.id)).toContain("veu-estelar");
+  });
+
+  it("Órbita Veloz compra no avanço, e Mestra do Cosmos só fere ao entrar na Cheia, mesmo com Eclipse Total", () => {
+    let s = withStatus(withFase(hand(fresh(), ["orbita-veloz", "fulgor"]), 0), "player", "eclipseTotal", 1);
+    s = play(s, 0).state;
+    s.drawPile = [{ uid: 811, id: "veu-estelar" }];
+    s = play(s, 0).state; // Fulgor avança Crescente → Cheia
+    expect(s.hand.map((c) => c.id)).toContain("veu-estelar");
+    expect(s.fase).toBe(1);
+
+    let m = withStatus(withFase(hand(fresh(), ["mestra-do-cosmos", "girar-astros"]), 0), "player", "eclipseTotal", 1);
+    m = play(m, 0).state;
+    const hp = m.enemies.map((e) => e.hp);
+    m = play(m, 0).state; // Crescente → Cheia: 6 da Mestra + 3 da Cheia
+    expect(m.enemies.map((e, i) => hp[i]! - e.hp)).toEqual([9, 9]);
+    const parado = m.enemies.map((e) => e.hp);
+    m = play(withFase(hand(m, ["fulgor"]), 1), 0).state; // Cheia → Minguante: a Mestra não dispara
+    expect(m.enemies.map((e) => e.hp)).toEqual(parado);
+  });
+
   it("Eclipse Total: os três passivos valem ao mesmo tempo", () => {
     // Cheia: +3 de dano mesmo na Crescente.
     const s = withStatus(hand(fresh(), ["projetil-estelar"]), "player", "eclipseTotal", 1);

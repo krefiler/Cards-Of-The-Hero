@@ -383,22 +383,23 @@ function valorDeAplicarNoInimigo(
 // em que o turno termina rende (Minguante: 5 de bloqueio que ainda faria falta; Crescente: o turno seguinte começa na Cheia).
 // O que a mão rende numa fase: o +3 de dano da Cheia em cada golpe de ataque e os efeitos de carta que só valem nela.
 
-/** A condição de fase do efeito vale na fase `fase`? (sem condição de fase, vale sempre) */
-function valeNaFase(c: { type: string; fase?: string; not?: boolean } | undefined, fase: number): boolean {
+/** A condição de fase do efeito vale na fase `fase`? (sem condição de fase, vale sempre; o Eclipse Total liga as três) */
+function valeNaFase(c: { type: string; fase?: string; not?: boolean } | undefined, fase: number, eclipse = false): boolean {
   if (!c || c.type !== "fase") return true;
-  return (FASE_POR_NOME[c.fase as keyof typeof FASE_POR_NOME] === fase) !== (c.not === true);
+  const bate = eclipse || FASE_POR_NOME[c.fase as keyof typeof FASE_POR_NOME] === fase;
+  return bate !== (c.not === true);
 }
 
 /** Quanto a carta rende a mais por causa da fase `fase` (só o que muda com a fase). */
-function ganhoDaCartaNaFase(content: Content, def: CardDef, fase: number, vivos: number): number {
+function ganhoDaCartaNaFase(content: Content, def: CardDef, fase: number, vivos: number, eclipse = false): number {
   let v = 0;
   for (const e of def.effects) {
     const todos = def.target === "allEnemies" ? vivos : 1;
     if (e.type === "damage") {
-      if (fase === CHEIA) v += DANO_DA_CHEIA * (e.hits ?? 1) * todos * (valeNaFase(e.if, fase) ? 1 : 0);
-      if (e.bonus?.if.type === "fase" && valeNaFase(e.bonus.if, fase)) v += e.bonus.amount * (e.hits ?? 1) * todos;
+      if (fase === CHEIA || eclipse) v += DANO_DA_CHEIA * (e.hits ?? 1) * todos * (valeNaFase(e.if, fase, eclipse) ? 1 : 0);
+      if (e.bonus?.if.type === "fase" && valeNaFase(e.bonus.if, fase, eclipse)) v += e.bonus.amount * (e.hits ?? 1) * todos;
     }
-    if (e.if?.type !== "fase" || !valeNaFase(e.if, fase) || (e.if.not === true)) continue;
+    if (e.if?.type !== "fase" || !valeNaFase(e.if, fase, eclipse) || (e.if.not === true)) continue;
     if (e.type === "damage") v += e.amount * (e.hits ?? 1) * todos;
     else if (e.type === "block") v += e.amount;
     else if (e.type === "draw") v += e.amount * 3;
@@ -409,11 +410,12 @@ function ganhoDaCartaNaFase(content: Content, def: CardDef, fase: number, vivos:
 
 /** O que a fase `fase` rende neste turno: nas cartas da mão (menos a que está sendo jogada) e no que acontece ao encerrar o turno. */
 function valorDaFaseNoTurno(content: Content, state: CombatState, fase: number, jogada: number, incoming: number): number {
+  const eclipse = (state.player.statuses["eclipseTotal"] ?? 0) > 0;
   const vivos = state.enemies.filter((e) => e.hp > 0).length;
   const maoRestante = state.hand.filter((_, i) => i !== jogada).map((c) => content.cards[c.id]!);
-  let v = maoRestante.reduce((t, d) => t + ganhoDaCartaNaFase(content, d, fase, vivos), 0);
-  if (fase === MINGUANTE) v += Math.min(5, Math.max(0, incoming - state.player.block));
-  if (fase === CRESCENTE) v += 2; // a Crescente vira Cheia no próximo turno
+  let v = maoRestante.reduce((t, d) => t + ganhoDaCartaNaFase(content, d, fase, vivos, eclipse), 0);
+  if (fase === MINGUANTE || eclipse) v += Math.min(5, Math.max(0, incoming - state.player.block));
+  if (fase === CRESCENTE && !eclipse) v += 2; // a Crescente vira Cheia no próximo turno
   return v;
 }
 

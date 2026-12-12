@@ -1,5 +1,5 @@
 import { entity } from "./context";
-import { FASE_POR_NOME } from "./lua";
+import { FASE_POR_NOME, faseAtiva } from "./lua";
 import { STATUSES } from "./statuses";
 import type { CardDef, CombatState, Condition, Content, EntityRef, Statuses } from "./types";
 
@@ -20,8 +20,9 @@ export function evalCondition(
       // O Combo é o de antes da carta que está sendo jogada (o motor só o soma depois de converter os efeitos).
       return state.combo >= cond.min;
     case "fase": {
+      // Sem Fases da Lua, a condição é falsa — inclusive a negada. Com Eclipse Total, as três fases contam como ativas.
       if (state.fase === null) return false;
-      return (state.fase === FASE_POR_NOME[cond.fase]) !== (cond.not === true);
+      return faseAtiva(state, FASE_POR_NOME[cond.fase]) !== (cond.not === true);
     }
     case "instability":
       // A Instabilidade é a de antes da carta que está sendo jogada (o +1 da Poção só entra depois dos efeitos).
