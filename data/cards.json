@@ -580,7 +580,7 @@
     "description": "Ganha 3 de Espinhos.",
     "upgrade": {
       "cost": 0,
-      "description": "Custa 0. Ganha 3 de Espinhos."
+      "description": "Ganha 3 de Espinhos."
     },
     "character": "guerreiro"
   },
@@ -684,7 +684,7 @@
     "description": "Sempre que perder Armadura, ganha 2 de bloqueio.",
     "upgrade": {
       "cost": 0,
-      "description": "Custa 0. Sempre que perder Armadura, ganha 2 de bloqueio."
+      "description": "Sempre que perder Armadura, ganha 2 de bloqueio."
     },
     "character": "guerreiro"
   },
@@ -811,7 +811,7 @@
     "description": "No início do turno, se tiver 5 ou mais de Fúria, ganha 1 de energia.",
     "upgrade": {
       "cost": 0,
-      "description": "Custa 0. No início do turno, se tiver 5 ou mais de Fúria, ganha 1 de energia."
+      "description": "No início do turno, se tiver 5 ou mais de Fúria, ganha 1 de energia."
     },
     "character": "guerreiro"
   },
@@ -833,7 +833,7 @@
     "description": "Seu bloqueio não desaparece no início do turno.",
     "upgrade": {
       "cost": 1,
-      "description": "Custa 1. Seu bloqueio não desaparece no início do turno."
+      "description": "Seu bloqueio não desaparece no início do turno."
     },
     "character": "guerreiro"
   },
@@ -855,7 +855,7 @@
     "description": "Sua Armadura só cai a cada 2 turnos inimigos em que você for atingido.",
     "upgrade": {
       "cost": 1,
-      "description": "Custa 1. Sua Armadura só cai a cada 2 turnos inimigos em que você for atingido."
+      "description": "Sua Armadura só cai a cada 2 turnos inimigos em que você for atingido."
     },
     "character": "guerreiro"
   },
@@ -1434,7 +1434,7 @@
     "description": "Ganha 3 de Ressonância. Exaurir.",
     "upgrade": {
       "cost": 0,
-      "description": "Custa 0. Ganha 3 de Ressonância. Exaurir."
+      "description": "Ganha 3 de Ressonância. Exaurir."
     }
   },
   {
@@ -1664,7 +1664,7 @@
     "description": "Sempre que aplicar Brasa, aplica 1 a mais.",
     "upgrade": {
       "cost": 0,
-      "description": "Custa 0. Sempre que aplicar Brasa, aplica 1 a mais."
+      "description": "Sempre que aplicar Brasa, aplica 1 a mais."
     }
   },
   {
@@ -1832,7 +1832,7 @@
       }
     ],
     "character": "mago",
-    "description": "Custa 0. Dobra o Gelado do alvo.",
+    "description": "Dobra o Gelado do alvo.",
     "upgrade": {
       "effects": [
         {
@@ -1845,7 +1845,7 @@
           "status": "chill"
         }
       ],
-      "description": "Custa 0. Aplica 2 Gelado e dobra o Gelado do alvo."
+      "description": "Aplica 2 Gelado e dobra o Gelado do alvo."
     }
   },
   {
@@ -1903,7 +1903,7 @@
     "description": "Aplica 6 Gelado a todos e ganha 18 de bloqueio. Exaurir.",
     "upgrade": {
       "cost": 2,
-      "description": "Custa 2. Aplica 6 Gelado a todos e ganha 18 de bloqueio. Exaurir."
+      "description": "Aplica 6 Gelado a todos e ganha 18 de bloqueio. Exaurir."
     },
     "efeito": "barreira",
     "efeitoAlvos": "impacto_gelo"
@@ -2076,7 +2076,7 @@
     "description": "No início do turno, aplica 1 Choque a todos os inimigos.",
     "upgrade": {
       "cost": 0,
-      "description": "Custa 0. No início do turno, aplica 1 Choque a todos os inimigos."
+      "description": "No início do turno, aplica 1 Choque a todos os inimigos."
     }
   },
   {
@@ -2148,7 +2148,7 @@
     "description": "Aplica 2 Brasa, 2 Gelado e 2 Choque ao alvo, o que dispara as reações. Exaurir.",
     "upgrade": {
       "cost": 0,
-      "description": "Custa 0. Aplica 2 Brasa, 2 Gelado e 2 Choque ao alvo, o que dispara as reações. Exaurir."
+      "description": "Aplica 2 Brasa, 2 Gelado e 2 Choque ao alvo, o que dispara as reações. Exaurir."
     }
   },
   {
@@ -2170,7 +2170,7 @@
     "description": "Suas reações causam 50% a mais de dano, compram 1 carta e dão +1 de Ressonância.",
     "upgrade": {
       "cost": 1,
-      "description": "Custa 1. Suas reações causam 50% a mais de dano, compram 1 carta e dão +1 de Ressonância."
+      "description": "Suas reações causam 50% a mais de dano, compram 1 carta e dão +1 de Ressonância."
     }
   },
   {
@@ -2748,7 +2748,7 @@
     "description": "No início do seu turno, aplica 1 Marca ao inimigo com mais vida.",
     "upgrade": {
       "cost": 0,
-      "description": "Custa 0. No início do seu turno, aplica 1 Marca ao inimigo com mais vida."
+      "description": "No início do seu turno, aplica 1 Marca ao inimigo com mais vida."
     }
   },
   {
@@ -2861,7 +2861,7 @@
     "description": "No fim do turno, cada carta retida na mão dá 3 de bloqueio.",
     "upgrade": {
       "cost": 0,
-      "description": "Custa 0. No fim do turno, cada carta retida na mão dá 3 de bloqueio."
+      "description": "No fim do turno, cada carta retida na mão dá 3 de bloqueio."
     }
   },
   {
@@ -2920,7 +2920,7 @@
     "description": "Sempre que gastar Mira, aplica 1 Marca ao alvo a cada 2 de Mira gasta.",
     "upgrade": {
       "cost": 0,
-      "description": "Custa 0. Sempre que gastar Mira, aplica 1 Marca ao alvo a cada 2 de Mira gasta."
+      "description": "Sempre que gastar Mira, aplica 1 Marca ao alvo a cada 2 de Mira gasta."
     }
   },
   {
@@ -3026,7 +3026,7 @@
     "description": "Você não descarta a mão no fim do turno.",
     "upgrade": {
       "cost": 1,
-      "description": "Custa 1. Você não descarta a mão no fim do turno."
+      "description": "Você não descarta a mão no fim do turno."
     }
   },
   {
@@ -3600,7 +3600,7 @@
     "description": "Comece cada turno com 2 de Combo.",
     "upgrade": {
       "cost": 0,
-      "description": "Custa 0. Comece cada turno com 2 de Combo."
+      "description": "Comece cada turno com 2 de Combo."
     }
   },
   {
@@ -3622,7 +3622,7 @@
     "description": "Sempre que o Combo chegar a 5, ganhe 1 de energia (1 vez por turno).",
     "upgrade": {
       "cost": 1,
-      "description": "Custa 1. Sempre que o Combo chegar a 5, ganhe 1 de energia (1 vez por turno)."
+      "description": "Sempre que o Combo chegar a 5, ganhe 1 de energia (1 vez por turno)."
     }
   },
   {
@@ -3833,7 +3833,7 @@
     "description": "Dobre sua Carga Arcana. Exaurir.",
     "upgrade": {
       "cost": 0,
-      "description": "Custa 0. Dobre sua Carga Arcana. Exaurir."
+      "description": "Dobre sua Carga Arcana. Exaurir."
     },
     "animacao": "buff"
   },
@@ -3856,7 +3856,7 @@
     "description": "No fim do turno, ganhe 1 de Carga Arcana.",
     "upgrade": {
       "cost": 0,
-      "description": "Custa 0. No fim do turno, ganhe 1 de Carga Arcana."
+      "description": "No fim do turno, ganhe 1 de Carga Arcana."
     }
   },
   {
@@ -3914,7 +3914,7 @@
     "description": "Sempre que jogar um ataque, ganhe 1 de Carga Arcana.",
     "upgrade": {
       "cost": 1,
-      "description": "Custa 1. Sempre que jogar um ataque, ganhe 1 de Carga Arcana."
+      "description": "Sempre que jogar um ataque, ganhe 1 de Carga Arcana."
     }
   },
   {
@@ -4270,7 +4270,7 @@
     "animacao": "habilidade",
     "upgrade": {
       "cost": 0,
-      "description": "Custa 0. Compre 2 cartas. Avance a fase."
+      "description": "Compre 2 cartas. Avance a fase."
     }
   },
   {
@@ -4713,7 +4713,7 @@
     "animacao": "habilidade",
     "upgrade": {
       "cost": 0,
-      "description": "Custa 0. Compre 2 cartas. Avance a fase 2 vezes."
+      "description": "Compre 2 cartas. Avance a fase 2 vezes."
     }
   },
   {
@@ -4902,7 +4902,7 @@
     "description": "Sempre que a fase avançar, ganhe 2 de bloqueio.",
     "upgrade": {
       "cost": 0,
-      "description": "Custa 0. Sempre que a fase avançar, ganhe 2 de bloqueio."
+      "description": "Sempre que a fase avançar, ganhe 2 de bloqueio."
     }
   },
   {
@@ -4924,7 +4924,7 @@
     "description": "Sempre que a fase avançar, compre 1 carta (1 vez por turno).",
     "upgrade": {
       "cost": 0,
-      "description": "Custa 0. Sempre que a fase avançar, compre 1 carta (1 vez por turno)."
+      "description": "Sempre que a fase avançar, compre 1 carta (1 vez por turno)."
     }
   },
   {
@@ -5028,7 +5028,7 @@
           "amount": 4
         }
       ],
-      "description": "Custa 2. Atordoe 1 inimigo e aplique 4 Vulnerável a ele. Exaurir.",
+      "description": "Atordoe 1 inimigo e aplique 4 Vulnerável a ele. Exaurir.",
       "cost": 2
     },
     "animacao": "habilidade"
@@ -5052,7 +5052,7 @@
     "description": "Os bônus das três fases ficam ativos ao mesmo tempo.",
     "upgrade": {
       "cost": 2,
-      "description": "Custa 2. Os bônus das três fases ficam ativos ao mesmo tempo."
+      "description": "Os bônus das três fases ficam ativos ao mesmo tempo."
     }
   },
   {
@@ -5074,7 +5074,7 @@
     "description": "A fase não avança mais sozinha no início do turno (só por cartas).",
     "upgrade": {
       "cost": 2,
-      "description": "Custa 2. A fase não avança mais sozinha no início do turno (só por cartas)."
+      "description": "A fase não avança mais sozinha no início do turno (só por cartas)."
     }
   },
   {
@@ -5126,7 +5126,7 @@
     "description": "Sempre que a fase mudar para Lua Cheia, cause 6 de dano a todos os inimigos.",
     "upgrade": {
       "cost": 1,
-      "description": "Custa 1. Sempre que a fase mudar para Lua Cheia, cause 6 de dano a todos os inimigos."
+      "description": "Sempre que a fase mudar para Lua Cheia, cause 6 de dano a todos os inimigos."
     }
   },
   {
@@ -8418,7 +8418,7 @@
     "description": "Todos os inimigos perdem vida igual ao próprio Sangramento agora.",
     "upgrade": {
       "cost": 0,
-      "description": "Custa 0. Todos os inimigos perdem vida igual ao próprio Sangramento agora."
+      "description": "Todos os inimigos perdem vida igual ao próprio Sangramento agora."
     }
   },
   {

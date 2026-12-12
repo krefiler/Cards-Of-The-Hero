@@ -165,6 +165,69 @@ export function descricaoAtualizada(base: CardDef, def: CardDef): string | null 
   return texto;
 }
 
+/** Índices de `b` que entram numa subsequência comum máxima com `a` (os números que a melhoria não mexeu). */
+function indicesPreservados(a: readonly string[], b: readonly string[]): boolean[] {
+  const n = a.length, m = b.length;
+  const dp: number[][] = Array.from({ length: n + 1 }, () => Array<number>(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      dp[i]![j] = a[i] === b[j] ? dp[i + 1]![j + 1]! + 1 : Math.max(dp[i + 1]![j]!, dp[i]![j + 1]!);
+    }
+  }
+  const fica = Array<boolean>(m).fill(false);
+  let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (a[i] === b[j]) { fica[j] = true; i++; j++; }
+    else if (dp[i + 1]![j]! >= dp[i]![j + 1]!) i++;
+    else j++;
+  }
+  return fica;
+}
+
+/**
+ * A descrição `depois` com marcas verdes nos números que mudaram ou que a melhoria acrescentou.
+ * Números iguais, na mesma ordem, ficam como estão ("6" que virou "9" fica verde; o "3" que continuou "3" não).
+ */
+export function marcarNumerosAlterados(antes: string, depois: string): string {
+  const velhos = [...antes.matchAll(/\d+/g)].map((m) => m[0]);
+  const novos = [...depois.matchAll(/\d+/g)];
+  const fica = indicesPreservados(velhos, novos.map((m) => m[0]));
+  let out = "", cursor = 0;
+  novos.forEach((m, k) => {
+    const em = m.index ?? 0;
+    out += depois.slice(cursor, em);
+    out += fica[k] ? m[0]! : `${MARCA_ABRE}${m[0]}${MARCA_FECHA}`;
+    cursor = em + m[0]!.length;
+  });
+  return out + depois.slice(cursor);
+}
+
+/** O texto que a carta mostra na caixa: a descrição (ou o aviso de fim de turno) e as palavras-chave que ainda não estão nele. */
+function corpoVisivel(def: CardDef, mods: readonly Modifier[]): string {
+  const aviso = avisoDeFimDeTurno(def);
+  const corpo = aviso ?? semMarcas(textoDaCartaComMarcas(def, mods));
+  const kws = (def.keywords ?? []).map((k) => KEYWORD_NAMES[k]).join(", ");
+  return kws && !corpo.includes(kws) ? `${corpo} ${kws}.` : corpo;
+}
+
+/**
+ * Texto da carta já melhorada, com marcas verdes no que a melhoria mudou: números de dano, bloqueio, custo
+ * citado no texto, e uma palavra-chave que a carta passou a ter.
+ */
+export function textoDaMelhoria(base: CardDef, up: CardDef, mods: readonly Modifier[] = []): string {
+  const antes = corpoVisivel(base, mods);
+  const depois = corpoVisivel(up, mods);
+  let texto = marcarNumerosAlterados(antes, depois);
+  for (const k of up.keywords ?? []) {
+    if ((base.keywords ?? []).includes(k)) continue;
+    const nome = KEYWORD_NAMES[k];
+    if (antes.includes(nome) || !texto.includes(nome)) continue;
+    const i = texto.indexOf(nome);
+    texto = `${texto.slice(0, i)}${MARCA_ABRE}${nome}${MARCA_FECHA}${texto.slice(i + nome.length)}`;
+  }
+  return texto;
+}
+
 /** O texto da carta com os talentos aplicados: a descrição escrita com os números novos, ou o resumo automático. Pode ter marcas (veja `semMarcas`). */
 export function textoDaCartaComMarcas(base: CardDef, mods: readonly Modifier[]): string {
   const def = modifiedCard(base, mods);

@@ -13,7 +13,7 @@ import {
 import { ROOM_NAMES, type App } from "./app";
 import { POTION_KEYS, type Game } from "./game";
 import {
-  CARD_H, CARD_W, HAND_ESCALA, HAND_CARD_W, HAND_CARD_H, CAMP_REST, CAMP_UPGRADE, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EVENT_CONTINUE, EXHAUST_PILE, GRID,
+  CARD_H, CARD_W, HAND_ESCALA, HAND_CARD_W, HAND_CARD_H, CAMP_REST, CAMP_UPGRADE, UPGRADE_CANCEL, UPGRADE_CONFIRM, UPGRADE_SCALE, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EVENT_CONTINUE, EXHAUST_PILE, GRID,
   H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, RESET_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
   ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, TALENT_ROW_H, talentChipRect, TREE_ROW_H, TREE_NODE_H, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
@@ -31,7 +31,7 @@ import { SPRITES_ALIADOS, SPRITES_INIMIGOS, caminhosDoSprite, type SpriteDeInimi
 import { TEXTO_DE_PRIVACIDADE } from "./conta";
 import { carregarRetratos, expressaoAgora, type Retratos } from "../render/retratos";
 import { QUADRO_EFEITO, QUADRO_IMPACTO, QUADRO_LANCAMENTO, TREMOR_DANO_PX, carregarSprite, type SpriteAnimado } from "../render/sprites";
-import { KEYWORD_NAMES, avisoDeFimDeTurno, cardSummary, intentInfo, semMarcas, statusName, unlockRewardText } from "./text";
+import { KEYWORD_NAMES, avisoDeFimDeTurno, cardSummary, intentInfo, semMarcas, statusName, textoDaMelhoria, unlockRewardText } from "./text";
 import {
   CHIP_H, CHIP_ICON, GLYPHS, PLAY_FLIGHT_MS, TooltipTimer, destinationOf, layoutChips, powerCounter, powerIcons, statusStyle, iconeDaFonte,
   type CardDestination, type StatusStyle,
@@ -322,6 +322,17 @@ const ALTURA_VISIVEL_HEROI: Record<string, number> = {
 };
 /** Altura alvo de todo herói nas telas de título, menu e página (unidades). */
 const ALTURA_HEROI_TELA = 148;
+
+/** Opções de desenho de uma carta. `texto` (com marcas verdes) e `custoVerde` são a prévia de melhoria. */
+interface OpcoesDaCarta {
+  dim: boolean;
+  selected: boolean;
+  index?: number;
+  cost?: number;
+  escala?: number;
+  texto?: string;
+  custoVerde?: boolean;
+}
 
 export class Renderer {
   private sprites = new SpriteStore();
@@ -2757,8 +2768,49 @@ export class Renderer {
     body.forEach((l, k) => text(ctx, l, box.x + 5, box.y + 4 + 9 * (k + 1), { color: C.snow }));
   }
 
+  /**
+   * Prévia de melhoria, no padrão de duas cartas grandes: a atual à esquerda, a melhorada à direita,
+   * setas entre elas, e Cancelar / Confirmar. Os números que mudaram (e o custo, no orbe) saem em verde.
+   */
+  private previaDeMelhoria(): void {
+    const { ctx, app } = this;
+    const i = app.upgradeAlvo;
+    if (i === null) return;
+    const inst = app.run.deck[i];
+    const base = inst ? app.content.cards[inst.id] : undefined;
+    const upId = base ? upgradedId(app.content, base.id) : null;
+    const up = upId ? app.content.cards[upId] : undefined;
+    if (!base || !up) return;
+    rect(ctx, 0, 0, W, H, "rgba(14,15,26,0.78)");
+    const esc = UPGRADE_SCALE;
+    const cw = CARD_W * esc, ch = CARD_H * esc, gap = 40;
+    const x0 = Math.round((W - (cw * 2 + gap)) / 2);
+    const y0 = 28;
+    this.bigCard(base, x0, y0, esc, { dim: false, selected: false });
+    this.setasDeMelhoria(x0 + cw + 6, y0 + ch / 2);
+    this.bigCard(up, Math.round(x0 + cw + gap), y0, esc, {
+      dim: false, selected: false, custoVerde: up.cost !== base.cost,
+      texto: textoDaMelhoria(base, up, app.run.modifiers),
+    });
+    this.button(UPGRADE_CANCEL, "Cancelar", app.hoverUpgrade === "cancel" ? "hover" : "normal");
+    this.button(UPGRADE_CONFIRM, "Confirmar", app.hoverUpgrade === "confirm" ? "hover" : "normal");
+  }
+
+  /** Três chevrons dourados apontando para a carta melhorada. */
+  private setasDeMelhoria(x: number, cy: number): void {
+    const { ctx } = this;
+    const y0 = Math.round(cy) - 4;
+    for (let i = 0; i < 3; i++) {
+      const x0 = Math.round(x + i * 8);
+      for (let row = 0; row < 9; row++) {
+        const dx = row < 5 ? row : 8 - row;
+        rect(ctx, x0 + dx, y0 + row, 2, 1, C.gold);
+      }
+    }
+  }
+
   /** Desenha a carta ampliada (1,5x: cada pixel dela vira 3 pixels internos, ainda inteiros). */
-  private bigCard(def: CardDef, x: number, y: number, scale: number, o: { dim: boolean; selected: boolean }): void {
+  private bigCard(def: CardDef, x: number, y: number, scale: number, o: OpcoesDaCarta): void {
     const { ctx } = this;
     ctx.save();
     ctx.translate(x, y);
@@ -2768,7 +2820,7 @@ export class Renderer {
   }
 
   /** Desenha a carta (66x92 unidades): montada com as molduras prontas se tem ilustração; senão, o desenho de antes, centrado. */
-  private card(def: CardDef, x: number, y: number, o: { dim: boolean; selected: boolean; index?: number; cost?: number; escala?: number }): void {
+  private card(def: CardDef, x: number, y: number, o: OpcoesDaCarta): void {
     const imgs = this.montagem(def);
     if (imgs) this.cardMontada(def, imgs, x, y, o);
     else this.cardAntiga(def, x + (CARD_W - LEGADO_W) / 2, y + (CARD_H - LEGADO_H) / 2, o);
@@ -2790,7 +2842,7 @@ export class Renderer {
    */
   private cardMontada(
     def: CardDef, img: { arte: HTMLImageElement; moldura: HTMLImageElement; sobre: HTMLImageElement },
-    x: number, y: number, o: { dim: boolean; selected: boolean; index?: number; cost?: number; escala?: number },
+    x: number, y: number, o: OpcoesDaCarta,
   ): void {
     const { ctx } = this;
     const M = MONTADA;
@@ -2821,7 +2873,7 @@ export class Renderer {
     const cx = Math.round(M.orbe.x - (dir - esq) / 2), cy = Math.round(M.orbe.y + (subida - descida) / 2);
     ctx.fillStyle = C.ink;
     ctx.fillText(custo, cx + 1, cy + 1);
-    ctx.fillStyle = C.snow;
+    ctx.fillStyle = o.custoVerde ? C.lime : C.snow;
     ctx.fillText(custo, cx, cy);
     // Nome e descrição: Pixelify Sans, com a base das letras num pixel inteiro (baseline alfabética)
     ctx.textBaseline = "alphabetic";
@@ -2852,12 +2904,13 @@ export class Renderer {
     // Status e maldição que agem no fim do turno: um aviso curto no lugar do texto longo ("Fim do turno: 2 de dano").
     const aviso = avisoDeFimDeTurno(def);
     const corpo = aviso ?? this.app.textoMarcadoDaCarta(def);
-    const texto = kws && !semMarcas(corpo).includes(kws) ? `${corpo} ${kws}.` : corpo;
+    // Na prévia de melhoria o texto já vem pronto, com as marcas verdes do que mudou.
+    const texto = o.texto ?? (kws && !semMarcas(corpo).includes(kws) ? `${corpo} ${kws}.` : corpo);
     const larg = M.caixa.w - 8;
     const MAX_LINHAS = 5, PASSO = 11;
     const medirSemMarcas = (t: string) => medirTexto(semMarcas(t));
-    let linhas = wrapLines(medirSemMarcas, texto, larg, 99);
-    if (linhas.length > MAX_LINHAS) linhas = cardSummary(emCombate ? def : this.app.content.cards[def.id] ?? def).map((l) => fitLine(medirTexto, l, larg)).slice(0, MAX_LINHAS);
+    let linhas = wrapLines(medirSemMarcas, texto, larg, o.texto !== undefined ? MAX_LINHAS : 99);
+    if (o.texto === undefined && linhas.length > MAX_LINHAS) linhas = cardSummary(emCombate ? def : this.app.content.cards[def.id] ?? def).map((l) => fitLine(medirTexto, l, larg)).slice(0, MAX_LINHAS);
     const altura = (linhas.length - 1) * PASSO + 7; // do topo das maiúsculas à base da última linha
     const base0 = Math.round(M.caixa.y + (M.caixa.h - altura) / 2) + 7;
     const trechos = partirMarcas(emCombate ? destacarFases(linhas, this.game.view.fase, this.game.view.player.statuses, this.game.view.instabilidade) : linhas.map((l) => [{ texto: l, destaque: false }]));
@@ -2885,7 +2938,7 @@ export class Renderer {
     ctx.restore();
   }
 
-  private cardAntiga(def: CardDef, x: number, y: number, o: { dim: boolean; selected: boolean; index?: number; cost?: number }): void {
+  private cardAntiga(def: CardDef, x: number, y: number, o: OpcoesDaCarta): void {
     const { ctx } = this;
     const border = o.selected ? C.gold : RARITY[def.rarity];
     rect(ctx, x - 1, y - 1, LEGADO_W + 2, LEGADO_H + 2, C.ink);
@@ -2907,12 +2960,22 @@ export class Renderer {
     const [or, og, ob] = corDaFita(corDoTipo(def.type));
     disc(ctx, x + 8, y + 7, 6, def.keywords?.includes("exhaust") ? "rgb(186,120,255)" : C.ink);
     disc(ctx, x + 8, y + 7, 5, `rgb(${or},${og},${ob})`);
-    text(ctx, `${o.cost ?? def.cost}`, x + 8, y + 3, { bold: true, align: "center", color: C.ink, shadow: false });
+    text(ctx, `${o.cost ?? def.cost}`, x + 8, y + 3, { bold: true, align: "center", color: o.custoVerde ? C.lime : C.ink, shadow: false });
     text(ctx, TYPE_LABEL[def.type], x + LEGADO_W - 4, y + 3, { align: "right", color: C.snow });
     // Resumo dos efeitos
     const fit = measurer(ctx, 8, false);
     const emCombate = this.app.screen === "combat";
-    cardSummary(def).slice(0, 4).forEach((l, i) => {
+    if (o.texto) {
+      const linhas = wrapLines((t) => fit(semMarcas(t)), o.texto, LEGADO_W - 4, 4);
+      const trechos = partirMarcas(linhas.map((l) => [{ texto: l, destaque: false }]));
+      trechos.forEach((partes, i) => {
+        let px = x + LEGADO_W / 2 - partes.reduce((t, p) => t + fit(p.texto), 0) / 2;
+        for (const p of partes) {
+          text(ctx, p.texto, px, y + 37 + i * 9, { color: p.verde ? C.lime : C.snow });
+          px += fit(p.texto);
+        }
+      });
+    } else cardSummary(def).slice(0, 4).forEach((l, i) => {
       // Linha de fase da lua ("Cheia: 9"): em dourado quando a fase de agora é aquela.
       const da = emCombate ? faseDaLinha(l) : null;
       const ativa = da === -1 ? volatilAtivo(this.game.view.instabilidade) : da !== null && faseBate(this.game.view.fase, this.game.view.player.statuses, da);
@@ -4078,7 +4141,8 @@ export class Renderer {
       this.card(def, r.x, r.y, { dim: blocked, selected: hover && app.upgrading && !blocked });
     }
     this.scrollHint(run.deck.length);
-    this.infoAt(248, W / 2);
+    if (app.upgradeAlvo === null) this.infoAt(248, W / 2);
+    this.previaDeMelhoria();
   }
 
   /** Aviso de rolagem do baralho (só quando o baralho não cabe na grade). */
@@ -4225,7 +4289,8 @@ export class Renderer {
       ev.log.forEach((l, i) => text(ctx, l, W / 2, 70 + i * 13, { align: "center", color: C.snow }));
       this.button(EVENT_CONTINUE, "Continuar (Enter)", app.hoverButton === "skip" ? "hover" : "normal");
     }
-    this.infoAt(248, W / 2);
+    if (app.upgradeAlvo === null) this.infoAt(248, W / 2);
+    if (prompt?.type === "upgradeCard") this.previaDeMelhoria();
   }
 
   private treasureScreen(): void {

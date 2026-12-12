@@ -418,6 +418,10 @@ export function rewardIndexAt(count: number, x: number, y: number): number {
 
 export const CAMP_REST: Rect = { x: 90, y: 22, w: 160, h: 20 };
 export const CAMP_UPGRADE: Rect = { x: 258, y: 22, w: 120, h: 20 };
+/** Prévia de melhoria (fogueira e evento): as duas cartas grandes e os botões de cancelar e confirmar. */
+export const UPGRADE_SCALE = 1.8;
+export const UPGRADE_CANCEL: Rect = { x: 16, y: 236, w: 130, h: 22 };
+export const UPGRADE_CONFIRM: Rect = { x: 334, y: 236, w: 130, h: 22 };
 
 export const GRID = { cols: 7, rows: 2, x0: 6, y0: 56, dx: 68, dy: 94 };
 

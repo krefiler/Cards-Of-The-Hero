@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { modifiedCard, scaleModifier, type Modifier } from "../src/engine";
 import { content as C } from "../src/data";
-import { MARCA_ABRE, cardSummary, descricaoAtualizada, numericos, semMarcas, textoDaCartaComMarcas } from "../src/ui/text";
+import { MARCA_ABRE, MARCA_FECHA, cardSummary, descricaoAtualizada, marcarNumerosAlterados, numericos, semMarcas, textoDaCartaComMarcas, textoDaMelhoria } from "../src/ui/text";
 
 const TIPOS = ["cardDamage", "cardBlock", "cardStatus", "cardAppend", "bloodDiscount"];
 
@@ -65,5 +65,34 @@ describe("texto de carta com talento", () => {
     const c = C.cards["as-lamina-serrilhada"]!;
     expect(textoDaCartaComMarcas(c, [])).toBe(c.description);
     expect(descricaoAtualizada({ ...c, description: undefined }, c)).toBeNull();
+  });
+});
+
+describe("texto da melhoria", () => {
+  const v = (n: string) => `${MARCA_ABRE}${n}${MARCA_FECHA}`;
+
+  it("marca o número que mudou e deixa o que ficou igual", () => {
+    expect(marcarNumerosAlterados("Causa 6 de dano. Ganhe 3 de bloqueio.", "Causa 9 de dano. Ganhe 3 de bloqueio."))
+      .toBe(`Causa ${v("9")} de dano. Ganhe 3 de bloqueio.`);
+  });
+
+  it("marca um número novo no começo e preserva os que já estavam", () => {
+    const antes = "Sempre que a fase avançar, compre 1 carta (1 vez por turno).";
+    const depois = "Custa 0. Sempre que a fase avançar, compre 1 carta (1 vez por turno).";
+    expect(marcarNumerosAlterados(antes, depois)).toBe(`Custa ${v("0")}. Sempre que a fase avançar, compre 1 carta (1 vez por turno).`);
+  });
+
+  it("marca o número que a frase ganhou", () => {
+    expect(marcarNumerosAlterados("Aplique 2 Fraco.", "Aplique 2 Fraco e 2 Vulnerável."))
+      .toBe(`Aplique 2 Fraco e ${v("2")} Vulnerável.`);
+  });
+
+  it("Golpe mostra 8 em verde; Órbita Veloz não repete o custo no texto", () => {
+    const golpe = textoDaMelhoria(C.cards["golpe"]!, C.cards["golpe+"]!, []);
+    expect(semMarcas(golpe)).toBe("Causa 8 de dano.");
+    expect(golpe).toContain(v("8"));
+    const orbita = textoDaMelhoria(C.cards["orbita-veloz"]!, C.cards["orbita-veloz+"]!, []);
+    expect(semMarcas(orbita)).toBe("Sempre que a fase avançar, compre 1 carta (1 vez por turno).");
+    expect(orbita).not.toContain(MARCA_ABRE);
   });
 });

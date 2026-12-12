@@ -18,7 +18,7 @@ import { Game } from "./game";
 import { ControladorDeConta, type TelaDeConta } from "./conta";
 import type { RepositorioDeSaves, ServicoDeConta } from "../nuvem/tipos";
 import {
-  CAMP_REST, CAMP_UPGRADE, EVENT_CONTINUE, MAP_POTION, MAP_RELIC, REWARD_POTION, REWARD_RELIC, REWARD_RELIC_TAKE, TREASURE_TAKE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
+  CAMP_REST, CAMP_UPGRADE, UPGRADE_CANCEL, UPGRADE_CONFIRM, EVENT_CONTINUE, MAP_POTION, MAP_RELIC, REWARD_POTION, REWARD_RELIC, REWARD_RELIC_TAKE, TREASURE_TAKE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
   GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, DECK_CLOSE, REWARD_DECK, RESET_BUTTON, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, SELECT_PLAY_BUTTON, SELECT_BACK, SELECT_DECK, MENU_HEROI, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, SELECT_RELIC, SELECT_MECANICA, listRowIndexAt, talentChipAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
   inside, type Rect, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
@@ -38,6 +38,10 @@ export class App {
   game!: Game;
   /** No acampamento: escolhendo a carta a melhorar. */
   upgrading = false;
+  /** Carta do baralho na prévia de melhoria (fogueira ou evento), esperando Cancelar ou Confirmar. */
+  upgradeAlvo: number | null = null;
+  /** Botão da prévia de melhoria sob o mouse. */
+  hoverUpgrade: "confirm" | "cancel" | null = null;
   /** Na loja: escolhendo a carta a remover. */
   removing = false;
   /** Primeira linha visível do baralho na fogueira (e na escolha de remoção da loja). */
@@ -254,6 +258,7 @@ export class App {
     this.profile = loaded.profile;
     this.notice = loaded.error ?? "";
     this.upgrading = false;
+    this.upgradeAlvo = null;
     this.removing = false;
     if (this.opts.title) this.carregarRun();
   }
@@ -383,6 +388,7 @@ export class App {
     this.lastSummary = null;
     this.hoverRoom = null;
     this.upgrading = false;
+    this.upgradeAlvo = null;
     this.removing = false;
     this.notice = "";
     this.mode = null;
@@ -392,6 +398,7 @@ export class App {
   /** Depois de uma run terminada (derrota, abandono ou vitória): tela inicial; sem ela, escolha do herói ou run nova. */
   private afterRunEnded(): void {
     this.upgrading = false;
+    this.upgradeAlvo = null;
     this.removing = false;
     if (this.opts.title) {
       this.active = false;
@@ -925,6 +932,7 @@ export class App {
       this.savePlayerProfile();
     }
     this.upgrading = false;
+    this.upgradeAlvo = null;
     this.removing = false;
     this.scroll = 0;
     this.hoverCard = -1;
@@ -1076,6 +1084,14 @@ export class App {
       case "event": {
         const ev = this.run.event!;
         const prompt = ev.prompt;
+        if (this.upgradeAlvo !== null) {
+          this.hoverOption = -1;
+          this.hoverCard = -1;
+          this.hoverButton = null;
+          this.hoverUpgrade = inside(UPGRADE_CONFIRM, x, y) ? "confirm" : inside(UPGRADE_CANCEL, x, y) ? "cancel" : null;
+          break;
+        }
+        this.hoverUpgrade = null;
         this.hoverOption = ev.chosen === null ? eventOptionAt(this.content.events[ev.id]!.options.length, x, y) : -1;
         this.hoverCard = prompt?.type === "pickCard" ? rewardIndexAt(prompt.cards.length, x, y)
           : prompt ? gridIndexAt(this.run.deck.length, this.scroll, x, y) : -1;
@@ -1093,6 +1109,14 @@ export class App {
         break;
       }
       case "campfire":
+        if (this.upgradeAlvo !== null) {
+          this.hoverCard = -1;
+          this.hoverPotion = -1;
+          this.hoverButton = null;
+          this.hoverUpgrade = inside(UPGRADE_CONFIRM, x, y) ? "confirm" : inside(UPGRADE_CANCEL, x, y) ? "cancel" : null;
+          break;
+        }
+        this.hoverUpgrade = null;
         this.hoverCard = gridIndexAt(this.run.deck.length, this.scroll, x, y);
         this.hoverPotion = potionChipAt(this.run.potions.length, "campfire", x, y);
         this.hoverButton = inside(CAMP_REST, x, y) ? "rest" : inside(CAMP_UPGRADE, x, y) ? "upgrade" : null;
@@ -1107,12 +1131,13 @@ export class App {
     this.hoverShop = null; this.hoverRelic = -1; this.hoverOption = -1; this.hoverCard = -1; this.hoverButton = null;
     this.hoverPotion = -1; this.hoverRoom = null; this.hoverOpcao = -1; this.hoverBotaoOpcoes = false; this.hoverCharacter = -1;
     this.hoverPlay = false; this.hoverTitle = -1; this.hoverBack = false; this.hoverConta = false; this.hoverUnlock = -1;
-    this.hoverRow = -1; this.hoverAction = -1;
+    this.hoverRow = -1; this.hoverAction = -1; this.hoverUpgrade = null;
     (this.game as Game | undefined)?.limparHover(); // fora de uma run (menus) ainda não há combate
   }
 
   /** Áreas tocáveis que não têm dica de mouse (campos e botões pequenos), para a folga do dedo. */
   private areasExtras(): Rect[] {
+    if (this.upgradeAlvo !== null) return [UPGRADE_CANCEL, UPGRADE_CONFIRM];
     if (this.mode === "select") return [ASC_MINUS, ASC_PLUS, SEED_FIELD, BALANCED_BUTTON];
     if (this.mode === "conta" && this.conta) { const l = this.conta.layout; return [...l.campos, ...l.botoes]; }
     return [];
@@ -1123,7 +1148,7 @@ export class App {
     this.pointerMove(x, y);
     if (this.areasExtras().some((r) => inside(r, x, y))) return true;
     if (this.mode === "conta") return this.hoverConta;
-    return this.hoverShop !== null || this.hoverRelic >= 0 || this.hoverOption >= 0 || this.hoverCard >= 0 || this.hoverButton !== null
+    return this.hoverUpgrade !== null || this.hoverShop !== null || this.hoverRelic >= 0 || this.hoverOption >= 0 || this.hoverCard >= 0 || this.hoverButton !== null
       || this.hoverPotion >= 0 || this.hoverRoom !== null || this.hoverOpcao >= 0 || this.hoverBotaoOpcoes || this.hoverCharacter >= 0
       || this.hoverPlay || this.hoverTitle >= 0 || this.hoverBack || this.hoverConta || this.hoverUnlock >= 0 || this.hoverRow >= 0
       || this.hoverAction >= 0 || (this.mode === null && !!this.game && this.screen === "combat" && this.game.algoSobre());
@@ -1322,6 +1347,7 @@ export class App {
         return;
       }
       case "event":
+        if (this.upgradeAlvo !== null && button !== 0) { this.upgradeAlvo = null; return; }
         if (button === 0) this.eventClick(x, y);
         return;
       case "treasure":
@@ -1350,6 +1376,12 @@ export class App {
         return;
       }
       case "campfire": {
+        if (this.upgradeAlvo !== null) {
+          if (button !== 0) this.upgradeAlvo = null;
+          else if (inside(UPGRADE_CONFIRM, x, y)) this.confirmarMelhoria();
+          else if (inside(UPGRADE_CANCEL, x, y)) this.upgradeAlvo = null;
+          return;
+        }
         if (button !== 0) {
           this.upgrading = false;
           return;
@@ -1357,10 +1389,10 @@ export class App {
         const chip = potionChipAt(this.run.potions.length, "campfire", x, y);
         if (chip >= 0) this.dropPotion(chip);
         else if (inside(CAMP_REST, x, y)) this.rest();
-        else if (inside(CAMP_UPGRADE, x, y)) this.upgrading = !this.upgrading;
+        else if (inside(CAMP_UPGRADE, x, y)) { this.upgrading = !this.upgrading; this.upgradeAlvo = null; }
         else {
           const i = gridIndexAt(this.run.deck.length, this.scroll, x, y);
-          if (i >= 0 && this.upgrading) this.attempt(() => upgradeCard(this.content, this.run, this.run.deck[i]!.uid));
+          if (i >= 0 && this.upgrading) this.escolherMelhoria(i);
         }
         return;
       }
@@ -1519,8 +1551,13 @@ export class App {
         this.shopKey(key);
         return;
       case "campfire":
+        if (this.upgradeAlvo !== null) {
+          if (key === "Enter" || key === " ") this.confirmarMelhoria();
+          else if (key === "Escape") this.upgradeAlvo = null;
+          return;
+        }
         if (k === "r") this.rest();
-        else if (k === "u") this.upgrading = !this.upgrading;
+        else if (k === "u") { this.upgrading = !this.upgrading; this.upgradeAlvo = null; }
         else if (key === "Escape") this.upgrading = false;
         else if (key === "ArrowDown" || key === "PageDown") this.wheel(1);
         else if (key === "ArrowUp" || key === "PageUp") this.wheel(-1);
@@ -1542,6 +1579,7 @@ export class App {
     }
     const eventGrid = this.screen === "event" && (this.run.event!.prompt?.type === "removeCard" || this.run.event!.prompt?.type === "upgradeCard");
     if (this.screen !== "campfire" && !(this.screen === "shop" && this.removing) && !eventGrid && !(this.deckPicker && this.viewingDeck)) return;
+    if (this.upgradeAlvo !== null) return;
     this.scroll = Math.min(maxScrollRows(this.run.deck.length), Math.max(0, this.scroll + Math.sign(rows)));
   }
 
@@ -1602,12 +1640,15 @@ export class App {
       const i = rewardIndexAt(ev.prompt.cards.length, x, y);
       if (i >= 0) this.attempt(() => eventPickCard(this.content, this.run, i));
     } else if (ev.prompt) {
+      if (this.upgradeAlvo !== null) {
+        if (inside(UPGRADE_CONFIRM, x, y)) this.confirmarMelhoria();
+        else if (inside(UPGRADE_CANCEL, x, y)) this.upgradeAlvo = null;
+        return;
+      }
       const i = gridIndexAt(this.run.deck.length, this.scroll, x, y);
       if (i < 0) return;
-      const uid = this.run.deck[i]!.uid;
-      this.attempt(() => (ev.prompt!.type === "removeCard"
-        ? eventRemoveCard(this.content, this.run, uid)
-        : eventUpgradeCard(this.content, this.run, uid)));
+      if (ev.prompt.type === "upgradeCard") this.escolherMelhoria(i);
+      else this.attempt(() => eventRemoveCard(this.content, this.run, this.run.deck[i]!.uid));
     } else if (ev.done && inside(EVENT_CONTINUE, x, y)) this.attempt(() => leaveEvent(this.run));
   }
 
@@ -1625,6 +1666,11 @@ export class App {
       const i = Number(key) - 1;
       if (/^[1-9]$/.test(key) && i < ev.prompt.cards.length) this.attempt(() => eventPickCard(this.content, this.run, i));
     } else if (ev.prompt) {
+      if (this.upgradeAlvo !== null) {
+        if (key === "Enter" || key === " ") this.confirmarMelhoria();
+        else if (key === "Escape") this.upgradeAlvo = null;
+        return;
+      }
       const n = this.run.deck.length;
       const passo = key === "ArrowLeft" ? -1 : key === "ArrowRight" ? 1 : key === "ArrowUp" ? -GRID.cols : key === "ArrowDown" ? GRID.cols : 0;
       if (Math.abs(passo) === GRID.cols && this.hoverCard < 0) this.wheel(passo > 0 ? 1 : -1); // sem seleção, cima/baixo só rolam a grade
@@ -1638,8 +1684,8 @@ export class App {
       } else if (key === "PageDown") this.wheel(1);
       else if (key === "PageUp") this.wheel(-1);
       else if ((key === "Enter" || key === " ") && this.hoverCard >= 0 && this.hoverCard < n) {
-        const uid = this.run.deck[this.hoverCard]!.uid;
-        this.attempt(() => (ev.prompt!.type === "removeCard" ? eventRemoveCard(this.content, this.run, uid) : eventUpgradeCard(this.content, this.run, uid)));
+        if (ev.prompt.type === "upgradeCard") this.escolherMelhoria(this.hoverCard);
+        else this.attempt(() => eventRemoveCard(this.content, this.run, this.run.deck[this.hoverCard]!.uid));
       }
     } else if (ev.done && (key === "Enter" || key === " ")) this.attempt(() => leaveEvent(this.run));
   }
@@ -1781,6 +1827,27 @@ export class App {
     }
     if (this.upgrading) return ["Escolha a carta a melhorar (Esc cancela)"];
     return ["Fogueira: descanse OU melhore uma carta"];
+  }
+
+  /** Abre a prévia (antes/depois) se a carta pode ser melhorada; senão, o aviso do motor. */
+  private escolherMelhoria(i: number): void {
+    const card = this.run.deck[i];
+    if (!card) return;
+    if (upgradedId(this.content, card.id)) this.upgradeAlvo = i;
+    else this.attempt(() => (this.screen === "event"
+      ? eventUpgradeCard(this.content, this.run, card.uid)
+      : upgradeCard(this.content, this.run, card.uid)));
+  }
+
+  /** Confirma a prévia: melhora a carta na fogueira (e volta ao mapa) ou no evento. */
+  private confirmarMelhoria(): void {
+    const i = this.upgradeAlvo;
+    if (i === null) return;
+    const uid = this.run.deck[i]!.uid;
+    const ok = this.attempt(() => (this.screen === "event"
+      ? eventUpgradeCard(this.content, this.run, uid)
+      : upgradeCard(this.content, this.run, uid)));
+    if (ok) this.upgradeAlvo = null;
   }
 
   /** Prévia de melhoria (fogueira e eventos): de que carta para qual, e o que a carta nova faz. */

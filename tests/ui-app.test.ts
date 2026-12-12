@@ -4,7 +4,7 @@ import { content } from "../src/data";
 import { chooseAction } from "../src/tools/bot";
 import { App } from "../src/ui/app";
 import {
-  CAMP_REST, CAMP_UPGRADE, DECK_CLOSE, REWARD_DECK, EVENT_CONTINUE, GRID, MAP_POTION, MAP_RELIC, REWARD_RELIC_TAKE, TREASURE_TAKE, TREASURE_BUTTON, TREASURE_CHEST, eventOptionRect, REWARD_POTION, REWARD_RELIC, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, gridRect,
+  CAMP_REST, CAMP_UPGRADE, UPGRADE_CANCEL, UPGRADE_CONFIRM, DECK_CLOSE, REWARD_DECK, EVENT_CONTINUE, GRID, MAP_POTION, MAP_RELIC, REWARD_RELIC_TAKE, TREASURE_TAKE, TREASURE_BUTTON, TREASURE_CHEST, eventOptionRect, REWARD_POTION, REWARD_RELIC, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, gridRect,
   maxScrollRows, mapNodeAt, nodeCenter, nodeRect, potionChipRect, relicBarRect, rewardCardRect, shopCardRect, shopPotionRect,
   shopRelicRect,
 } from "../src/ui/layout";
@@ -228,7 +228,7 @@ describe("tela da fogueira", () => {
     expect(b.run.hp).toBe(92);
   });
 
-  it("melhorar: botão, depois a carta; volta ao mapa e a vida não muda", () => {
+  it("melhorar: escolhe a carta, mostra a prévia e só confirma no botão", () => {
     const app = campApp();
     const hp = app.run.hp;
     app.pointerDown(...at(CAMP_UPGRADE));
@@ -237,9 +237,45 @@ describe("tela da fogueira", () => {
     app.pointerMove(...g0);
     expect(app.infoLines()[0]).toContain("Golpe → Golpe+");
     app.pointerDown(...g0);
+    expect(app.upgradeAlvo).toBe(0);
+    expect(app.run.deck[0]!.id).toBe("golpe");
+    expect(app.screen).toBe("campfire");
+    app.pointerDown(...at(UPGRADE_CANCEL));
+    expect(app.upgradeAlvo).toBeNull();
+    expect(app.upgrading).toBe(true);
+    expect(app.run.deck[0]!.id).toBe("golpe");
+    app.pointerDown(...g0);
+    app.keyDown("Escape");
+    expect(app.upgradeAlvo).toBeNull();
+    expect(app.upgrading).toBe(true);
+    app.pointerDown(...g0);
+    app.pointerMove(...at(UPGRADE_CONFIRM));
+    expect(app.hoverUpgrade).toBe("confirm");
+    app.pointerDown(...at(UPGRADE_CONFIRM));
     expect(app.run.deck[0]!.id).toBe("golpe+");
     expect(app.screen).toBe("map");
     expect(app.run.hp).toBe(hp);
+  });
+
+  it("no evento, melhorar também pede confirmação; remover continua no clique", () => {
+    const app = newApp();
+    app.run.phase = "event";
+    app.run.event = { id: "forja-abandonada", chosen: 0, prompt: { type: "upgradeCard" }, rest: [], log: [], done: false };
+    app.pointerDown(...at(gridRect(0)));
+    expect(app.upgradeAlvo).toBe(0);
+    expect(app.run.deck[0]!.id).toBe("golpe");
+    app.keyDown("Enter");
+    expect(app.run.deck[0]!.id).toBe("golpe+");
+    expect(app.upgradeAlvo).toBeNull();
+    expect(app.run.event!.done).toBe(true);
+
+    const remover = newApp();
+    remover.run.phase = "event";
+    remover.run.event = { id: "forja-abandonada", chosen: 1, prompt: { type: "removeCard", left: 1 }, rest: [], log: [], done: false };
+    const n = remover.run.deck.length;
+    remover.pointerDown(...at(gridRect(0)));
+    expect(remover.upgradeAlvo).toBeNull();
+    expect(remover.run.deck.length).toBe(n - 1);
   });
 
   it("clicar numa carta sem estar em modo melhorar não faz nada; Esc e clique direito cancelam", () => {
@@ -839,6 +875,9 @@ describe("tela de evento", () => {
     app.keyDown("ArrowRight");
     expect(app.infoLines()[0]).toBe(`${antes.name} → ${depois.name}`);
     app.keyDown("Enter");
+    expect(app.upgradeAlvo).toBe(1);
+    expect(app.run.deck[1]!.id).toBe(antes.id);
+    app.keyDown("Enter");
     expect(app.run.deck[1]!.id).toBe(depois.id);
     expect(app.run.event!.done).toBe(true);
   });
@@ -853,6 +892,9 @@ describe("tela de evento", () => {
     expect(app.infoLines()[0]).toMatch(/não pode ser melhorada/);
     expect(app.run.event!.done).toBe(false);
     app.pointerDown(...at(gridRect(1)));
+    expect(app.upgradeAlvo).toBe(1);
+    expect(app.run.deck[1]!.id).toBe("golpe");
+    app.pointerDown(...at(UPGRADE_CONFIRM));
     expect(app.run.deck[1]!.id).toBe("golpe+");
     expect(app.run.event!.done).toBe(true);
   });
