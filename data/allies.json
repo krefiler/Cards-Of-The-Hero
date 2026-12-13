@@ -28,18 +28,16 @@
   {
     "id": "esqueleto",
     "name": "Esqueleto",
-    "maxHp": 5,
-    "attack": 3,
-    "noGrowth": true,
+    "maxHp": 9,
+    "attack": 4,
     "cor": "#c9d6c0",
     "description": "Frágil e descartável: sem especial."
   },
   {
     "id": "cavaleiro-ossudo",
     "name": "Cavaleiro Ossudo",
-    "maxHp": 10,
-    "attack": 4,
-    "noGrowth": true,
+    "maxHp": 14,
+    "attack": 5,
     "cor": "#7a4fb0",
     "description": "Um morto-vivo resistente: sem especial."
   },

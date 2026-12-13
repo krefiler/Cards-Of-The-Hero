@@ -6967,19 +6967,19 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 6
+        "amount": 9
       }
     ],
     "character": "necromante",
-    "description": "Cause 6 de dano.",
+    "description": "Cause 9 de dano.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
-          "amount": 8
+          "amount": 11
         }
       ],
-      "description": "Cause 8 de dano."
+      "description": "Cause 11 de dano."
     },
     "efeito": "toque_espectral"
   },
@@ -6993,19 +6993,19 @@
     "effects": [
       {
         "type": "block",
-        "amount": 5
+        "amount": 8
       }
     ],
     "character": "necromante",
-    "description": "Ganhe 5 de bloqueio.",
+    "description": "Ganhe 8 de bloqueio.",
     "upgrade": {
       "effects": [
         {
           "type": "block",
-          "amount": 7
+          "amount": 11
         }
       ],
-      "description": "Ganhe 7 de bloqueio."
+      "description": "Ganhe 11 de bloqueio."
     }
   },
   {
@@ -7076,7 +7076,7 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 6
+        "amount": 9
       },
       {
         "type": "applyStatus",
@@ -7085,12 +7085,12 @@
       }
     ],
     "character": "necromante",
-    "description": "Cause 6 de dano. Aplique 1 Vulnerável.",
+    "description": "Cause 9 de dano. Aplique 1 Vulnerável.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
-          "amount": 8
+          "amount": 11
         },
         {
           "type": "applyStatus",
@@ -7098,7 +7098,7 @@
           "amount": 2
         }
       ],
-      "description": "Cause 8 de dano. Aplique 2 Vulnerável."
+      "description": "Cause 11 de dano. Aplique 2 Vulnerável."
     },
     "efeito": "toque_espectral"
   },
@@ -7112,19 +7112,19 @@
     "effects": [
       {
         "type": "block",
-        "amount": 12
+        "amount": 16
       }
     ],
     "character": "necromante",
-    "description": "Ganhe 12 de bloqueio.",
+    "description": "Ganhe 16 de bloqueio.",
     "upgrade": {
       "effects": [
         {
           "type": "block",
-          "amount": 16
+          "amount": 20
         }
       ],
-      "description": "Ganhe 16 de bloqueio."
+      "description": "Ganhe 20 de bloqueio."
     }
   },
   {
@@ -7308,9 +7308,9 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 7,
+        "amount": 9,
         "bonus": {
-          "amount": 4,
+          "amount": 5,
           "if": {
             "type": "souls",
             "min": 2
@@ -7327,14 +7327,14 @@
       }
     ],
     "character": "necromante",
-    "description": "Cause 7 de dano a todos os inimigos. Almas 2: cause 14.",
+    "description": "Cause 9 de dano a todos os inimigos. Almas 2: cause 14.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
-          "amount": 9,
+          "amount": 11,
           "bonus": {
-            "amount": 5,
+            "amount": 6,
             "if": {
               "type": "souls",
               "min": 2
@@ -7350,7 +7350,7 @@
           }
         }
       ],
-      "description": "Cause 9 de dano a todos os inimigos. Almas 2: cause 17."
+      "description": "Cause 11 de dano a todos os inimigos. Almas 2: cause 17."
     },
     "efeito": "legiao_do_veu",
     "animacao": "habilidade"
@@ -7597,20 +7597,20 @@
       {
         "type": "damage",
         "amount": 0,
-        "perAlly": 4
+        "perAlly": 6
       }
     ],
     "character": "necromante",
-    "description": "Cause 4 de dano por aliado em campo a um inimigo.",
+    "description": "Cause 6 de dano por aliado em campo a um inimigo.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
           "amount": 0,
-          "perAlly": 5
+          "perAlly": 7
         }
       ],
-      "description": "Cause 5 de dano por aliado em campo a um inimigo."
+      "description": "Cause 7 de dano por aliado em campo a um inimigo."
     },
     "efeito": "toque_espectral"
   },
@@ -7788,7 +7788,7 @@
       {
         "type": "damage",
         "amount": 0,
-        "perSoul": 4
+        "perSoul": 6
       },
       {
         "type": "spendSouls",
@@ -7799,20 +7799,20 @@
       "exhaust"
     ],
     "character": "necromante",
-    "description": "Gaste todas as Almas: cause 4 de dano a todos os inimigos por Alma. Exaurir.",
+    "description": "Gaste todas as Almas: cause 6 de dano a todos os inimigos por Alma. Exaurir.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
           "amount": 0,
-          "perSoul": 5
+          "perSoul": 7
         },
         {
           "type": "spendSouls",
           "all": true
         }
       ],
-      "description": "Gaste todas as Almas: cause 5 de dano a todos os inimigos por Alma. Exaurir."
+      "description": "Gaste todas as Almas: cause 7 de dano a todos os inimigos por Alma. Exaurir."
     },
     "efeito": "legiao_do_veu",
     "animacao": "habilidade"

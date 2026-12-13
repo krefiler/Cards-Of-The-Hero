@@ -131,7 +131,7 @@
     "id": "necromante",
     "name": "Necromante",
     "spriteAnimado": "necromante",
-    "maxHp": 72,
+    "maxHp": 94,
     "maxEnergy": 3,
     "handSize": 5,
     "starterDeck": [
