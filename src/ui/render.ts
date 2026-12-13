@@ -7,7 +7,7 @@
 import { personagemLiberado } from "./liberacao";
 import { CORES_DA_LUA, LUA_PX, destacarFases, dicaDaLua, faseBate, faseDaLinha, partirMarcas, pixelsDaLua, trechosDaLinha, volatilAtivo } from "./lua";
 import {
-  STATUSES, nomeDoHeroi, type TalentDef, availableRooms, levelFromXp, levelProgress, talentLevel, talentPoints, talentsOf, treeOf, talentState, workshopCost, workshopLevel, potionSlotsOf,  unlockProgress, campfireHealAmount, cardCostFor, currentRoom, relicPending, eventOptionBlocked, removalPrice, upgradedId,
+  STATUSES, nomeDoHeroi, type TalentDef, availableRooms, levelFromXp, levelProgress, talentLevel, talentPoints, talentsOf, treeOf, talentState, workshopCost, workshopLevel, potionSlotsOf,  unlockProgress, campfireHealAmount, cardCostFor, currentRoom, relicPending, eventOptionBlocked, removalPrice, shopRemovalsLeft, upgradedId,
   type CardDef, type CardInstance, type CharacterDef, type MapNode, type PotionDef, type RelicDef, type RoomType,
 } from "../engine";
 import { ROOM_NAMES, type App } from "./app";
@@ -4214,7 +4214,9 @@ export class Renderer {
     });
 
     const rm = removalPrice(content, run);
-    this.button(SHOP_REMOVE, `Remover (${rm}) (R)`, app.removing ? "active" : run.gold < rm ? "off" : app.hoverShop?.kind === "remove" ? "hover" : "normal");
+    const esgotada = shopRemovalsLeft(content, run) <= 0;
+    this.button(SHOP_REMOVE, esgotada ? "Remoção esgotada" : `Remover (${rm}) (R)`,
+      app.removing ? "active" : esgotada || run.gold < rm ? "off" : app.hoverShop?.kind === "remove" ? "hover" : "normal");
     this.button(SHOP_LEAVE, "Sair (Esc)", app.hoverShop?.kind === "leave" ? "hover" : "normal");
 
     if (run.potions.length > 0) text(ctx, "Suas poções (clique para descartar)", 12, 221, { color: C.mist });

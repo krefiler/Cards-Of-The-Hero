@@ -8,7 +8,7 @@ import {
   type CardDef, type Modifier, type Profile, type RunSummary, type UnlockDef, activeModifiers, buyTalent, buyWorkshop, resetTalents, resetWorkshop, workshopSpent, claimHeritage, levelProgress, talentPoints, talentsOf, talentLevel, treeOf, treeBlock, talentState,
   workshopCost, workshopLevel, buyCard, buyPotion, buyRelic, buyRemoval, campfireHealAmount, campfireHealRate, chooseEventOption, claimCard,
   claimPotion, claimRelic, relicPending, createRun, discardPotion, enterRoom, eventOptionBlocked, eventPickCard, eventRemoveCard, eventUpgradeCard,
-  finishCombat, leaveEvent, leaveShop, leaveTreasure, openChest, removalPrice, restCampfire, skipCard, upgradeCard,
+  finishCombat, leaveEvent, leaveShop, leaveTreasure, openChest, removalPrice, shopRemovalsLeft, restCampfire, skipCard, upgradeCard,
   upgradedId, combatOptions, currentRoom,
   type Content, type RunState, encerrarTurnoAuto, comEncerrarTurnoAuto, comUltimoPersonagem,
   CHEFES_COM_FALA, CHEFE_FINAL, comEventoVisto, capituloDaRun, comEpilogoVisto, comMonstrosDerrotados, epilogoDoHeroi, falasDoChefe, nomeDoHeroi, epilogosVistos,
@@ -1701,6 +1701,10 @@ export class App {
       case "relic": this.attempt(() => buyRelic(this.run, hit.index, this.content)); break;
       case "potion": this.attempt(() => buyPotion(this.content, this.run, hit.index)); break;
       case "remove":
+        if (shopRemovalsLeft(this.content, this.run) <= 0) {
+          this.notice = "Limite de remoções desta loja atingido";
+          break;
+        }
         this.removing = true;
         this.scroll = 0;
         this.notice = "";
@@ -1989,7 +1993,12 @@ export class App {
       const full = run.potions.length >= potionSlotsOf(content, run) && !item.sold;
       return [`${def.name}: ${cost(item.price, item.sold)}`, full ? "Espaços de poção cheios" : def.description ?? ""];
     }
-    if (hit?.kind === "remove") return [`Remover uma carta: ${removalPrice(content, run)} de ouro`, "Cada remoção deixa a próxima 25 mais cara"];
+    if (hit?.kind === "remove") {
+      const left = shopRemovalsLeft(content, run);
+      if (left <= 0) return ["Remoção esgotada nesta loja", "Sua Ascensão limita as remoções por visita à loja"];
+      const limite = Number.isFinite(left) ? `; ainda cabe ${left} nesta loja` : "";
+      return [`Remover uma carta: ${removalPrice(content, run)} de ouro`, `Cada remoção deixa a próxima 25 mais cara${limite}`];
+    }
     if (hit?.kind === "leave") return ["Sair da loja (Esc)"];
     return ["Loja: clique num item para comprar (teclas 1-9)"];
   }

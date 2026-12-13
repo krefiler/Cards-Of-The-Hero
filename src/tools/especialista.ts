@@ -3,7 +3,7 @@
 // turno usa só o que o jogador já vê: as intenções dos inimigos) e a de maior nota vence. Sem sorteio: a mesma semente dá o mesmo jogo.
 // O robô "genérico" (bot.ts) continua como era. Aqui também ficam as escolhas da run (mapa, cartas, melhorias, loja, poções).
 import {
-  STATUSES, applyAction, availableRooms, buyCard, buyPotion, buyRelic, buyRemoval, claimCard, claimPotion, claimRelic, relicPending, leaveTreasure, openChest, type RelicDef, createCombat, enterRoom, getIntent, legalActions,
+  STATUSES, applyAction, availableRooms, buyCard, buyPotion, buyRelic, buyRemoval, canBuyRemoval, claimCard, claimPotion, claimRelic, relicPending, leaveTreasure, openChest, type RelicDef, createCombat, enterRoom, getIntent, legalActions,
   leaveShop, potionSlotsOf, removalPrice, restCampfire, skipCard, upgradeCard, upgradedId,
   type Action, type CardDef, type CombatEvent, type CombatOptions, type CombatState, type Content, type RunState,
 } from "../engine";
@@ -394,7 +394,7 @@ export function botStepEspecialista(content: Content, run: RunState): RunState {
       const rel = shop.relics.map((x, i) => ({ x, i })).filter(({ x }) => !x.sold && x.price <= run.gold).sort((a, b) => b.x.price - a.x.price)[0];
       if (rel) return buyRelic(run, rel.i, content);
       const basicas = run.deck.filter((c) => { const d = content.cards[c.id]!; return d.rarity === "basic" || d.type === "curse" || d.type === "status"; });
-      if (basicas.length > 4 && run.deck.length > 12 && run.gold >= removalPrice(content, run)) {
+      if (basicas.length > 4 && run.deck.length > 12 && canBuyRemoval(content, run)) {
         const fraca = basicas.reduce((a, b) => (notaDaCarta(content, run, b.id) < notaDaCarta(content, run, a.id) ? b : a));
         return buyRemoval(content, run, fraca.uid);
       }

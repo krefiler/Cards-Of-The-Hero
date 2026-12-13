@@ -9,7 +9,7 @@ import { spawn } from "node:child_process";
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { content as realContent } from "../data";
 import {
-  activeModifiers, applyAction, availableRooms, buyCard, buyPotion, buyRelic, buyRemoval, chooseEventOption, claimCard, claimPotion, claimRelic,
+  activeModifiers, applyAction, availableRooms, buyCard, buyPotion, buyRelic, buyRemoval, canBuyRemoval, chooseEventOption, claimCard, claimPotion, claimRelic,
   combatOptions, createCombat, createProfile, createRun, enterRoom, eventOptionBlocked, eventRemoveCard, eventUpgradeCard, finishCombat, leaveShop,
   potionSlotsOf, relicPending, removalPrice, restCampfire, skipCard, upgradeCard, upgradedId,
   type CombatEvent, type CombatOptions, type CombatState, type Content, type RunState,
@@ -184,7 +184,7 @@ export function botStepCombeiro(content: Content, run: RunState, a: Arquetipo): 
   switch (run.phase) {
     case "map": {
       const loja = availableRooms(run).find((s) => s.type === "shop");
-      if (loja && run.gold >= removalPrice(content, run) && cartaParaTirar(content, run, a) !== null) return enterRoom(content, run, loja.index);
+      if (loja && canBuyRemoval(content, run) && cartaParaTirar(content, run, a) !== null) return enterRoom(content, run, loja.index);
       return botStepEspecialista(content, run);
     }
     case "reward": {
@@ -209,7 +209,7 @@ export function botStepCombeiro(content: Content, run: RunState, a: Arquetipo): 
       const chave = cartas.find((c) => c.n >= PESO["finalizador"]!);
       if (chave) return buyCard(run, chave.i);
       const fora = cartaParaTirar(content, run, a);
-      if (fora !== null && run.gold >= removalPrice(content, run)) return buyRemoval(content, run, fora);
+      if (fora !== null && canBuyRemoval(content, run)) return buyRemoval(content, run, fora);
       const outra = cartas.find((c) => c.n >= PESO["manter"]!);
       if (outra) return buyCard(run, outra.i);
       const rel = shop.relics.map((x, i) => ({ x, i })).filter(({ x }) => !x.sold && x.price <= run.gold).sort((p, q) => q.x.price - p.x.price)[0];

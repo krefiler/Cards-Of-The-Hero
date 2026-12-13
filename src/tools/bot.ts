@@ -1,6 +1,6 @@
 // Jogador robô simples. Serve para testar o motor e, depois, balancear o jogo.
 import {
-  availableRooms, claimHeritage, potionSlotsOf, buyPotion, buyRelic, buyRemoval, chooseEventOption, claimCard, combatOptions, createRun, enterRoom,
+  availableRooms, claimHeritage, potionSlotsOf, buyPotion, buyRelic, buyRemoval, canBuyRemoval, chooseEventOption, claimCard, combatOptions, createRun, enterRoom,
   eventOptionBlocked, eventPickCard, eventRemoveCard, eventUpgradeCard, finishCombat, leaveEvent, leaveShop, leaveTreasure,
   openChest, removalPrice, restCampfire, claimPotion, claimRelic, relicPending, type RelicDef, buyCard, skipCard, upgradeCard, upgradedId, type EventEffect, type RunOptions, type RunState,
   applyAction, cardCost, createCombat, evalCondition, getIntent, legalActions,
@@ -888,7 +888,7 @@ export function botStepAntigo(content: Content, start: RunState): RunState {
         else if (potion >= 0 && run.potions.length < potionSlotsOf(content, run)) run = buyPotion(content, run, potion);
         else {
           const strike = run.deck.find((c) => c.id === "golpe");
-          run = strike && run.gold >= removalPrice(content, run) && run.deck.filter((c) => c.id === "golpe").length >= 3
+          run = strike && canBuyRemoval(content, run) && run.deck.filter((c) => c.id === "golpe").length >= 3
             ? buyRemoval(content, run, strike.uid)
             : leaveShop(run);
         }
@@ -995,7 +995,7 @@ export function botStep(content: Content, start: RunState): RunState {
       const pocao = shop.potions.findIndex((p) => !p.sold && p.price <= run.gold);
       if (pocao >= 0 && run.potions.length < potionSlotsOf(content, run)) return buyPotion(content, run, pocao);
       const fora = cartaParaRemover(content, run);
-      if (fora !== null && run.gold >= removalPrice(content, run)) return buyRemoval(content, run, fora);
+      if (fora !== null && canBuyRemoval(content, run)) return buyRemoval(content, run, fora);
       return leaveShop(run);
     }
     default:
