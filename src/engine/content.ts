@@ -12,7 +12,13 @@ function check(cond: unknown, msg: string): asserts cond {
   if (!cond) fail(msg);
 }
 const isInt = (n: unknown): n is number => Number.isInteger(n);
-const RELIC_HOOKS = ["combatStart", "combatEnd", "turnStart", "cardPlayed", "enemyDefeated", "shuffle", "rest", "reaction", "attackHit", "fullMoon", "potionUsed", "sacrifice", "pickup"];
+const RELIC_HOOKS = ["combatStart", "combatEnd", "turnStart", "cardPlayed", "enemyDefeated", "shuffle", "rest", "reaction", "attackHit", "fullMoon", "potionUsed", "sacrifice", "pickup", "hpLost"];
+/** Ganchos que podem disparar várias vezes no mesmo turno (a cada golpe, carta, reação...). */
+const RELIC_REPEATING_HOOKS = ["cardPlayed", "attackHit", "reaction", "sacrifice", "potionUsed", "hpLost", "shuffle", "enemyDefeated"];
+/** Efeitos que dão recurso: num gancho que se repete, precisam de limite (é por eles que um combo vira laço). */
+const RELIC_RESOURCE_EFFECTS = ["gainEnergy", "draw", "gainSouls", "gainCombo", "summonAlly", "growAllies"];
+/** Status que crescem sozinhos (Força a cada turno ou a cada perda de vida): relíquia não pode dá-los; dá Força direto, sob o teto. */
+const RELIC_FORBIDDEN_STATUSES = ["ritual", "pain", "bloodthirst"];
 /** Modificadores de run que uma relíquia pode carregar. */
 const RELIC_MODIFIERS = ["gold", "potionSlots", "campfireHeal", "shopDiscount", "rareChance", "revive"];
 
@@ -411,6 +417,18 @@ export function buildContent(raw: RawContent): Content {
         check(t.on === "cardPlayed", `${where}: cardNumber só vale em cardPlayed`);
       }
       check(t.once === undefined || t.once === "combat", `${where}: once inválido`);
+      if (t.limit !== undefined) {
+        check(Object.keys(t.limit).length > 0 && Object.values(t.limit).every((n) => isInt(n) && n > 0), `${where}: limit deve ter turn/combat inteiros > 0`);
+        check(t.on !== "rest" && t.on !== "pickup", `${where}: limit só vale nos ganchos de combate`);
+      }
+      const limitado = t.once !== undefined || t.limit !== undefined || t.cardNumber !== undefined;
+      for (const e of t.effects) {
+        if (RELIC_REPEATING_HOOKS.includes(t.on) && !limitado) {
+          const recurso = RELIC_RESOURCE_EFFECTS.includes(e.type) || (e.type === "applyStatus" && e.status === "strength");
+          check(!recurso, `${where}: "${e.type}" num gancho que se repete precisa de once, limit ou cardNumber`);
+        }
+        if (e.type === "applyStatus") check(!RELIC_FORBIDDEN_STATUSES.includes(e.status), `${where}: relíquia não pode dar "${e.status}" (cresce sem teto)`);
+      }
       for (const e of t.effects) {
         validateEffect(e, where, "card");
         if (t.on === "rest") check(e.type === "heal" || e.type === "gainGold", `${where}: descansar só aceita heal e gainGold`);

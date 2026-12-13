@@ -226,15 +226,49 @@ export function relicHooks(
       if (t.encounter !== undefined && ctx.state.kind !== t.encounter) return;
       if (t.cardNumber !== undefined && info.cardNumber !== t.cardNumber) return;
       const key = `${id}:${i}`;
+      const used = ctx.state.relicUsed;
       if (t.once === "combat") {
-        if (ctx.state.relicUsed.includes(key)) return;
-        ctx.state.relicUsed.push(key);
+        if (used.includes(key)) return;
+        used.push(key);
       }
-      const actions = comFonte(effectsToActions(ctx, relicEffects(id, t.effects, ctx.state.modifiers), "player", info.targets ?? ["player"]), { nome: relic.name, tipo: "relíquia", id });
+      if (t.limit !== undefined) {
+        const keyTurn = `${key}:t${ctx.state.turn}`;
+        if (t.limit.combat !== undefined && used.filter((k) => k === `${key}:c`).length >= t.limit.combat) return;
+        if (t.limit.turn !== undefined && used.filter((k) => k === keyTurn).length >= t.limit.turn) return;
+        used.push(`${key}:c`, keyTurn);
+      }
+      const actions = comFonte(capRelicGains(ctx, effectsToActions(ctx, relicEffects(id, t.effects, ctx.state.modifiers), "player", info.targets ?? ["player"])), { nome: relic.name, tipo: "relíquia", id });
       if (actions.length === 0) return;
       ctx.events.push({ type: "relic", relic: id });
       out.push(...actions);
     });
+  }
+  return out;
+}
+
+/**
+ * Tetos do que TODAS as relíquias juntas podem dar (cartas, poções, talentos e status do herói não contam): a trava contra combos sem fim.
+ * Energia: no máximo +2 por turno (duas relíquias de energia já batem no teto). Força: no máximo +3 por combate.
+ */
+export const RELIC_LIMITS = { energyPerTurn: 2, strengthPerCombat: 3 } as const;
+
+/** Corta a energia e a Força das ações de uma relíquia no que ainda cabe nos tetos e anota o que foi dado. */
+function capRelicGains(ctx: Ctx, actions: GameAction[]): GameAction[] {
+  const used = ctx.state.relicUsed;
+  const out: GameAction[] = [];
+  for (const a of actions) {
+    if (a.type === "gainEnergy" && a.amount > 0) {
+      const tag = `#energia:t${ctx.state.turn}`;
+      const amount = Math.min(a.amount, RELIC_LIMITS.energyPerTurn - used.filter((k) => k === tag).length);
+      if (amount <= 0) continue;
+      for (let k = 0; k < amount; k++) used.push(tag);
+      out.push({ ...a, amount });
+    } else if (a.type === "applyStatus" && a.target === "player" && a.status === "strength" && a.amount > 0) {
+      const amount = Math.min(a.amount, RELIC_LIMITS.strengthPerCombat - used.filter((k) => k === "#forca").length);
+      if (amount <= 0) continue;
+      for (let k = 0; k < amount; k++) used.push("#forca");
+      out.push({ ...a, amount });
+    } else out.push(a);
   }
   return out;
 }
@@ -454,6 +488,7 @@ function execute(ctx: Ctx, a: GameAction): void {
         ...cadeia,
         ...(a.raw ? [] : damageTakenHooks(ctx, targetRef, { source: a.source, amount, blocked, hpLost })),
         ...hpLostHooks(ctx, targetRef, hpLost),
+        ...(targetRef === "player" && hpLost > 0 ? relicHooks(ctx, "hpLost") : []),
         ...(golpeNoGuerreiro ? depoisDoGolpe(ctx, a.source, { bloqueado: blocked, armored, hpLost, bloqueioAntes: antes.bloqueio, armaduraAntes: antes.armadura }) : []),
         ...(playerAttack ? relicHooks(ctx, "attackHit", { targetStatuses: hitStatuses }) : []),
         ...(playerAttack && primeiroGolpeNoAlvo(ctx, a.card === true, targetRef) ? sangrar(state, targetRef) : []), // Sangramento: o 1º golpe de cada carta custa vida ao alvo
@@ -471,7 +506,7 @@ function execute(ctx: Ctx, a: GameAction): void {
       if (a.sangue) aoPerderVidaPorSangue(ctx, perda);
       if (target.hp === 0) onDeath(ctx, a.target);
       checkPhase(ctx, a.target);
-      enqueue(ctx, [...hpLostHooks(ctx, a.target, perda), ...(a.sangramento ? sedeDeSangue(ctx) : [])]);
+      enqueue(ctx, [...hpLostHooks(ctx, a.target, perda), ...(a.target === "player" && perda > 0 ? relicHooks(ctx, "hpLost") : []), ...(a.sangramento ? sedeDeSangue(ctx) : [])]);
       return;
     }
     case "heal": {

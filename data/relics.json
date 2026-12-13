@@ -447,7 +447,7 @@
     "id": "fita-embaralhada",
     "name": "Fita Embaralhada",
     "rarity": "common",
-    "description": "Ao embaralhar o descarte, compra 1 carta.",
+    "description": "Ao embaralhar o descarte, compra 1 carta (no máximo 1 vez por turno).",
     "triggers": [
       {
         "on": "shuffle",
@@ -456,7 +456,10 @@
             "type": "draw",
             "amount": 1
           }
-        ]
+        ],
+        "limit": {
+          "turn": 1
+        }
       }
     ]
   },
@@ -464,7 +467,7 @@
     "id": "marcador-de-livro",
     "name": "Marcador de Livro",
     "rarity": "common",
-    "description": "Ao jogar um Poder, compra 1 carta.",
+    "description": "Ao jogar um Poder, compra 1 carta (no máximo 1 vez por turno).",
     "triggers": [
       {
         "on": "cardPlayed",
@@ -474,7 +477,10 @@
             "type": "draw",
             "amount": 1
           }
-        ]
+        ],
+        "limit": {
+          "turn": 1
+        }
       }
     ]
   },
@@ -552,7 +558,7 @@
     "id": "manoplas-de-bronze",
     "name": "Manoplas de Bronze",
     "rarity": "uncommon",
-    "description": "Cada golpe de ataque que acerta dá 1 de bloqueio.",
+    "description": "Cada golpe de ataque que acerta dá 1 de bloqueio (até 3 vezes por turno).",
     "triggers": [
       {
         "on": "attackHit",
@@ -561,7 +567,10 @@
             "type": "block",
             "amount": 1
           }
-        ]
+        ],
+        "limit": {
+          "turn": 3
+        }
       }
     ]
   },
@@ -702,7 +711,7 @@
     "id": "estandarte-do-cacador",
     "name": "Estandarte do Caçador",
     "rarity": "uncommon",
-    "description": "Cada golpe de ataque que acerta um inimigo Vulnerável dá 2 de bloqueio.",
+    "description": "Cada golpe de ataque que acerta um inimigo Vulnerável dá 2 de bloqueio (até 2 vezes por turno).",
     "triggers": [
       {
         "on": "attackHit",
@@ -712,7 +721,10 @@
             "type": "block",
             "amount": 2
           }
-        ]
+        ],
+        "limit": {
+          "turn": 2
+        }
       }
     ]
   },
@@ -756,7 +768,7 @@
     "id": "frasco-de-sorte",
     "name": "Frasco de Sorte",
     "rarity": "uncommon",
-    "description": "Ao usar uma poção, compra 1 carta e cura 4 de vida.",
+    "description": "Ao usar uma poção, compra 1 carta e cura 4 de vida (no máximo 1 vez por turno).",
     "triggers": [
       {
         "on": "potionUsed",
@@ -769,7 +781,10 @@
             "type": "heal",
             "amount": 4
           }
-        ]
+        ],
+        "limit": {
+          "turn": 1
+        }
       }
     ]
   },
@@ -825,14 +840,17 @@
     "id": "cicatriz-de-guerra",
     "name": "Cicatriz de Guerra",
     "rarity": "rare",
-    "description": "No início do combate, ganha 1 de Dor Fortalece (sempre que perde vida, ganha 1 de Força).",
+    "description": "Na primeira vez em cada turno que perder vida, ganha 1 de Força.",
     "triggers": [
       {
-        "on": "combatStart",
+        "on": "hpLost",
+        "limit": {
+          "turn": 1
+        },
         "effects": [
           {
             "type": "applyStatus",
-            "status": "pain",
+            "status": "strength",
             "amount": 1,
             "to": "self"
           }
@@ -897,16 +915,23 @@
     "id": "cutelo-sedento",
     "name": "Cutelo Sedento",
     "rarity": "rare",
-    "description": "No início do combate, ganha 1 de Lâmina Sedenta (no início de cada turno, ganha 1 de Força e perde 1 de vida).",
+    "description": "Nos 3 primeiros turnos de cada combate, ganha 1 de Força e perde 1 de vida.",
     "triggers": [
       {
-        "on": "combatStart",
+        "on": "turnStart",
+        "limit": {
+          "combat": 3
+        },
         "effects": [
           {
             "type": "applyStatus",
-            "status": "bloodthirst",
+            "status": "strength",
             "amount": 1,
             "to": "self"
+          },
+          {
+            "type": "loseHp",
+            "amount": 1
           }
         ]
       }
@@ -965,17 +990,25 @@
     "id": "tomo-ritual",
     "name": "Tomo Ritual",
     "rarity": "boss",
-    "description": "No início do combate, ganha 1 de Ritual (no fim de cada turno, ganha 1 de Força). Custo: começa cada combate com 2 Corrosões (maldição) na pilha de compra.",
+    "description": "Nos 3 primeiros turnos de cada combate, ganha 1 de Força. Custo: começa cada combate com 2 Corrosões (maldição) na pilha de compra.",
     "triggers": [
       {
-        "on": "combatStart",
+        "on": "turnStart",
+        "limit": {
+          "combat": 3
+        },
         "effects": [
           {
             "type": "applyStatus",
-            "status": "ritual",
+            "status": "strength",
             "amount": 1,
             "to": "self"
-          },
+          }
+        ]
+      },
+      {
+        "on": "combatStart",
+        "effects": [
           {
             "type": "addCard",
             "card": "corrosao",
@@ -1095,7 +1128,7 @@
     "name": "Brasão do Último Bastião",
     "rarity": "rare",
     "character": "guerreiro",
-    "description": "No início de cada turno, se estiver com menos da metade da vida, ganha 1 de Fúria e 2 de Armadura.",
+    "description": "No início do turno, se estiver com menos da metade da vida, ganha 1 de Fúria e 2 de Armadura (até 3 vezes por combate).",
     "triggers": [
       {
         "on": "turnStart",
@@ -1116,7 +1149,10 @@
               "type": "hpBelowHalf"
             }
           }
-        ]
+        ],
+        "limit": {
+          "combat": 3
+        }
       }
     ]
   },
@@ -1145,7 +1181,7 @@
     "name": "Prisma Fosco",
     "rarity": "uncommon",
     "character": "mago",
-    "description": "Sempre que provocar uma reação, ganha 4 de bloqueio.",
+    "description": "Sempre que provocar uma reação, ganha 4 de bloqueio (até 2 vezes por turno).",
     "triggers": [
       {
         "on": "reaction",
@@ -1154,7 +1190,10 @@
             "type": "block",
             "amount": 4
           }
-        ]
+        ],
+        "limit": {
+          "turn": 2
+        }
       }
     ]
   },
@@ -1163,7 +1202,7 @@
     "name": "Diadema de Ressonância",
     "rarity": "rare",
     "character": "mago",
-    "description": "No início do combate, ganha 3 de Ressonância. Sempre que provocar uma reação, compra 1 carta.",
+    "description": "No início do combate, ganha 3 de Ressonância. A primeira reação de cada turno faz você comprar 1 carta.",
     "triggers": [
       {
         "on": "combatStart",
@@ -1183,7 +1222,10 @@
             "type": "draw",
             "amount": 1
           }
-        ]
+        ],
+        "limit": {
+          "turn": 1
+        }
       }
     ]
   },
@@ -1431,7 +1473,7 @@
     "name": "Coroa de Folhas",
     "rarity": "rare",
     "character": "guardiao",
-    "description": "No início de cada turno, todos os aliados crescem.",
+    "description": "Nos 3 primeiros turnos de cada combate, todos os aliados crescem.",
     "triggers": [
       {
         "on": "turnStart",
@@ -1440,7 +1482,10 @@
             "type": "growAllies",
             "all": true
           }
-        ]
+        ],
+        "limit": {
+          "combat": 3
+        }
       }
     ]
   },
@@ -1449,7 +1494,7 @@
     "name": "Colar de Dentes",
     "rarity": "common",
     "character": "necromante",
-    "description": "Ao derrotar um inimigo, ganha 1 Alma.",
+    "description": "Ao derrotar um inimigo, ganha 1 Alma (até 2 vezes por turno).",
     "triggers": [
       {
         "on": "enemyDefeated",
@@ -1458,7 +1503,10 @@
             "type": "gainSouls",
             "amount": 1
           }
-        ]
+        ],
+        "limit": {
+          "turn": 2
+        }
       }
     ]
   },
@@ -1486,7 +1534,7 @@
     "name": "Cálice de Ossos",
     "rarity": "uncommon",
     "character": "necromante",
-    "description": "Ao sacrificar um aliado, compra 1 carta.",
+    "description": "Ao sacrificar um aliado, compra 1 carta (no máximo 1 vez por turno).",
     "triggers": [
       {
         "on": "sacrifice",
@@ -1495,7 +1543,10 @@
             "type": "draw",
             "amount": 1
           }
-        ]
+        ],
+        "limit": {
+          "turn": 1
+        }
       }
     ]
   },

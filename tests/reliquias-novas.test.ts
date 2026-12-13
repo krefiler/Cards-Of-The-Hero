@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { RELIC_LIMITS } from "../src/engine/actions";
 import { applyAction, buildContent, claimRelic, createCombat, createRun, finishCombat, type CombatState, type RunState } from "../src/engine";
 import { bossRelicPool, relicPool } from "../src/engine/runutil";
 import { content as real, rawContent } from "../src/data";
@@ -127,5 +128,55 @@ describe("ganchos e filtros novos", () => {
     const r = jogar(s, "sacrificio");
     expect(r.events.some((e) => e.type === "relic" && e.relic === "calice-de-ossos")).toBe(true);
     expect(r.state.hand).toHaveLength(s.hand.length);
+  });
+});
+
+describe("travas contra combos sem fim (relíquias)", () => {
+  const fimDeTurno = (s: CombatState) => applyAction(real, s, { type: "endTurn" }).state;
+  it("Força vinda de relíquias: no máximo 3 por combate (Cicatriz + Cutelo + Tomo + Luva + Cálice)", () => {
+    const ids = ["cicatriz-de-guerra", "cutelo-sedento", "tomo-ritual", "luva-de-couro-cru", "calice-sombrio"];
+    let s = createCombat(real, { seed: 1, character: "guerreiro", encounter: "rei-ogro", kind: "boss", relics: relicas(ids), deck: Array(12).fill("defesa"), hp: 900, maxHp: 900 }).state;
+    for (let t = 0; t < 12 && s.phase === "player"; t++) {
+      expect(s.player.statuses.strength ?? 0).toBeLessThanOrEqual(RELIC_LIMITS.strengthPerCombat);
+      s = fimDeTurno(s);
+    }
+    expect(s.player.statuses.strength ?? 0).toBe(3);
+  });
+
+  it("energia vinda de relíquias: no máximo +2 por turno (Tocha, Relógio, Sino, Núcleo, Coroa e Cálice juntos)", () => {
+    const ids = ["tocha-de-abertura", "relogio-de-bolso", "sino-da-torre", "nucleo-instavel", "coroa-de-ferro", "calice-sombrio"];
+    let s = createCombat(real, { seed: 1, character: "mago", encounter: "rei-ogro", kind: "boss", relics: relicas(ids, "mago"), deck: Array(12).fill("barreira-arcana"), hp: 900, maxHp: 900 }).state;
+    for (let t = 0; t < 8 && s.phase === "player"; t++) {
+      expect(s.player.energy).toBeLessThanOrEqual(3 + RELIC_LIMITS.energyPerTurn);
+      s = fimDeTurno(s);
+    }
+  });
+
+  it("golpes múltiplos: Manoplas dá bloqueio no máximo 3 vezes e o Estandarte 2 vezes por turno", () => {
+    const ids = ["manoplas-de-bronze", "estandarte-do-cacador", "espelho-rachado"];
+    let s = createCombat(real, { seed: 1, character: "assassino", encounter: "ogro", relics: relicas(ids, "assassino"), deck: Array(12).fill("as-estocada-rapida"), hp: 900, maxHp: 900 }).state;
+    s.player.energy = 10;
+    const conta = { "manoplas-de-bronze": 0, "estandarte-do-cacador": 0 } as Record<string, number>;
+    for (let k = 0; k < 3; k++) {
+      const r = jogar(s, "as-estocada-rapida");
+      for (const e of r.events) if (e.type === "relic" && e.relic in conta) conta[e.relic]!++;
+      s = r.state;
+    }
+    expect(conta).toEqual({ "manoplas-de-bronze": 3, "estandarte-do-cacador": 2 });
+  });
+
+  it("validação: relíquia não dá status que cresce sozinho, e recurso em gancho repetido exige limite", () => {
+    const com = (r: object) => () => buildContent({ ...rawContent, relics: [...rawContent.relics, { id: "x", name: "X", rarity: "common", ...r }] } as never);
+    expect(com({ triggers: [{ on: "combatStart", effects: [{ type: "applyStatus", status: "pain", amount: 1, to: "self" }] }] })).toThrow(/cresce sem teto/);
+    expect(com({ triggers: [{ on: "attackHit", effects: [{ type: "draw", amount: 1 }] }] })).toThrow(/precisa de once, limit ou cardNumber/);
+    expect(com({ triggers: [{ on: "attackHit", limit: { turn: 1 }, effects: [{ type: "draw", amount: 1 }] }] })).not.toThrow();
+    expect(com({ triggers: [{ on: "attackHit", limit: { turn: 0 }, effects: [{ type: "block", amount: 1 }] }] })).toThrow(/limit/);
+  });
+
+  it("hpLost: Cicatriz de Guerra dá Força só na primeira perda de vida do turno", () => {
+    let s = createCombat(real, { seed: 1, character: "guerreiro", encounter: "ogro", relics: relicas(["cicatriz-de-guerra", "calice-sombrio"]), deck: Array(12).fill("defesa"), hp: 900, maxHp: 900 }).state;
+    expect(s.player.statuses.strength ?? 0).toBe(1); // o Cálice tirou 1 de vida no início do turno 1
+    s = fimDeTurno(s);
+    expect(s.player.statuses.strength ?? 0).toBeLessThanOrEqual(3);
   });
 });

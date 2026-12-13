@@ -70,9 +70,12 @@ describe("relíquia: início de cada turno (energia)", () => {
   it("duas relíquias com o mesmo gancho somam", () => {
     const two = withRelics(
       relic("a", [{ on: "turnStart", effects: [{ type: "gainEnergy", amount: 1 }] }]),
-      relic("b", [{ on: "turnStart", effects: [{ type: "gainEnergy", amount: 2 }] }]),
+      relic("b", [{ on: "turnStart", effects: [{ type: "gainEnergy", amount: 1 }] }]),
+      relic("c", [{ on: "turnStart", effects: [{ type: "gainEnergy", amount: 2 }] }]),
     );
-    expect(open(two, ["a", "b"]).state.player.energy).toBe(6);
+    expect(open(two, ["a", "b"]).state.player.energy).toBe(5);
+    // Somadas, as relíquias dão no máximo +2 de energia por turno (trava contra combos).
+    expect(open(two, ["a", "b", "c"]).state.player.energy).toBe(5);
   });
 });
 

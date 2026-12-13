@@ -297,7 +297,9 @@ export type RelicHook =
   /** Sacrificar um aliado (Necromante). */
   | "sacrifice"
   /** Na run, ao pegar a relíquia (uma vez só): aceita só `gainMaxHp`. */
-  | "pickup";
+  | "pickup"
+  /** O herói perdeu vida (golpe que passou do bloqueio ou perda direta). */
+  | "hpLost";
 
 export interface RelicTrigger {
   on: RelicHook;
@@ -307,6 +309,11 @@ export interface RelicTrigger {
   cardType?: CardDef["type"];
   /** `combat`: no máximo uma vez por combate. */
   once?: "combat";
+  /**
+   * Quantas vezes o gatilho pode disparar por turno e/ou por combate. Obrigatório (ou `once`/`cardNumber`) quando um gancho que
+   * se repete no mesmo turno dá recurso (energia, compra, Força, Almas, Combo, aliados): é o que impede combos sem fim.
+   */
+  limit?: { turn?: number; combat?: number };
   /** Só dispara se o alvo atingido tinha este status (antes do golpe). Vale para `attackHit`. */
   targetStatus?: string;
   /** Só dispara em lutas deste tipo (normal, elite ou chefe). Vale para os ganchos de combate. */
@@ -771,7 +778,10 @@ export interface CombatState {
   allies: CombatAlly[];
   /** Relíquias do herói, em ordem de aquisição. */
   relics: string[];
-  /** Gatilhos `once: "combat"` já disparados, como `<relíquia>:<índice do gatilho>`. */
+  /**
+   * Gatilhos de relíquia já disparados neste combate (`once` e `limit`), como `<relíquia>:<índice do gatilho>` (mais `:t<turno>` no limite
+   * por turno), e o que as relíquias já deram de energia (`#energia:t<turno>`, uma entrada por ponto) e de Força (`#forca`).
+   */
   relicUsed: string[];
   /** Poções carregadas (uso único); o que sobra volta para a run. */
   potions: string[];
