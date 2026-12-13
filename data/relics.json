@@ -990,7 +990,7 @@
     "id": "tomo-ritual",
     "name": "Tomo Ritual",
     "rarity": "boss",
-    "description": "Nos 3 primeiros turnos de cada combate, ganha 1 de Força. Custo: começa cada combate com 2 Corrosões (maldição) na pilha de compra.",
+    "description": "Nos 3 primeiros turnos de cada combate, ganha 1 de Força. Custo: começa cada combate com 1 Corrosão (maldição) na pilha de compra.",
     "triggers": [
       {
         "on": "turnStart",
@@ -1012,7 +1012,7 @@
           {
             "type": "addCard",
             "card": "corrosao",
-            "count": 2,
+            "count": 1,
             "to": "drawPile"
           }
         ]
@@ -1023,7 +1023,7 @@
     "id": "muralha-de-pedra",
     "name": "Muralha de Pedra",
     "rarity": "boss",
-    "description": "O bloqueio não desaparece no início do turno (Baluarte). Custo: começa cada combate com 2 Queimaduras na pilha de compra.",
+    "description": "O bloqueio não desaparece no início do turno (Baluarte). Custo: começa cada combate com 1 Queimadura na pilha de compra.",
     "triggers": [
       {
         "on": "combatStart",
@@ -1037,7 +1037,7 @@
           {
             "type": "addCard",
             "card": "queimadura",
-            "count": 2,
+            "count": 1,
             "to": "drawPile"
           }
         ]
@@ -1048,14 +1048,14 @@
     "id": "coracao-do-colosso",
     "name": "Coração do Colosso",
     "rarity": "boss",
-    "description": "Ao ser pego, ganha 20 de vida máxima. Custo: começa cada combate com 1 Fardo (maldição injogável) na pilha de compra.",
+    "description": "Ao ser pego, ganha 15 de vida máxima. Custo: começa cada combate com 1 Fardo (maldição injogável) na pilha de compra.",
     "triggers": [
       {
         "on": "pickup",
         "effects": [
           {
             "type": "gainMaxHp",
-            "amount": 20
+            "amount": 15
           }
         ]
       },
