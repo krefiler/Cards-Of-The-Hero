@@ -2691,14 +2691,14 @@
       "id": "as-ferida-fresca",
       "character": "assassino",
       "name": "Ferida Fresca",
-      "description": "O 1º Sangramento que você aplica em cada combate tem +2.",
+      "description": "O 1º Sangramento que você aplica em cada combate tem +1.",
       "costs": [
         1
       ],
       "effects": [
         {
           "type": "firstStatusBonus",
-          "amount": 2,
+          "amount": 1,
           "status": "bleed"
         }
       ],
@@ -2962,7 +2962,7 @@
       "id": "as-sombra-protetora",
       "character": "assassino",
       "name": "Sombra Protetora",
-      "description": "Ao consumir Sombra, ganhe 4 de bloqueio.",
+      "description": "Ao consumir Sombra, ganhe 3 de bloqueio.",
       "costs": [
         2
       ],
@@ -3025,7 +3025,7 @@
       "id": "as-silencio",
       "character": "assassino",
       "name": "Silêncio",
-      "description": "Emboscadas também compram 1 carta.",
+      "description": "A 1ª Emboscada de cada turno também compra 1 carta.",
       "costs": [
         2
       ],
@@ -3044,7 +3044,7 @@
       "id": "as-esquiva-dupla",
       "character": "assassino",
       "name": "Esquiva Dupla",
-      "description": "A 1ª carta de Esquiva de cada turno dá +1 Esquiva.",
+      "description": "No 1º turno de cada combate, a 1ª carta de Esquiva dá +1 Esquiva.",
       "costs": [
         2
       ],
@@ -3063,7 +3063,7 @@
       "id": "as-senhor-da-noite",
       "character": "assassino",
       "name": "Senhor da Noite",
-      "description": "O 1º ataque com Sombra de cada turno não consome a Sombra e aplica 2 Sangramento no alvo.",
+      "description": "O 1º ataque com Sombra de cada turno não consome a Sombra e aplica 1 Sangramento no alvo.",
       "costs": [
         3
       ],
@@ -3218,7 +3218,7 @@
       "id": "as-ritmo",
       "character": "assassino",
       "name": "Ritmo",
-      "description": "O 2º ataque de cada turno compra 1 carta.",
+      "description": "O 3º ataque de cada turno compra 1 carta.",
       "costs": [
         2
       ],
@@ -3294,7 +3294,7 @@
       "id": "as-mil-laminas",
       "character": "assassino",
       "name": "Mil Lâminas",
-      "description": "A cada 3 ataques jogados no turno, ganhe 1 de energia (no máximo 1 por turno).",
+      "description": "A cada 4 ataques jogados no turno, ganhe 1 de energia (no máximo 1 por turno).",
       "costs": [
         3
       ],

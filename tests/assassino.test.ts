@@ -151,8 +151,8 @@ describe("talentos ajustados do Sangramento", () => {
 });
 
 describe("talentos de Sombra e Lâminas ajustados", () => {
-  it("Sombra Protetora dá 4 de bloqueio ao consumir Sombra", () => {
-    expect(jogar(st(fresh({ ids: ["sombra-protetora"] }), "player", "umbra", 1), "adaga-arremessada").state.player.block).toBe(4);
+  it("Sombra Protetora dá 3 de bloqueio ao consumir Sombra", () => {
+    expect(jogar(st(fresh({ ids: ["sombra-protetora"] }), "player", "umbra", 1), "adaga-arremessada").state.player.block).toBe(3);
     expect(jogar(fresh({ ids: ["sombra-protetora"] }), "adaga-arremessada").state.player.block).toBe(0);
   });
 
@@ -164,13 +164,17 @@ describe("talentos de Sombra e Lâminas ajustados", () => {
     expect(endTurn(C, dois).state.player.statuses["umbra"]).toBe(3); // 2 no turno 1 + 1 de novo... a 1ª do turno 2 também dá 2 (limite 3)
   });
 
-  it("Ritmo no 2º ataque do turno e Mil Lâminas a cada 3 ataques (1 por turno)", () => {
-    const s = withHand(fresh({ ids: ["ritmo"] }), ["as-adaga-arremessada", "as-adaga-arremessada"], 3);
-    const a = playCard(C, playCard(C, s, 0, 0).state, 0, 0);
+  it("Ritmo no 3º ataque do turno e Mil Lâminas a cada 4 ataques (1 por turno)", () => {
+    const s = withHand(fresh({ ids: ["ritmo"] }), ["as-adaga-arremessada", "as-adaga-arremessada", "as-adaga-arremessada"], 3);
+    const dois = playCard(C, playCard(C, s, 0, 0).state, 0, 0);
+    expect(dois.events.filter((e) => e.type === "draw")).toHaveLength(0);
+    const a = playCard(C, dois.state, 0, 0);
     expect(a.events.filter((e) => e.type === "draw")).toHaveLength(1);
     const m = withHand(fresh({ ids: ["mil-laminas"] }), ["as-adaga-arremessada", "as-adaga-arremessada", "as-adaga-arremessada", "as-adaga-arremessada", "as-adaga-arremessada", "as-adaga-arremessada"], 0);
     let x = m;
-    for (let i = 0; i < 6; i++) x = playCard(C, x, 0, 0).state;
+    for (let i = 0; i < 3; i++) x = playCard(C, x, 0, 0).state;
+    expect(x.player.energy).toBe(0); // 3 ataques ainda não bastam
+    for (let i = 0; i < 3; i++) x = playCard(C, x, 0, 0).state;
     expect(x.player.energy).toBe(1);
   });
 });
@@ -289,7 +293,7 @@ describe("árvore de talentos", () => {
     expect(jogar(st(fresh({ ids: ["veia-exposta"] }), 0, "bleed", 1), "adaga-arremessada").state.enemies[0]!.hp).toBe(999 - 4 - 1 - 1);
     const noite = jogar(st(fresh({ ids: ["senhor-da-noite"] }), "player", "umbra", 1), "adaga-arremessada").state;
     expect(noite.player.statuses["umbra"]).toBe(1);
-    expect(noite.enemies[0]!.statuses["bleed"]).toBe(2); // e aplica 2 Sangramento
+    expect(noite.enemies[0]!.statuses["bleed"]).toBe(1); // e aplica 1 Sangramento
     expect(jogar(fresh({ ids: ["senhor-da-noite"] }), "adaga-arremessada").state.enemies[0]!.statuses["bleed"]).toBeUndefined();
   });
 

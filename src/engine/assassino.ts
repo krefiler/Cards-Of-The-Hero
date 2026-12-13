@@ -41,13 +41,13 @@ export function prepararSombra(ctx: Ctx, def: CardDef, alvos: EntityRef[] = []):
   const extras: GameAction[] = [];
   s.emboscada = true;
   const grátis = umaVezPorTurno(s, "senhor-da-noite");
-  // Senhor da Noite: o ataque que não gasta a Sombra também aplica 2 Sangramento ao alvo.
-  if (grátis) for (const t of alvos) if (t !== "player") extras.push({ type: "applyStatus", target: t, status: "bleed", amount: 2, source: "player" });
+  // Senhor da Noite: o ataque que não gasta a Sombra também aplica 1 Sangramento ao alvo.
+  if (grátis) for (const t of alvos) if (t !== "player") extras.push({ type: "applyStatus", target: t, status: "bleed", amount: 1, source: "player" });
   if (!grátis) {
     mudarStatus(ctx, "umbra", -1);
-    if (talento(s, "sombra-protetora") > 0) extras.push({ type: "gainBlock", target: "player", amount: 4 });
+    if (talento(s, "sombra-protetora") > 0) extras.push({ type: "gainBlock", target: "player", amount: 3 });
   }
-  if (talento(s, "silencio") > 0 && temEmboscada(def)) extras.push({ type: "draw", amount: 1 });
+  if (temEmboscada(def) && umaVezPorTurno(s, "silencio")) extras.push({ type: "draw", amount: 1 });
   return { bonus: BONUS_DA_SOMBRA + 25 * talento(s, "golpe-pelas-costas"), extras };
 }
 
@@ -81,10 +81,10 @@ export function talentosDaCarta(s: CombatState, def: CardDef, custoPago: number)
   let danoMais = 0;
   if (def.type === "attack") {
     if (custoPago === 0 && umaVezPorTurno(s, "lamina-leve")) danoMais += 3; // Lâmina Leve: o 1º ataque de custo 0 do turno
-    if (s.stats.attacksThisTurn === 2 && talento(s, "ritmo") > 0) extras.push({ type: "draw", amount: 1 });
-    if (s.stats.attacksThisTurn === 3 && umaVezPorTurno(s, "mil-laminas")) extras.push({ type: "gainEnergy", amount: 1 });
+    if (s.stats.attacksThisTurn === 3 && talento(s, "ritmo") > 0) extras.push({ type: "draw", amount: 1 });
+    if (s.stats.attacksThisTurn === 4 && umaVezPorTurno(s, "mil-laminas")) extras.push({ type: "gainEnergy", amount: 1 });
   }
-  if (def.effects.some((e) => e.type === "applyStatus" && e.status === "dodge" && e.to === "self") && umaVezPorTurno(s, "esquiva-dupla")) {
+  if (def.effects.some((e) => e.type === "applyStatus" && e.status === "dodge" && e.to === "self") && s.turn === 1 && umaVezPorTurno(s, "esquiva-dupla")) {
     extras.push({ type: "applyStatus", target: "player", status: "dodge", amount: 1, source: "player" });
   }
   return { extras, danoMais };
