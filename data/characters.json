@@ -183,7 +183,7 @@
     "id": "assassino",
     "name": "Assassino",
     "spriteAnimado": "assassino",
-    "maxHp": 64,
+    "maxHp": 49,
     "maxEnergy": 3,
     "handSize": 5,
     "starterDeck": [
