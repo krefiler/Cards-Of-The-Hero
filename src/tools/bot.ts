@@ -938,6 +938,12 @@ function cartaParaRemover(content: Content, run: RunState): number | null {
 }
 
 /** A relíquia tem um ponto negativo (põe carta ruim no baralho ou cobra vida)? */
+/**
+ * Opções só para testes de balanceamento (padrão: o comportamento de sempre). `reliquiaDeChefe`: os robôs pegam a relíquia de chefe
+ * oferecida mesmo com custo (sem isso eles a recusam e ela nunca entra nas simulações).
+ */
+export const OPCOES_DO_ROBO = { reliquiaDeChefe: false };
+
 export function relicTemPontoNegativo(def: RelicDef): boolean {
   return def.triggers.some((t) => t.effects.some((e) => e.type === "addCard" || e.type === "loseHp"));
 }
@@ -945,7 +951,8 @@ export function relicTemPontoNegativo(def: RelicDef): boolean {
 /** O genérico pega a relíquia da recompensa ou do baú sempre que ela não tem ponto negativo. */
 function pegaRelicaGenerico(content: Content, run: RunState): boolean {
   const o = run.phase === "treasure" ? run.treasure : run.reward;
-  return relicPending(o) && !relicTemPontoNegativo(content.relics[o!.relic!]!);
+  const def = content.relics[o?.relic ?? ""];
+  return relicPending(o) && (!relicTemPontoNegativo(def!) || (OPCOES_DO_ROBO.reliquiaDeChefe && def!.rarity === "boss"));
 }
 
 export function botStep(content: Content, start: RunState): RunState {

@@ -7,7 +7,7 @@ import {
   leaveShop, potionSlotsOf, removalPrice, restCampfire, skipCard, upgradeCard, upgradedId,
   type Action, type CardDef, type CombatEvent, type CombatOptions, type CombatState, type Content, type RunState,
 } from "../engine";
-import { botStepAntigo, chooseDiscard, staticCardValue } from "./bot";
+import { OPCOES_DO_ROBO, botStepAntigo, chooseDiscard, staticCardValue } from "./bot";
 
 // ---------- Avaliação ----------
 
@@ -320,6 +320,7 @@ function caminho(run: RunState, andar: number, indice: number, fundo: number, hp
  * fração de cartas de custo 2 ou mais); a carta ruim custa 3 pontos mais até 8, quanto menor o baralho (ela aparece mais cedo).
  */
 export function querRelicaEspecialista(content: Content, run: RunState, def: RelicDef): boolean {
+  if (OPCOES_DO_ROBO.reliquiaDeChefe && def.rarity === "boss") return true;
   const negativos = def.triggers.flatMap((t) => t.effects).filter((e) => e.type === "addCard" || e.type === "loseHp");
   if (negativos.length === 0) return true;
   const cartas = run.deck.map((c) => content.cards[c.id]!).filter(Boolean);
