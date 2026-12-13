@@ -18,6 +18,16 @@ const NO_HEROI: Record<string, number> = {
   armadura: 4, furia: 2.5, peleDeFerro: 6, sangueFervendo: 8, inabalavel: 6, resonance: 2.5,
 };
 
+/**
+ * Ajustes da avaliação, só para as simulações (padrão: vazio, o especialista de sempre). O robô "combeiro" (combeiro.ts) usa isto para
+ * dar ao status do arquétipo dele um peso por pilha e um teto maiores (o especialista corta o valor do Sangramento em 6 pilhas, por
+ * exemplo, e por isso não vê motivo para dobrá-lo). No inimigo o valor também fica limitado pela vida que ele tem.
+ */
+export const AJUSTES_DO_ESPECIALISTA: {
+  noInimigo: Record<string, { peso: number; teto: number }>;
+  noHeroi: Record<string, { peso: number; teto: number }>;
+} = { noInimigo: {}, noHeroi: {} };
+
 /** Dano que as intenções causariam no herói (o golpe de alvo único desviado por uma Provocação não conta: vai no aliado). */
 function intencoes(content: Content, s: CombatState): number {
   let total = 0;
@@ -61,7 +71,9 @@ function avaliarBase(content: Content, s: CombatState): number {
     if (e.hp <= 0) { v += 6; continue; }
     v -= e.hp + e.block * 0.5;
     for (const [id, n] of Object.entries(e.statuses)) {
-      if (id === "poison") v += Math.min(e.hp, (n * (n + 1)) / 2) * 0.9;
+      const aj = AJUSTES_DO_ESPECIALISTA.noInimigo[id];
+      if (aj) v += Math.min(aj.peso * Math.min(n, aj.teto), e.hp + 10);
+      else if (id === "poison") v += Math.min(e.hp, (n * (n + 1)) / 2) * 0.9;
       else if (NO_INIMIGO[id] !== undefined) v += NO_INIMIGO[id]! * Math.min(n, 8);
       else if (STATUSES[id]?.debuff) v += 2 * Math.min(n, 6);
       else if (n > 0 && id !== "poison") v -= 2 * Math.min(n, 6); // buff do inimigo
@@ -72,6 +84,8 @@ function avaliarBase(content: Content, s: CombatState): number {
   const ataques = mao.filter((d) => d.type === "attack" && !d.keywords?.includes("unplayable")).length;
   for (const [id, n] of Object.entries(s.player.statuses)) {
     if (id === "instability") continue;
+    const aj = AJUSTES_DO_ESPECIALISTA.noHeroi[id];
+    if (aj) { v += aj.peso * Math.min(n, aj.teto); continue; }
     const peso = NO_HEROI[id];
     if (peso !== undefined) v += peso * Math.min(n, 10);
     else if (STATUSES[id]?.debuff) v -= 2.5 * Math.min(n, 6);
