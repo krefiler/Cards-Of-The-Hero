@@ -296,6 +296,11 @@ export function intentInfo(content: Content, state: CombatState, index: number):
 }
 
 /** Texto da recompensa de um marco de desbloqueio (para a tela de desbloqueios). */
+/** Nomes das relíquias liberadas pelos marcos recém-cumpridos (para o aviso "Nova relíquia desbloqueada!"). */
+export function novasReliquias(content: Content, marcos: UnlockDef[]): string[] {
+  return marcos.flatMap((u) => (u.reward.type === "relic" ? u.reward.ids.map((id) => content.relics[id]?.name ?? id) : []));
+}
+
 export function unlockRewardText(content: Content, reward: UnlockDef["reward"]): string {
   if (reward.type === "ascension") return `Ascensão ${reward.level}`;
   const names = reward.ids.map((id) => {

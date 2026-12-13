@@ -31,7 +31,7 @@ import { SPRITES_ALIADOS, SPRITES_INIMIGOS, caminhosDoSprite, type SpriteDeInimi
 import { TEXTO_DE_PRIVACIDADE } from "./conta";
 import { carregarRetratos, expressaoAgora, type Retratos } from "../render/retratos";
 import { QUADRO_EFEITO, QUADRO_IMPACTO, QUADRO_LANCAMENTO, TREMOR_DANO_PX, carregarSprite, type SpriteAnimado } from "../render/sprites";
-import { KEYWORD_NAMES, avisoDeFimDeTurno, cardSummary, intentInfo, semMarcas, statusName, textoDaMelhoria, unlockRewardText } from "./text";
+import { KEYWORD_NAMES, avisoDeFimDeTurno, cardSummary, intentInfo, novasReliquias, semMarcas, statusName, textoDaMelhoria, unlockRewardText } from "./text";
 import {
   CHIP_H, CHIP_ICON, GLYPHS, PLAY_FLIGHT_MS, TooltipTimer, destinationOf, layoutChips, powerCounter, powerIcons, statusStyle, iconeDaFonte,
   type CardDestination, type StatusStyle,
@@ -3829,6 +3829,8 @@ export class Renderer {
     text(ctx, `Essência total: ${app.profile.essence}`, 72, 182, { color: C.mist });
     const unlocked = app.lastUnlocked.map((u) => u.name);
     if (unlocked.length > 0) text(ctx, `Feito concluído: ${unlocked.join(", ")}`, W / 2, 208, { align: "center", color: C.gold, maxW: W - 24 });
+    const novas = novasReliquias(app.content, app.lastUnlocked);
+    if (novas.length > 0) text(ctx, `Nova relíquia desbloqueada! ${novas.join(", ")}`, W / 2, 196, { align: "center", color: C.lime, maxW: W - 24 });
     text(ctx, "Clique para continuar", W / 2, 236, { align: "center", color: C.mist });
   }
 
