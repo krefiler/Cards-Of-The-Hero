@@ -1,5 +1,7 @@
-// Simulação realista: dois robôs (genérico e especialista) em três perfis de progressão, na Ascensão 0.
-// Uso: tsx src/tools/realista.ts --heroi guerreiro --robo especialista --perfil medio --runs 300     (imprime um JSON com as contagens)
+// Simulação realista: dois robôs (genérico e especialista) em três perfis de progressão, em qualquer nível de Ascensão (padrão 0).
+// Uso: tsx src/tools/realista.ts --heroi guerreiro --robo especialista --perfil medio --runs 300 [--ascensao 3]     (imprime um JSON com as contagens)
+//      tsx src/tools/realista.ts --varredura [--herois guerreiro,mago] [--robo especialista] [--perfil novo] [--runs 200] [--ascensoes 0,4,8] [--nucleos 8] [--saida dir]
+//                                (cada herói em cada Ascensão de 0 a 8, em paralelo; imprime a tabela de vitória por nível)
 //      tsx src/tools/realista.ts --tabela dir      (lê os JSON de `dir` e imprime as tabelas)
 import { spawn } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -77,6 +79,8 @@ export function perfilDeProgressao(content: Content, character: string, perfil: 
 
 export interface Contagens {
   heroi: string; robo: Robo; perfil: PerfilDeProgressao; runs: number;
+  /** Nível de Ascensão das runs (0 = sem Ascensão). */
+  ascensao?: number;
   /** Runs que derrotaram o chefe do ato N (1 a 3; a 3ª é a vitória da run). */
   venceAto: number[];
   /** Mortes por "ato:tipo". */
@@ -90,10 +94,10 @@ export interface Contagens {
   chefe?: Record<string, { dano: number; turnos: number; lutas: number }>;
 }
 
-/** `perfilFeito` troca o perfil montado por um à mão (as sondas que isolam uma build usam isto). */
-export function simular(content: Content, heroi: string, robo: Robo, perfil: PerfilDeProgressao, n: number, maxPassos = 6000, perfilFeito?: Profile): Contagens {
+/** `perfilFeito` troca o perfil montado por um à mão (as sondas que isolam uma build usam isto); `ascensao` é o nível de Ascensão (0 a 8). */
+export function simular(content: Content, heroi: string, robo: Robo, perfil: PerfilDeProgressao, n: number, maxPassos = 6000, perfilFeito?: Profile, ascensao = 0): Contagens {
   const c: Contagens = {
-    heroi, robo, perfil, runs: n, venceAto: [0, 0, 0], mortes: {}, pocoesPegas: 0, pocoesUsadas: { normal: 0, elite: 0, boss: 0 }, pocoesSobraram: 0,
+    heroi, robo, perfil, runs: n, ascensao, venceAto: [0, 0, 0], mortes: {}, pocoesPegas: 0, pocoesUsadas: { normal: 0, elite: 0, boss: 0 }, pocoesSobraram: 0,
     ouroGasto: 0, melhoradas: 0, baralho: 0, reliquias: 0, nivelMedioNoFim: levelFromXp(content, 0), ms: 0,
     chefe: { "2": { dano: 0, turnos: 0, lutas: 0 }, "3": { dano: 0, turnos: 0, lutas: 0 } },
   };
@@ -101,7 +105,7 @@ export function simular(content: Content, heroi: string, robo: Robo, perfil: Per
   const passo = robo === "generico" ? botStep : botStepEspecialista;
   const t0 = performance.now();
   for (let seed = 1; seed <= n; seed++) {
-    let run: RunState = createRun(content, { seed, character: heroi, modifiers: modificadores });
+    let run: RunState = createRun(content, { seed, character: heroi, modifiers: modificadores, ascension: ascensao });
     let ultimaLuta: { ato: number; tipo: string; venceu: boolean } | null = null;
     for (let i = 0; i < maxPassos && run.phase !== "dead" && run.phase !== "won"; i++) {
       if (run.phase === "combat") {
@@ -181,6 +185,65 @@ function tabelas(dir: string): string[] {
     out.push(`${h.slice(0, 6)} ${r.slice(0, 4)} ${p.slice(0, 3)}: pç ${(c.pocoesPegas / c.runs).toFixed(1)}/${((u["normal"]! + u["elite"]! + u["boss"]!) / c.runs).toFixed(1)}(${u["normal"]}+${u["elite"]}+${u["boss"]})/${(c.pocoesSobraram / c.runs).toFixed(1)} | ouro ${(c.ouroGasto / c.runs).toFixed(0)} | +${(c.melhoradas / c.runs).toFixed(1)} | ${(c.baralho / c.runs).toFixed(1)} | ${(c.reliquias / c.runs).toFixed(1)} | ${(c.ms / c.runs).toFixed(0)}ms | ${mortes}`);
   }
   return out;
+}
+
+// ---------- Varredura de Ascensão ----------
+//
+// `--varredura`: cada herói em cada nível de Ascensão (0 ao último), um processo por par herói/nível (as sementes são as mesmas 1..n em
+// todos os níveis, então a curva compara as mesmas runs). Imprime a vitória da run por nível, com o erro padrão em pontos percentuais.
+
+/** Tabela herói × nível de Ascensão: vitória da run (%) ± erro padrão (pontos percentuais). */
+export function tabelaDeAscensao(todos: Contagens[]): string[] {
+  const niveis = [...new Set(todos.map((c) => c.ascensao ?? 0))].sort((a, b) => a - b);
+  const herois = [...new Set(todos.map((c) => c.heroi))];
+  const exemplo = todos[0];
+  const out: string[] = [];
+  if (!exemplo) return out;
+  out.push(`Vitória da run por nível de Ascensão (robô ${exemplo.robo}, perfil ${exemplo.perfil}, ${exemplo.runs} runs por célula; ± erro padrão em p.p.)`);
+  out.push(`${"herói".padEnd(12)}${niveis.map((a) => `A${a}`.padStart(11)).join("")}`);
+  for (const h of herois) {
+    const cel = niveis.map((a) => {
+      const c = todos.find((x) => x.heroi === h && (x.ascensao ?? 0) === a);
+      if (!c) return "-".padStart(11);
+      const p = c.venceAto[2]! / c.runs;
+      return `${(100 * p).toFixed(1)}±${(100 * Math.sqrt((p * (1 - p)) / c.runs)).toFixed(1)}`.padStart(11);
+    });
+    out.push(`${h.padEnd(12)}${cel.join("")}`);
+  }
+  return out;
+}
+
+/** Roda um processo do próprio realista.ts e devolve as contagens que ele imprime. */
+function rodarSimulacao(args: string[]): Promise<Contagens> {
+  return new Promise((resolve, reject) => {
+    const filho = spawn("node_modules/.bin/tsx", ["src/tools/realista.ts", ...args], { stdio: ["ignore", "pipe", "inherit"] });
+    let saida = "";
+    filho.stdout.on("data", (d: Buffer) => { saida += d.toString(); });
+    filho.on("exit", (code) => (code === 0 ? resolve(JSON.parse(saida) as Contagens) : reject(new Error(`realista.ts ${args.join(" ")} saiu com ${code}`))));
+  });
+}
+
+async function varredura(arg: (nome: string) => string | undefined): Promise<void> {
+  const herois = arg("--herois")?.split(",") ?? Object.keys(realContent.characters);
+  const robo = (arg("--robo") ?? "especialista") as Robo;
+  const perfil = (arg("--perfil") ?? "novo") as PerfilDeProgressao;
+  const runs = arg("--runs") ?? "200";
+  const nucleos = Number(arg("--nucleos") ?? 8);
+  const dir = arg("--saida");
+  if (dir) mkdirSync(dir, { recursive: true });
+  const niveis = arg("--ascensoes")?.split(",").map(Number) ?? Array.from({ length: realContent.ascension.length + 1 }, (_, a) => a);
+  const fila = herois.flatMap((h) => niveis.map((a) => ({ h, a })));
+  const feitas: Contagens[] = [];
+  const um = async (): Promise<void> => {
+    for (let t = fila.shift(); t; t = fila.shift()) {
+      const c = await rodarSimulacao(["--heroi", t.h, "--robo", robo, "--perfil", perfil, "--runs", runs, "--ascensao", String(t.a)]);
+      feitas.push(c);
+      if (dir) writeFileSync(`${dir}/${t.h}-A${t.a}.json`, JSON.stringify(c));
+    }
+  };
+  await Promise.all(Array.from({ length: nucleos }, um));
+  feitas.sort((x, y) => herois.indexOf(x.heroi) - herois.indexOf(y.heroi) || (x.ascensao ?? 0) - (y.ascensao ?? 0));
+  console.log(tabelaDeAscensao(feitas).join("\n"));
 }
 
 // ---------- Medição de progressão e de cartas (robô genérico, em paralelo) ----------
@@ -398,9 +461,10 @@ function main(): void {
   const tarefa = arg("--tarefa");
   if (tarefa) { writeFileSync(arg("--saida")!, JSON.stringify(medir(realContent, JSON.parse(tarefa) as Tarefa))); return; }
   if (process.argv.includes("--medicao")) { void medicao(); return; }
+  if (process.argv.includes("--varredura")) { void varredura(arg); return; }
   const dir = arg("--tabela");
   if (dir) { console.log(tabelas(dir).join("\n")); return; }
-  const c = simular(realContent, arg("--heroi") ?? "guerreiro", (arg("--robo") ?? "generico") as Robo, (arg("--perfil") ?? "novo") as PerfilDeProgressao, Number(arg("--runs") ?? 300));
+  const c = simular(realContent, arg("--heroi") ?? "guerreiro", (arg("--robo") ?? "generico") as Robo, (arg("--perfil") ?? "novo") as PerfilDeProgressao, Number(arg("--runs") ?? 300), 6000, undefined, Number(arg("--ascensao") ?? 0));
   console.log(JSON.stringify(c));
 }
 if (process.argv[1]?.endsWith("realista.ts")) main();
