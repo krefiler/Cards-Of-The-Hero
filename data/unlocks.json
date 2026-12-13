@@ -247,5 +247,365 @@
         "bruxa_astral"
       ]
     }
+  },
+  {
+    "id": "reliquia-pergaminho-de-carga",
+    "name": "Pergaminho de Carga: vencer A0 com Espadachim",
+    "description": "Vença uma run no A0 ou acima com Espadachim.",
+    "hook": "runEnd",
+    "curta": "A0 com Espadachim",
+    "character": "espadachim",
+    "condition": {
+      "type": "runWon",
+      "minAscension": 0
+    },
+    "reward": {
+      "type": "relic",
+      "ids": [
+        "pergaminho-de-carga"
+      ]
+    }
+  },
+  {
+    "id": "reliquia-olho-de-aguia-dourado",
+    "name": "Olho de Águia Dourado: vencer A0 com Elfa",
+    "description": "Vença uma run no A0 ou acima com Elfa.",
+    "hook": "runEnd",
+    "curta": "A0 com Elfa",
+    "character": "elfa",
+    "condition": {
+      "type": "runWon",
+      "minAscension": 0
+    },
+    "reward": {
+      "type": "relic",
+      "ids": [
+        "olho-de-aguia-dourado"
+      ]
+    }
+  },
+  {
+    "id": "reliquia-lamina-de-treino",
+    "name": "Lâmina de Treino: vencer A0 com Assassino",
+    "description": "Vença uma run no A0 ou acima com Assassino.",
+    "hook": "runEnd",
+    "curta": "A0 com Assassino",
+    "character": "assassino",
+    "condition": {
+      "type": "runWon",
+      "minAscension": 0
+    },
+    "reward": {
+      "type": "relic",
+      "ids": [
+        "lamina-de-treino"
+      ]
+    }
+  },
+  {
+    "id": "reliquia-tocha-de-abertura",
+    "name": "Tocha de Abertura: vencer A0 com Alquimista",
+    "description": "Vença uma run no A0 ou acima com Alquimista.",
+    "hook": "runEnd",
+    "curta": "A0 com Alquimista",
+    "character": "alquimista",
+    "condition": {
+      "type": "runWon",
+      "minAscension": 0
+    },
+    "reward": {
+      "type": "relic",
+      "ids": [
+        "tocha-de-abertura"
+      ]
+    }
+  },
+  {
+    "id": "reliquia-bolota-encantada",
+    "name": "Bolota Encantada: vencer A0 com Guardião",
+    "description": "Vença uma run no A0 ou acima com Guardião.",
+    "hook": "runEnd",
+    "curta": "A0 com Guardião",
+    "character": "guardiao",
+    "condition": {
+      "type": "runWon",
+      "minAscension": 0
+    },
+    "reward": {
+      "type": "relic",
+      "ids": [
+        "bolota-encantada"
+      ]
+    }
+  },
+  {
+    "id": "reliquia-cicatriz-de-guerra",
+    "name": "Cicatriz de Guerra: vencer A1 com Guerreiro",
+    "description": "Vença uma run no A1 ou acima com Guerreiro.",
+    "hook": "runEnd",
+    "curta": "A1 com Guerreiro",
+    "character": "guerreiro",
+    "condition": {
+      "type": "runWon",
+      "minAscension": 1
+    },
+    "reward": {
+      "type": "relic",
+      "ids": [
+        "cicatriz-de-guerra"
+      ]
+    }
+  },
+  {
+    "id": "reliquia-diadema-de-ressonancia",
+    "name": "Diadema de Ressonância: vencer A1 com Maga",
+    "description": "Vença uma run no A1 ou acima com Maga.",
+    "hook": "runEnd",
+    "curta": "A1 com Maga",
+    "character": "mago",
+    "condition": {
+      "type": "runWon",
+      "minAscension": 1
+    },
+    "reward": {
+      "type": "relic",
+      "ids": [
+        "diadema-de-ressonancia"
+      ]
+    }
+  },
+  {
+    "id": "reliquia-diadema-estelar",
+    "name": "Diadema Estelar: vencer A1 com Bruxa Astral",
+    "description": "Vença uma run no A1 ou acima com Bruxa Astral.",
+    "hook": "runEnd",
+    "curta": "A1 com Bruxa Astral",
+    "character": "bruxa_astral",
+    "condition": {
+      "type": "runWon",
+      "minAscension": 1
+    },
+    "reward": {
+      "type": "relic",
+      "ids": [
+        "diadema-estelar"
+      ]
+    }
+  },
+  {
+    "id": "reliquia-urna-funeraria",
+    "name": "Urna Funerária: vencer A1 com Necromante",
+    "description": "Vença uma run no A1 ou acima com Necromante.",
+    "hook": "runEnd",
+    "curta": "A1 com Necromante",
+    "character": "necromante",
+    "condition": {
+      "type": "runWon",
+      "minAscension": 1
+    },
+    "reward": {
+      "type": "relic",
+      "ids": [
+        "urna-funeraria"
+      ]
+    }
+  },
+  {
+    "id": "reliquia-armadura-de-escamas",
+    "name": "Armadura de Escamas: vencer A2 com Guardião",
+    "description": "Vença uma run no A2 ou acima com Guardião.",
+    "hook": "runEnd",
+    "curta": "A2 com Guardião",
+    "character": "guardiao",
+    "condition": {
+      "type": "runWon",
+      "minAscension": 2
+    },
+    "reward": {
+      "type": "relic",
+      "ids": [
+        "armadura-de-escamas"
+      ]
+    }
+  },
+  {
+    "id": "reliquia-manoplas-de-bronze",
+    "name": "Manoplas de Bronze: vencer A3 com Elfa",
+    "description": "Vença uma run no A3 ou acima com Elfa.",
+    "hook": "runEnd",
+    "curta": "A3 com Elfa",
+    "character": "elfa",
+    "condition": {
+      "type": "runWon",
+      "minAscension": 3
+    },
+    "reward": {
+      "type": "relic",
+      "ids": [
+        "manoplas-de-bronze"
+      ]
+    }
+  },
+  {
+    "id": "reliquia-coroa-de-ferro",
+    "name": "Coroa de Ferro: vencer A3 com 3 heróis",
+    "description": "Vença uma run no A3 ou acima com 3 heróis diferentes.",
+    "hook": "runEnd",
+    "curta": "A3 com 3 heróis",
+    "condition": {
+      "type": "runWonByHeroes",
+      "min": 3,
+      "minAscension": 3
+    },
+    "reward": {
+      "type": "relic",
+      "ids": [
+        "coroa-de-ferro"
+      ]
+    }
+  },
+  {
+    "id": "reliquia-gorjal-de-aco",
+    "name": "Gorjal de Aço: vencer A4 com Guerreiro",
+    "description": "Vença uma run no A4 ou acima com Guerreiro.",
+    "hook": "runEnd",
+    "curta": "A4 com Guerreiro",
+    "character": "guerreiro",
+    "condition": {
+      "type": "runWon",
+      "minAscension": 4
+    },
+    "reward": {
+      "type": "relic",
+      "ids": [
+        "gorjal-de-aco"
+      ]
+    }
+  },
+  {
+    "id": "reliquia-lamina-de-ferrugem",
+    "name": "Lâmina de Ferrugem: vencer A5 com Assassino",
+    "description": "Vença uma run no A5 ou acima com Assassino.",
+    "hook": "runEnd",
+    "curta": "A5 com Assassino",
+    "character": "assassino",
+    "condition": {
+      "type": "runWon",
+      "minAscension": 5
+    },
+    "reward": {
+      "type": "relic",
+      "ids": [
+        "lamina-de-ferrugem"
+      ]
+    }
+  },
+  {
+    "id": "reliquia-muralha-de-pedra",
+    "name": "Muralha de Pedra: vencer A5 com 3 heróis",
+    "description": "Vença uma run no A5 ou acima com 3 heróis diferentes.",
+    "hook": "runEnd",
+    "curta": "A5 com 3 heróis",
+    "condition": {
+      "type": "runWonByHeroes",
+      "min": 3,
+      "minAscension": 5
+    },
+    "reward": {
+      "type": "relic",
+      "ids": [
+        "muralha-de-pedra"
+      ]
+    }
+  },
+  {
+    "id": "reliquia-tomo-ritual",
+    "name": "Tomo Ritual: vencer A6 com Bruxa Astral",
+    "description": "Vença uma run no A6 ou acima com Bruxa Astral.",
+    "hook": "runEnd",
+    "curta": "A6 com Bruxa Astral",
+    "character": "bruxa_astral",
+    "condition": {
+      "type": "runWon",
+      "minAscension": 6
+    },
+    "reward": {
+      "type": "relic",
+      "ids": [
+        "tomo-ritual"
+      ]
+    }
+  },
+  {
+    "id": "reliquia-avental-de-alquimista",
+    "name": "Avental de Alquimista: vencer A6 com Alquimista",
+    "description": "Vença uma run no A6 ou acima com Alquimista.",
+    "hook": "runEnd",
+    "curta": "A6 com Alquimista",
+    "character": "alquimista",
+    "condition": {
+      "type": "runWon",
+      "minAscension": 6
+    },
+    "reward": {
+      "type": "relic",
+      "ids": [
+        "avental-de-alquimista"
+      ]
+    }
+  },
+  {
+    "id": "reliquia-metronomo",
+    "name": "Metrônomo: vencer A7 com Espadachim",
+    "description": "Vença uma run no A7 ou acima com Espadachim.",
+    "hook": "runEnd",
+    "curta": "A7 com Espadachim",
+    "character": "espadachim",
+    "condition": {
+      "type": "runWon",
+      "minAscension": 7
+    },
+    "reward": {
+      "type": "relic",
+      "ids": [
+        "metronomo"
+      ]
+    }
+  },
+  {
+    "id": "reliquia-anel-da-serpente",
+    "name": "Anel da Serpente: vencer A7 com Maga",
+    "description": "Vença uma run no A7 ou acima com Maga.",
+    "hook": "runEnd",
+    "curta": "A7 com Maga",
+    "character": "mago",
+    "condition": {
+      "type": "runWon",
+      "minAscension": 7
+    },
+    "reward": {
+      "type": "relic",
+      "ids": [
+        "anel-da-serpente"
+      ]
+    }
+  },
+  {
+    "id": "reliquia-pena-de-fenix",
+    "name": "Pena de Fênix: vencer A8 com Necromante",
+    "description": "Vença uma run no A8 ou acima com Necromante.",
+    "hook": "runEnd",
+    "curta": "A8 com Necromante",
+    "character": "necromante",
+    "condition": {
+      "type": "runWon",
+      "minAscension": 8
+    },
+    "reward": {
+      "type": "relic",
+      "ids": [
+        "pena-de-fenix"
+      ]
+    }
   }
 ]
