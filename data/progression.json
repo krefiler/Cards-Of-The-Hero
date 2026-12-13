@@ -1327,7 +1327,7 @@
       "id": "rei-dos-ossos",
       "character": "necromante",
       "name": "Rei dos Ossos",
-      "description": "Campo +1 aliado (6, ou 8 com Senhor dos Mortos) e invocar um Esqueleto dá 2 de bloqueio.",
+      "description": "Campo +1 aliado (6, ou 8 com Senhor dos Mortos) e invocar um Esqueleto dá 1 de bloqueio.",
       "costs": [
         3
       ],
@@ -3352,7 +3352,7 @@
       "id": "el-marca-funda",
       "character": "elfa",
       "name": "Marca Funda",
-      "description": "Marcar Alvo aplica +1 Marca.",
+      "description": "Marcar Alvo aplica +2 Marca.",
       "costs": [
         1
       ],
@@ -3360,7 +3360,7 @@
         {
           "type": "cardStatus",
           "card": "marcar-alvo",
-          "amount": 1
+          "amount": 2
         }
       ],
       "branch": "cacadora",
@@ -3858,7 +3858,7 @@
       "id": "el-tiro-ligeiro",
       "character": "elfa",
       "name": "Tiro Ligeiro",
-      "description": "Tiro Rápido aplica +1 Marca.",
+      "description": "Tiro Rápido aplica +2 Marca.",
       "costs": [
         1
       ],
@@ -3866,7 +3866,7 @@
         {
           "type": "cardStatus",
           "card": "tiro-rapido",
-          "amount": 1,
+          "amount": 2,
           "status": "mark"
         }
       ],

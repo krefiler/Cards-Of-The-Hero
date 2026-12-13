@@ -338,9 +338,9 @@ describe("talentos do Necromante: Ossário", () => {
     expect(morte(["ossos-protetores"])).toBe(morte([]) + 2);
   });
 
-  it("Rei dos Ossos: campo +1 aliado e invocar Esqueleto dá 2 de bloqueio", () => {
+  it("Rei dos Ossos: campo +1 aliado e invocar Esqueleto dá 1 de bloqueio", () => {
     const base = fresh(), s = fresh(["rei-dos-ossos"]);
-    expect(jogar(s, "erguer-esqueleto").state.player.block).toBe(jogar(base, "erguer-esqueleto").state.player.block + 2);
+    expect(jogar(s, "erguer-esqueleto").state.player.block).toBe(jogar(base, "erguer-esqueleto").state.player.block + 1);
     const cheio = (ids: string[]) => fresh(ids, { allies: [esq(50), esq(51), esq(52), esq(53), esq(54)] });
     expect(() => jogar(cheio([]), "erguer-esqueleto")).not.toThrow(); // o campo cheio troca/recusa conforme a regra base
     const limiteBase = jogar(cheio([]), "erguer-esqueleto").state.allies.length;
