@@ -3,7 +3,7 @@
 import { EngineError } from "./context";
 import { createRng, nextFloat, nextInt } from "./rng";
 import type { RunState } from "./run";
-import { assertPhase, cardPool, clone, deriveSeed, pickWeighted, potionSlotsOf, relicPool } from "./runutil";
+import { assertPhase, cardPool, clone, deriveSeed, gainRelic, pickWeighted, potionSlotsOf, relicPool } from "./runutil";
 import type { Content, EventEffect, EventOption, PoolRarity } from "./types";
 
 /** Uma decisão que o jogador ainda precisa tomar no meio do evento. */
@@ -217,7 +217,7 @@ function applyInstant(content: Content, r: RunState, e: EventEffect): void {
       const pool = relicPool(content, r).filter((x) => x.rarity === e.rarity);
       if (pool.length === 0) break;
       const relic = pool[nextInt(r.rng, pool.length)]!;
-      r.relics.push(relic.id);
+      gainRelic(content, r, relic.id);
       log.push(`Ganhou a relíquia ${relic.name}.`);
       break;
     }

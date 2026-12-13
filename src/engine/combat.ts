@@ -242,7 +242,7 @@ export function playCard(
   // O dano da carta é marcado: só ele consome e recebe o bônus por carta (Marca).
   enqueue(ctx, [
     ...cardPlayedHooks(ctx, card),
-    ...relicHooks(ctx, "cardPlayed", { targets, cardType: def.type }),
+    ...relicHooks(ctx, "cardPlayed", { targets, cardType: def.type, cardNumber: ctx.state.stats.cardsThisTurn }),
     ...ganchosDoCombo,
     ...efeitos.map((a): GameAction => (a.type === "damage" && a.card !== false ? { ...a, card: true } : a)),
     { type: "cardResolved", card },
@@ -277,6 +277,7 @@ export function usePotion(content: Content, state: CombatState, slot: number, ta
     : def.target === "allEnemies" ? ctx.state.enemies.flatMap((e, i) => (e.hp > 0 ? [i] : []))
     : ["player"];
   enqueue(ctx, effectsToActions(ctx, def.effects, "player", targets));
+  enqueue(ctx, relicHooks(ctx, "potionUsed"));
   drain(ctx);
   return { state: ctx.state, events: ctx.events };
 }

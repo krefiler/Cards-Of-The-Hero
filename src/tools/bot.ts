@@ -876,7 +876,7 @@ export function botStepAntigo(content: Content, start: RunState): RunState {
         break;
       }
       case "treasure":
-        run = !run.treasure!.opened ? openChest(content, run) : pegaRelicaGenerico(content, run) ? claimRelic(run) : leaveTreasure(run);
+        run = !run.treasure!.opened ? openChest(content, run) : pegaRelicaGenerico(content, run) ? claimRelic(run, content) : leaveTreasure(run);
         break;
       case "shop": {
         // Relíquias primeiro (as mais caras que couberem), depois poções em espaço livre, depois uma remoção.
@@ -884,7 +884,7 @@ export function botStepAntigo(content: Content, start: RunState): RunState {
         const buyable = shop.relics.map((r, i) => ({ r, i })).filter(({ r }) => !r.sold && r.price <= run.gold)
           .sort((a, b) => b.r.price - a.r.price)[0];
         const potion = shop.potions.findIndex((p) => !p.sold && p.price <= run.gold);
-        if (buyable) run = buyRelic(run, buyable.i);
+        if (buyable) run = buyRelic(run, buyable.i, content);
         else if (potion >= 0 && run.potions.length < potionSlotsOf(content, run)) run = buyPotion(content, run, potion);
         else {
           const strike = run.deck.find((c) => c.id === "golpe");
@@ -967,7 +967,7 @@ export function botStep(content: Content, start: RunState): RunState {
     }
     case "reward": {
       const r = run.reward!;
-      if (pegaRelicaGenerico(content, run)) return claimRelic(run);
+      if (pegaRelicaGenerico(content, run)) return claimRelic(run, content);
       if (r.potion && !r.potionTaken && run.potions.length < potionSlotsOf(content, run)) return claimPotion(content, run);
       const limite = 22;
       const pick = run.deck.length < limite ? chooseRewardCard(content, r.cards, run.position?.floor ?? 6, run.deck.map((c) => c.id), run.act) : null;
@@ -981,7 +981,7 @@ export function botStep(content: Content, start: RunState): RunState {
     case "shop": {
       const shop = run.shop!;
       const reliquia = shop.relics.map((x, i) => ({ x, i })).filter(({ x }) => !x.sold && x.price <= run.gold).sort((a, b) => b.x.price - a.x.price)[0];
-      if (reliquia) return buyRelic(run, reliquia.i);
+      if (reliquia) return buyRelic(run, reliquia.i, content);
       const cartas = shop.cards.map((x, i) => ({ x, i, v: valorNoBaralho(content, x.id, run) }))
         .filter(({ x, v }) => !x.sold && x.price <= run.gold && v > 6 && run.deck.length < 22).sort((a, b) => b.v - a.v)[0];
       if (cartas) return buyCard(run, cartas.i);

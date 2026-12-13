@@ -348,10 +348,10 @@ export function botStepEspecialista(content: Content, run: RunState): RunState {
       return enterRoom(content, run, melhor.index);
     }
     case "treasure":
-      return !run.treasure!.opened ? openChest(content, run) : pegaRelica(content, run) ? claimRelic(run) : leaveTreasure(run);
+      return !run.treasure!.opened ? openChest(content, run) : pegaRelica(content, run) ? claimRelic(run, content) : leaveTreasure(run);
     case "reward": {
       const r = run.reward!;
-      if (pegaRelica(content, run)) return claimRelic(run);
+      if (pegaRelica(content, run)) return claimRelic(run, content);
       if (r.potion && !r.potionTaken && run.potions.length < potionSlotsOf(content, run)) return claimPotion(content, run);
       const limiar = 3 + Math.max(0, run.deck.length - 12) * 0.4;
       let pick: number | null = null, melhor = run.deck.length >= 28 ? Infinity : limiar;
@@ -377,7 +377,7 @@ export function botStepEspecialista(content: Content, run: RunState): RunState {
     case "shop": {
       const shop = run.shop!;
       const rel = shop.relics.map((x, i) => ({ x, i })).filter(({ x }) => !x.sold && x.price <= run.gold).sort((a, b) => b.x.price - a.x.price)[0];
-      if (rel) return buyRelic(run, rel.i);
+      if (rel) return buyRelic(run, rel.i, content);
       const basicas = run.deck.filter((c) => { const d = content.cards[c.id]!; return d.rarity === "basic" || d.type === "curse" || d.type === "status"; });
       if (basicas.length > 4 && run.deck.length > 12 && run.gold >= removalPrice(content, run)) {
         const fraca = basicas.reduce((a, b) => (notaDaCarta(content, run, b.id) < notaDaCarta(content, run, a.id) ? b : a));

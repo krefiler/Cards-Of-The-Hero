@@ -7,6 +7,7 @@ import { contador, idBase, somarContador, talento, temSangue, umaVezPorCombate, 
 import { nextInt } from "./rng";
 import type { CardDef, CombatAlly, CombatState, Content, GameAction } from "./types";
 import { evalCondition } from "./conditions";
+import { relicHooks } from "./actions";
 
 /** Almas que um inimigo derrotado dá. */
 export const ALMAS_POR_INIMIGO = 2;
@@ -54,7 +55,7 @@ export function aoMorrerAliado(ctx: Ctx, sacrificado: boolean, ally?: CombatAlly
   if (state.almas === undefined) return [];
   mudarAlmas(ctx, ALMAS_POR_ALIADO + (state.player.statuses["soulCollector"] ?? 0));
   if (!sacrificado) return [];
-  const out: GameAction[] = [];
+  const out: GameAction[] = [...relicHooks(ctx, "sacrifice")];
   // Talentos do Ceifador: Pacto Leve (o 1º sacrifício de cada turno dá 3 de bloqueio), Eco do Sacrifício (3 de dano a um inimigo
   // aleatório) e Sacrifício Digno (sacrificar um Cavaleiro Ossudo dá 1 de energia).
   if (umaVezPorTurno(state, "pacto-leve")) out.push({ type: "gainBlock", target: "player", amount: 3 });

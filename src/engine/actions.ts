@@ -189,6 +189,9 @@ export function effectsToActions(ctx: Ctx, effects: Effect[], actor: EntityRef, 
       case "gainGold":
         out.push({ type: "gainGold", amount: e.amount });
         break;
+      case "gainMaxHp":
+        // Só vale na run (gancho "pickup"); no combate não faz nada.
+        break;
       case "summon":
         out.push({ type: "summon", enemy: e.enemy, count: e.count, max: e.max });
         break;
@@ -209,7 +212,7 @@ export function healAmount(e: { amount?: number; percent?: number }, maxHp: numb
  */
 export function relicHooks(
   ctx: Ctx, on: RelicHook,
-  info: { targets?: EntityRef[]; cardType?: CardDef["type"]; targetStatuses?: Record<string, number> } = {},
+  info: { targets?: EntityRef[]; cardType?: CardDef["type"]; targetStatuses?: Record<string, number>; cardNumber?: number } = {},
 ): GameAction[] {
   const out: GameAction[] = [];
   for (const id of ctx.state.relics) {
@@ -220,6 +223,8 @@ export function relicHooks(
       if (t.turn !== undefined && ctx.state.turn !== t.turn) return;
       if (t.cardType !== undefined && t.cardType !== info.cardType) return;
       if (t.targetStatus !== undefined && (info.targetStatuses?.[t.targetStatus] ?? 0) <= 0) return;
+      if (t.encounter !== undefined && ctx.state.kind !== t.encounter) return;
+      if (t.cardNumber !== undefined && info.cardNumber !== t.cardNumber) return;
       const key = `${id}:${i}`;
       if (t.once === "combat") {
         if (ctx.state.relicUsed.includes(key)) return;

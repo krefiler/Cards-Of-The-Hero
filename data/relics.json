@@ -367,5 +367,1153 @@
         ]
       }
     ]
+  },
+  {
+    "id": "broquel-rachado",
+    "name": "Broquel Rachado",
+    "rarity": "common",
+    "description": "No início de cada turno, ganha 2 de bloqueio.",
+    "triggers": [
+      {
+        "on": "turnStart",
+        "effects": [
+          {
+            "type": "block",
+            "amount": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "presa-de-lobo",
+    "name": "Presa de Lobo",
+    "rarity": "common",
+    "description": "Ao derrotar um inimigo, cura 2 de vida.",
+    "triggers": [
+      {
+        "on": "enemyDefeated",
+        "effects": [
+          {
+            "type": "heal",
+            "amount": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cantil-de-latao",
+    "name": "Cantil de Latão",
+    "rarity": "common",
+    "description": "Ao fim do combate, se estiver com menos da metade da vida, cura 8 de vida.",
+    "triggers": [
+      {
+        "on": "combatEnd",
+        "effects": [
+          {
+            "type": "heal",
+            "amount": 8,
+            "if": {
+              "type": "hpBelowHalf"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fita-embaralhada",
+    "name": "Fita Embaralhada",
+    "rarity": "common",
+    "description": "Ao embaralhar o descarte, compra 1 carta.",
+    "triggers": [
+      {
+        "on": "shuffle",
+        "effects": [
+          {
+            "type": "draw",
+            "amount": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "marcador-de-livro",
+    "name": "Marcador de Livro",
+    "rarity": "common",
+    "description": "Ao jogar um Poder, compra 1 carta.",
+    "triggers": [
+      {
+        "on": "cardPlayed",
+        "cardType": "power",
+        "effects": [
+          {
+            "type": "draw",
+            "amount": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "moeda-da-sorte",
+    "name": "Moeda da Sorte",
+    "rarity": "common",
+    "description": "Ao fim do combate, ganha 5 de ouro.",
+    "triggers": [
+      {
+        "on": "combatEnd",
+        "effects": [
+          {
+            "type": "gainGold",
+            "amount": 5
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "saco-de-dormir",
+    "name": "Saco de Dormir",
+    "rarity": "common",
+    "description": "Ao descansar na fogueira, ganha 15 de ouro.",
+    "triggers": [
+      {
+        "on": "rest",
+        "effects": [
+          {
+            "type": "gainGold",
+            "amount": 15
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bandeira-esfarrapada",
+    "name": "Bandeira Esfarrapada",
+    "rarity": "common",
+    "description": "No início do combate, aplica 1 Fraco a todos os inimigos.",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "weak",
+            "amount": 1,
+            "to": "allEnemies"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "trofeu-de-cacador",
+    "name": "Troféu de Caçador",
+    "rarity": "common",
+    "description": "Ao derrotar um inimigo, ganha 4 de bloqueio.",
+    "triggers": [
+      {
+        "on": "enemyDefeated",
+        "effects": [
+          {
+            "type": "block",
+            "amount": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "manoplas-de-bronze",
+    "name": "Manoplas de Bronze",
+    "rarity": "common",
+    "description": "Cada golpe de ataque que acerta dá 1 de bloqueio.",
+    "triggers": [
+      {
+        "on": "attackHit",
+        "effects": [
+          {
+            "type": "block",
+            "amount": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "relogio-de-bolso",
+    "name": "Relógio de Bolso",
+    "rarity": "uncommon",
+    "description": "No 3º turno de cada combate, ganha 1 de energia.",
+    "triggers": [
+      {
+        "on": "turnStart",
+        "turn": 3,
+        "effects": [
+          {
+            "type": "gainEnergy",
+            "amount": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "diario-de-campanha",
+    "name": "Diário de Campanha",
+    "rarity": "uncommon",
+    "description": "A primeira Habilidade de cada combate faz você comprar 2 cartas.",
+    "triggers": [
+      {
+        "on": "cardPlayed",
+        "cardType": "skill",
+        "once": "combat",
+        "effects": [
+          {
+            "type": "draw",
+            "amount": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lamina-de-treino",
+    "name": "Lâmina de Treino",
+    "rarity": "uncommon",
+    "description": "Cada ataque causa 1 de dano a mais.",
+    "triggers": [
+      {
+        "on": "cardPlayed",
+        "cardType": "attack",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "luva-de-couro-cru",
+    "name": "Luva de Couro Cru",
+    "rarity": "uncommon",
+    "description": "No início do combate, ganha 1 de Força.",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "strength",
+            "amount": 1,
+            "to": "self"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "colar-de-espinhos",
+    "name": "Colar de Espinhos",
+    "rarity": "uncommon",
+    "description": "No início do combate, ganha 2 de Espinhos.",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "thorns",
+            "amount": 2,
+            "to": "self"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "espelho-rachado",
+    "name": "Espelho Rachado",
+    "rarity": "uncommon",
+    "description": "No início do combate, aplica 1 Vulnerável a todos os inimigos.",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "vulnerable",
+            "amount": 1,
+            "to": "allEnemies"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bandagem-de-campo",
+    "name": "Bandagem de Campo",
+    "rarity": "uncommon",
+    "description": "No início de cada turno, se estiver com menos da metade da vida, ganha 7 de bloqueio.",
+    "triggers": [
+      {
+        "on": "turnStart",
+        "effects": [
+          {
+            "type": "block",
+            "amount": 7,
+            "if": {
+              "type": "hpBelowHalf"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "estandarte-do-cacador",
+    "name": "Estandarte do Caçador",
+    "rarity": "uncommon",
+    "description": "Cada golpe de ataque que acerta um inimigo Vulnerável dá 2 de bloqueio.",
+    "triggers": [
+      {
+        "on": "attackHit",
+        "targetStatus": "vulnerable",
+        "effects": [
+          {
+            "type": "block",
+            "amount": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "sino-da-torre",
+    "name": "Sino da Torre",
+    "rarity": "uncommon",
+    "description": "A primeira vez em cada combate que embaralhar o descarte, ganha 1 de energia.",
+    "triggers": [
+      {
+        "on": "shuffle",
+        "once": "combat",
+        "effects": [
+          {
+            "type": "gainEnergy",
+            "amount": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "trofeu-de-elite",
+    "name": "Troféu de Elite",
+    "rarity": "uncommon",
+    "description": "Ao vencer um elite, cura 12 de vida.",
+    "triggers": [
+      {
+        "on": "combatEnd",
+        "encounter": "elite",
+        "effects": [
+          {
+            "type": "heal",
+            "amount": 12
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "frasco-de-sorte",
+    "name": "Frasco de Sorte",
+    "rarity": "uncommon",
+    "description": "Ao usar uma poção, compra 1 carta e cura 4 de vida.",
+    "triggers": [
+      {
+        "on": "potionUsed",
+        "effects": [
+          {
+            "type": "draw",
+            "amount": 1
+          },
+          {
+            "type": "heal",
+            "amount": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "metronomo",
+    "name": "Metrônomo",
+    "rarity": "uncommon",
+    "description": "Ao jogar a 3ª carta de cada turno, compra 1 carta.",
+    "triggers": [
+      {
+        "on": "cardPlayed",
+        "cardNumber": 3,
+        "effects": [
+          {
+            "type": "draw",
+            "amount": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "selo-do-mercador",
+    "name": "Selo do Mercador",
+    "rarity": "uncommon",
+    "description": "Os itens da loja custam 10% menos.",
+    "triggers": [],
+    "modifiers": [
+      {
+        "type": "shopDiscount",
+        "amount": 0.1
+      }
+    ]
+  },
+  {
+    "id": "anel-da-serpente",
+    "name": "Anel da Serpente",
+    "rarity": "rare",
+    "description": "No início de cada turno, compra 1 carta a mais. Custo: começa cada combate com 1 Pavor (maldição: dá 1 de Fraco ao ser comprada) na pilha de compra.",
+    "triggers": [
+      {
+        "on": "turnStart",
+        "effects": [
+          {
+            "type": "draw",
+            "amount": 1
+          }
+        ]
+      },
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "addCard",
+            "card": "pavor",
+            "count": 1,
+            "to": "drawPile"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cicatriz-de-guerra",
+    "name": "Cicatriz de Guerra",
+    "rarity": "rare",
+    "description": "No início do combate, ganha 1 de Dor Fortalece (sempre que perde vida, ganha 1 de Força).",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "pain",
+            "amount": 1,
+            "to": "self"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "tocha-de-abertura",
+    "name": "Tocha de Abertura",
+    "rarity": "rare",
+    "description": "No primeiro turno de cada combate, ganha 2 de energia.",
+    "triggers": [
+      {
+        "on": "turnStart",
+        "turn": 1,
+        "effects": [
+          {
+            "type": "gainEnergy",
+            "amount": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pena-de-fenix",
+    "name": "Pena de Fênix",
+    "rarity": "rare",
+    "description": "Uma vez por run, ao chegar a 0 de vida, volta com 30% da vida máxima.",
+    "triggers": [],
+    "modifiers": [
+      {
+        "type": "revive",
+        "amount": 0.3
+      }
+    ]
+  },
+  {
+    "id": "armadura-de-escamas",
+    "name": "Armadura de Escamas",
+    "rarity": "rare",
+    "description": "No início do combate, ganha 12 de bloqueio e 3 de Espinhos.",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "block",
+            "amount": 12
+          },
+          {
+            "type": "applyStatus",
+            "status": "thorns",
+            "amount": 3,
+            "to": "self"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cutelo-sedento",
+    "name": "Cutelo Sedento",
+    "rarity": "rare",
+    "description": "No início do combate, ganha 1 de Lâmina Sedenta (no início de cada turno, ganha 1 de Força e perde 1 de vida).",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "bloodthirst",
+            "amount": 1,
+            "to": "self"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "coroa-de-ferro",
+    "name": "Coroa de Ferro",
+    "rarity": "boss",
+    "description": "No início de cada turno, ganha 1 de energia. Custo: começa cada combate com 2 Fardos (maldição injogável) na pilha de compra.",
+    "triggers": [
+      {
+        "on": "turnStart",
+        "effects": [
+          {
+            "type": "gainEnergy",
+            "amount": 1
+          }
+        ]
+      },
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "addCard",
+            "card": "fardo",
+            "count": 2,
+            "to": "drawPile"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "calice-sombrio",
+    "name": "Cálice Sombrio",
+    "rarity": "boss",
+    "description": "No início de cada turno, ganha 1 de energia e perde 2 de vida.",
+    "triggers": [
+      {
+        "on": "turnStart",
+        "effects": [
+          {
+            "type": "gainEnergy",
+            "amount": 1
+          },
+          {
+            "type": "loseHp",
+            "amount": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "tomo-ritual",
+    "name": "Tomo Ritual",
+    "rarity": "boss",
+    "description": "No início do combate, ganha 1 de Ritual (no fim de cada turno, ganha 1 de Força). Custo: começa cada combate com 2 Corrosões (maldição) na pilha de compra.",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "ritual",
+            "amount": 1,
+            "to": "self"
+          },
+          {
+            "type": "addCard",
+            "card": "corrosao",
+            "count": 2,
+            "to": "drawPile"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "muralha-de-pedra",
+    "name": "Muralha de Pedra",
+    "rarity": "boss",
+    "description": "O bloqueio não desaparece no início do turno (Baluarte). Custo: começa cada combate com 2 Queimaduras na pilha de compra.",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "barricade",
+            "amount": 1,
+            "to": "self"
+          },
+          {
+            "type": "addCard",
+            "card": "queimadura",
+            "count": 2,
+            "to": "drawPile"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "coracao-do-colosso",
+    "name": "Coração do Colosso",
+    "rarity": "boss",
+    "description": "Ao ser pego, ganha 20 de vida máxima. Custo: começa cada combate com 1 Fardo (maldição injogável) na pilha de compra.",
+    "triggers": [
+      {
+        "on": "pickup",
+        "effects": [
+          {
+            "type": "gainMaxHp",
+            "amount": 20
+          }
+        ]
+      },
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "addCard",
+            "card": "fardo",
+            "count": 1,
+            "to": "drawPile"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cinto-do-berserker",
+    "name": "Cinto do Berserker",
+    "rarity": "common",
+    "character": "guerreiro",
+    "description": "No início do combate, ganha 2 de Fúria.",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "furia",
+            "amount": 2,
+            "to": "self"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gorjal-de-aco",
+    "name": "Gorjal de Aço",
+    "rarity": "uncommon",
+    "character": "guerreiro",
+    "description": "No início de cada turno, ganha 1 de Armadura.",
+    "triggers": [
+      {
+        "on": "turnStart",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "armadura",
+            "amount": 1,
+            "to": "self"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "brasao-do-ultimo-bastiao",
+    "name": "Brasão do Último Bastião",
+    "rarity": "rare",
+    "character": "guerreiro",
+    "description": "No início de cada turno, se estiver com menos da metade da vida, ganha 2 de Fúria e 3 de Armadura.",
+    "triggers": [
+      {
+        "on": "turnStart",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "furia",
+            "amount": 2,
+            "to": "self",
+            "if": {
+              "type": "hpBelowHalf"
+            }
+          },
+          {
+            "type": "applyStatus",
+            "status": "armadura",
+            "amount": 3,
+            "to": "self",
+            "if": {
+              "type": "hpBelowHalf"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cinzas-ardentes",
+    "name": "Cinzas Ardentes",
+    "rarity": "common",
+    "character": "mago",
+    "description": "No início do combate, aplica 3 de Brasa a todos os inimigos.",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "burn",
+            "amount": 3,
+            "to": "allEnemies"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "prisma-fosco",
+    "name": "Prisma Fosco",
+    "rarity": "uncommon",
+    "character": "mago",
+    "description": "Sempre que provocar uma reação, ganha 4 de bloqueio.",
+    "triggers": [
+      {
+        "on": "reaction",
+        "effects": [
+          {
+            "type": "block",
+            "amount": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "diadema-de-ressonancia",
+    "name": "Diadema de Ressonância",
+    "rarity": "rare",
+    "character": "mago",
+    "description": "No início do combate, ganha 3 de Ressonância. Sempre que provocar uma reação, compra 1 carta.",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "resonance",
+            "amount": 3,
+            "to": "self"
+          }
+        ]
+      },
+      {
+        "on": "reaction",
+        "effects": [
+          {
+            "type": "draw",
+            "amount": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pena-de-falcao",
+    "name": "Pena de Falcão",
+    "rarity": "common",
+    "character": "elfa",
+    "description": "No início do combate, ganha 1 de Mira.",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "mira",
+            "amount": 1,
+            "to": "self"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "olho-de-aguia-dourado",
+    "name": "Olho de Águia Dourado",
+    "rarity": "uncommon",
+    "character": "elfa",
+    "description": "No início de cada turno, aplica 1 Marca a um inimigo aleatório.",
+    "triggers": [
+      {
+        "on": "turnStart",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "mark",
+            "amount": 1,
+            "to": "randomEnemy"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fita-do-duelista",
+    "name": "Fita do Duelista",
+    "rarity": "uncommon",
+    "character": "espadachim",
+    "description": "No início de cada turno, ganha 1 de Combo.",
+    "triggers": [
+      {
+        "on": "turnStart",
+        "effects": [
+          {
+            "type": "gainCombo",
+            "amount": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pergaminho-de-carga",
+    "name": "Pergaminho de Carga",
+    "rarity": "uncommon",
+    "character": "espadachim",
+    "description": "Ao jogar um Poder, ganha 2 de Carga Arcana.",
+    "triggers": [
+      {
+        "on": "cardPlayed",
+        "cardType": "power",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "arcaneCharge",
+            "amount": 2,
+            "to": "self"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lua-de-bolso",
+    "name": "Lua de Bolso",
+    "rarity": "common",
+    "character": "bruxa_astral",
+    "description": "No início do combate, avança a fase da lua 1 vez.",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "advancePhase",
+            "times": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cometa-engarrafado",
+    "name": "Cometa Engarrafado",
+    "rarity": "uncommon",
+    "character": "bruxa_astral",
+    "description": "Sempre que a fase mudar para Lua Cheia, ganha 5 de bloqueio.",
+    "triggers": [
+      {
+        "on": "fullMoon",
+        "effects": [
+          {
+            "type": "block",
+            "amount": 5
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "diadema-estelar",
+    "name": "Diadema Estelar",
+    "rarity": "rare",
+    "character": "bruxa_astral",
+    "description": "Sempre que a fase mudar para Lua Cheia, compra 1 carta e ganha 3 de bloqueio.",
+    "triggers": [
+      {
+        "on": "fullMoon",
+        "effects": [
+          {
+            "type": "draw",
+            "amount": 1
+          },
+          {
+            "type": "block",
+            "amount": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "avental-de-alquimista",
+    "name": "Avental de Alquimista",
+    "rarity": "uncommon",
+    "character": "alquimista",
+    "description": "No início do combate, ganha Laboratório Ambulante (sempre que Detonar, ganha 8 de bloqueio).",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "walkingLab",
+            "amount": 1,
+            "to": "self"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alambique-portatil",
+    "name": "Alambique Portátil",
+    "rarity": "rare",
+    "character": "alquimista",
+    "description": "No início do combate, ganha Toxina Lenta (no fim de cada turno, aplica 1 Veneno a todos os inimigos).",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "slowToxin",
+            "amount": 1,
+            "to": "self"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bolota-encantada",
+    "name": "Bolota Encantada",
+    "rarity": "uncommon",
+    "character": "guardiao",
+    "description": "No início do combate, invoca uma Raiz Espinhosa (se houver espaço).",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "summonAlly",
+            "ally": "raiz-espinhosa",
+            "ifRoom": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "orvalho-sagrado",
+    "name": "Orvalho Sagrado",
+    "rarity": "common",
+    "character": "guardiao",
+    "description": "No início de cada turno, cura 3 de vida de cada aliado.",
+    "triggers": [
+      {
+        "on": "turnStart",
+        "effects": [
+          {
+            "type": "healAllies",
+            "amount": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "coroa-de-folhas",
+    "name": "Coroa de Folhas",
+    "rarity": "rare",
+    "character": "guardiao",
+    "description": "No início de cada turno, todos os aliados crescem.",
+    "triggers": [
+      {
+        "on": "turnStart",
+        "effects": [
+          {
+            "type": "growAllies",
+            "all": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "colar-de-dentes",
+    "name": "Colar de Dentes",
+    "rarity": "common",
+    "character": "necromante",
+    "description": "Ao derrotar um inimigo, ganha 1 Alma.",
+    "triggers": [
+      {
+        "on": "enemyDefeated",
+        "effects": [
+          {
+            "type": "gainSouls",
+            "amount": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "urna-funeraria",
+    "name": "Urna Funerária",
+    "rarity": "uncommon",
+    "character": "necromante",
+    "description": "No início do combate, invoca um Cavaleiro Ossudo (se houver espaço).",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "summonAlly",
+            "ally": "cavaleiro-ossudo",
+            "ifRoom": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "calice-de-ossos",
+    "name": "Cálice de Ossos",
+    "rarity": "uncommon",
+    "character": "necromante",
+    "description": "Ao sacrificar um aliado, compra 1 carta.",
+    "triggers": [
+      {
+        "on": "sacrifice",
+        "effects": [
+          {
+            "type": "draw",
+            "amount": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lamina-de-ferrugem",
+    "name": "Lâmina de Ferrugem",
+    "rarity": "common",
+    "character": "assassino",
+    "description": "O primeiro ataque de cada combate aplica 4 de Sangramento ao alvo.",
+    "triggers": [
+      {
+        "on": "cardPlayed",
+        "cardType": "attack",
+        "once": "combat",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "bleed",
+            "amount": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "manto-de-mil-faces",
+    "name": "Manto de Mil Faces",
+    "rarity": "uncommon",
+    "character": "assassino",
+    "description": "No início do combate, ganha 2 de Sombra.",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "umbra",
+            "amount": 2,
+            "to": "self"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "coracao-de-sangue-seco",
+    "name": "Coração de Sangue Seco",
+    "rarity": "rare",
+    "character": "assassino",
+    "description": "No início do combate, ganha Veias Abertas (o Sangramento dos inimigos não diminui).",
+    "triggers": [
+      {
+        "on": "combatStart",
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "openVeins",
+            "amount": 1,
+            "to": "self"
+          }
+        ]
+      }
+    ]
   }
 ]

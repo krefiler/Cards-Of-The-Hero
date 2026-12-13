@@ -1698,7 +1698,7 @@ export class App {
   private shopAction(hit: ShopHit): void {
     switch (hit.kind) {
       case "card": this.attempt(() => buyCard(this.run, hit.index)); break;
-      case "relic": this.attempt(() => buyRelic(this.run, hit.index)); break;
+      case "relic": this.attempt(() => buyRelic(this.run, hit.index, this.content)); break;
       case "potion": this.attempt(() => buyPotion(this.content, this.run, hit.index)); break;
       case "remove":
         this.removing = true;
@@ -1746,7 +1746,7 @@ export class App {
   }
 
   private takeRelic(): void {
-    if (this.relicOffered) this.attempt(() => claimRelic(this.run));
+    if (this.relicOffered) this.attempt(() => claimRelic(this.run, this.content));
   }
 
   private takePotion(): void {

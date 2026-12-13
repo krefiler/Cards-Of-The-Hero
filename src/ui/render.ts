@@ -189,7 +189,7 @@ const ROOM_COLOR: Record<RoomType, string> = {
   combat: C.red, elite: C.coral, rest: C.green, shop: C.blue, event: C.teal, treasure: C.gold, boss: C.plum,
 };
 const ROOM_LETTER: Record<RoomType, string> = { combat: "C", elite: "E", rest: "F", shop: "$", event: "?", treasure: "T", boss: "B" };
-const RELIC_COLOR: Record<RelicDef["rarity"], string> = { starter: C.coral, common: C.mist, uncommon: C.sky, rare: C.gold };
+const RELIC_COLOR: Record<RelicDef["rarity"], string> = { starter: C.coral, common: C.mist, uncommon: C.sky, rare: C.gold, boss: C.coral };
 const POTION_COLOR: Record<PotionDef["target"], string> = { self: C.teal, enemy: C.red, allEnemies: C.coral };
 const INTENT_COLOR = { attack: C.rose, defend: C.ice, buff: C.gold, debuff: C.coral } as const;
 

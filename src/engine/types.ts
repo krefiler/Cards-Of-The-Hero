@@ -140,6 +140,8 @@ export type Effect = Conditional &
     | { type: "heal"; amount?: number; percent?: number; /** Cura `perSoul` × as Almas (medidas antes da carta). */ perSoul?: number }
     /** Ouro ganho (só relíquias): vai para a run quando a luta termina. */
     | { type: "gainGold"; amount: number }
+    /** Vida máxima (e atual) a mais, na run: só no gancho `pickup` das relíquias. */
+    | { type: "gainMaxHp"; amount: number }
     /**
      * Invoca `count` inimigos `enemy` (só ações de inimigo). Não passa de `max` vivos desse tipo
      * nem de `MAX_ENEMIES` inimigos na luta.
@@ -289,7 +291,13 @@ export interface CharacterDef {
 
 /** Quando a relíquia dispara: os ganchos do combate, mais `rest` (descansar na fogueira, na run). */
 export type RelicHook =
-  | "combatStart" | "combatEnd" | "turnStart" | "cardPlayed" | "enemyDefeated" | "shuffle" | "rest" | "reaction" | "attackHit" | "fullMoon";
+  | "combatStart" | "combatEnd" | "turnStart" | "cardPlayed" | "enemyDefeated" | "shuffle" | "rest" | "reaction" | "attackHit" | "fullMoon"
+  /** Usar uma poção no combate. */
+  | "potionUsed"
+  /** Sacrificar um aliado (Necromante). */
+  | "sacrifice"
+  /** Na run, ao pegar a relíquia (uma vez só): aceita só `gainMaxHp`. */
+  | "pickup";
 
 export interface RelicTrigger {
   on: RelicHook;
@@ -301,6 +309,10 @@ export interface RelicTrigger {
   once?: "combat";
   /** Só dispara se o alvo atingido tinha este status (antes do golpe). Vale para `attackHit`. */
   targetStatus?: string;
+  /** Só dispara em lutas deste tipo (normal, elite ou chefe). Vale para os ganchos de combate. */
+  encounter?: EncounterKind;
+  /** Só dispara na N-ésima carta jogada no turno (1 = a primeira). Vale para `cardPlayed`. */
+  cardNumber?: number;
   /**
    * Efeitos sobre o herói (`cardPlayed`: o dano vai para o alvo da carta).
    * `rest` só aceita `heal` e `gainGold`.
@@ -308,14 +320,19 @@ export interface RelicTrigger {
   effects: Effect[];
 }
 
-export type RelicRarity = "starter" | "common" | "uncommon" | "rare";
+/** `boss`: só sai na recompensa de chefe (nunca em elite, loja, baú ou evento). */
+export type RelicRarity = "starter" | "common" | "uncommon" | "rare" | "boss";
 
 /** Relíquia: passiva, só dados. Uma relíquia nova não exige código novo. */
 export interface RelicDef {
   id: string;
   name: string;
   rarity: RelicRarity;
+  /** Relíquia de classe: só aparece nas runs deste personagem. */
+  character?: string;
   triggers: RelicTrigger[];
+  /** Modificadores de run que valem enquanto a relíquia estiver na run (ex.: desconto na loja, reviver). */
+  modifiers?: Modifier[];
   description?: string;
   sprite?: string;
 }

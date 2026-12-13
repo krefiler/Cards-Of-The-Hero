@@ -5,7 +5,7 @@ import { ascensionMods } from "./ascension";
 import { EngineError } from "./context";
 import { cappedHpBonus, sumModifiers } from "./modifiers";
 import { scaleDown } from "./scaling";
-import { assertPhase, cardPool, clone, deriveSeed, pickWeighted, potionSlotsOf, relicPool } from "./runutil";
+import { assertPhase, bossRelicPool, cardPool, clone, deriveSeed, gainRelic, pickWeighted, potionSlotsOf, relicPool } from "./runutil";
 import { startEvent, startTreasure, type EventFight, type EventState, type TreasureState } from "./events";
 import { generateMap, nextRooms, nodeAt, type ActMap, type MapNode, type Position, type RoomType } from "./map";
 import { createRng, nextFloat, nextInt, type RngState } from "./rng";
@@ -357,7 +357,10 @@ export function finishCombat(content: Content, run: RunState, combat: CombatStat
   const cards = rollCards(content, r, kind, content.run.choices + (fight?.extraCards ?? 0));
   const potion = rollPotion(content, r, kind);
   // Elite: 1 relíquia para pegar (o sorteio vem por último, então não muda as outras recompensas; pegar ou não não mexe no sorteio).
-  const relic = kind === "elite" ? pickWeighted(r.rng, relicPool(content, r), content.run.relicRarityWeights.elite)?.id ?? null : null;
+  // Chefe de um ato: 1 relíquia de chefe (com custo), sorteada também por último.
+  const bossPool = kind === "boss" ? bossRelicPool(content, r) : [];
+  const relic = kind === "elite" ? pickWeighted(r.rng, relicPool(content, r), content.run.relicRarityWeights.elite)?.id ?? null
+    : bossPool.length > 0 ? bossPool[nextInt(r.rng, bossPool.length)]!.id : null;
   r.reward = { gold, cards, resolved: false, picked: null, potion, potionTaken: false, relic, ...(relic ? { relicTaken: false } : {}) };
   r.phase = "reward";
   return r;
@@ -476,13 +479,13 @@ export function claimPotion(content: Content, run: RunState): RunState {
  * Leva a relíquia que está na mesa: a da recompensa do elite (vale até entrar na próxima sala, como a poção) ou a do baú aberto
  * (vale até sair da sala do tesouro). Quem segue sem pegar a deixa para trás.
  */
-export function claimRelic(run: RunState): RunState {
+export function claimRelic(run: RunState, content?: Content): RunState {
   const alvo = run.phase === "treasure" ? run.treasure : run.phase === "reward" || run.phase === "map" || run.phase === "won" ? run.reward : null;
   if (!alvo) throw new EngineError(`Ação inválida na fase "${run.phase}"`);
   if (!alvo.relic) throw new EngineError("Não há relíquia para pegar");
   if (alvo.relicTaken !== false) throw new EngineError("A relíquia já foi pega");
   const r = clone(run);
-  r.relics.push(alvo.relic);
+  gainRelic(content, r, alvo.relic);
   (run.phase === "treasure" ? r.treasure! : r.reward!).relicTaken = true;
   return r;
 }
@@ -635,11 +638,11 @@ export function buyCard(run: RunState, index: number): RunState {
   return r;
 }
 
-export function buyRelic(run: RunState, index: number): RunState {
+export function buyRelic(run: RunState, index: number, content?: Content): RunState {
   const { r, item } = buy(run, "relics", index);
   pay(r, item.price);
   item.sold = true;
-  r.relics.push(item.id);
+  gainRelic(content, r, item.id);
   return r;
 }
 

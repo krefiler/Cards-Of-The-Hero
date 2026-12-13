@@ -12,7 +12,9 @@ function check(cond: unknown, msg: string): asserts cond {
   if (!cond) fail(msg);
 }
 const isInt = (n: unknown): n is number => Number.isInteger(n);
-const RELIC_HOOKS = ["combatStart", "combatEnd", "turnStart", "cardPlayed", "enemyDefeated", "shuffle", "rest", "reaction", "attackHit", "fullMoon"];
+const RELIC_HOOKS = ["combatStart", "combatEnd", "turnStart", "cardPlayed", "enemyDefeated", "shuffle", "rest", "reaction", "attackHit", "fullMoon", "potionUsed", "sacrifice", "pickup"];
+/** Modificadores de run que uma relíquia pode carregar. */
+const RELIC_MODIFIERS = ["gold", "potionSlots", "campfireHeal", "shopDiscount", "rareChance", "revive"];
 
 function validateCondition(c: Condition, where: string): void {
   check(["hpBelowHalf", "hasStatus", "intendsAttack", "combo", "fase", "instability", "souls", "ambush", "targetHpBelowHalf"].includes(c.type), `${where}: condição desconhecida "${c.type}"`);
@@ -140,6 +142,11 @@ function validateEffect(e: Effect, where: string, side: "card" | "enemy"): void 
     }
     if (e.type === "healAllies") check(isInt(e.amount) && e.amount > 0, `${where}: healAllies.amount deve ser inteiro > 0`);
     if (e.if) validateCondition(e.if, where);
+    return;
+  }
+  if (e.type === "gainMaxHp") {
+    check(side === "card", `${where}: inimigos não ganham vida máxima`);
+    check(isInt(e.amount) && e.amount > 0, `${where}: gainMaxHp.amount deve ser inteiro > 0`);
     return;
   }
   if (e.type === "gainGold") {
@@ -369,8 +376,16 @@ export function buildContent(raw: RawContent): Content {
   }
 
   for (const r of Object.values(content.relics)) {
-    check(["starter", "common", "uncommon", "rare"].includes(r.rarity), `relíquia ${r.id}: raridade inválida`);
-    check(r.triggers.length > 0, `relíquia ${r.id}: sem gatilhos`);
+    check(["starter", "common", "uncommon", "rare", "boss"].includes(r.rarity), `relíquia ${r.id}: raridade inválida`);
+    check(r.triggers.length > 0 || (r.modifiers?.length ?? 0) > 0, `relíquia ${r.id}: sem gatilhos`);
+    if (r.character !== undefined) {
+      check(r.character in content.characters, `relíquia ${r.id}: personagem "${r.character}" não existe`);
+      check(r.rarity !== "starter", `relíquia ${r.id}: relíquia inicial não leva "character"`);
+    }
+    for (const m of r.modifiers ?? []) {
+      check(RELIC_MODIFIERS.includes(m.type), `relíquia ${r.id}: modificador "${m.type}" não vale em relíquias`);
+      check(typeof (m as { amount?: unknown }).amount === "number" && (m as { amount: number }).amount > 0, `relíquia ${r.id}: modificador sem valor`);
+    }
     r.triggers.forEach((t, i) => {
       const where = `relíquia ${r.id} (gatilho ${i + 1})`;
       check(RELIC_HOOKS.includes(t.on), `${where}: gancho "${t.on}" desconhecido`);
@@ -387,10 +402,19 @@ export function buildContent(raw: RawContent): Content {
         check(t.targetStatus in STATUSES, `${where}: targetStatus "${t.targetStatus}" não existe`);
         check(t.on === "attackHit", `${where}: targetStatus só vale em attackHit`);
       }
+      if (t.encounter !== undefined) {
+        check(["normal", "elite", "boss"].includes(t.encounter), `${where}: encounter inválido`);
+        check(t.on !== "rest" && t.on !== "pickup", `${where}: encounter só vale nos ganchos de combate`);
+      }
+      if (t.cardNumber !== undefined) {
+        check(isInt(t.cardNumber) && t.cardNumber > 0, `${where}: cardNumber deve ser inteiro > 0`);
+        check(t.on === "cardPlayed", `${where}: cardNumber só vale em cardPlayed`);
+      }
       check(t.once === undefined || t.once === "combat", `${where}: once inválido`);
       for (const e of t.effects) {
         validateEffect(e, where, "card");
         if (t.on === "rest") check(e.type === "heal" || e.type === "gainGold", `${where}: descansar só aceita heal e gainGold`);
+        check((t.on === "pickup") === (e.type === "gainMaxHp"), `${where}: gainMaxHp só vale em pickup (e pickup só aceita gainMaxHp)`);
         if (e.type === "damage") check(t.on === "cardPlayed", `${where}: dano só vale em cardPlayed (o alvo é o da carta)`);
       }
     });

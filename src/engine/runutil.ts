@@ -39,8 +39,33 @@ export function pickWeighted<T extends { rarity: string }>(
 }
 
 /** Relíquias que o herói ainda não tem e que podem ser achadas (a inicial não entra). */
+/** Relíquias que podem sair em elite, loja, baú e evento: sem as iniciais, as de chefe e as de outra classe. */
 export function relicPool(content: Content, run: RunState): RelicDef[] {
-  return Object.values(content.relics).filter((r) => r.rarity !== "starter" && !run.relics.includes(r.id) && !run.locked.includes(r.id));
+  return Object.values(content.relics).filter((r) => r.rarity !== "starter" && r.rarity !== "boss" && relicAvailable(r, run));
+}
+
+/** Relíquias da recompensa de chefe. */
+export function bossRelicPool(content: Content, run: RunState): RelicDef[] {
+  return Object.values(content.relics).filter((r) => r.rarity === "boss" && relicAvailable(r, run));
+}
+
+function relicAvailable(r: RelicDef, run: RunState): boolean {
+  return !run.relics.includes(r.id) && !run.locked.includes(r.id) && (r.character === undefined || r.character === run.character);
+}
+
+/**
+ * Põe a relíquia na run (muta `r`): os modificadores dela passam a valer e o gancho `pickup` se aplica
+ * (vida máxima a mais). Sem `content`, só entra na lista.
+ */
+export function gainRelic(content: Content | undefined, r: RunState, id: string): void {
+  r.relics.push(id);
+  const def = content?.relics[id];
+  if (!def) return;
+  if (def.modifiers) r.modifiers.push(...def.modifiers);
+  for (const t of def.triggers) {
+    if (t.on !== "pickup") continue;
+    for (const e of t.effects) if (e.type === "gainMaxHp") { r.maxHp += e.amount; r.hp += e.amount; }
+  }
 }
 
 export function clone(run: RunState): RunState {
