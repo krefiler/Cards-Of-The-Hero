@@ -80,7 +80,7 @@
     "id": "alquimista",
     "name": "Alquimista Errante",
     "spriteAnimado": "alquimista_errante",
-    "maxHp": 68,
+    "maxHp": 94,
     "maxEnergy": 3,
     "handSize": 5,
     "starterDeck": [

@@ -5139,22 +5139,22 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 6
+        "amount": 9
       }
     ],
     "keywords": [
       "potion"
     ],
     "character": "alquimista",
-    "description": "Cause 6 de dano. Poção.",
+    "description": "Cause 9 de dano. Poção.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
-          "amount": 8
+          "amount": 11
         }
       ],
-      "description": "Cause 8 de dano. Poção."
+      "description": "Cause 11 de dano. Poção."
     },
     "efeito": "pocao_arremessada"
   },
@@ -5168,19 +5168,19 @@
     "effects": [
       {
         "type": "block",
-        "amount": 5
+        "amount": 7
       }
     ],
     "character": "alquimista",
-    "description": "Ganhe 5 de bloqueio.",
+    "description": "Ganhe 7 de bloqueio.",
     "upgrade": {
       "effects": [
         {
           "type": "block",
-          "amount": 7
+          "amount": 10
         }
       ],
-      "description": "Ganhe 7 de bloqueio."
+      "description": "Ganhe 10 de bloqueio."
     }
   },
   {
@@ -5198,14 +5198,14 @@
       {
         "type": "applyStatus",
         "status": "poison",
-        "amount": 2
+        "amount": 4
       }
     ],
     "keywords": [
       "potion"
     ],
     "character": "alquimista",
-    "description": "Cause 3 de dano. Aplique 2 Veneno. Poção.",
+    "description": "Cause 3 de dano. Aplique 4 Veneno. Poção.",
     "upgrade": {
       "effects": [
         {
@@ -5215,10 +5215,10 @@
         {
           "type": "applyStatus",
           "status": "poison",
-          "amount": 3
+          "amount": 5
         }
       ],
-      "description": "Cause 4 de dano. Aplique 3 Veneno. Poção."
+      "description": "Cause 4 de dano. Aplique 5 Veneno. Poção."
     },
     "efeito": "pocao_arremessada"
   },
@@ -5232,7 +5232,7 @@
     "effects": [
       {
         "type": "block",
-        "amount": 3,
+        "amount": 4,
         "per": "instability"
       },
       {
@@ -5240,19 +5240,19 @@
       }
     ],
     "character": "alquimista",
-    "description": "Gaste toda a Instabilidade: ganhe 3 de bloqueio por ponto.",
+    "description": "Gaste toda a Instabilidade: ganhe 4 de bloqueio por ponto.",
     "upgrade": {
       "effects": [
         {
           "type": "block",
-          "amount": 4,
+          "amount": 5,
           "per": "instability"
         },
         {
           "type": "spendInstability"
         }
       ],
-      "description": "Gaste toda a Instabilidade: ganhe 4 de bloqueio por ponto."
+      "description": "Gaste toda a Instabilidade: ganhe 5 de bloqueio por ponto."
     }
   },
   {
