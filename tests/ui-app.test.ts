@@ -769,7 +769,7 @@ describe("combate com poções e relíquias da run", () => {
     app.run = { ...app.run, potions: ["pocao-de-escudo", "pocao-de-energia"], relics: ["ombreira-do-veterano", "amuleto-de-bronze"] };
     enter(app, "combat");
     expect(app.game.state.relics).toEqual(["ombreira-do-veterano", "amuleto-de-bronze"]);
-    expect(app.game.state.player.block).toBe(6);
+    expect(app.game.state.player.block).toBe(8);
     app.update(100_000); // termina a animação de abertura
     app.keyDown("z");
     app.update(100_000);

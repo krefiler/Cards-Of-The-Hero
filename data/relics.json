@@ -3,14 +3,14 @@
     "id": "medalha-de-ferro",
     "name": "Medalha de Ferro",
     "rarity": "common",
-    "description": "Ao fim do combate, cura 6 de vida.",
+    "description": "Ao fim do combate, cura 7 de vida.",
     "triggers": [
       {
         "on": "combatEnd",
         "effects": [
           {
             "type": "heal",
-            "amount": 6
+            "amount": 7
           }
         ]
       }
@@ -122,14 +122,14 @@
     "id": "amuleto-de-bronze",
     "name": "Amuleto de Bronze",
     "rarity": "common",
-    "description": "No início do combate, ganha 6 de bloqueio.",
+    "description": "No início do combate, ganha 8 de bloqueio.",
     "triggers": [
       {
         "on": "combatStart",
         "effects": [
           {
             "type": "block",
-            "amount": 6
+            "amount": 8
           }
         ]
       }
@@ -372,7 +372,7 @@
     "id": "broquel-rachado",
     "name": "Broquel Rachado",
     "rarity": "common",
-    "description": "Nos 3 primeiros turnos de cada combate, ganha 2 de bloqueio no início do turno.",
+    "description": "Nos 3 primeiros turnos de cada combate, ganha 3 de bloqueio no início do turno.",
     "triggers": [
       {
         "on": "turnStart",
@@ -380,7 +380,7 @@
         "effects": [
           {
             "type": "block",
-            "amount": 2
+            "amount": 3
           }
         ]
       },
@@ -390,7 +390,7 @@
         "effects": [
           {
             "type": "block",
-            "amount": 2
+            "amount": 3
           }
         ]
       },
@@ -400,7 +400,7 @@
         "effects": [
           {
             "type": "block",
-            "amount": 2
+            "amount": 3
           }
         ]
       }
@@ -427,14 +427,14 @@
     "id": "cantil-de-latao",
     "name": "Cantil de Latão",
     "rarity": "common",
-    "description": "Ao fim do combate, se estiver com menos da metade da vida, cura 8 de vida.",
+    "description": "Ao fim do combate, se estiver com menos da metade da vida, cura 10 de vida.",
     "triggers": [
       {
         "on": "combatEnd",
         "effects": [
           {
             "type": "heal",
-            "amount": 8,
+            "amount": 10,
             "if": {
               "type": "hpBelowHalf"
             }
@@ -1077,7 +1077,7 @@
     "name": "Cinto do Berserker",
     "rarity": "common",
     "character": "guerreiro",
-    "description": "No início do combate, ganha 2 de Fúria.",
+    "description": "No início do combate, ganha 3 de Fúria e 2 de Armadura.",
     "triggers": [
       {
         "on": "combatStart",
@@ -1085,6 +1085,12 @@
           {
             "type": "applyStatus",
             "status": "furia",
+            "amount": 3,
+            "to": "self"
+          },
+          {
+            "type": "applyStatus",
+            "status": "armadura",
             "amount": 2,
             "to": "self"
           }
@@ -1128,7 +1134,7 @@
     "name": "Brasão do Último Bastião",
     "rarity": "rare",
     "character": "guerreiro",
-    "description": "No início do turno, se estiver com menos da metade da vida, ganha 1 de Fúria e 2 de Armadura (até 3 vezes por combate).",
+    "description": "No início do turno, se estiver com menos da metade da vida, ganha 1 de Fúria e 3 de Armadura (até 3 vezes por combate).",
     "triggers": [
       {
         "on": "turnStart",
@@ -1144,7 +1150,7 @@
           {
             "type": "applyStatus",
             "status": "armadura",
-            "amount": 2,
+            "amount": 3,
             "if": {
               "type": "hpBelowHalf"
             }
@@ -1161,7 +1167,7 @@
     "name": "Cinzas Ardentes",
     "rarity": "common",
     "character": "mago",
-    "description": "No início do combate, aplica 3 de Brasa a todos os inimigos.",
+    "description": "No início do combate, aplica 2 de Brasa a todos os inimigos.",
     "triggers": [
       {
         "on": "combatStart",
@@ -1169,7 +1175,7 @@
           {
             "type": "applyStatus",
             "status": "burn",
-            "amount": 3,
+            "amount": 2,
             "to": "allEnemies"
           }
         ]
@@ -1181,14 +1187,14 @@
     "name": "Prisma Fosco",
     "rarity": "uncommon",
     "character": "mago",
-    "description": "Sempre que provocar uma reação, ganha 4 de bloqueio (até 2 vezes por turno).",
+    "description": "Sempre que provocar uma reação, ganha 3 de bloqueio (até 2 vezes por turno).",
     "triggers": [
       {
         "on": "reaction",
         "effects": [
           {
             "type": "block",
-            "amount": 4
+            "amount": 3
           }
         ],
         "limit": {
@@ -1356,14 +1362,14 @@
     "name": "Cometa Engarrafado",
     "rarity": "uncommon",
     "character": "bruxa_astral",
-    "description": "Sempre que a fase mudar para Lua Cheia, ganha 5 de bloqueio.",
+    "description": "Sempre que a fase mudar para Lua Cheia, ganha 4 de bloqueio.",
     "triggers": [
       {
         "on": "fullMoon",
         "effects": [
           {
             "type": "block",
-            "amount": 5
+            "amount": 4
           }
         ]
       }
@@ -1458,14 +1464,14 @@
     "name": "Orvalho Sagrado",
     "rarity": "common",
     "character": "guardiao",
-    "description": "No início de cada turno, cura 3 de vida de cada aliado.",
+    "description": "No início de cada turno, cura 5 de vida de cada aliado.",
     "triggers": [
       {
         "on": "turnStart",
         "effects": [
           {
             "type": "healAllies",
-            "amount": 3
+            "amount": 5
           }
         ]
       }
@@ -1497,7 +1503,7 @@
     "name": "Colar de Dentes",
     "rarity": "common",
     "character": "necromante",
-    "description": "Ao derrotar um inimigo, ganha 1 Alma (até 2 vezes por turno).",
+    "description": "Ao derrotar um inimigo, ganha 1 Alma (até 3 vezes por turno).",
     "triggers": [
       {
         "on": "enemyDefeated",
@@ -1508,7 +1514,7 @@
           }
         ],
         "limit": {
-          "turn": 2
+          "turn": 3
         }
       }
     ]
@@ -1537,7 +1543,7 @@
     "name": "Cálice de Ossos",
     "rarity": "uncommon",
     "character": "necromante",
-    "description": "Ao sacrificar um aliado, compra 1 carta (no máximo 1 vez por turno).",
+    "description": "Ao sacrificar um aliado, compra 1 carta e ganha 4 de bloqueio (no máximo 1 vez por turno).",
     "triggers": [
       {
         "on": "sacrifice",
@@ -1545,6 +1551,10 @@
           {
             "type": "draw",
             "amount": 1
+          },
+          {
+            "type": "block",
+            "amount": 4
           }
         ],
         "limit": {
@@ -1579,7 +1589,7 @@
     "name": "Manto de Mil Faces",
     "rarity": "uncommon",
     "character": "assassino",
-    "description": "No início do combate, ganha 2 de Sombra.",
+    "description": "No início do combate, ganha 4 de Sombra.",
     "triggers": [
       {
         "on": "combatStart",
@@ -1587,7 +1597,7 @@
           {
             "type": "applyStatus",
             "status": "umbra",
-            "amount": 2,
+            "amount": 4,
             "to": "self"
           }
         ]

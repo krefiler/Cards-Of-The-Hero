@@ -421,8 +421,8 @@ describe("talentos no combate", () => {
       s.enemies.forEach((e) => { e.hp = 1; });
       return playCard(C, withHand(s, ["golpe"], 3), 0, 0);
     };
-    expect(win([]).state.player.hp).toBe(26);
-    expect(win(mods).state.player.hp).toBe(29);
+    expect(win([]).state.player.hp).toBe(27);
+    expect(win(mods).state.player.hp).toBe(30);
   });
 
   it("Chama Viva (Maga) e a Primeira Faísca: +1 de elemento (a primeira vez, no caso da Faísca)", () => {

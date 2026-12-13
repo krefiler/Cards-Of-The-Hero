@@ -333,8 +333,8 @@ describe("tela: poções e relíquias no combate", () => {
 
   it("o Amuleto de Bronze mostra o bloqueio já na primeira tela do combate", () => {
     const g = withItems([], "duo-inicial", ["amuleto-de-bronze"]);
-    expect(g.view.player.block).toBe(6);
-    expect(g.state.player.block).toBe(6);
+    expect(g.view.player.block).toBe(8);
+    expect(g.state.player.block).toBe(8);
   });
 
   it("vencer com a poção encerra o combate com resultado 'won'", () => {

@@ -220,8 +220,8 @@ describe("relíquia: fim do combate (Medalha de Ferro)", () => {
     s.enemies[0]!.hp = 1;
     const i = s.hand.findIndex((c) => c.id === "golpe");
     const won = playCard(real, s, i, 0).state;
-    expect(won.player.hp).toBe(46);
-    expect(finishCombat(real, run, won).hp).toBe(46);
+    expect(won.player.hp).toBe(47);
+    expect(finishCombat(real, run, won).hp).toBe(47);
   });
 });
 
@@ -271,9 +271,9 @@ describe("relíquias: dados e validação", () => {
   it("as 8 relíquias do documento (mais o Cristal Arcano, do Mago), com raridade e gatilho", () => {
     expect(Object.keys(real.relics)).toHaveLength(19 + 58); // 58 novas (tests/reliquias-novas.test.ts) + + Ombreira do Veterano (Guerreiro), Capa da Meia-Noite (Assassino), Lanterna Fantasma (Necromante), Semente Ancestral (Guardião), Astrolábio de Prata (Bruxa), Bússola Arcana (Espadachim), Aljava Antiga (Elfa), Coração Teimoso e Bolsa Sem Fundo (desbloqueáveis)
     expect(by("medalha-de-ferro").rarity).toBe("common"); // virou relíquia comum com o rework do Guerreiro
-    expect(by("medalha-de-ferro").triggers).toEqual([{ on: "combatEnd", effects: [{ type: "heal", amount: 6 }] }]);
+    expect(by("medalha-de-ferro").triggers).toEqual([{ on: "combatEnd", effects: [{ type: "heal", amount: 7 }] }]);
     expect(by("pedra-de-amolar").triggers[0]).toMatchObject({ on: "cardPlayed", cardType: "attack", once: "combat", effects: [{ type: "damage", amount: 4 }] });
-    expect(by("amuleto-de-bronze").triggers).toEqual([{ on: "combatStart", effects: [{ type: "block", amount: 6 }] }]);
+    expect(by("amuleto-de-bronze").triggers).toEqual([{ on: "combatStart", effects: [{ type: "block", amount: 8 }] }]);
     expect(by("lanterna-do-viajante").triggers).toEqual([{ on: "turnStart", turn: 1, effects: [{ type: "draw", amount: 1 }] }]);
     expect(by("botas-de-couro").triggers).toEqual([{ on: "rest", effects: [{ type: "heal", amount: 5 }] }]);
     expect(by("dente-de-ogro").triggers).toEqual([{ on: "enemyDefeated", effects: [{ type: "gainGold", amount: 5 }] }]);
