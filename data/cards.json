@@ -4093,20 +4093,20 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 6
+        "amount": 7
       }
     ],
     "character": "bruxa_astral",
-    "description": "Cause 6 de dano.",
+    "description": "Cause 7 de dano.",
     "efeito": "projetil_estelar",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
-          "amount": 8
+          "amount": 9
         }
       ],
-      "description": "Cause 8 de dano."
+      "description": "Cause 9 de dano."
     }
   },
   {
@@ -4119,19 +4119,19 @@
     "effects": [
       {
         "type": "block",
-        "amount": 5
+        "amount": 7
       }
     ],
     "character": "bruxa_astral",
-    "description": "Ganhe 5 de bloqueio.",
+    "description": "Ganhe 7 de bloqueio.",
     "upgrade": {
       "effects": [
         {
           "type": "block",
-          "amount": 7
+          "amount": 9
         }
       ],
-      "description": "Ganhe 7 de bloqueio."
+      "description": "Ganhe 9 de bloqueio."
     }
   },
   {

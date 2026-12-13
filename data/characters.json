@@ -208,7 +208,7 @@
   {
     "id": "bruxa_astral",
     "name": "Bruxa Astral",
-    "maxHp": 70,
+    "maxHp": 96,
     "maxEnergy": 3,
     "handSize": 5,
     "starterDeck": [
