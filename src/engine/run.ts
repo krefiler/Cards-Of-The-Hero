@@ -50,6 +50,8 @@ export interface ShopState {
   cards: ShopItem[];
   relics: ShopItem[];
   potions: ShopItem[];
+  /** Remoções feitas nesta visita (a Ascensão pode limitar; ausente nos saves antigos = 0). */
+  removed?: number;
 }
 
 /**
@@ -186,7 +188,8 @@ export function createRun(content: Content, opts: RunOptions): RunState {
     seed: opts.seed >>> 0,
     rng: createRng(deriveSeed(opts.seed, REWARD_SALT)),
     character: ch.id,
-    hp: maxHp,
+    // A Ascensão pode fazer o herói começar ferido (fração da vida máxima, no mínimo 1).
+    hp: Math.max(1, Math.floor(maxHp * mods.startHp + 1e-9)),
     maxHp,
     gold: content.run.startingGold + sumModifiers(modifiers, "gold"),
     potions: [],
@@ -346,7 +349,7 @@ export function finishCombat(content: Content, run: RunState, combat: CombatStat
       return r;
     }
     // Chefe de um ato: cura 30% da vida máxima antes da recompensa; o ato seguinte começa ao resolvê-la.
-    r.hp = Math.min(r.maxHp, r.hp + Math.floor(r.maxHp * content.run.actHeal));
+    r.hp = Math.min(r.maxHp, r.hp + Math.floor(r.maxHp * Math.max(0, content.run.actHeal + ascensionMods(content, r.ascension).actHeal)));
   }
   const [lo, hi] = act.gold[kind];
   // A Ascensão reduz o ouro depois do sorteio, então a ordem dos sorteios não muda.
@@ -603,6 +606,17 @@ function rollShop(content: Content, run: RunState, floor: number): ShopState {
   return { cards, relics, potions };
 }
 
+/** Remoções que ainda cabem nesta visita à loja (Infinity quando a Ascensão não limita). */
+export function shopRemovalsLeft(content: Content, run: RunState): number {
+  const max = ascensionMods(content, run.ascension).removalsPerShop;
+  return Math.max(0, max - (run.shop?.removed ?? 0));
+}
+
+/** Dá para remover uma carta agora: ainda cabe remoção nesta loja e o ouro paga. */
+export function canBuyRemoval(content: Content, run: RunState): boolean {
+  return shopRemovalsLeft(content, run) > 0 && run.gold >= removalPrice(content, run);
+}
+
 /** Preço de remover uma carta agora: sobe a cada remoção feita na run. */
 export function removalPrice(content: Content, run: RunState): number {
   return discounted(content, run, content.run.shop.removeBase + content.run.shop.removeStep * run.removals);
@@ -615,7 +629,7 @@ function discounted(_content: Content, run: RunState, price: number): number {
 }
 
 /** Cobra o item da loja e o marca como vendido. Recusa item vendido ou ouro insuficiente. */
-function buy(run: RunState, kind: keyof ShopState, index: number): { r: RunState; item: ShopItem } {
+function buy(run: RunState, kind: "cards" | "relics" | "potions", index: number): { r: RunState; item: ShopItem } {
   assertPhase(run, "shop");
   const stock = run.shop![kind][index];
   if (!stock) throw new EngineError(`Não há item ${index} na loja`);
@@ -656,14 +670,16 @@ export function buyPotion(content: Content, run: RunState, index: number): RunSt
   return r;
 }
 
-/** A loja sempre oferece remover uma carta; cada remoção na run encarece a seguinte. */
+/** A loja oferece remover uma carta (a Ascensão pode limitar por visita); cada remoção na run encarece a seguinte. */
 export function buyRemoval(content: Content, run: RunState, uid: number): RunState {
   assertPhase(run, "shop");
+  if (shopRemovalsLeft(content, run) <= 0) throw new EngineError("Limite de remoções desta loja atingido");
   const price = removalPrice(content, run);
   if (run.gold < price) throw new EngineError(`Ouro insuficiente (custa ${price}, você tem ${run.gold})`);
   const r = removeCard(run, uid);
   r.gold -= price;
   r.removals += 1;
+  if (r.shop) r.shop.removed = (r.shop.removed ?? 0) + 1;
   return r;
 }
 

@@ -622,7 +622,18 @@ function validateAscension(content: Content): void {
           check(["normal", "elite", "boss"].includes(m.kind), `${where}: enemyHp.kind inválido`);
           check(m.mult > 0, `${where}: enemyHp.mult inválido`);
           break;
-        case "enemyDamage": case "goldMult": case "playerMaxHp": check(m.mult > 0, `${where}: ${m.type}.mult inválido`); break;
+        case "enemyDamage":
+          check(m.kind === undefined || ["normal", "elite", "boss"].includes(m.kind), `${where}: enemyDamage.kind inválido`);
+          check(m.mult > 0, `${where}: enemyDamage.mult inválido`);
+          break;
+        case "goldMult": case "playerMaxHp": check(m.mult > 0, `${where}: ${m.type}.mult inválido`); break;
+        case "startHp": check(m.mult > 0 && m.mult <= 1, `${where}: startHp.mult inválido (entre 0 e 1)`); break;
+        case "potionSlots":
+          check(isInt(m.delta) && m.delta !== 0, `${where}: potionSlots.delta inválido`);
+          check(content.run.potionSlots + m.delta >= 1, `${where}: potionSlots deixaria o herói sem espaço de poção`);
+          break;
+        case "removalsPerShop": check(isInt(m.max) && m.max >= 0, `${where}: removalsPerShop.max inválido`); break;
+        case "actHeal": check(m.delta > -1 && m.delta < 1, `${where}: actHeal.delta inválido`); break;
         case "startCard":
           check(m.card in content.cards, `${where}: carta "${m.card}" não existe`);
           check(content.cards[m.card]!.type === "curse", `${where}: startCard só aceita maldições`);

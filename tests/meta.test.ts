@@ -163,7 +163,7 @@ describe("Ascensão", () => {
       expect(m.goldMult).toBeCloseTo(n >= 4 ? 0.85 : 1);
       expect(m.enemyHp.boss).toBeCloseTo(n >= 5 ? 1.2 : 1);
       expect(m.campfireHeal).toBeCloseTo(n >= 6 ? -0.05 : 0);
-      expect(m.enemyDamage).toBeCloseTo(n >= 7 ? 1.1 : 1);
+      expect(m.enemyDamage.normal).toBeCloseTo(n >= 7 ? 1.1 : 1);
       expect(m.playerMaxHp).toBeCloseTo(n >= 8 ? 0.9 : 1);
       expect(m.enemyHp.elite).toBe(1); // nenhuma regra mexe na vida das elites
     }

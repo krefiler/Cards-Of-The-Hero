@@ -633,7 +633,15 @@ export interface ProgressionConfig {
 export type AscensionModifier =
   | { type: "extraElites"; amount: number }
   | { type: "enemyHp"; kind: EncounterKind; mult: number }
-  | { type: "enemyDamage"; mult: number }
+  | { type: "enemyDamage"; mult: number; kind?: EncounterKind }
+  /** Fração da vida máxima com que a run começa (o herói começa ferido). */
+  | { type: "startHp"; mult: number }
+  /** Espaços de poção a mais (negativo = a menos). */
+  | { type: "potionSlots"; delta: number }
+  /** Máximo de remoções de carta por visita à loja. */
+  | { type: "removalsPerShop"; max: number }
+  /** Soma à fração de vida curada depois do chefe de um ato (negativo = cura menos). */
+  | { type: "actHeal"; delta: number }
   | { type: "startCard"; card: string }
   | { type: "goldMult"; mult: number }
   | { type: "campfireHeal"; delta: number }

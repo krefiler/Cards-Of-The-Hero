@@ -8,7 +8,16 @@ export interface AscensionMods {
   extraElites: number;
   /** Multiplicador de vida dos inimigos, por tipo de luta. */
   enemyHp: Record<EncounterKind, number>;
-  enemyDamage: number;
+  /** Multiplicador de dano dos inimigos, por tipo de luta. */
+  enemyDamage: Record<EncounterKind, number>;
+  /** Fração da vida máxima com que a run começa. */
+  startHp: number;
+  /** Espaços de poção a mais (negativo = a menos). */
+  potionSlots: number;
+  /** Máximo de remoções por visita à loja (Infinity = sem limite). */
+  removalsPerShop: number;
+  /** Soma à fração de vida curada depois do chefe de um ato. */
+  actHeal: number;
   /** Cartas (maldições) que entram no baralho inicial. */
   startCards: string[];
   goldMult: number;
@@ -25,7 +34,7 @@ export function ascensionLevels(content: Content, level: number): AscensionLevel
 /** Combina as regras dos níveis 1 a `level`: somas para quantidades e deslocamentos, produtos para multiplicadores. */
 export function ascensionMods(content: Content, level: number): AscensionMods {
   const mods: AscensionMods = {
-    extraElites: 0, enemyHp: { normal: 1, elite: 1, boss: 1 }, enemyDamage: 1, startCards: [], goldMult: 1,
+    extraElites: 0, enemyHp: { normal: 1, elite: 1, boss: 1 }, enemyDamage: { normal: 1, elite: 1, boss: 1 }, startHp: 1, potionSlots: 0, removalsPerShop: Infinity, actHeal: 0, startCards: [], goldMult: 1,
     campfireHeal: 0, playerMaxHp: 1,
   };
   for (const lv of ascensionLevels(content, level)) {
@@ -33,7 +42,13 @@ export function ascensionMods(content: Content, level: number): AscensionMods {
       switch (m.type) {
         case "extraElites": mods.extraElites += m.amount; break;
         case "enemyHp": mods.enemyHp[m.kind] *= m.mult; break;
-        case "enemyDamage": mods.enemyDamage *= m.mult; break;
+        case "enemyDamage":
+          for (const k of m.kind ? [m.kind] : (["normal", "elite", "boss"] as const)) mods.enemyDamage[k] *= m.mult;
+          break;
+        case "startHp": mods.startHp *= m.mult; break;
+        case "potionSlots": mods.potionSlots += m.delta; break;
+        case "removalsPerShop": mods.removalsPerShop = Math.min(mods.removalsPerShop, m.max); break;
+        case "actHeal": mods.actHeal += m.delta; break;
         case "startCard": mods.startCards.push(m.card); break;
         case "goldMult": mods.goldMult *= m.mult; break;
         case "campfireHeal": mods.campfireHeal += m.delta; break;
@@ -47,5 +62,5 @@ export function ascensionMods(content: Content, level: number): AscensionMods {
 /** O que a Ascensão soma à escala de um inimigo da luta `kind` (entra em `spawnEnemy`, junto da escala por ato). */
 export function enemyAscension(content: Content, level: number, kind: EncounterKind): { hp: number; dmg: number } {
   const mods = ascensionMods(content, level);
-  return { hp: mods.enemyHp[kind], dmg: mods.enemyDamage };
+  return { hp: mods.enemyHp[kind], dmg: mods.enemyDamage[kind] };
 }

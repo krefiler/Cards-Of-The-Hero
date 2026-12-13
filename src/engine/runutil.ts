@@ -3,6 +3,7 @@ import { EngineError } from "./context";
 import { createRng, nextFloat, nextInt, type RngState } from "./rng";
 import type { RunPhase, RunState } from "./run";
 import { sumModifiers } from "./modifiers";
+import { ascensionMods } from "./ascension";
 import type { CardDef, Content, PoolRarity, RelicDef } from "./types";
 
 /** Semente derivada estável: depende só da semente da run e de um rótulo numérico. */
@@ -87,7 +88,7 @@ export function seedFromText(text: string): number | null {
   return h >>> 0;
 }
 
-/** Espaços de poção da run: os do jogo mais os das melhorias entre runs. */
+/** Espaços de poção da run: os do jogo mais os das melhorias entre runs e os da Ascensão (nunca negativo). */
 export function potionSlotsOf(content: Content, run: RunState): number {
-  return content.run.potionSlots + sumModifiers(run.modifiers, "potionSlots");
+  return Math.max(0, content.run.potionSlots + sumModifiers(run.modifiers, "potionSlots") + ascensionMods(content, run.ascension).potionSlots);
 }
