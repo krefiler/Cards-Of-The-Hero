@@ -372,10 +372,31 @@
     "id": "broquel-rachado",
     "name": "Broquel Rachado",
     "rarity": "common",
-    "description": "No início de cada turno, ganha 2 de bloqueio.",
+    "description": "Nos 3 primeiros turnos de cada combate, ganha 2 de bloqueio no início do turno.",
     "triggers": [
       {
         "on": "turnStart",
+        "turn": 1,
+        "effects": [
+          {
+            "type": "block",
+            "amount": 2
+          }
+        ]
+      },
+      {
+        "on": "turnStart",
+        "turn": 2,
+        "effects": [
+          {
+            "type": "block",
+            "amount": 2
+          }
+        ]
+      },
+      {
+        "on": "turnStart",
+        "turn": 3,
         "effects": [
           {
             "type": "block",
@@ -530,7 +551,7 @@
   {
     "id": "manoplas-de-bronze",
     "name": "Manoplas de Bronze",
-    "rarity": "common",
+    "rarity": "uncommon",
     "description": "Cada golpe de ataque que acerta dá 1 de bloqueio.",
     "triggers": [
       {
@@ -585,15 +606,16 @@
     "id": "lamina-de-treino",
     "name": "Lâmina de Treino",
     "rarity": "uncommon",
-    "description": "Cada ataque causa 1 de dano a mais.",
+    "description": "Se a primeira carta do turno for um ataque, ela causa 3 de dano a mais.",
     "triggers": [
       {
         "on": "cardPlayed",
         "cardType": "attack",
+        "cardNumber": 1,
         "effects": [
           {
             "type": "damage",
-            "amount": 1
+            "amount": 3
           }
         ]
       }
@@ -660,14 +682,14 @@
     "id": "bandagem-de-campo",
     "name": "Bandagem de Campo",
     "rarity": "uncommon",
-    "description": "No início de cada turno, se estiver com menos da metade da vida, ganha 7 de bloqueio.",
+    "description": "No início de cada turno, se estiver com menos da metade da vida, ganha 4 de bloqueio.",
     "triggers": [
       {
         "on": "turnStart",
         "effects": [
           {
             "type": "block",
-            "amount": 7,
+            "amount": 4,
             "if": {
               "type": "hpBelowHalf"
             }
@@ -786,7 +808,7 @@
     "id": "anel-da-serpente",
     "name": "Anel da Serpente",
     "rarity": "rare",
-    "description": "No início de cada turno, compra 1 carta a mais. Custo: começa cada combate com 1 Pavor (maldição: dá 1 de Fraco ao ser comprada) na pilha de compra.",
+    "description": "No início de cada turno, compra 1 carta a mais.",
     "triggers": [
       {
         "on": "turnStart",
@@ -794,17 +816,6 @@
           {
             "type": "draw",
             "amount": 1
-          }
-        ]
-      },
-      {
-        "on": "combatStart",
-        "effects": [
-          {
-            "type": "addCard",
-            "card": "pavor",
-            "count": 1,
-            "to": "drawPile"
           }
         ]
       }
@@ -851,12 +862,12 @@
     "id": "pena-de-fenix",
     "name": "Pena de Fênix",
     "rarity": "rare",
-    "description": "Uma vez por run, ao chegar a 0 de vida, volta com 30% da vida máxima.",
+    "description": "Uma vez por run, ao chegar a 0 de vida, volta com 20% da vida máxima.",
     "triggers": [],
     "modifiers": [
       {
         "type": "revive",
-        "amount": 0.3
+        "amount": 0.2
       }
     ]
   },
@@ -864,20 +875,19 @@
     "id": "armadura-de-escamas",
     "name": "Armadura de Escamas",
     "rarity": "rare",
-    "description": "No início do combate, ganha 12 de bloqueio e 3 de Espinhos.",
+    "description": "No início do combate, ganha 8 de bloqueio e 2 de Espinhos.",
     "triggers": [
       {
         "on": "combatStart",
         "effects": [
           {
             "type": "block",
-            "amount": 12
+            "amount": 8
           },
           {
             "type": "applyStatus",
             "status": "thorns",
-            "amount": 3,
-            "to": "self"
+            "amount": 2
           }
         ]
       }
@@ -906,7 +916,7 @@
     "id": "coroa-de-ferro",
     "name": "Coroa de Ferro",
     "rarity": "boss",
-    "description": "No início de cada turno, ganha 1 de energia. Custo: começa cada combate com 2 Fardos (maldição injogável) na pilha de compra.",
+    "description": "No início de cada turno, ganha 1 de energia. Custo: começa cada combate com 3 Fardos (maldição injogável) na pilha de compra.",
     "triggers": [
       {
         "on": "turnStart",
@@ -923,7 +933,7 @@
           {
             "type": "addCard",
             "card": "fardo",
-            "count": 2,
+            "count": 3,
             "to": "drawPile"
           }
         ]
@@ -934,7 +944,7 @@
     "id": "calice-sombrio",
     "name": "Cálice Sombrio",
     "rarity": "boss",
-    "description": "No início de cada turno, ganha 1 de energia e perde 2 de vida.",
+    "description": "No início de cada turno, ganha 1 de energia e perde 1 de vida.",
     "triggers": [
       {
         "on": "turnStart",
@@ -945,7 +955,7 @@
           },
           {
             "type": "loseHp",
-            "amount": 2
+            "amount": 1
           }
         ]
       }
@@ -1054,16 +1064,27 @@
     "name": "Gorjal de Aço",
     "rarity": "uncommon",
     "character": "guerreiro",
-    "description": "No início de cada turno, ganha 1 de Armadura.",
+    "description": "No início dos turnos 2 e 3 de cada combate, ganha 2 de Armadura.",
     "triggers": [
       {
         "on": "turnStart",
+        "turn": 2,
         "effects": [
           {
             "type": "applyStatus",
             "status": "armadura",
-            "amount": 1,
-            "to": "self"
+            "amount": 2
+          }
+        ]
+      },
+      {
+        "on": "turnStart",
+        "turn": 3,
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "armadura",
+            "amount": 2
           }
         ]
       }
@@ -1074,7 +1095,7 @@
     "name": "Brasão do Último Bastião",
     "rarity": "rare",
     "character": "guerreiro",
-    "description": "No início de cada turno, se estiver com menos da metade da vida, ganha 2 de Fúria e 3 de Armadura.",
+    "description": "No início de cada turno, se estiver com menos da metade da vida, ganha 1 de Fúria e 2 de Armadura.",
     "triggers": [
       {
         "on": "turnStart",
@@ -1082,8 +1103,7 @@
           {
             "type": "applyStatus",
             "status": "furia",
-            "amount": 2,
-            "to": "self",
+            "amount": 1,
             "if": {
               "type": "hpBelowHalf"
             }
@@ -1091,8 +1111,7 @@
           {
             "type": "applyStatus",
             "status": "armadura",
-            "amount": 3,
-            "to": "self",
+            "amount": 2,
             "if": {
               "type": "hpBelowHalf"
             }
@@ -1193,10 +1212,35 @@
     "name": "Olho de Águia Dourado",
     "rarity": "uncommon",
     "character": "elfa",
-    "description": "No início de cada turno, aplica 1 Marca a um inimigo aleatório.",
+    "description": "Nos 3 primeiros turnos de cada combate, aplica 1 Marca a um inimigo aleatório no início do turno.",
     "triggers": [
       {
         "on": "turnStart",
+        "turn": 1,
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "mark",
+            "amount": 1,
+            "to": "randomEnemy"
+          }
+        ]
+      },
+      {
+        "on": "turnStart",
+        "turn": 2,
+        "effects": [
+          {
+            "type": "applyStatus",
+            "status": "mark",
+            "amount": 1,
+            "to": "randomEnemy"
+          }
+        ]
+      },
+      {
+        "on": "turnStart",
+        "turn": 3,
         "effects": [
           {
             "type": "applyStatus",
@@ -1460,7 +1504,7 @@
     "name": "Lâmina de Ferrugem",
     "rarity": "common",
     "character": "assassino",
-    "description": "O primeiro ataque de cada combate aplica 4 de Sangramento ao alvo.",
+    "description": "O primeiro ataque de cada combate aplica 3 de Sangramento ao alvo.",
     "triggers": [
       {
         "on": "cardPlayed",
@@ -1470,7 +1514,7 @@
           {
             "type": "applyStatus",
             "status": "bleed",
-            "amount": 4
+            "amount": 3
           }
         ]
       }

@@ -278,7 +278,7 @@ describe("relíquias: dados e validação", () => {
     expect(by("nucleo-instavel").rarity).toBe("rare");
     expect(by("nucleo-instavel").triggers.map((t) => t.on)).toEqual(["turnStart", "combatStart"]);
     const countOf = (r: string) => Object.values(real.relics).filter((x) => x.rarity === r).length;
-    expect([countOf("common"), countOf("uncommon"), countOf("rare"), countOf("boss")]).toEqual([5 + 17, 4 + 24, 1 + 12, 5]);
+    expect([countOf("common"), countOf("uncommon"), countOf("rare"), countOf("boss")]).toEqual([5 + 16, 4 + 25, 1 + 12, 5]);
   });
 
   it("o Guerreiro começa com a Ombreira do Veterano", () => {

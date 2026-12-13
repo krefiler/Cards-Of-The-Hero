@@ -12,12 +12,12 @@ const jogar = (s: CombatState, id: string) => {
 const relicas = (ids: string[], character = "guerreiro") => [real.characters[character]!.startingRelic!, ...ids];
 
 describe("relíquias novas: catálogo", () => {
-  it("58 novas: 17 comuns, 24 incomuns, 12 raras e 5 de chefe; 24 de classe", () => {
+  it("58 novas: 16 comuns, 25 incomuns, 12 raras e 5 de chefe; 24 de classe", () => {
     const all = Object.values(real.relics);
     const novas = all.slice(19);
     expect(novas).toHaveLength(58);
     const n = (r: string) => novas.filter((x) => x.rarity === r).length;
-    expect([n("common"), n("uncommon"), n("rare"), n("boss")]).toEqual([17, 24, 12, 5]);
+    expect([n("common"), n("uncommon"), n("rare"), n("boss")]).toEqual([16, 25, 12, 5]);
     expect(novas.filter((x) => x.character).length).toBe(24);
     for (const c of Object.keys(real.characters)) expect(novas.filter((x) => x.character === c).length, c).toBeGreaterThanOrEqual(2);
   });
