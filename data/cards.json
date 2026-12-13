@@ -1075,19 +1075,19 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 7
+        "amount": 5
       }
     ],
     "character": "mago",
-    "description": "Causa 7 de dano.",
+    "description": "Causa 5 de dano.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
-          "amount": 9
+          "amount": 7
         }
       ],
-      "description": "Causa 9 de dano."
+      "description": "Causa 7 de dano."
     },
     "efeito": "raio"
   },
@@ -1101,19 +1101,19 @@
     "effects": [
       {
         "type": "block",
-        "amount": 9
+        "amount": 7
       }
     ],
     "character": "mago",
-    "description": "Ganha 9 de bloqueio.",
+    "description": "Ganha 7 de bloqueio.",
     "upgrade": {
       "effects": [
         {
           "type": "block",
-          "amount": 12
+          "amount": 9
         }
       ],
-      "description": "Ganha 12 de bloqueio."
+      "description": "Ganha 9 de bloqueio."
     },
     "efeito": "barreira"
   },
@@ -1132,11 +1132,11 @@
       {
         "type": "applyStatus",
         "status": "burn",
-        "amount": 5
+        "amount": 4
       }
     ],
     "character": "mago",
-    "description": "Causa 5 de dano e aplica 5 Brasa.",
+    "description": "Causa 5 de dano e aplica 4 Brasa.",
     "upgrade": {
       "effects": [
         {
@@ -1146,10 +1146,10 @@
         {
           "type": "applyStatus",
           "status": "burn",
-          "amount": 6
+          "amount": 5
         }
       ],
-      "description": "Causa 6 de dano e aplica 6 Brasa."
+      "description": "Causa 6 de dano e aplica 5 Brasa."
     },
     "efeito": "projetil_fogo"
   },
@@ -1168,11 +1168,11 @@
       {
         "type": "applyStatus",
         "status": "chill",
-        "amount": 4
+        "amount": 3
       }
     ],
     "character": "mago",
-    "description": "Causa 5 de dano e aplica 4 Gelado.",
+    "description": "Causa 5 de dano e aplica 3 Gelado.",
     "upgrade": {
       "effects": [
         {
@@ -1182,10 +1182,10 @@
         {
           "type": "applyStatus",
           "status": "chill",
-          "amount": 5
+          "amount": 4
         }
       ],
-      "description": "Causa 6 de dano e aplica 5 Gelado."
+      "description": "Causa 6 de dano e aplica 4 Gelado."
     },
     "efeito": "projetil_gelo"
   },
@@ -1199,7 +1199,7 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 4
+        "amount": 3
       },
       {
         "type": "applyStatus",
@@ -1208,7 +1208,7 @@
       }
     ],
     "character": "mago",
-    "description": "Causa 4 de dano e aplica 1 Choque.",
+    "description": "Causa 3 de dano e aplica 1 Choque.",
     "upgrade": {
       "effects": [
         {
@@ -1513,7 +1513,7 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 12
+        "amount": 10
       },
       {
         "type": "applyStatus",
@@ -1522,12 +1522,12 @@
       }
     ],
     "character": "mago",
-    "description": "Causa 12 de dano e aplica 5 Brasa.",
+    "description": "Causa 10 de dano e aplica 5 Brasa.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
-          "amount": 16
+          "amount": 13
         },
         {
           "type": "applyStatus",
@@ -1535,7 +1535,7 @@
           "amount": 7
         }
       ],
-      "description": "Causa 16 de dano e aplica 7 Brasa."
+      "description": "Causa 13 de dano e aplica 7 Brasa."
     },
     "efeito": "projetil_fogo"
   },
@@ -1549,7 +1549,7 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 7
+        "amount": 6
       },
       {
         "type": "applyStatus",
@@ -1558,7 +1558,7 @@
       }
     ],
     "character": "mago",
-    "description": "Causa 7 de dano a todos e aplica 2 Brasa a todos.",
+    "description": "Causa 6 de dano a todos e aplica 2 Brasa a todos.",
     "upgrade": {
       "effects": [
         {
@@ -1590,11 +1590,11 @@
       {
         "type": "applyStatus",
         "status": "burn",
-        "amount": 6
+        "amount": 5
       }
     ],
     "character": "mago",
-    "description": "Causa 5 de dano e aplica 6 Brasa.",
+    "description": "Causa 5 de dano e aplica 5 Brasa.",
     "upgrade": {
       "effects": [
         {
@@ -1718,7 +1718,7 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 8
+        "amount": 7
       },
       {
         "type": "applyStatus",
@@ -1727,7 +1727,7 @@
       }
     ],
     "character": "mago",
-    "description": "Causa 8 de dano e aplica 4 Gelado.",
+    "description": "Causa 7 de dano e aplica 4 Gelado.",
     "upgrade": {
       "effects": [
         {
@@ -1754,7 +1754,7 @@
     "effects": [
       {
         "type": "block",
-        "amount": 11
+        "amount": 9
       },
       {
         "type": "applyStatus",
@@ -1764,12 +1764,12 @@
       }
     ],
     "character": "mago",
-    "description": "Ganha 11 de bloqueio e aplica 3 Gelado a todos.",
+    "description": "Ganha 9 de bloqueio e aplica 3 Gelado a todos.",
     "upgrade": {
       "effects": [
         {
           "type": "block",
-          "amount": 14
+          "amount": 12
         },
         {
           "type": "applyStatus",
@@ -1778,7 +1778,7 @@
           "to": "allEnemies"
         }
       ],
-      "description": "Ganha 14 de bloqueio e aplica 3 Gelado a todos."
+      "description": "Ganha 12 de bloqueio e aplica 3 Gelado a todos."
     },
     "efeito": "barreira"
   },
@@ -1858,22 +1858,22 @@
     "effects": [
       {
         "type": "block",
-        "amount": 16
+        "amount": 13
       }
     ],
     "character": "mago",
     "keywords": [
       "retain"
     ],
-    "description": "Ganha 16 de bloqueio. Reter.",
+    "description": "Ganha 13 de bloqueio. Reter.",
     "upgrade": {
       "effects": [
         {
           "type": "block",
-          "amount": 20
+          "amount": 17
         }
       ],
-      "description": "Ganha 20 de bloqueio. Reter."
+      "description": "Ganha 17 de bloqueio. Reter."
     },
     "efeito": "barreira"
   },
@@ -1918,7 +1918,7 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 6
+        "amount": 5
       },
       {
         "type": "damage",
@@ -1932,7 +1932,7 @@
       }
     ],
     "character": "mago",
-    "description": "Causa 6 de dano. Se o alvo tem Choque, causa o mesmo dano a outro inimigo aleatório.",
+    "description": "Causa 5 de dano. Se o alvo tem Choque, causa o mesmo dano a outro inimigo aleatório.",
     "upgrade": {
       "effects": [
         {
@@ -1964,7 +1964,7 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 6,
+        "amount": 5,
         "hits": 2,
         "random": true,
         "aplica": {
@@ -1974,7 +1974,7 @@
       }
     ],
     "character": "mago",
-    "description": "Causa 6 de dano a um inimigo aleatório, 2 vezes; cada golpe aplica 1 Choque.",
+    "description": "Causa 5 de dano a um inimigo aleatório, 2 vezes; cada golpe aplica 1 Choque.",
     "upgrade": {
       "effects": [
         {
@@ -2031,7 +2031,7 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 14
+        "amount": 12
       },
       {
         "type": "applyStatus",
@@ -2040,12 +2040,12 @@
       }
     ],
     "character": "mago",
-    "description": "Causa 14 de dano e aplica 3 Choque.",
+    "description": "Causa 12 de dano e aplica 3 Choque.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
-          "amount": 18
+          "amount": 15
         },
         {
           "type": "applyStatus",
@@ -2053,7 +2053,7 @@
           "amount": 3
         }
       ],
-      "description": "Causa 18 de dano e aplica 3 Choque."
+      "description": "Causa 15 de dano e aplica 3 Choque."
     },
     "efeito": "raio"
   },
