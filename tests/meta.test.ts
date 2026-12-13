@@ -16,6 +16,7 @@ import { App } from "../src/ui/app";
 import { MemoryStore, PROFILE_KEY, SAVE_KEY } from "../src/ui/storage";
 import { ASC_PLUS, characterTileRect, mapNodeAt, nodeCenter, titleButtonRect } from "../src/ui/layout";
 import { withHand } from "./helpers";
+const HP_GUERREIRO = content.characters["guerreiro"]!.maxHp;
 
 const unlock = (id: string) => content.unlocks.find((u) => u.id === id)!;
 const play = (run: RunState, steps: number): RunState => {
@@ -234,9 +235,9 @@ describe("Ascensão", () => {
       const run = createRun(content, { seed: 1, character: "guerreiro", ascension: n });
       return campfireHealAmount(content, { ...run, hp: 1 });
     };
-    expect(rest(5)).toBe(Math.floor(92 * 0.3));
-    expect(rest(6)).toBe(Math.floor(92 * 0.25));
-    expect(rest(8)).toBe(Math.floor(82 * 0.25)); // com o nível 8 a vida máxima é 82
+    expect(rest(5)).toBe(Math.floor(HP_GUERREIRO * 0.3));
+    expect(rest(6)).toBe(Math.floor(HP_GUERREIRO * 0.25));
+    expect(rest(8)).toBe(Math.floor(createRun(content, { seed: 1, character: "guerreiro", ascension: 8 }).maxHp * 0.25)); // com o nível 8 a vida máxima cai
   });
 
   it("nível 7: inimigos causam +10% de dano (a escala de dano entra pelo mesmo ponto da escala por ato)", () => {
@@ -251,7 +252,7 @@ describe("Ascensão", () => {
   });
 
   it("nível 8: o jogador começa com 10% menos de vida máxima", () => {
-    for (const [character, maxHp, expected] of [["guerreiro", 92, 82], ["mago", 78, 70]] as const) {
+    for (const [character, maxHp, expected] of [["guerreiro", HP_GUERREIRO, Math.floor(HP_GUERREIRO * 0.9)], ["mago", content.characters["mago"]!.maxHp, Math.floor(content.characters["mago"]!.maxHp * 0.9)]] as const) {
       expect(createRun(content, { seed: 1, character, ascension: 7 }).maxHp).toBe(maxHp);
       const run = createRun(content, { seed: 1, character, ascension: 8 });
       expect(run.maxHp).toBe(expected);
@@ -451,7 +452,7 @@ describe("os marcos de desbloqueio (dados)", () => {
 
   it("4. vencer com menos de 30% de vida libera o Coração Teimoso", () => {
     const end = (hp: number, won = true) => ids(evaluateRunEnd(content, createProfile(), { run: { ...createRun(content, { seed: 1, character: "guerreiro" }), hp, phase: "won" }, won }));
-    expect(end(27)).toContain("vitoria-no-limite"); // 27/92 = 29,3%
+    expect(end(Math.floor(HP_GUERREIRO * 0.29))).toContain("vitoria-no-limite"); // abaixo de 30% da vida máxima
     expect(end(29)).not.toContain("vitoria-no-limite"); // 31,5%
     expect(end(15, false)).not.toContain("vitoria-no-limite"); // perder não vale
     expect(unlock("vitoria-no-limite").reward).toEqual({ type: "relic", ids: ["coracao-teimoso"] });
@@ -970,7 +971,7 @@ describe("seleção de personagem com Ascensão e semente", () => {
     app.keyDown("1");
     app.keyDown("Enter");
     expect(app.run.ascension).toBe(2);
-    expect(app.run.maxHp).toBe(92);
+    expect(app.run.maxHp).toBe(HP_GUERREIRO);
   });
 
   it("sem Ascensão liberada o seletor fica em 0", () => {

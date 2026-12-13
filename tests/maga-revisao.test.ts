@@ -7,6 +7,8 @@ import {
 import { content as C } from "../src/data";
 import { intentInfo } from "../src/ui/text";
 import { withHand } from "./helpers";
+const amt = (id: string, i = 0) => (C.cards[id]!.effects[i] as { amount: number }).amount;
+const REACAO = (id: string) => (C.reactions[id]!.effects[0] as { amount: number }).amount;
 
 function open(opts: { encounter?: string; kind?: "normal" | "elite" | "boss"; mods?: ReturnType<typeof activeModifiers>; seed?: number } = {}): CombatState {
   const s = createCombat(C, { seed: opts.seed ?? 3, character: "mago", encounter: opts.encounter ?? "ogro", kind: opts.kind, relics: [], modifiers: opts.mods }).state;
@@ -29,21 +31,21 @@ describe("Maga: reações proporcionais", () => {
     let s = open();
     s.enemies[0]!.statuses = { burn: 9 };
     const a = play(s, "brisa-gelida"); // Gelado 4 reage com Brasa 9: 8 + 9 + 4 = 21 (e o golpe de 5)
-    expect(a.state.enemies[0]!.hp).toBe(100 - 5 - 21);
+    expect(a.state.enemies[0]!.hp).toBe(100 - amt("brisa-gelida") - (REACAO("vapor") + 9 + amt("brisa-gelida", 1)));
     s = open();
     s.enemies[0]!.statuses = { burn: 1 };
-    expect(play(s, "brisa-gelida").state.enemies[0]!.hp).toBe(100 - 5 - (8 + 1 + 4));
+    expect(play(s, "brisa-gelida").state.enemies[0]!.hp).toBe(100 - amt("brisa-gelida") - (REACAO("vapor") + 1 + amt("brisa-gelida", 1)));
   });
 
   it("Explosão atinge todos com 4 + contadores; Estilhaço 8 + contadores e 2 de Vulnerável", () => {
     const s = open({ encounter: "slime-e-morcego" });
     s.enemies[0]!.statuses = { burn: 6 };
     const e = play(s, "carga-estatica"); // Choque 4 + Brasa 6
-    expect(e.state.enemies.map((x) => x.hp)).toEqual([100 - (4 + 6 + 4), 100 - (4 + 6 + 4)]);
+    expect(e.state.enemies.map((x) => x.hp)).toEqual([100 - (REACAO("explosao") + 6 + amt("carga-estatica")), 100 - (REACAO("explosao") + 6 + amt("carga-estatica"))]);
     const t = open();
     t.enemies[0]!.statuses = { shock: 5 };
     const r = play(t, "brisa-gelida"); // golpe 5 + 5 do Choque, depois 8 + 5 + 4
-    expect(r.state.enemies[0]!.hp).toBe(100 - (5 + 5) - (8 + 5 + 4));
+    expect(r.state.enemies[0]!.hp).toBe(100 - (amt("brisa-gelida") + 5) - (REACAO("estilhaco") + 5 + amt("brisa-gelida", 1)));
     expect(st(r.state, 0, "vulnerable")).toBe(2);
   });
 });
@@ -64,8 +66,8 @@ describe("Maga: Congelado", () => {
   it("4 de Gelado ainda não congela (limite 5); com Brasa no alvo é reação, não congelamento", () => {
     const s = open();
     expect(st(play(s, "brisa-gelida").state, 0, "frozen")).toBe(0);
-    s.enemies[0]!.statuses = { chill: 1 };
-    expect(st(play(s, "brisa-gelida").state, 0, "frozen")).toBe(1); // 1 + 4 = 5
+    s.enemies[0]!.statuses = { chill: 5 - amt("brisa-gelida", 1) };
+    expect(st(play(s, "brisa-gelida").state, 0, "frozen")).toBe(1); // completa 5
     const t = open();
     t.enemies[0]!.statuses = { burn: 2, chill: 5 };
     expect(st(play(t, "brisa-gelida").state, 0, "frozen")).toBe(0);
@@ -77,8 +79,8 @@ describe("Maga: Congelado", () => {
       s.enemies[0]!.statuses = { chill: n };
       return st(play(s, "brisa-gelida").state, 0, "frozen");
     };
-    expect(boss(4)).toBe(0); // 4 + 4 = 8
-    expect(boss(5)).toBe(1); // 5 + 4 = 9
+    expect(boss(8 - amt("brisa-gelida", 1))).toBe(0); // soma 8
+    expect(boss(9 - amt("brisa-gelida", 1))).toBe(1); // soma 9
   });
 
   it("a intenção mostra que o inimigo está congelado", () => {
@@ -145,17 +147,18 @@ describe("Maga: árvore de talentos", () => {
   it("talentos de dados: Chama Viva (+1 Brasa) e Frio Cortante (+1 Gelado, que já congela com 5)", () => {
     const m = comTalentos({ "mg-chama-viva": 1, "mg-frio-cortante": 1 });
     const s = open({ mods: m });
-    expect(st(play(s, "chama").state, 0, "burn")).toBe(6);
-    expect(st(play(s, "brisa-gelida").state, 0, "frozen")).toBe(1); // 4 + 1 = 5
-    expect(st(play(open(), "brisa-gelida").state, 0, "chill")).toBe(4);
+    expect(st(play(s, "chama").state, 0, "burn")).toBe(amt("chama", 1) + 1);
+    s.enemies[0]!.statuses = { chill: 4 - amt("brisa-gelida", 1) };
+    expect(st(play(s, "brisa-gelida").state, 0, "frozen")).toBe(1); // completa 5 com o +1
+    expect(st(play(open(), "brisa-gelida").state, 0, "chill")).toBe(amt("brisa-gelida", 1));
   });
 
   it("Coração de Fogo: a Brasa não cai no turno do inimigo em que foi aplicada", () => {
     const s = open({ mods: comTalentos({ "mg-coracao-de-fogo": 1 }) });
     const a = play(s, "chama").state;
-    expect(st(endTurn(C, a).state, 0, "burn")).toBe(5);
+    expect(st(endTurn(C, a).state, 0, "burn")).toBe(amt("chama", 1));
     const sem = play(open(), "chama").state;
-    expect(st(endTurn(C, sem).state, 0, "burn")).toBe(4);
+    expect(st(endTurn(C, sem).state, 0, "burn")).toBe(amt("chama", 1) - 1);
   });
 
   it("todos os talentos da Maga têm efeito e vivem num ramo (ou no tronco)", () => {

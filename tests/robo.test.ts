@@ -146,9 +146,9 @@ describe("robô: bloqueio nas recompensas", () => {
   it("o bloqueio útil por turno é limitado pelo dano médio do ato", () => {
     const d = danoMedioDoAto(C, 1).ponderado;
     const v = (id: string) => staticCardValue(C.cards[id]!, 6, { content: C, deck: [], ato: 1 });
-    expect(v("defesa")).toBeCloseTo(5 / 2, 5); // 5 de bloqueio, custo 1
+    expect(v("defesa")).toBeCloseTo((C.cards["defesa"]!.effects[0] as { amount: number }).amount / 2, 5); // o bloqueio da Defesa, custo 1
     expect(d).toBeGreaterThan(14);
-    expect(v("muro-de-gelo")).toBeCloseTo(Math.min(16, d) / 3, 5); // 16 de bloqueio, custo 2
+    expect(v("muro-de-gelo")).toBeCloseTo(Math.min((C.cards["muro-de-gelo"]!.effects[0] as { amount: number }).amount, d) / 3, 5); // o bloqueio do Muro, custo 2
   });
 
   it("mitiga: Fraco nos inimigos e remover Vulnerável valem por uma fração do dano médio", () => {
@@ -164,11 +164,12 @@ describe("robô: bloqueio nas recompensas", () => {
 
 describe("sim: experimentos e se (--hp e --cura-fogueira)", () => {
   it("--hp muda só a vida máxima inicial daquele personagem, sem tocar nos dados", () => {
+    const HP_MAGO_ORIGINAL = C.characters["mago"]!.maxHp;
     const v = comVariacao(C, "mago", { hp: 80 });
     expect(createRun(v, { seed: 1, character: "mago" }).maxHp).toBe(80);
     expect(createRun(v, { seed: 1, character: "elfa" }).maxHp).toBe(C.characters["elfa"]!.maxHp);
-    expect(C.characters["mago"]!.maxHp).toBe(78); // o original não muda
-    expect(createRun(C, { seed: 1, character: "mago" }).maxHp).toBe(78);
+    expect(C.characters["mago"]!.maxHp).toBe(HP_MAGO_ORIGINAL); // o original não muda
+    expect(createRun(C, { seed: 1, character: "mago" }).maxHp).toBe(HP_MAGO_ORIGINAL);
   });
 
   it("--cura-fogueira troca a fração do ato 1 (30% nos dados) e só dele", () => {

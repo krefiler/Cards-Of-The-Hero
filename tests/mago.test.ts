@@ -12,6 +12,11 @@ import { Game } from "../src/ui/game";
 import { HAND_Y, SELECT_DETAIL, characterTileRect, handRects, type Rect } from "../src/ui/layout";
 import { applyEvent, finishBatch, initialView, snapView } from "../src/ui/view";
 import { withHand } from "./helpers";
+const amt = (id: string, i = 0) => (C.cards[id]!.effects[i] as { amount: number }).amount;
+const REACAO = (id: string) => (C.reactions[id]!.effects[0] as { amount: number }).amount;
+const VAPOR_SOPRO_BRISA = REACAO("vapor") + amt("sopro-ardente", 1) + amt("brisa-gelida", 1);
+const HP_GUERREIRO = C.characters["guerreiro"]!.maxHp;
+const HP_MAGO = C.characters["mago"]!.maxHp;
 
 const RELIC = ["cristal-arcano"];
 
@@ -44,7 +49,7 @@ describe("a Maga: personagem, relíquia inicial e baralho", () => {
     expect(mago.name).toBe("Maga");
     expect(mago.description).toBe("Elementos e reações: acumule Brasa, Gelo e Choque no alvo e detone tudo de uma vez.");
     expect(mago.ressonancia).toBe(true);
-    expect([mago.maxHp, mago.maxEnergy, mago.handSize]).toEqual([78, 3, 5]);
+    expect([mago.maxHp, mago.maxEnergy, mago.handSize]).toEqual([65, 3, 5]);
     const count = (id: string) => mago.starterDeck.filter((c) => c === id).length;
     expect(mago.starterDeck).toHaveLength(10);
     expect([count("centelha"), count("barreira-arcana"), count("chama"), count("brisa-gelida"), count("faisca")]).toEqual([2, 5, 1, 1, 1]);
@@ -85,32 +90,32 @@ describe("a Maga: personagem, relíquia inicial e baralho", () => {
 
   // id, tipo, raridade, custo, custo melhorado, efeitos, efeitos melhorados, palavras-chave
   const TABLE: [string, string, string, number, number, string, string, string?][] = [
-    ["centelha", "attack", "basic", 1, 1, "d7", "d9"],
-    ["barreira-arcana", "skill", "basic", 1, 1, "b9", "b12"],
-    ["chama", "attack", "basic", 1, 1, "d5 burn5", "d6 burn6"],
-    ["brisa-gelida", "attack", "basic", 1, 1, "d5 chill4", "d6 chill5"],
-    ["faisca", "attack", "basic", 0, 0, "d4 shock1", "d5 shock2"],
+    ["centelha", "attack", "basic", 1, 1, "d5", "d7"],
+    ["barreira-arcana", "skill", "basic", 1, 1, "b7", "b9"],
+    ["chama", "attack", "basic", 1, 1, "d5 burn4", "d6 burn5"],
+    ["brisa-gelida", "attack", "basic", 1, 1, "d5 chill3", "d6 chill4"],
+    ["faisca", "attack", "basic", 0, 0, "d3 shock1", "d5 shock2"],
     ["pulso-arcano", "attack", "common", 1, 1, "d7+7 draw1? spend:resonance2", "d9+9 draw1? spend:resonance2"],
     ["escudo-de-mana", "skill", "common", 1, 1, "b9 b9? spend:resonance2", "b11 b11? spend:resonance2"],
     ["concentracao", "skill", "common", 0, 0, "draw2 discard1", "draw3 discard1"],
     ["canalizar-ressonancia", "skill", "uncommon", 1, 0, "resonance3", "resonance3", "exhaust"],
     ["explosao-de-mana", "attack", "uncommon", 2, 2, "d10+10 spend:resonance4", "d13+13 spend:resonance4"],
-    ["bola-de-fogo", "attack", "common", 2, 2, "d12 burn5", "d16 burn7"],
-    ["labareda", "attack", "common", 1, 1, "d7 burn2", "d8 burn3"],
-    ["sopro-ardente", "attack", "common", 1, 1, "d5 burn6", "d7 burn8"],
+    ["bola-de-fogo", "attack", "common", 2, 2, "d10 burn5", "d13 burn7"],
+    ["labareda", "attack", "common", 1, 1, "d6 burn2", "d8 burn3"],
+    ["sopro-ardente", "attack", "common", 1, 1, "d5 burn5", "d7 burn8"],
     ["combustao", "attack", "uncommon", 1, 1, "d0=burn*3", "d0=burn*4"],
     ["aura-flamejante", "power", "uncommon", 1, 0, "flameAura1", "flameAura1"],
     ["inferno", "attack", "rare", 3, 3, "d7x3 burn2", "d9x3 burn2", "exhaust"],
-    ["lanca-de-gelo", "attack", "common", 1, 1, "d8 chill4", "d10 chill5"],
-    ["armadura-de-gelo", "skill", "common", 1, 1, "b11 chill3*", "b14 chill3*"],
+    ["lanca-de-gelo", "attack", "common", 1, 1, "d7 chill4", "d10 chill5"],
+    ["armadura-de-gelo", "skill", "common", 1, 1, "b9 chill3*", "b12 chill3*"],
     ["nevasca", "attack", "common", 2, 2, "d6 chill4", "d8 chill5"],
     ["geada-profunda", "skill", "uncommon", 0, 0, "double:chill", "chill2 double:chill"],
-    ["muro-de-gelo", "skill", "uncommon", 2, 2, "b16", "b20", "retain"],
+    ["muro-de-gelo", "skill", "uncommon", 2, 2, "b13", "b17", "retain"],
     ["era-glacial", "skill", "rare", 3, 2, "chill6* b18", "chill6* b18", "exhaust"],
-    ["raio-condutor", "attack", "common", 1, 1, "d6 d6r?", "d9 d9r?"],
-    ["cadeia-de-raios", "attack", "common", 1, 1, "d6x2r/shock1", "d8x2r/shock1"],
+    ["raio-condutor", "attack", "common", 1, 1, "d5 d6r?", "d9 d9r?"],
+    ["cadeia-de-raios", "attack", "common", 1, 1, "d5x2r/shock1", "d8x2r/shock1"],
     ["carga-estatica", "skill", "common", 1, 1, "shock4", "shock6"],
-    ["trovao", "attack", "uncommon", 2, 2, "d14 shock3", "d18 shock3"],
+    ["trovao", "attack", "uncommon", 2, 2, "d12 shock3", "d15 shock3"],
     ["sobrecarga", "power", "uncommon", 1, 0, "overload1", "overload1"],
     ["tempestade", "attack", "rare", 3, 3, "d8x2 shock1", "d12x2 shock1"],
     ["convergencia", "skill", "rare", 1, 0, "burn2 chill2 shock2", "burn2 chill2 shock2", "exhaust"],
@@ -190,14 +195,14 @@ describe("Queimar", () => {
     let s = hand(open("ogro"), ["chama", "brisa-gelida"]);
     s.player.statuses = { flameAura: 1 };
     s = play(s, "chama").state;
-    expect(status(s, 0, "burn")).toBe(6);
+    expect(status(s, 0, "burn")).toBe(amt("chama", 1) + 1);
     s = play(s, "brisa-gelida").state; // Gelado não ganha o bônus (e reage, mas isso é outro teste)
     expect(status(s, 0, "chill")).toBe(0);
     s = open("ogro");
     s.player.statuses = { flameAura: 2 };
     s = play(hand(s, ["sopro-ardente"]), "sopro-ardente").state;
-    expect(status(s, 0, "burn")).toBe(8);
-    expect(status(play(hand(open("ogro"), ["sopro-ardente"]), "sopro-ardente").state, 0, "burn")).toBe(6);
+    expect(status(s, 0, "burn")).toBe(amt("sopro-ardente", 1) + 2);
+    expect(status(play(hand(open("ogro"), ["sopro-ardente"]), "sopro-ardente").state, 0, "burn")).toBe(amt("sopro-ardente", 1));
   });
 });
 
@@ -237,7 +242,7 @@ describe("Gelado", () => {
   it("empilha, e Geada Profunda dobra o que o alvo já tem (sem Gelado, nada acontece)", () => {
     let s = hand(open("ogro"), ["brisa-gelida", "geada-profunda"]);
     s = play(s, "brisa-gelida").state;
-    expect(status(s, 0, "chill")).toBe(4);
+    expect(status(s, 0, "chill")).toBe(amt("brisa-gelida", 1));
     s = play(s, "geada-profunda").state;
     expect(status(s, 0, "chill")).toBe(0); // 8 passa do limite de Gelado 5+: congela e zera
     expect(status(s, 0, "frozen")).toBe(1);
@@ -256,12 +261,12 @@ describe("Choque", () => {
     s = play(s, "carga-estatica").state;
     expect(status(s, 0, "shock")).toBe(4);
     const r = play(s, "centelha");
-    expect(r.events).toContainEqual(expect.objectContaining({ type: "damage", target: 0, amount: 11 }));
-    expect(hp(r.state)).toBe(29);
+    expect(r.events).toContainEqual(expect.objectContaining({ type: "damage", target: 0, amount: amt("centelha") + 4 }));
+    expect(hp(r.state)).toBe(40 - (amt("centelha") + 4));
     expect(status(r.state, 0, "shock")).toBe(0);
     expect(kinds(r.events, "status")).toContainEqual({ type: "status", target: 0, status: "shock", amount: -4, total: 0 });
     // o golpe seguinte volta ao normal
-    expect(hp(play(r.state, "centelha").state)).toBe(22);
+    expect(hp(play(r.state, "centelha").state)).toBe(hp(r.state) - amt("centelha"));
   });
 
   it("só o primeiro golpe de uma carta de vários golpes recebe o bônus", () => {
@@ -320,9 +325,9 @@ describe("Impulso (Meditar) e as outras cartas neutras", () => {
 
   it("as cartas de área aplicam o elemento a todos os inimigos vivos", () => {
     const lab = play(hand(open("slime-e-morcego"), ["labareda"]), "labareda").state;
-    expect([hp(lab, 0), hp(lab, 1), status(lab, 0, "burn"), status(lab, 1, "burn")]).toEqual([33, 33, 2, 2]);
+    expect([hp(lab, 0), hp(lab, 1), status(lab, 0, "burn"), status(lab, 1, "burn")]).toEqual([40 - amt("labareda"), 40 - amt("labareda"), 2, 2]);
     const gelo = play(hand(open("slime-e-morcego"), ["armadura-de-gelo"]), "armadura-de-gelo").state;
-    expect([gelo.player.block, status(gelo, 0, "chill"), status(gelo, 1, "chill")]).toEqual([11, 3, 3]);
+    expect([gelo.player.block, status(gelo, 0, "chill"), status(gelo, 1, "chill")]).toEqual([amt("armadura-de-gelo"), 3, 3]);
     const era = play(hand(open("slime-e-morcego"), ["era-glacial"], 3), "era-glacial").state;
     expect([era.player.block, status(era, 0, "chill"), status(era, 1, "chill"), era.exhaustPile.length]).toEqual([18, 0, 0, 1]); // Gelado 6 sem outro elemento congela todos
     expect([status(era, 0, "frozen"), status(era, 1, "frozen")]).toEqual([1, 1]);
@@ -347,7 +352,7 @@ describe("reações elementais", () => {
   it("Vapor (Brasa + Gelado): 8 + os dois contadores consumidos, ao alvo", () => {
     const { state, events } = apply(open("slime-e-morcego"), "sopro-ardente", "brisa-gelida");
     // Brisa causa 3 e depois aplica Gelado, que reage com o Queimar
-    expect(hp(state, 0)).toBe(40 - 5 - 5 - (8 + 6 + 4));
+    expect(hp(state, 0)).toBe(40 - amt("sopro-ardente") - amt("brisa-gelida") - VAPOR_SOPRO_BRISA);
     expect([status(state, 0, "burn"), status(state, 0, "chill")]).toEqual([0, 0]);
     expect(kinds(events, "reaction")).toEqual([{ type: "reaction", id: "vapor", name: "Vapor", target: 0 }]);
     expect(hp(state, 1)).toBe(40);
@@ -355,7 +360,7 @@ describe("reações elementais", () => {
 
   it("a ordem não importa: Gelado primeiro, Queimar depois, é o mesmo Vapor", () => {
     const { state, events } = apply(open("slime-e-morcego"), "brisa-gelida", "sopro-ardente");
-    expect(hp(state, 0)).toBe(40 - 5 - 5 - 18);
+    expect(hp(state, 0)).toBe(40 - amt("sopro-ardente") - amt("brisa-gelida") - VAPOR_SOPRO_BRISA);
     expect(kinds(events, "reaction").map((e) => e.type === "reaction" && e.id)).toEqual(["vapor"]);
     expect([status(state, 0, "burn"), status(state, 0, "chill")]).toEqual([0, 0]);
   });
@@ -363,7 +368,7 @@ describe("reações elementais", () => {
   it("Explosão (Brasa + Choque): 4 + os dois contadores, a todos os inimigos vivos", () => {
     const { state, events } = apply(open("slime-e-morcego"), "sopro-ardente", "carga-estatica");
     expect(kinds(events, "reaction")).toEqual([{ type: "reaction", id: "explosao", name: "Explosão", target: 0 }]);
-    expect([hp(state, 0), hp(state, 1)]).toEqual([40 - 5 - 14, 40 - 14]);
+    expect([hp(state, 0), hp(state, 1)]).toEqual([40 - amt("sopro-ardente") - (REACAO("explosao") + amt("sopro-ardente", 1) + amt("carga-estatica")), 40 - (REACAO("explosao") + amt("sopro-ardente", 1) + amt("carga-estatica"))]);
     expect([status(state, 0, "burn"), status(state, 0, "shock")]).toEqual([0, 0]);
   });
 
@@ -371,13 +376,13 @@ describe("reações elementais", () => {
     const s = open("slime-e-morcego");
     s.enemies[1]!.hp = 0;
     const { state } = apply(s, "carga-estatica", "sopro-ardente");
-    expect([hp(state, 0), hp(state, 1)]).toEqual([40 - 9 - 14, 0]);
+    expect([hp(state, 0), hp(state, 1)]).toEqual([40 - (amt("sopro-ardente") + amt("carga-estatica")) - (REACAO("explosao") + amt("sopro-ardente", 1) + amt("carga-estatica")), 0]);
   });
 
   it("Estilhaço (Gelado + Choque): 8 + os dois contadores ao alvo, e 2 de Vulnerável", () => {
     const { state, events } = apply(open("slime-e-morcego"), "lanca-de-gelo", "carga-estatica");
     expect(kinds(events, "reaction")).toEqual([{ type: "reaction", id: "estilhaco", name: "Estilhaço", target: 0 }]);
-    expect(hp(state, 0)).toBe(40 - 8 - (8 + 4 + 4));
+    expect(hp(state, 0)).toBe(40 - amt("lanca-de-gelo") - (REACAO("estilhaco") + amt("lanca-de-gelo", 1) + amt("carga-estatica")));
     expect(status(state, 0, "vulnerable")).toBe(2);
     expect([status(state, 0, "chill"), status(state, 0, "shock")]).toEqual([0, 0]);
     expect(hp(state, 1)).toBe(40);
@@ -416,7 +421,7 @@ describe("reações elementais", () => {
     const { state, events } = apply(s, "centelha", "centelha");
     expect(status(state, 0, "shock")).toBe(0);
     const hits = events.filter((e) => e.type === "damage") as { amount: number }[];
-    expect(hits.map((e) => e.amount)).toEqual([7 + 3, 7]); // o segundo golpe já não tem Choque
+    expect(hits.map((e) => e.amount)).toEqual([amt("centelha") + 3, amt("centelha")]); // o segundo golpe já não tem Choque
   });
 
   it("consome os dois status por inteiro, não só a parte aplicada", () => {
@@ -428,7 +433,7 @@ describe("reações elementais", () => {
 
   it("o mesmo elemento só empilha: sem reação", () => {
     const { state, events } = apply(open("ogro"), "sopro-ardente", "sopro-ardente");
-    expect(status(state, 0, "burn")).toBe(12);
+    expect(status(state, 0, "burn")).toBe(2 * amt("sopro-ardente", 1));
     expect(kinds(events, "reaction")).toHaveLength(0);
   });
 
@@ -436,7 +441,7 @@ describe("reações elementais", () => {
     const r = play(hand(open("slime-e-morcego"), ["convergencia"]), "convergencia");
     expect(kinds(r.events, "reaction").map((e) => e.type === "reaction" && e.id)).toEqual(["vapor"]);
     expect([status(r.state, 0, "burn"), status(r.state, 0, "chill"), status(r.state, 0, "shock")]).toEqual([0, 0, 2]);
-    expect(hp(r.state, 0)).toBe(40 - (8 + 2 + 2));
+    expect(hp(r.state, 0)).toBe(40 - (REACAO("vapor") + 2 + 2));
     expect(r.state.exhaustPile).toHaveLength(1);
   });
 
@@ -450,7 +455,7 @@ describe("reações elementais", () => {
     const s = open("slime-e-morcego");
     s.enemies[0]!.statuses = { vulnerable: 3 };
     const { state } = apply(s, "sopro-ardente", "brisa-gelida");
-    expect(hp(state, 0)).toBe(40 - 7 - 7 - 18); // Sopro (5) e Brisa (5) com Vulnerável viram 7 e 7; a reação continua 18
+    expect(hp(state, 0)).toBe(40 - Math.floor(amt("sopro-ardente") * 1.5) - Math.floor(amt("brisa-gelida") * 1.5) - VAPOR_SOPRO_BRISA); // os golpes crescem com Vulnerável; a reação não
   });
 
   it("sem reações nos dados, os elementos convivem (nada é consumido)", () => {
@@ -460,7 +465,7 @@ describe("reações elementais", () => {
     let s = createCombat(none, { seed: 3, character: "mago", encounter: "ogro" }).state;
     s = playCard(none, hand(s, ["sopro-ardente", "brisa-gelida"]), 0, 0).state;
     s = playCard(none, s, 0, 0).state;
-    expect([status(s, 0, "burn"), status(s, 0, "chill")]).toEqual([6, 4]);
+    expect([status(s, 0, "burn"), status(s, 0, "chill")]).toEqual([amt("sopro-ardente", 1), amt("brisa-gelida", 1)]);
   });
 });
 
@@ -481,7 +486,7 @@ describe("gancho 'ao aplicar status'", () => {
     const h = hand(s, ["brisa-gelida", "pulso-arcano", "pulso-arcano", "pulso-arcano"]);
     const handBefore = h.hand.length;
     const r = play(h, "brisa-gelida");
-    expect(hp(r.state)).toBe(40 - 5 - 22); // (8 + 3 + 4) × 1,5
+    expect(hp(r.state)).toBe(40 - amt("brisa-gelida") - Math.floor((REACAO("vapor") + 3 + amt("brisa-gelida", 1)) * 1.5)); // (base + Brasa + Gelado) × 1,5
     // 1 carta jogada, 2 do Cristal Arcano e 1 do Mestre dos Elementos
     expect(r.state.hand.length).toBe(handBefore - 1 + 2 + 1);
   });
@@ -491,7 +496,7 @@ describe("gancho 'ao aplicar status'", () => {
     s.player.statuses = { elementalist: 1 };
     const r = play(hand(s, ["sopro-ardente", "carga-estatica"]), "sopro-ardente");
     const r2 = play(r.state.hand.length > 0 ? withHand(r.state, ["carga-estatica"], 9) : r.state, "carga-estatica");
-    expect([hp(r2.state, 0), hp(r2.state, 1)]).toEqual([40 - 5 - 21, 40 - 21]);
+    expect([hp(r2.state, 0), hp(r2.state, 1)]).toEqual([40 - amt("sopro-ardente") - Math.floor((REACAO("explosao") + amt("sopro-ardente", 1) + amt("carga-estatica")) * 1.5), 40 - Math.floor((REACAO("explosao") + amt("sopro-ardente", 1) + amt("carga-estatica")) * 1.5)]);
   });
 });
 
@@ -538,8 +543,8 @@ describe("dano a um inimigo aleatório (Cadeia de Raios)", () => {
       expect(dmg).toHaveLength(2);
       const alvos = dmg.map((e) => (e.type === "damage" ? e.target : -1));
       const mesmo = alvos[0] === alvos[1];
-      expect(dmg.map((e) => (e.type === "damage" ? e.amount : 0))).toEqual([6, mesmo ? 7 : 6]);
-      expect(hp(r.state, 0) + hp(r.state, 1)).toBe(80 - (mesmo ? 13 : 12));
+      expect(dmg.map((e) => (e.type === "damage" ? e.amount : 0))).toEqual([amt("cadeia-de-raios"), mesmo ? amt("cadeia-de-raios") + 1 : amt("cadeia-de-raios")]);
+      expect(hp(r.state, 0) + hp(r.state, 1)).toBe(80 - (mesmo ? 2 * amt("cadeia-de-raios") + 1 : 2 * amt("cadeia-de-raios")));
       hits.add(alvos.join(","));
     }
     expect([...hits].sort()).toEqual(["0,0", "0,1", "1,0", "1,1"]);
@@ -562,11 +567,11 @@ describe("dano a um inimigo aleatório (Cadeia de Raios)", () => {
     const s = open("slime-e-morcego");
     s.enemies[0]!.hp = 0;
     const r = play(hand(s, ["cadeia-de-raios"]), "cadeia-de-raios");
-    expect([hp(r.state, 0), hp(r.state, 1)]).toEqual([0, 27]);
+    expect([hp(r.state, 0), hp(r.state, 1)]).toEqual([0, 40 - (2 * amt("cadeia-de-raios") + 1)]);
     for (let seed = 1; seed <= 30; seed++) {
-      const t = open("slime-e-morcego", { seed, hp: 6 });
+      const t = open("slime-e-morcego", { seed, hp: amt("cadeia-de-raios") });
       const out = play(hand(t, ["cadeia-de-raios"]), "cadeia-de-raios").state;
-      // com 6 de vida cada, os dois golpes nunca matam o mesmo inimigo duas vezes
+      // com vida igual ao dano de cada golpe, os dois golpes nunca matam o mesmo inimigo duas vezes
       expect(out.enemies.filter((e) => e.hp === 0).length).toBeGreaterThanOrEqual(1);
       expect(kinds(play(hand(open("slime-e-morcego", { seed, hp: 6 }), ["cadeia-de-raios"]), "cadeia-de-raios").events, "death").length).toBeLessThanOrEqual(2);
     }
@@ -574,7 +579,7 @@ describe("dano a um inimigo aleatório (Cadeia de Raios)", () => {
 
   it("com um inimigo só, os dois golpes vão nele", () => {
     const r = play(hand(open("ogro"), ["cadeia-de-raios"]), "cadeia-de-raios");
-    expect(hp(r.state)).toBe(27); // 6 e depois 7 (o Choque do primeiro golpe)
+    expect(hp(r.state)).toBe(40 - (2 * amt("cadeia-de-raios") + 1)); // o golpe e depois o golpe + 1 (o Choque do primeiro golpe)
   });
 
   it("não precisa de alvo: a carta é jogada sem escolher inimigo", () => {
@@ -587,7 +592,7 @@ describe("dano a um inimigo aleatório (Cadeia de Raios)", () => {
     const s = open("ogro");
     s.enemies[0]!.statuses = { shock: 5 };
     const dmg = kinds(play(hand(s, ["cadeia-de-raios"]), "cadeia-de-raios").events, "damage");
-    expect(dmg.map((e) => e.type === "damage" && e.amount)).toEqual([11, 6]); // o Choque gasto uma vez por carta; o 1 aplicado pelo 1º golpe fica para a próxima
+    expect(dmg.map((e) => e.type === "damage" && e.amount)).toEqual([amt("cadeia-de-raios") + 5, amt("cadeia-de-raios")]); // o Choque gasto uma vez por carta; o 1 aplicado pelo 1º golpe fica para a próxima
   });
 });
 
@@ -786,9 +791,9 @@ describe("validação: reações e efeitos novos", () => {
 
   it("as três reações do documento estão nos dados: base + soma dos contadores consumidos", () => {
     expect(Object.values(C.reactions).map((r) => [r.id, [...r.elements].sort(), r.target, r.effects, r.somaContadores])).toEqual([
-      ["vapor", ["burn", "chill"], "target", [{ type: "damage", amount: 8, raw: true }], true],
-      ["explosao", ["burn", "shock"], "allEnemies", [{ type: "damage", amount: 4, raw: true }], true],
-      ["estilhaco", ["chill", "shock"], "target", [{ type: "damage", amount: 8, raw: true }, { type: "applyStatus", status: "vulnerable", amount: 2 }], true],
+      ["vapor", ["burn", "chill"], "target", [{ type: "damage", amount: 5, raw: true }], true],
+      ["explosao", ["burn", "shock"], "allEnemies", [{ type: "damage", amount: 2, raw: true }], true],
+      ["estilhaco", ["chill", "shock"], "target", [{ type: "damage", amount: 5, raw: true }, { type: "applyStatus", status: "vulnerable", amount: 2 }], true],
     ]);
   });
 });
@@ -799,8 +804,8 @@ describe("seleção de personagem (motor)", () => {
   it("cada personagem começa a run com a vida, o baralho e a relíquia dele", () => {
     const g = createRun(C, { seed: 1, character: "guerreiro" });
     const m = createRun(C, { seed: 1, character: "mago" });
-    expect([g.character, g.hp, g.maxHp, g.relics]).toEqual(["guerreiro", 92, 92, ["ombreira-do-veterano"]]);
-    expect([m.character, m.hp, m.maxHp, m.relics]).toEqual(["mago", 78, 78, ["cristal-arcano"]]);
+    expect([g.character, g.hp, g.maxHp, g.relics]).toEqual(["guerreiro", HP_GUERREIRO, HP_GUERREIRO, ["ombreira-do-veterano"]]);
+    expect([m.character, m.hp, m.maxHp, m.relics]).toEqual(["mago", HP_MAGO, HP_MAGO, ["cristal-arcano"]]);
     expect(g.deck.map((c) => c.id)).toEqual(C.characters["guerreiro"]!.starterDeck);
     expect(m.deck.map((c) => c.id)).toEqual(C.characters["mago"]!.starterDeck);
     expect(m.deck).toHaveLength(10);
@@ -820,9 +825,9 @@ describe("seleção de personagem (motor)", () => {
     const { combatOptions } = await import("../src/engine");
     const run = { ...createRun(C, { seed: 1, character: "mago" }), position: { floor: 1, index: 0 }, path: [{ floor: 1, index: 0 }], phase: "combat" as const };
     const opts = combatOptions(C, run);
-    expect([opts.character, opts.hp, opts.maxHp, opts.relics]).toEqual(["mago", 78, 78, ["cristal-arcano"]]);
+    expect([opts.character, opts.hp, opts.maxHp, opts.relics]).toEqual(["mago", HP_MAGO, HP_MAGO, ["cristal-arcano"]]);
     const s = createCombat(C, opts).state;
-    expect(s.player.maxHp).toBe(78);
+    expect(s.player.maxHp).toBe(HP_MAGO);
     expect([...s.drawPile, ...s.hand].map((c) => c.id).sort()).toEqual([...C.characters["mago"]!.starterDeck].sort());
   });
 
@@ -869,10 +874,10 @@ describe("tela de escolha do personagem", () => {
     const app = newApp();
     app.pointerMove(...center(1));
     expect(app.hoverCharacter).toBe(1);
-    expect(app.infoLines()[0]).toMatch(/^Maga: 78 PV, 10 cartas/);
+    expect(app.infoLines()[0]).toMatch(new RegExp(`^Maga: ${HP_MAGO} PV, 10 cartas`));
     expect(app.infoLines()[1]).toContain("Cristal Arcano");
     app.pointerMove(...center(0));
-    expect(app.infoLines()[0]).toMatch(/^Guerreiro: 92 PV, 10 cartas/);
+    expect(app.infoLines()[0]).toMatch(new RegExp("^Guerreiro: " + HP_GUERREIRO + " PV, 10 cartas"));
     expect(app.infoLines()[1]).toContain("Ombreira do Veterano");
     app.pointerMove(0, 0);
     expect(app.hoverCharacter).toBe(-1);
@@ -883,12 +888,12 @@ describe("tela de escolha do personagem", () => {
     g.pointerDown(...center(0));
     expect(g.screen).toBe("select");
     g.keyDown("Enter");
-    expect([g.screen, g.run.character, g.run.hp, g.run.relics]).toEqual(["map", "guerreiro", 92, ["ombreira-do-veterano"]]);
+    expect([g.screen, g.run.character, g.run.hp, g.run.relics]).toEqual(["map", "guerreiro", HP_GUERREIRO, ["ombreira-do-veterano"]]);
     const m = newApp();
     m.pointerDown(...center(1));
     expect(m.selected).toBe(1);
     m.keyDown("Enter");
-    expect([m.screen, m.run.character, m.run.hp, m.run.relics]).toEqual(["map", "mago", 78, ["cristal-arcano"]]);
+    expect([m.screen, m.run.character, m.run.hp, m.run.relics]).toEqual(["map", "mago", HP_MAGO, ["cristal-arcano"]]);
     expect(m.run.deck.map((c) => c.id)).toEqual(C.characters["mago"]!.starterDeck);
   });
 
@@ -1039,7 +1044,7 @@ describe("combate do Mago na tela", () => {
     snapView(view, s);
     let state = play(s, "sopro-ardente");
     for (const ev of state.events) applyEvent(view, ev, C);
-    expect(view.enemies[0]!.statuses).toEqual({ burn: 6 });
+    expect(view.enemies[0]!.statuses).toEqual({ burn: amt("sopro-ardente", 1) });
     state = play(state.state, "brisa-gelida");
     let banner = "";
     for (const ev of state.events) {

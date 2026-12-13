@@ -8,6 +8,7 @@ import {
   maxScrollRows, mapNodeAt, nodeCenter, nodeRect, potionChipRect, relicBarRect, rewardCardRect, shopCardRect, shopPotionRect,
   shopRelicRect,
 } from "../src/ui/layout";
+const HP_GUERREIRO = content.characters["guerreiro"]!.maxHp;
 
 const at = (r: { x: number; y: number }) => [r.x + 4, r.y + 4] as const;
 const newApp = (seed = 7) => new App(content, { seed, character: "guerreiro" }, () => 1234);
@@ -127,7 +128,7 @@ describe("fluxo: sala → combate → recompensa", () => {
     enter(app, "combat");
     const room = currentRoom(app.run)!;
     expect(app.game.encounter).toBe(room.encounter);
-    expect(app.game.state.player.hp).toBe(92);
+    expect(app.game.state.player.hp).toBe(HP_GUERREIRO);
     winFight(app);
     app.pointerDown(5, 5);
     expect(app.run.phase).toBe("reward");
@@ -191,7 +192,7 @@ describe("fluxo: sala → combate → recompensa", () => {
     app.pointerDown(5, 5);
     expect(app.screen).toBe("map");
     expect(app.run.seed).toBe(1234);
-    expect([app.run.fights, app.run.hp, app.run.position]).toEqual([0, 92, null]);
+    expect([app.run.fights, app.run.hp, app.run.position]).toEqual([0, HP_GUERREIRO, null]);
     expect(JSON.stringify(app.run.map)).not.toBe(oldMap);
   });
 
@@ -217,15 +218,15 @@ describe("tela da fogueira", () => {
     app.run.hp = 40;
     app.pointerMove(...at(CAMP_REST));
     expect(app.hoverButton).toBe("rest");
-    expect(app.infoLines()[0]).toContain("recupera 27 de vida");
+    expect(app.infoLines()[0]).toContain(`recupera ${Math.floor(HP_GUERREIRO * 0.3)} de vida`);
     app.pointerDown(...at(CAMP_REST));
-    expect(app.run.hp).toBe(67);
+    expect(app.run.hp).toBe(40 + Math.floor(HP_GUERREIRO * 0.3));
     expect(app.screen).toBe("map");
 
     const b = campApp();
     b.run.hp = 70;
     b.keyDown("r");
-    expect(b.run.hp).toBe(92);
+    expect(b.run.hp).toBe(Math.min(HP_GUERREIRO, 70 + Math.floor(HP_GUERREIRO * 0.3)));
   });
 
   it("melhorar: escolhe a carta, mostra a prévia e só confirma no botão", () => {
@@ -341,7 +342,7 @@ describe("chefe e fim da run pela tela", () => {
     const left = app.game.state.player.hp;
     app.pointerDown(5, 5);
     expect(app.screen).toBe("reward");
-    expect(app.run.hp).toBe(Math.min(92, left + 27)); // 30% de 92, arredondado para baixo
+    expect(app.run.hp).toBe(Math.min(HP_GUERREIRO, left + Math.floor(HP_GUERREIRO * 0.3))); // 30% da vida máxima, arredondado para baixo
     expect(app.run.reward!.cards.every((id) => content.cards[id]!.rarity === "rare")).toBe(true);
     expect(app.run.reward!.gold).toBeGreaterThanOrEqual(60);
     expect(app.run.gold).toBe(gold + app.run.reward!.gold);
@@ -887,7 +888,7 @@ describe("tela de evento", () => {
     toRoom(app, "event", "forja-abandonada");
     app.run = { ...app.run, deck: app.run.deck.map((c, i) => (i === 0 ? { ...c, id: "golpe+" } : c)) };
     app.keyDown("1");
-    expect(app.run.hp).toBe(84);
+    expect(app.run.hp).toBe(HP_GUERREIRO - 8);
     app.pointerDown(...at(gridRect(0)));
     expect(app.infoLines()[0]).toMatch(/não pode ser melhorada/);
     expect(app.run.event!.done).toBe(false);
@@ -1095,7 +1096,7 @@ describe("ver o baralho e quantas cartas já tem, na hora de escolher a recompen
   it("ownedCount conta as cópias da carta no baralho (a base e a melhorada)", () => {
     const app = newApp();
     expect(app.ownedCount("golpe")).toBe(4);
-    expect(app.ownedCount("defesa")).toBe(4);
+    expect(app.ownedCount("defesa")).toBe(5);
     expect(app.ownedCount("pancada")).toBe(0);
     app.run.deck[0]!.id = "golpe+";
     expect(app.ownedCount("golpe")).toBe(4); // a melhorada também conta

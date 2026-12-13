@@ -47,8 +47,8 @@ describe("dados do Ato 1 conforme o documento", () => {
     expect(C.acts[0]!.boss).toBe("rei-ogro");
   });
 
-  it("o Guerreiro tem 92 de vida", () => {
-    expect(C.characters["guerreiro"]!.maxHp).toBe(92);
+  it("o Guerreiro tem 79 de vida", () => {
+    expect(C.characters["guerreiro"]!.maxHp).toBe(79);
   });
 
   it("recompensas: ouro por tipo de sala e 30% de poção nas lutas comuns", () => {
@@ -360,9 +360,9 @@ describe("Rei Ogro: chefe em duas fases", () => {
 
   it("abaixo de 50%: a fase muda no meio do combate e a nova intenção é anunciada na hora", () => {
     const s = boss();
-    s.enemies[0]!.hp = 65;
+    s.enemies[0]!.hp = 64;
     expect(s.enemies[0]!.nextAction).toBe("golpe");
-    const r = hit(s); // 65 → 59
+    const r = hit(s); // 64 → 59
     const kinds = r.events.map((e) => e.type);
     expect(kinds).toContain("phase");
     expect(kinds.indexOf("phase")).toBeGreaterThan(kinds.indexOf("damage"));
@@ -374,7 +374,7 @@ describe("Rei Ogro: chefe em duas fases", () => {
 
   it("fase 2: ganha 3 de Força, depois 8 três vezes duas vezes e um golpe de 20, em ciclo de 3 turnos (com a Força)", () => {
     let s = boss();
-    s.enemies[0]!.hp = 65;
+    s.enemies[0]!.hp = 64;
     s = hit(s).state; // entra na fase 2
     const { events, state } = turns(s, 7);
     expect(acts(events)).toEqual(["furia", "rajada", "rajada", "golpe-demolidor", "rajada", "rajada", "golpe-demolidor"]);
@@ -385,7 +385,7 @@ describe("Rei Ogro: chefe em duas fases", () => {
 
   it("a fase só muda uma vez, mesmo com a vida cada vez mais baixa", () => {
     let s = boss();
-    s.enemies[0]!.hp = 65;
+    s.enemies[0]!.hp = 64;
     s = hit(s).state;
     s.enemies[0]!.hp = 10;
     const r = hit(s, 0);

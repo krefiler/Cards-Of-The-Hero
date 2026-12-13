@@ -42,7 +42,7 @@ describe("tela: jogar cartas", () => {
     const p = cardPoint(g, i);
     g.pointerMove(p.x, p.y);
     g.pointerDown(p.x, p.y);
-    expect(g.state.player.block).toBe(5);
+    expect(g.state.player.block).toBe(4); // Defesa
     expect(g.state.player.energy).toBe(2);
   });
 
@@ -58,7 +58,7 @@ describe("tela: jogar cartas", () => {
     const e = enemyRect(1, g.state.enemies.length);
     g.pointerDown(e.x + 5, e.y + 5);
     expect(g.selected).toBeNull();
-    expect(g.state.enemies[1]!.hp).toBe(14);
+    expect(g.state.enemies[1]!.hp).toBe(15);
     expect(g.state.enemies[0]!.hp).toBe(28);
   });
 
@@ -82,7 +82,7 @@ describe("tela: jogar cartas", () => {
     const i = idxOf(g, (id) => id === "golpe");
     const p = cardPoint(g, i);
     g.pointerDown(p.x, p.y);
-    expect(g.state.enemies[0]!.hp).toBe(14);
+    expect(g.state.enemies[0]!.hp).toBe(15);
   });
 
   it("carta sem energia suficiente é ignorada", () => {
@@ -98,7 +98,7 @@ describe("tela: jogar cartas", () => {
     const g = make("goblin-solo");
     const i = idxOf(g, (id) => id === "defesa");
     g.keyDown(String(i + 1));
-    expect(g.state.player.block).toBe(5);
+    expect(g.state.player.block).toBe(4); // Defesa
   });
 
   it("durante a animação a ação já foi decidida pelo motor, mas a tela ainda não terminou", () => {
@@ -106,11 +106,11 @@ describe("tela: jogar cartas", () => {
     const i = idxOf(g, (id) => id === "golpe");
     const p = cardPoint(g, i);
     g.pointerDown(p.x, p.y);
-    expect(g.state.enemies[0]!.hp).toBe(14); // motor: já resolvido
+    expect(g.state.enemies[0]!.hp).toBe(15); // motor: já resolvido
     expect(g.view.enemies[0]!.hp).toBe(20); // tela: ainda não animou
     expect(g.busy).toBe(true);
     g.update(100_000);
-    expect(g.view.enemies[0]!.hp).toBe(14);
+    expect(g.view.enemies[0]!.hp).toBe(15);
     expect(g.busy).toBe(false);
   });
 });

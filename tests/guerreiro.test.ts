@@ -5,6 +5,8 @@ import {
   type CombatEvent, type CombatState, type Modifier,
 } from "../src/engine";
 import { legacy as C } from "./fixtures/legacy";
+const amt = (id: string, i = 0) => (C.cards[id]!.effects[i] as { amount: number }).amount;
+const bonus = (id: string) => (C.cards[id]!.effects[0] as { bonus: { amount: number } }).bonus.amount;
 
 const G = "guerreiro";
 const total = C.progression.levelXp.reduce((a, b) => a + b, 0);
@@ -36,11 +38,11 @@ const ar = (s: CombatState) => s.player.statuses["armadura"] ?? 0;
 const hits = (evs: CombatEvent[]) => evs.filter((e) => e.type === "damage");
 
 describe("dados", () => {
-  it("80 de vida, baralho de 4 Golpe, 4 Defesa, Erguer Escudo e Golpe de Fúria, e a Ombreira do Veterano", () => {
+  it("80 de vida (fixture legacy), baralho de 4 Golpe, 5 Defesa e Golpe de Fúria, e a Ombreira do Veterano", () => {
     const c = C.characters[G]!;
     expect(c).toMatchObject({ maxHp: 80, maxEnergy: 3, handSize: 5, startingRelic: "ombreira-do-veterano", furia: true, dificuldade: 1 });
     expect(c.description).toBe("Fúria e Armadura: aguente os golpes e devolva o dano.");
-    expect([...c.starterDeck].sort()).toEqual([...Array(4).fill("golpe"), ...Array(4).fill("defesa"), "erguer-escudo", "golpe-de-furia"].sort());
+    expect([...c.starterDeck].sort()).toEqual([...Array(4).fill("golpe"), ...Array(5).fill("defesa"), "golpe-de-furia"].sort());
   });
 
   it("30 cartas, todas com versão melhorada: 4 iniciais, 5 poderes", () => {
@@ -58,7 +60,7 @@ describe("dados", () => {
     expect(cost("sangue-fervendo")).toEqual([1, 0]);
     expect(cost("pele-de-ferro")).toEqual([1, 0]);
     expect(cost("couraca-de-espinhos")).toEqual([1, 0]);
-    expect(C.cards["golpe-de-furia+"]!.effects[0]).toMatchObject({ amount: 8, bonus: { amount: 9, if: { min: 1 } } });
+    expect(C.cards["golpe-de-furia+"]!.effects[0]).toMatchObject({ amount: 7, bonus: { amount: 6, if: { min: 1 } } });
     expect(C.cards["golpe-pesado+"]!.effects[0]).toMatchObject({ amount: 13, bonus: { amount: 13, if: { min: 2 } } });
   });
 
@@ -158,26 +160,26 @@ describe("Armadura: reduz cada golpe ANTES do bloqueio e perde 1 por turno inimi
 });
 
 describe("cartas de Fúria", () => {
-  it("Golpe de Fúria: 6 de dano; com Fúria 2, gasta 2 e causa +7", () => {
-    expect(hpOf(play(setup(["golpe-de-furia"])).state)).toBe(94);
+  it("Golpe de Fúria: dano base; com Fúria 2, gasta 2 e soma o bônus", () => {
+    expect(hpOf(play(setup(["golpe-de-furia"])).state)).toBe(100 - amt("golpe-de-furia"));
     const a = play(setup(["golpe-de-furia"], { statuses: { furia: 1 } })).state;
-    expect(hpOf(a)).toBe(94);
+    expect(hpOf(a)).toBe(100 - amt("golpe-de-furia"));
     expect(fu(a)).toBe(1); // sem Fúria suficiente, não gasta
     const b = play(setup(["golpe-de-furia"], { statuses: { furia: 3 } })).state;
-    expect(hpOf(b)).toBe(100 - 13);
+    expect(hpOf(b)).toBe(100 - amt("golpe-de-furia") - bonus("golpe-de-furia"));
     expect(fu(b)).toBe(1);
   });
 
-  it("Golpe de Fúria melhorada: 8, e com Fúria 1 causa +9", () => {
+  it("Golpe de Fúria melhorada: com Fúria 1 já soma o bônus", () => {
     const s = play(setup(["golpe-de-furia+"], { statuses: { furia: 1 } })).state;
-    expect(hpOf(s)).toBe(100 - 17);
+    expect(hpOf(s)).toBe(100 - amt("golpe-de-furia+") - bonus("golpe-de-furia+"));
     expect(fu(s)).toBe(0);
   });
 
-  it("Golpe Pesado: 10; com Fúria 3 o dano dobra (e gasta 3)", () => {
-    expect(hpOf(play(setup(["golpe-pesado"])).state)).toBe(90);
+  it("Golpe Pesado: com Fúria 3 o dano dobra (e gasta 3)", () => {
+    expect(hpOf(play(setup(["golpe-pesado"])).state)).toBe(100 - amt("golpe-pesado"));
     const s = play(setup(["golpe-pesado"], { statuses: { furia: 3 } })).state;
-    expect(hpOf(s)).toBe(80);
+    expect(hpOf(s)).toBe(100 - 2 * amt("golpe-pesado"));
     expect(fu(s)).toBe(0);
   });
 
@@ -210,7 +212,7 @@ describe("cartas de Fúria", () => {
     expect(b.enemies.map((e) => e.statuses["weak"])).toEqual([1, 1]);
     expect(fu(b)).toBe(2);
     const i = play(setup(["ira-contida"])).state;
-    expect(i.player.block).toBe(8);
+    expect(i.player.block).toBe(amt("ira-contida"));
     expect(fu(i)).toBe(1);
   });
 
@@ -225,11 +227,11 @@ describe("cartas de Fúria", () => {
 });
 
 describe("cartas de bloqueio e Armadura", () => {
-  it("Erguer Escudo (2), Placa de Aço (3) e Fortaleza (4 de Armadura e 6 de bloqueio)", () => {
+  it("Erguer Escudo, Placa de Aço e Fortaleza dão a Armadura (e o bloqueio) da carta", () => {
     expect(ar(play(setup(["erguer-escudo"])).state)).toBe(2);
-    expect(ar(play(setup(["placa-de-aco"])).state)).toBe(3);
+    expect(ar(play(setup(["placa-de-aco"])).state)).toBe(amt("placa-de-aco"));
     const f = play(setup(["fortaleza"])).state;
-    expect([ar(f), f.player.block]).toEqual([4, 6]);
+    expect([ar(f), f.player.block]).toEqual([amt("fortaleza"), amt("fortaleza", 1)]);
   });
 
   it("Último Bastião: bloqueio igual a 3x a Armadura", () => {
@@ -254,7 +256,7 @@ describe("cartas de bloqueio e Armadura", () => {
     expect(p.player.block).toBe(4);
     expect(p.enemies[0]!.statuses["vulnerable"]).toBe(2);
     const r = play(setup(["retaliar"])).state;
-    expect([hpOf(r), r.player.block]).toEqual([92, 4]);
+    expect([hpOf(r), r.player.block]).toEqual([100 - amt("retaliar"), 4]);
   });
 });
 
@@ -338,8 +340,8 @@ describe("talentos da árvore", () => {
   });
 
   it("Martelo e Bigorna: +1 de dano a cada 3 de Armadura (até +1)", () => {
-    expect(hpOf(play(setup(["golpe"], { statuses: { armadura: 5 }, ids: ["martelo-e-bigorna"] })).state)).toBe(100 - 7);
-    expect(hpOf(play(setup(["golpe"], { statuses: { armadura: 8 }, ids: ["martelo-e-bigorna"] })).state)).toBe(100 - 7);
+    expect(hpOf(play(setup(["golpe"], { statuses: { armadura: 5 }, ids: ["martelo-e-bigorna"] })).state)).toBe(100 - amt("golpe") - 1);
+    expect(hpOf(play(setup(["golpe"], { statuses: { armadura: 8 }, ids: ["martelo-e-bigorna"] })).state)).toBe(100 - amt("golpe") - 1);
   });
 
   it("Berserker: o 1º ataque do turno que gasta Fúria custa 1 a menos", () => {
@@ -351,7 +353,7 @@ describe("talentos da árvore", () => {
   });
 
   it("Golpe Furioso: Golpe Pesado dobra com 2 de Fúria", () => {
-    expect(hpOf(play(setup(["golpe-pesado"], { statuses: { furia: 2 }, ids: ["golpe-furioso"] })).state)).toBe(80);
+    expect(hpOf(play(setup(["golpe-pesado"], { statuses: { furia: 2 }, ids: ["golpe-furioso"] })).state)).toBe(100 - 2 * amt("golpe-pesado"));
   });
 
   it("Explosão Cruel e Contragolpe Duro: +1 por Fúria", () => {
@@ -361,7 +363,7 @@ describe("talentos da árvore", () => {
 
   it("Bloqueio Firme: a 1ª carta de bloqueio de cada turno dá +2", () => {
     const s = setup(["defesa", "defesa"], { ids: ["bloqueio-firme"] });
-    expect(play(play(s).state).state.player.block).toBe(5 + 2 + 5);
+    expect(play(play(s).state).state.player.block).toBe(amt("defesa") + 2 + amt("defesa"));
   });
 
   it("Fortaleza Viva: até 3 de bloqueio passa para o turno seguinte; Fúria Duradoura cura ao vencer", () => {
@@ -374,8 +376,8 @@ describe("talentos da árvore", () => {
 
   it("Ombreira Reforçada, Escudo Treinado e Sangue Quente mudam as cartas", () => {
     expect(ar(play(setup(["erguer-escudo"], { ids: ["ombreira-reforcada"] })).state)).toBe(3);
-    expect(play(setup(["defesa"], { ids: ["escudo-treinado"] })).state.player.block).toBe(6);
-    expect(hpOf(play(setup(["golpe-de-furia"], { ids: ["sangue-quente"] })).state)).toBe(100 - 7);
+    expect(play(setup(["defesa"], { ids: ["escudo-treinado"] })).state.player.block).toBe(amt("defesa") + 1);
+    expect(hpOf(play(setup(["golpe-de-furia"], { ids: ["sangue-quente"] })).state)).toBe(100 - (amt("golpe-de-furia") + 1));
   });
 });
 

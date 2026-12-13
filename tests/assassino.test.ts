@@ -38,7 +38,7 @@ function ataque(s: CombatState, defId: string, acao: string): CombatState {
 describe("dados do Assassino", () => {
   it("personagem, relíquia, baralho inicial e 30 cartas (mais a Adaga) com melhoria", () => {
     const c = C.characters[AS]!;
-    expect(c).toMatchObject({ maxHp: 64, maxEnergy: 3, handSize: 5, dificuldade: 3, funcao: "Dano e velocidade", startingRelic: "capa-da-meia-noite" });
+    expect(c).toMatchObject({ maxHp: 49, maxEnergy: 3, handSize: 5, dificuldade: 3, funcao: "Dano e velocidade", startingRelic: "capa-da-meia-noite" });
     expect(c.starterDeck.filter((id) => id === "as-golpe-de-adaga")).toHaveLength(4);
     expect(c.starterDeck.filter((id) => id === "as-esquiva")).toHaveLength(4);
     const cartas = Object.values(C.cards).filter((x) => x.character === AS && !x.upgradeOf);
@@ -144,9 +144,9 @@ describe("talentos ajustados do Sangramento", () => {
     expect(com.enemies[0]!.statuses["weak"]).toBeUndefined(); // o Fraco cai no fim do turno dele
     const durante = ataque(st(fresh({ ids: ["rio-de-sangue"] }), 0, "bleed", 9), "goblin", "golpe");
     const r = endTurn(C, durante);
-    expect(r.state.player.hp).toBe(64 - 4); // 6 de dano com Fraco: floor(6 × 0,75) = 4
+    expect(r.state.player.hp).toBe(C.characters[AS]!.maxHp - 4); // 6 de dano com Fraco: floor(6 × 0,75) = 4
     const sem = endTurn(C, ataque(st(fresh(), 0, "bleed", 9), "goblin", "golpe"));
-    expect(sem.state.player.hp).toBe(64 - 6);
+    expect(sem.state.player.hp).toBe(C.characters[AS]!.maxHp - 6);
   });
 });
 
@@ -178,28 +178,28 @@ describe("talentos de Sombra e Lâminas ajustados", () => {
 describe("Esquiva", () => {
   it("anula um golpe (qualquer tamanho) e some no início do próximo turno", () => {
     const s = endTurn(C, ataque(st(fresh(), "player", "dodge", 1), "capitao-esqueleto", "golpe-duplo")).state; // 2 golpes de 6
-    expect(s.player.hp).toBe(64 - 6);
+    expect(s.player.hp).toBe(C.characters[AS]!.maxHp - 6);
     expect(s.player.statuses["dodge"]).toBeUndefined();
     const duas = endTurn(C, ataque(st(fresh(), "player", "dodge", 2), "capitao-esqueleto", "golpe-duplo")).state;
-    expect(duas.player.hp).toBe(64);
+    expect(duas.player.hp).toBe(C.characters[AS]!.maxHp);
   });
 
   it("vale antes do bloqueio (o bloqueio não é gasto no golpe esquivado)", () => {
     const s = ataque(st(fresh(), "player", "dodge", 1), "goblin", "golpe");
     s.player.block = 4;
     const r = endTurn(C, s).state;
-    expect(r.player.hp).toBe(64);
+    expect(r.player.hp).toBe(C.characters[AS]!.maxHp);
   });
 
   it("ataque a todos conta como 1 golpe", () => {
     const r = endTurn(C, ataque(st(fresh(), "player", "dodge", 1), "golem-de-pedra", "esmagar")).state;
-    expect(r.player.hp).toBe(64);
+    expect(r.player.hp).toBe(C.characters[AS]!.maxHp);
   });
 
   it("não evita dano que não é ataque (Veneno)", () => {
     const s = ataque(st(st(fresh(), "player", "dodge", 3), "player", "poison", 3), "goblin", "defender");
     const r = endTurn(C, s).state;
-    expect(r.player.hp).toBe(64 - 3);
+    expect(r.player.hp).toBe(C.characters[AS]!.maxHp - 3);
   });
 
   it("cada esquiva dá 1 Sombra (2 na primeira com Reflexo) e mostra o evento", () => {
@@ -215,7 +215,7 @@ describe("Esquiva", () => {
     expect(s.player.statuses["dodge"]).toBe(1);
     const r = endTurn(C, s).state;
     expect(r.enemies[0]!.hp).toBeLessThanOrEqual(999 - 6);
-    expect(r.player.hp).toBe(64);
+    expect(r.player.hp).toBe(C.characters[AS]!.maxHp);
   });
 });
 

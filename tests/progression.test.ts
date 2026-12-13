@@ -31,6 +31,7 @@ const rawContent: RawContent = {
   } as RawContent["progression"],
 };
 const C = buildContent(rawContent);
+const HP_MAGO = C.characters["mago"]!.maxHp;
 const P = C.progression;
 const mk = (character = "guerreiro", extra: Parameters<typeof createRun>[1] extends infer O ? Partial<O> : never = {}) =>
   createRun(C, { seed: 5, character, ...extra });
@@ -271,8 +272,8 @@ describe("limite de vida extra (20% da vida inicial)", () => {
   it("a soma que passa de 20% é cortada em 20% da vida inicial (arredondado para baixo)", () => {
     const huge: Modifier[] = [{ type: "maxHp", amount: 100 }];
     expect(createRun(C, { seed: 1, character: "guerreiro", modifiers: huge }).maxHp).toBe(75 + 15); // 20% de 75 = 15
-    expect(createRun(C, { seed: 1, character: "mago", modifiers: huge }).maxHp).toBe(78 + 15); // 15
-    expect(createRun(C, { seed: 1, character: "elfa", modifiers: huge }).maxHp).toBe(84 + 16); // 16,8
+    expect(createRun(C, { seed: 1, character: "mago", modifiers: huge }).maxHp).toBe(HP_MAGO + Math.floor(HP_MAGO * 0.2)); // 20% da vida inicial
+    expect(createRun(C, { seed: 1, character: "elfa", modifiers: huge }).maxHp).toBe(C.characters["elfa"]!.maxHp + Math.floor(C.characters["elfa"]!.maxHp * 0.2)); // 20% da vida inicial
     expect(cappedHpBonus([{ type: "maxHp", amount: 15 }], 75, 0.2)).toBe(15);
     expect(cappedHpBonus([{ type: "maxHp", amount: 16 }], 75, 0.2)).toBe(15);
     expect(cappedHpBonus([{ type: "maxHp", amount: 10 }, { type: "maxHp", amount: 20 }], 75, 0.2)).toBe(15);
@@ -316,7 +317,7 @@ describe("melhorias aplicadas na criação da run", () => {
     ];
     const run = createRun(C, { seed: 1, character: "mago", modifiers: mods });
     expect(run.gold).toBe(99 + 20);
-    expect(run.maxHp).toBe(81);
+    expect(run.maxHp).toBe(HP_MAGO + 3);
     expect(run.deck.filter((c) => c.id === "concentracao")).toHaveLength(1);
     expect(run.deck).toHaveLength(11);
     expect(new Set(run.deck.map((c) => c.uid)).size).toBe(11);
@@ -403,10 +404,10 @@ describe("talentos no combate", () => {
     let s = fight("guerreiro", mods);
     expect(s.player.block).toBe(3); // Veterano: começa o combate com 3 de bloqueio
     s = withHand(s, ["golpe", "golpe+", "defesa"], 5);
-    expect(dmg(playCard(C, s, 0, 0).events)[0]!.amount).toBe(7);
-    expect(dmg(playCard(C, s, 1, 0).events)[0]!.amount).toBe(9); // a melhorada também
-    expect(playCard(C, s, 2).state.player.block).toBe(3 + 6);
-    expect(dmg(playCard(C, withHand(fight("guerreiro", []), ["golpe"], 5), 0, 0).events)[0]!.amount).toBe(6);
+    expect(dmg(playCard(C, s, 0, 0).events)[0]!.amount).toBe((C.cards["golpe"]!.effects[0] as { amount: number }).amount + 1);
+    expect(dmg(playCard(C, s, 1, 0).events)[0]!.amount).toBe((C.cards["golpe+"]!.effects[0] as { amount: number }).amount + 1); // a melhorada também
+    expect(playCard(C, s, 2).state.player.block).toBe(3 + (C.cards["defesa"]!.effects[0] as { amount: number }).amount + 1);
+    expect(dmg(playCard(C, withHand(fight("guerreiro", []), ["golpe"], 5), 0, 0).events)[0]!.amount).toBe((C.cards["golpe"]!.effects[0] as { amount: number }).amount);
   });
 
   it("Fôlego de Ferro: a Medalha de Ferro cura +3", () => {
@@ -424,13 +425,13 @@ describe("talentos no combate", () => {
   it("Chama Viva (Maga) e a Primeira Faísca: +1 de elemento (a primeira vez, no caso da Faísca)", () => {
     const mods = activeModifiers(C, profile({ talents: { mago: { "mg-chama-viva": 1 } }, arvores: ["mago"] }), "mago");
     const s = withHand(fight("mago", mods), ["chama", "brisa-gelida", "chama+"], 5);
-    expect(statusOf(playCard(C, s, 0, 0).state)["burn"]).toBe(6);
-    expect(statusOf(playCard(C, s, 1, 0).state)["chill"]).toBe(4); // só a Chama ganha
+    expect(statusOf(playCard(C, s, 0, 0).state)["burn"]).toBe((C.cards["chama"]!.effects[1] as { amount: number }).amount + 1);
+    expect(statusOf(playCard(C, s, 1, 0).state)["chill"]).toBe((C.cards["brisa-gelida"]!.effects[1] as { amount: number }).amount); // só a Chama ganha
     const spark = withHand(fight("mago", [{ type: "firstStatusBonus", element: true, amount: 1 }]), ["chama", "chama", "brisa-gelida"], 5);
     const one = playCard(C, spark, 0, 0).state;
-    expect(statusOf(one)["burn"]).toBe(6); // a primeira aplicação elemental
+    expect(statusOf(one)["burn"]).toBe((C.cards["chama"]!.effects[1] as { amount: number }).amount + 1); // a primeira aplicação elemental
     const two = playCard(C, one, 0, 1).state;
-    expect(statusOf(two, 1)["burn"]).toBe(5); // a segunda já não ganha
+    expect(statusOf(two, 1)["burn"]).toBe((C.cards["chama"]!.effects[1] as { amount: number }).amount); // a segunda já não ganha
   });
 
   it("Reserva de Mana: o Cristal Arcano compra +1 carta", () => {
@@ -461,8 +462,8 @@ describe("talentos no combate", () => {
     const def = C.cards["golpe"]!;
     expect(modifiedCard(def, [])).toBe(def);
     expect(modifiedCard(def, [{ type: "cardDamage", card: "centelha", amount: 5 }])).toBe(def);
-    expect(modifiedCard(def, [{ type: "cardDamage", card: "golpe", amount: 2 }]).effects).toEqual([{ type: "damage", amount: 8 }]);
-    expect(modifiedCard(C.cards["golpe+"]!, [{ type: "cardDamage", card: "golpe", amount: 2 }]).effects).toEqual([{ type: "damage", amount: 10 }]);
+    expect(modifiedCard(def, [{ type: "cardDamage", card: "golpe", amount: 2 }]).effects).toEqual([{ type: "damage", amount: (def.effects[0] as { amount: number }).amount + 2 }]);
+    expect(modifiedCard(C.cards["golpe+"]!, [{ type: "cardDamage", card: "golpe", amount: 2 }]).effects).toEqual([{ type: "damage", amount: (C.cards["golpe+"]!.effects[0] as { amount: number }).amount + 2 }]);
     expect(modifiedCard(C.cards["marcar-alvo"]!, [{ type: "cardStatus", card: "marcar-alvo", amount: 1, status: "poison" }])).toBe(C.cards["marcar-alvo"]);
   });
 });

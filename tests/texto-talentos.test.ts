@@ -87,10 +87,10 @@ describe("texto da melhoria", () => {
       .toBe(`Aplique 2 Fraco e ${v("2")} Vulnerável.`);
   });
 
-  it("Golpe mostra 8 em verde; Órbita Veloz não repete o custo no texto", () => {
+  it("Golpe mostra o dano melhorado em verde; Órbita Veloz não repete o custo no texto", () => {
     const golpe = textoDaMelhoria(C.cards["golpe"]!, C.cards["golpe+"]!, []);
-    expect(semMarcas(golpe)).toBe("Causa 8 de dano.");
-    expect(golpe).toContain(v("8"));
+    expect(semMarcas(golpe)).toBe("Causa 6 de dano.");
+    expect(golpe).toContain(v("6"));
     const orbita = textoDaMelhoria(C.cards["orbita-veloz"]!, C.cards["orbita-veloz+"]!, []);
     expect(semMarcas(orbita)).toBe("Sempre que a fase avançar, compre 1 carta (1 vez por turno).");
     expect(orbita).not.toContain(MARCA_ABRE);

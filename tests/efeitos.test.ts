@@ -17,6 +17,7 @@ import { OPCOES_KEY, carregarOpcoes, guardarOpcoes } from "../src/ui/opcoes";
 import { CHAO_Y, HERO_CX } from "../src/ui/layout";
 import { Renderer, ESCALA_SPRITE, QUADRO_ESTOCADA, MAO_DO_HEROI_PX, CORPO_DO_HEROI_PX, AURA_CENTRO_PX, DURACAO_BUFF_MS } from "../src/ui/render";
 import { MemoryStore } from "../src/ui/storage";
+const DANO_ESPADA = (C.cards["golpe-de-espada"]!.effects[0] as { amount: number }).amount;
 
 const DIR = new URL("../public/assets/sprites/herois/espadachim_arcano/", import.meta.url);
 const URL_FX = SPRITES["espadachim_arcano"]!.efeitos!;
@@ -424,7 +425,7 @@ describe("efeitos no combate", () => {
     expect(c.ate(() => c.efeitos().includes("corte_arcano"))).toBe(true);
     expect(c.g.view.enemies[0]!.hp).toBe(999); // o corte vem antes do dano
     expect(c.ate(() => c.efeitos().includes("impacto"))).toBe(true);
-    expect(c.g.view.enemies[0]!.hp).toBe(993); // o impacto chega junto do dano
+    expect(c.g.view.enemies[0]!.hp).toBe(999 - DANO_ESPADA); // o impacto chega junto do dano
     // O corte usa o centro do inimigo alvo.
     const r0 = c.r.bib!.ativos.find((e) => e.nome === "impacto")!;
     expect(r0.espelhar).toBe(false);
@@ -586,7 +587,7 @@ describe("impacto no combate", () => {
   it("ao acertar: hit-stop de 60 ms, flash no alvo, tremor de tela e recuo", async () => {
     const c = await combate();
     c.joga("golpe-de-espada");
-    expect(c.ate(() => c.g.view.enemies[0]!.hp === 993)).toBe(true);
+    expect(c.ate(() => c.g.view.enemies[0]!.hp === 999 - DANO_ESPADA)).toBe(true);
     const golpe = c.r.impactos.get("e0")!;
     expect(golpe).toBeDefined();
     expect(golpe.dir).toBe(1); // o inimigo recua para a direita, para longe do herói
@@ -604,7 +605,7 @@ describe("impacto no combate", () => {
   it("o flash branco do alvo dura 80 ms: o inimigo é coberto por um quadrado branco nesse tempo", async () => {
     const c = await combate();
     c.joga("golpe-de-espada");
-    c.ate(() => c.g.view.enemies[0]!.hp === 993);
+    c.ate(() => c.g.view.enemies[0]!.hp === 999 - DANO_ESPADA);
     c.calls.length = 0;
     c.frames(1, 16);
     const brancos = () => c.calls.filter((x) => x.fn === "fillRect").length;
@@ -619,7 +620,7 @@ describe("impacto no combate", () => {
     const c = await combate({ reduzir: true });
     expect(c.app.opcoes.reduzirMovimento).toBe(true);
     c.joga("golpe-de-espada");
-    c.ate(() => c.g.view.enemies[0]!.hp === 993);
+    c.ate(() => c.g.view.enemies[0]!.hp === 999 - DANO_ESPADA);
     // A tela e o recuo são calculados com a opção ligada: tudo zero.
     const g = c.r.impactos.get("e0")!;
     expect(recuoDoAlvo(c.g.time - g.t0, 1, true)).toBe(0);
@@ -633,7 +634,7 @@ describe("impacto no combate", () => {
   it("sem a opção, a cena inteira se desloca no tremor (3 px = 1,5 unidade)", async () => {
     const c = await combate();
     c.joga("golpe-de-espada");
-    c.ate(() => c.g.view.enemies[0]!.hp === 993);
+    c.ate(() => c.g.view.enemies[0]!.hp === 999 - DANO_ESPADA);
     let visto = false;
     for (let i = 0; i < 12 && !visto; i++) {
       c.calls.length = 0;

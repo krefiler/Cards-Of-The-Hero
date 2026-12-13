@@ -6,6 +6,7 @@ import {
 } from "../src/engine";
 import { content, rawContent } from "../src/data";
 import { runBotRun } from "../src/tools/bot";
+const HP_GUERREIRO = content.characters["guerreiro"]!.maxHp;
 
 const newRun = (seed = 1) => createRun(content, { seed, character: "guerreiro" });
 
@@ -31,7 +32,7 @@ describe("início da run", () => {
     const run = newRun();
     expect(run.deck).toHaveLength(10);
     expect(new Set(run.deck.map((c) => c.uid)).size).toBe(10);
-    expect([run.hp, run.maxHp, run.gold, run.phase, run.fights, run.position]).toEqual([92, 92, 99, "map", 0, null]);
+    expect([run.hp, run.maxHp, run.gold, run.phase, run.fights, run.position]).toEqual([HP_GUERREIRO, HP_GUERREIRO, 99, "map", 0, null]);
     expect(run.potions).toEqual([]);
     expect(run.map.floors).toHaveLength(12);
   });
@@ -93,12 +94,12 @@ describe("navegação no mapa", () => {
     const run = { ...enterRoom(content, newRun(7), 0), hp: 33 };
     const room = currentRoom(run)!;
     const opts = combatOptions(content, run);
-    expect(opts).toMatchObject({ encounter: room.encounter, hp: 33, maxHp: 92, character: "guerreiro" });
+    expect(opts).toMatchObject({ encounter: room.encounter, hp: 33, maxHp: HP_GUERREIRO, character: "guerreiro" });
     expect(opts.deck).toEqual(run.deck.map((c) => c.id));
     expect(combatOptions(content, run).seed).toBe(opts.seed);
     expect(combatOptions(content, { ...run, fights: 1 }).seed).not.toBe(opts.seed);
     const { state } = createCombat(content, opts);
-    expect([state.player.hp, state.player.maxHp]).toEqual([33, 92]);
+    expect([state.player.hp, state.player.maxHp]).toEqual([33, HP_GUERREIRO]);
     expect(() => combatOptions(content, newRun())).toThrow(/fase/);
   });
 });
@@ -237,17 +238,17 @@ describe("escolher ou pular a carta", () => {
 describe("fogueira", () => {
   const camp = (hp: number) => ({ ...inRoom(newRun(2), "rest"), hp });
 
-  it("descansar recupera 30% da vida máxima (27 de 92) e volta ao mapa", () => {
-    expect(campfireHealAmount(content, camp(40))).toBe(27);
+  it("descansar recupera 30% da vida máxima e volta ao mapa", () => {
+    expect(campfireHealAmount(content, camp(40))).toBe(Math.floor(HP_GUERREIRO * 0.3));
     const next = restCampfire(content, camp(40));
-    expect(next.hp).toBe(67);
+    expect(next.hp).toBe(40 + Math.floor(HP_GUERREIRO * 0.3));
     expect(next.phase).toBe("map");
   });
 
   it("a cura não passa da vida máxima, e com a vida cheia não muda nada", () => {
-    expect(restCampfire(content, camp(70)).hp).toBe(92);
-    expect(campfireHealAmount(content, camp(92))).toBe(0);
-    expect(restCampfire(content, camp(92)).hp).toBe(92);
+    expect(restCampfire(content, camp(HP_GUERREIRO - 10)).hp).toBe(HP_GUERREIRO);
+    expect(campfireHealAmount(content, camp(HP_GUERREIRO))).toBe(0);
+    expect(restCampfire(content, camp(HP_GUERREIRO)).hp).toBe(HP_GUERREIRO);
   });
 
   it("melhorar troca a carta por `<id>+`, mantém o uid e volta ao mapa (sem curar)", () => {

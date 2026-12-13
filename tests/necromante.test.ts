@@ -5,6 +5,9 @@ import {
 } from "../src/engine";
 import { content as C } from "../src/data";
 import { withHand, withStatus } from "./helpers";
+const amt = (id: string, i = 0) => (C.cards[id]!.effects[i] as { amount: number }).amount;
+const BONUS_CEIFAR = (C.cards["ceifar"]!.effects[0] as { bonus: { amount: number } }).bonus.amount;
+const POR_ALMA = (C.cards["apocalipse"]!.effects[0] as { perSoul: number }).perSoul;
 
 const NC = "necromante";
 type Ally = CombatState["allies"][number];
@@ -28,8 +31,8 @@ const play = (s: CombatState, ids: string[], energy = 10, target?: number, sacri
 const esq = (uid: number) => ally(uid, "esqueleto");
 
 describe("dados do Necromante", () => {
-  it("72 PV, 3 de energia, 5 cartas, baralho inicial, Lanterna Fantasma, função e dificuldade", () => {
-    expect(C.characters[NC]).toMatchObject({ maxHp: 72, maxEnergy: 3, handSize: 5, startingRelic: "lanterna-fantasma", funcao: "Controle e invocação", dificuldade: 2, almas: true });
+  it("94 PV, 3 de energia, 5 cartas, baralho inicial, Lanterna Fantasma, função e dificuldade", () => {
+    expect(C.characters[NC]).toMatchObject({ maxHp: 94, maxEnergy: 3, handSize: 5, startingRelic: "lanterna-fantasma", funcao: "Controle e invocação", dificuldade: 2, almas: true });
     const deck = C.characters[NC]!.starterDeck;
     const n = (id: string) => deck.filter((c) => c === id).length;
     expect([deck.length, n("toque-sombrio"), n("manto-de-ossos"), n("erguer-esqueleto"), n("sacrificio")]).toEqual([10, 3, 4, 2, 1]);
@@ -49,9 +52,11 @@ describe("dados do Necromante", () => {
     }
   });
 
-  it("os aliados: Esqueleto 5/3, Cavaleiro Ossudo 10/4, Espírito do Véu 3/4 temporário que ignora bloqueio; nenhum cresce", () => {
-    expect(C.allies["esqueleto"]).toMatchObject({ maxHp: 5, attack: 3, noGrowth: true });
-    expect(C.allies["cavaleiro-ossudo"]).toMatchObject({ maxHp: 10, attack: 4, noGrowth: true });
+  it("os aliados: Esqueleto 9/4 e Cavaleiro Ossudo 14/5 crescem; Espírito do Véu 3/4 temporário que ignora bloqueio, sem crescer", () => {
+    expect(C.allies["esqueleto"]).toMatchObject({ maxHp: 9, attack: 4 });
+    expect(C.allies["esqueleto"]!.noGrowth).toBeUndefined();
+    expect(C.allies["cavaleiro-ossudo"]).toMatchObject({ maxHp: 14, attack: 5 });
+    expect(C.allies["cavaleiro-ossudo"]!.noGrowth).toBeUndefined();
     expect(C.allies["espirito-do-veu"]).toMatchObject({ maxHp: 3, attack: 4, temporary: 3, ignoresBlock: true, noGrowth: true });
   });
 
@@ -91,6 +96,7 @@ describe("Almas", () => {
     s.enemies[0]!.nextAction = "golpe";
     s.enemies[0]!.alvoAliado = 50;
     s.enemies[1]!.hp = 0;
+    s.allies[0]!.hp = 1; // ferido: o golpe mata
     const r = endTurn(C, s);
     expect(r.state.allies.some((a) => a.uid === 50)).toBe(false);
     expect(r.state.almas).toBeGreaterThanOrEqual(1);
@@ -118,12 +124,12 @@ describe("Almas", () => {
     expect(sem.enemies[0]!.hp).toBe(993);
   });
 
-  it("Ceifar: 7 a todos; com 2 Almas gasta 2 e causa 11", () => {
+  it("Ceifar: dano a todos; com 2 Almas gasta 2 e soma o bônus", () => {
     const sem = play(fresh({ almas: 1 }), ["ceifar"], 3).state;
-    expect(sem.enemies.map((e) => e.hp)).toEqual([992, 992]);
+    expect(sem.enemies.map((e) => e.hp)).toEqual([999 - amt("ceifar"), 999 - amt("ceifar")]);
     expect(sem.almas).toBe(1);
     const com = play(fresh({ almas: 2 }), ["ceifar"], 3).state;
-    expect(com.enemies.map((e) => e.hp)).toEqual([988, 988]);
+    expect(com.enemies.map((e) => e.hp)).toEqual([999 - amt("ceifar") - BONUS_CEIFAR, 999 - amt("ceifar") - BONUS_CEIFAR]);
     expect(com.almas).toBe(0);
   });
 
@@ -138,7 +144,7 @@ describe("Almas", () => {
     const d = play(fresh({ almas: 4, hp: 20 }), ["devorar-alma"], 3).state;
     expect([d.almas, d.player.hp]).toEqual([0, 32]);
     const a = play(fresh({ almas: 3 }), ["apocalipse"], 3).state;
-    expect([a.almas, a.enemies[0]!.hp, a.enemies[1]!.hp]).toEqual([0, 987, 987]);
+    expect([a.almas, a.enemies[0]!.hp, a.enemies[1]!.hp]).toEqual([0, 999 - 3 * POR_ALMA, 999 - 3 * POR_ALMA]);
     expect(play(fresh({ almas: 0 }), ["apocalipse"], 3).state.enemies[0]!.hp).toBe(999);
   });
 
@@ -259,34 +265,34 @@ describe("Sangue", () => {
 });
 
 describe("aliados do Necromante", () => {
-  it("campo de 5; com o Senhor dos Mortos, 7; invocar além disso não faz nada (sem fortalecer)", () => {
+  it("campo de 5; com o Senhor dos Mortos, 7; invocar além disso não põe ninguém a mais", () => {
     let s = fresh({ allies: [esq(50), esq(51), esq(52), esq(53)] });
     s = play(s, ["horda"], 3).state; // cabe 1 dos 2
     expect(s.allies).toHaveLength(5);
-    const antes = JSON.stringify(s.allies);
+    const antes = s.allies.map((a) => a.uid);
     s = play(s, ["erguer-esqueleto"], 3).state;
-    expect(JSON.stringify(s.allies)).toBe(antes);
+    expect(s.allies.map((a) => a.uid)).toEqual(antes);
     const lord = withStatus(fresh({ allies: [esq(50), esq(51), esq(52), esq(53), esq(54), esq(55)] }), "player", "lordOfDead", 1);
     expect(play(lord, ["horda"], 3).state.allies).toHaveLength(7);
   });
 
   it("Senhor dos Mortos: +1 de ataque nos aliados em campo e nos novos", () => {
     const r = play(fresh({ allies: [esq(50)] }), ["senhor-dos-mortos"], 3).state;
-    expect(r.allies[0]!.attack).toBe(4);
+    expect(r.allies[0]!.attack).toBe(C.allies["esqueleto"]!.attack + 1);
     const novo = play(withStatus(fresh(), "player", "lordOfDead", 1), ["erguer-esqueleto"], 3).state;
-    expect(novo.allies.at(-1)!.attack).toBe(4);
+    expect(novo.allies.at(-1)!.attack).toBe(C.allies["esqueleto"]!.attack + 1);
   });
 
   it("Ossos Endurecidos: os novos aliados surgem com +3 de vida", () => {
     const r = play(withStatus(fresh(), "player", "hardenedBones", 1), ["erguer-esqueleto"], 3).state;
-    expect(r.allies.at(-1)!.maxHp).toBe(8);
+    expect(r.allies.at(-1)!.maxHp).toBe(C.allies["esqueleto"]!.maxHp + 3);
   });
 
-  it("não crescem no início do turno", () => {
+  it("não crescem sozinhos no início do turno", () => {
     const s = fresh({ allies: [esq(50)] });
     const r = endTurn(C, s).state;
     const a = r.allies.find((x) => x.uid === 50)!;
-    expect([a.maxHp, a.attack, a.stage]).toEqual([5, 3, 0]);
+    expect([a.maxHp, a.attack, a.stage]).toEqual([C.allies["esqueleto"]!.maxHp, C.allies["esqueleto"]!.attack, 0]);
   });
 
   it("Espírito do Véu: ataca ignorando o bloqueio e some depois de 3 turnos (sem dar Alma)", () => {
@@ -320,12 +326,12 @@ describe("aliados do Necromante", () => {
     expect(s.player.statuses["sharpenedBones"]).toBe(2);
     s.enemies[1]!.hp = 0;
     const r = endTurn(C, s).state;
-    expect(r.enemies[0]!.hp).toBe(999 - 5);
+    expect(r.enemies[0]!.hp).toBe(999 - C.allies["esqueleto"]!.attack - 2);
     expect(r.player.statuses["sharpenedBones"]).toBeUndefined();
   });
 
-  it("Ceifador: 4 de dano por aliado em campo", () => {
-    expect(play(fresh({ allies: [esq(50), esq(51), esq(52)] }), ["ceifador"], 3, 0).state.enemies[0]!.hp).toBe(999 - 12);
+  it("Ceifador: dano por aliado em campo", () => {
+    expect(play(fresh({ allies: [esq(50), esq(51), esq(52)] }), ["ceifador"], 3, 0).state.enemies[0]!.hp).toBe(999 - 3 * (C.cards["ceifador"]!.effects[0] as { perAlly: number }).perAlly);
   });
 
   it("Ressurreição invoca um de cada tipo", () => {
@@ -420,8 +426,8 @@ describe("cartas melhoradas e perfil", () => {
       { type: "cardDamage", card: "toque-sombrio", amount: 1 }, { type: "cardBlock", card: "manto-de-ossos", amount: 1 },
       { type: "relicAmount", relic: "lanterna-fantasma", effect: "gainSouls", amount: 1 },
     ];
-    expect(play(fresh({ modifiers: mods }), ["toque-sombrio"], 3, 0).state.enemies[0]!.hp).toBe(999 - 7);
-    expect(play(fresh({ modifiers: mods }), ["manto-de-ossos"], 3).state.player.block).toBe(6);
+    expect(play(fresh({ modifiers: mods }), ["toque-sombrio"], 3, 0).state.enemies[0]!.hp).toBe(999 - amt("toque-sombrio") - 1);
+    expect(play(fresh({ modifiers: mods }), ["manto-de-ossos"], 3).state.player.block).toBe(amt("manto-de-ossos") + 1);
     expect(createCombat(C, { seed: 1, character: NC, encounter: "dupla-de-goblins", relics: ["lanterna-fantasma"], modifiers: mods }).state.almas).toBe(3);
     expect(createProfile().talents[NC]).toBeUndefined();
   });

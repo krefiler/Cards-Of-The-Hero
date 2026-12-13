@@ -131,14 +131,14 @@ describe("efeitos e tempos dos eventos", () => {
 describe("textos derivados dos dados", () => {
   it("resumo da carta lista efeitos e palavras-chave", () => {
     expect(cardSummary(content.cards["desarmar"]!)).toEqual(["7 dano", "Fraco 2"]);
-    expect(cardSummary(content.cards["golpe"]!)).toEqual(["6 dano"]);
+    expect(cardSummary(content.cards["golpe"]!)).toEqual(["5 dano"]);
     expect(cardSummary(content.cards["grito-de-guerra"]!)).toEqual(["Fúria 2", "Exaurir"]);
   });
 
   it("efeitos escalados ou condicionais são marcados", () => {
     expect(cardSummary(content.cards["escudada"]!)).toEqual(["dano=bloq"]);
     expect(cardSummary(content.cards["esmagar-bastiao"]!)).toEqual(["dano=bloq x2", "Exaurir"]);
-    expect(cardSummary(content.cards["golpe-de-furia"]!)).toEqual(["6 dano*", "Fúria 2: +7"]);
+    expect(cardSummary(content.cards["golpe-de-furia"]!)).toEqual(["5 dano*", "Fúria 2: +3"]);
     expect(cardSummary(content.cards["contragolpe"]!)).toEqual(["2 dano/Fúria"]);
     expect(cardSummary(content.cards["explosao-de-furia"]!)).toEqual(["6 dano/Fúria", "gasta Fúria"]);
   });

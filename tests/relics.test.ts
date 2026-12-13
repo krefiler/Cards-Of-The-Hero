@@ -401,7 +401,7 @@ describe("poções em combate", () => {
     s = usePotion(C, s, 0).state;
     expect(s.enemies.map((e) => e.statuses.weak)).toEqual([3, 3]);
     s = usePotion(C, s, 0).state;
-    expect(s.player.hp).toBe(40 + 13); // 15% de 92 = 13,8
+    expect(s.player.hp).toBe(40 + Math.floor(s.player.maxHp * 0.15)); // 15% da vida máxima
     expect(s.potions).toEqual([]);
   });
 

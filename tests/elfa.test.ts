@@ -41,9 +41,9 @@ const withTalent = (s: CombatState, id: string): CombatState => { s.modifiers = 
 // ---------------------------------------------------------------- A personagem
 
 describe("a Elfa arqueira (dados)", () => {
-  it("84 de vida, 3 de energia, Aljava Antiga e o baralho inicial de 10 cartas", () => {
+  it("73 de vida, 3 de energia, Aljava Antiga e o baralho inicial de 10 cartas", () => {
     const ch = C.characters[ELFA]!;
-    expect(ch).toMatchObject({ name: "Elfa", maxHp: 84, maxEnergy: 3, handSize: 5, startingRelic: "aljava-antiga", mira: true, funcao: "Marca e Mira" });
+    expect(ch).toMatchObject({ name: "Elfa", maxHp: 73, maxEnergy: 3, handSize: 5, startingRelic: "aljava-antiga", mira: true, funcao: "Marca e Mira" });
     expect(ch.description).toContain("Marca e Mira");
     expect(ch.starterDeck).toHaveLength(10);
     const count = (id: string) => ch.starterDeck.filter((c) => c === id).length;
@@ -663,12 +663,12 @@ describe("seleção de personagem com três opções", () => {
     toSelect(app);
     const panel = characterTileRect(6);
     app.pointerMove(panel.x + 5, panel.y + 5);
-    expect(app.infoLines()[0]).toMatch(/^Elfa: 84 PV, 10 cartas/);
+    expect(app.infoLines()[0]).toMatch(/^Elfa: 73 PV, 10 cartas/);
     expect(app.infoLines()[1]).toContain("Aljava Antiga");
     app.keyDown("7");
     app.keyDown("Enter");
     expect(app.screen).toBe("map");
-    expect(app.run).toMatchObject({ character: ELFA, hp: 84, maxHp: 84, relics: ["aljava-antiga"] });
+    expect(app.run).toMatchObject({ character: ELFA, hp: 73, maxHp: 73, relics: ["aljava-antiga"] });
     expect(app.run.deck.map((c) => c.id)).toEqual(C.characters[ELFA]!.starterDeck);
   });
 

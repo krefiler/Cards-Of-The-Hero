@@ -18,6 +18,7 @@ import { characterTileRect } from "../src/ui/layout";
 import { Renderer, QUADRO_GOLPE_HABILIDADE } from "../src/ui/render";
 import { statusStyle } from "../src/ui/statusicons";
 import { fillTextJuntando, withHand, withStatus } from "./helpers";
+const amt = (id: string, i = 0) => (C.cards[id]!.effects[i] as { amount: number }).amount;
 
 const ESP = "espadachim";
 const RELICS = ["bussola-arcana"];
@@ -48,8 +49,8 @@ function sequence(s: CombatState, ids: string[], energy = 20): { state: CombatSt
 // ---------------------------------------------------------------- A classe
 
 describe("o Espadachim Arcano (dados)", () => {
-  it("72 PV, 3 de energia, 5 cartas por turno e o baralho inicial de 10 cartas", () => {
-    expect(C.characters[ESP]).toMatchObject({ name: "Espadachim Arcano", maxHp: 72, maxEnergy: 3, handSize: 5, startingRelic: "bussola-arcana" });
+  it("100 PV, 3 de energia, 5 cartas por turno e o baralho inicial de 10 cartas", () => {
+    expect(C.characters[ESP]).toMatchObject({ name: "Espadachim Arcano", maxHp: 100, maxEnergy: 3, handSize: 5, startingRelic: "bussola-arcana" });
     const deck = C.characters[ESP]!.starterDeck;
     expect(deck).toHaveLength(10);
     const n = (id: string) => deck.filter((c) => c === id).length;
@@ -268,9 +269,9 @@ describe("Bússola Arcana", () => {
 describe("Carga Arcana", () => {
   it("cada ponto dá +1 de dano nos ataques; dura os turnos todos e soma com a Força, cada um por si", () => {
     let s = withStatus(hand(fresh(), ["golpe-de-espada"]), "player", "arcaneCharge", 3);
-    expect(dmg(play(s, 0, 0).events)[0]!.amount).toBe(9);
+    expect(dmg(play(s, 0, 0).events)[0]!.amount).toBe(amt("golpe-de-espada") + 3);
     s = withStatus(s, "player", "strength", 2);
-    expect(dmg(play(s, 0, 0).events)[0]!.amount).toBe(11); // 6 + 2 de Força + 3 de Carga
+    expect(dmg(play(s, 0, 0).events)[0]!.amount).toBe(amt("golpe-de-espada") + 5); // golpe + 2 de Força + 3 de Carga
     let t = withStatus(fresh(), "player", "arcaneCharge", 2);
     for (let i = 0; i < 4; i++) t = endTurn(C, t).state;
     expect(charge(t)).toBe(2);
@@ -329,7 +330,7 @@ describe("Carga Arcana", () => {
     const s = withStatus(hand(fresh(), ["golpe-de-espada", "guarda"]), "player", "livingBlade", 1);
     const r = play(s, 0, 0);
     expect(charge(r.state)).toBe(1);
-    expect(dmg(r.events)[0]!.amount).toBe(7);
+    expect(dmg(r.events)[0]!.amount).toBe(amt("golpe-de-espada") + 1);
     expect(charge(play(r.state, 0).state)).toBe(1); // habilidade não dá Carga
   });
 
@@ -468,7 +469,7 @@ describe("seleção de herói e interface", () => {
     app.keyDown("5");
     app.keyDown("Enter");
     expect(app.screen).toBe("map");
-    expect(app.run).toMatchObject({ character: ESP, hp: 72, maxHp: 72, relics: ["bussola-arcana"] });
+    expect(app.run).toMatchObject({ character: ESP, hp: C.characters[ESP]!.maxHp, maxHp: C.characters[ESP]!.maxHp, relics: ["bussola-arcana"] });
     expect(app.run.deck.map((c) => c.id)).toEqual(C.characters[ESP]!.starterDeck);
   });
 

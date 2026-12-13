@@ -15,12 +15,12 @@ describe("conteúdo do jogo (JSON)", () => {
     expect(Object.keys(content.enemies).length).toBeGreaterThanOrEqual(2);
   });
 
-  it("o baralho inicial tem 10 cartas: 4 Golpe, 4 Defesa, Erguer Escudo e Golpe de Fúria", () => {
+  it("o baralho inicial tem 10 cartas: 4 Golpe, 5 Defesa e Golpe de Fúria", () => {
     const deck = content.characters["guerreiro"]!.starterDeck;
     expect(deck).toHaveLength(10);
     expect(deck.filter((c) => c === "golpe")).toHaveLength(4);
-    expect(deck.filter((c) => c === "defesa")).toHaveLength(4);
-    expect(deck.filter((c) => c === "erguer-escudo")).toHaveLength(1);
+    expect(deck.filter((c) => c === "defesa")).toHaveLength(5);
+    expect(deck.filter((c) => c === "erguer-escudo")).toHaveLength(0);
     expect(deck.filter((c) => c === "golpe-de-furia")).toHaveLength(1);
   });
 });

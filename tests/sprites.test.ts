@@ -13,6 +13,7 @@ import { SPRITES, caminhosDoSprite } from "../src/render/catalogo";
 import { App } from "../src/ui/app";
 import { CHAO_Y, HERO_CX } from "../src/ui/layout";
 import { Renderer, ESCALA_SPRITE, ESCUDO_ARCANO_PX, ESCUDO_PX_POR_EFEITO, MAO_DO_ARREMESSO_PX, DURACAO_BUFF_MS } from "../src/ui/render";
+const DANO_ESPADA = (C.cards["golpe-de-espada"]!.effects[0] as { amount: number }).amount;
 
 const DIR = new URL("../public/assets/sprites/herois/espadachim_arcano/", import.meta.url);
 const URL_JSON = SPRITES["espadachim_arcano"]!.folha;
@@ -411,7 +412,7 @@ describe("o herói animado no combate", () => {
     falha.mao("golpe-de-espada");
     falha.g.dispatch({ type: "playCard", handIndex: 0, targetIndex: 0 });
     falha.frames(40);
-    expect(falha.g.view.enemies[0]!.hp).toBe(993); // dano sem esperar a estocada
+    expect(falha.g.view.enemies[0]!.hp).toBe(999 - DANO_ESPADA); // dano sem esperar a estocada
   });
 
   it("parado em loop: o quadro muda com o tempo", async () => {
@@ -438,7 +439,7 @@ describe("o herói animado no combate", () => {
     expect(c.g.view.enemies[0]!.hp).toBe(999); // ainda sem dano
     expect(c.anim()!.quadro).toBeLessThan(16);
     c.frames(12, 16); // passou de 286 ms: o dano apareceu, com o impacto sobre o alvo
-    expect(c.g.view.enemies[0]!.hp).toBe(993);
+    expect(c.g.view.enemies[0]!.hp).toBe(999 - DANO_ESPADA);
     expect(c.anim()!.quadro).toBeGreaterThanOrEqual(16);
     expect(c.efeitos()).toContain("impacto");
   });

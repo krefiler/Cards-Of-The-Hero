@@ -5,6 +5,7 @@ import { content as C } from "../src/data";
 import { estadoHash, jsonCanonico } from "../src/engine";
 import { runBotCombat } from "../src/tools/bot";
 import { withHand, withStatus } from "./helpers";
+const amt = (id: string, i = 0) => (C.cards[id]!.effects[i] as { amount: number }).amount;
 
 const AL = "alquimista";
 
@@ -19,8 +20,8 @@ const play = (s: CombatState, i: number, t?: number) => playCard(C, s, i, t);
 const det = (ev: CombatEvent[]) => ev.filter((e) => e.type === "detonation");
 
 describe("o Alquimista Errante (dados)", () => {
-  it("68 PV, 3 de energia, baralho inicial, relíquia e 30 cartas com versão melhorada", () => {
-    expect(C.characters[AL]).toMatchObject({ maxHp: 68, maxEnergy: 3, handSize: 5, startingRelic: "cinto-de-frascos" });
+  it("94 PV, 3 de energia, baralho inicial, relíquia e 30 cartas com versão melhorada", () => {
+    expect(C.characters[AL]).toMatchObject({ maxHp: 94, maxEnergy: 3, handSize: 5, startingRelic: "cinto-de-frascos" });
     const deck = C.characters[AL]!.starterDeck;
     const n = (id: string) => deck.filter((c) => c === id).length;
     expect([deck.length, n("frasco-arremessado"), n("capa-de-viajante"), n("gota-acida"), n("estabilizar")]).toEqual([10, 4, 4, 1, 1]);
@@ -52,7 +53,7 @@ describe("Instabilidade e Detonação", () => {
     const r = play(s, 0, 0);
     expect(r.state.instabilidade).toBe(0);
     expect(det(r.events)).toHaveLength(1);
-    expect(r.state.enemies[0]!.hp).toBe(999 - 6 - 10);
+    expect(r.state.enemies[0]!.hp).toBe(999 - amt("frasco-arremessado") - 10);
     expect(r.state.enemies[1]!.hp).toBe(999 - 10);
   });
 
@@ -74,10 +75,10 @@ describe("Instabilidade e Detonação", () => {
     expect(play(hand(fresh(), ["residuo+"]), 0).state.player.block).toBe(9);
   });
 
-  it("Estabilizar gasta tudo e dá 3 de bloqueio por ponto", () => {
+  it("Estabilizar gasta tudo e dá o bloqueio da carta por ponto", () => {
     const r = play(hand(withInst(fresh(), 3), ["estabilizar"]), 0);
     expect(r.state.instabilidade).toBe(0);
-    expect(r.state.player.block).toBe(9);
+    expect(r.state.player.block).toBe(3 * amt("estabilizar"));
   });
 
   it("Laboratório Ambulante dá 8 de bloqueio ao Detonar", () => {
@@ -106,7 +107,7 @@ describe("Volátil", () => {
 describe("Veneno e poderes", () => {
   it("Gota Ácida aplica Veneno; Ácido Corrosivo dá +3 se o alvo já tem Veneno", () => {
     const a = play(hand(fresh(), ["gota-acida"]), 0, 0);
-    expect(a.state.enemies[0]!.statuses["poison"]).toBe(2);
+    expect(a.state.enemies[0]!.statuses["poison"]).toBe(amt("gota-acida", 1));
     const b = play(withStatus(hand(fresh(), ["acido-corrosivo"]), 0, "poison", 2), 0, 0);
     expect(b.state.enemies[0]!.statuses["poison"]).toBe(5);
   });
@@ -118,7 +119,7 @@ describe("Veneno e poderes", () => {
 
   it("Alquimia Proibida soma +1 a cada Veneno aplicado", () => {
     const s = withStatus(hand(fresh(), ["gota-acida"]), "player", "forbiddenAlchemy", 1);
-    expect(play(s, 0, 0).state.enemies[0]!.statuses["poison"]).toBe(3);
+    expect(play(s, 0, 0).state.enemies[0]!.statuses["poison"]).toBe(amt("gota-acida", 1) + 1);
   });
 
   it("Toxina Lenta aplica 1 Veneno a todos no fim do turno", () => {
@@ -130,9 +131,9 @@ describe("Veneno e poderes", () => {
   it("Catalisador dobra só a primeira Poção do turno", () => {
     const s = withStatus(hand(fresh(), ["frasco-arremessado", "frasco-arremessado"]), "player", "catalyst", 1);
     const a = play(s, 0, 0);
-    expect(a.state.enemies[0]!.hp).toBe(999 - 12);
+    expect(a.state.enemies[0]!.hp).toBe(999 - 2 * amt("frasco-arremessado"));
     const b = play(a.state, 0, 0);
-    expect(b.state.enemies[0]!.hp).toBe(999 - 12 - 6);
+    expect(b.state.enemies[0]!.hp).toBe(999 - 3 * amt("frasco-arremessado"));
   });
 
   it("Reação em Cadeia: se o alvo morre, causa 10 aos outros", () => {

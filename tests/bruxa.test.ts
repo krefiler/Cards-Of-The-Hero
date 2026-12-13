@@ -5,6 +5,7 @@ import { content as C } from "../src/data";
 import { SPRITES } from "../src/render/catalogo";
 import { cardSummary } from "../src/ui/text";
 import { withHand, withStatus } from "./helpers";
+const amt = (id: string, i = 0) => (C.cards[id]!.effects[i] as { amount: number }).amount;
 
 const BX = "bruxa_astral";
 
@@ -29,8 +30,8 @@ function cast(id: string, fase: number, extra: (s: CombatState) => CombatState =
 const lastTurnStart = (s: CombatState) => endTurn(C, s).state;
 
 describe("a Bruxa Astral (dados)", () => {
-  it("70 PV, 3 de energia, 5 cartas, baralho inicial, relíquia e sprite", () => {
-    expect(C.characters[BX]).toMatchObject({ name: "Bruxa Astral", maxHp: 70, maxEnergy: 3, handSize: 5, startingRelic: "astrolabio-de-prata", spriteAnimado: "bruxa_astral" });
+  it("96 PV, 3 de energia, 5 cartas, baralho inicial, relíquia e sprite", () => {
+    expect(C.characters[BX]).toMatchObject({ name: "Bruxa Astral", maxHp: 96, maxEnergy: 3, handSize: 5, startingRelic: "astrolabio-de-prata", spriteAnimado: "bruxa_astral" });
     const deck = C.characters[BX]!.starterDeck;
     const n = (id: string) => deck.filter((c) => c === id).length;
     expect([deck.length, n("projetil-estelar"), n("veu-estelar"), n("pulso-lunar"), n("girar-astros")]).toEqual([10, 4, 4, 1, 1]);
@@ -69,9 +70,9 @@ describe("o ciclo das fases e os passivos", () => {
 
   it("Cheia: +3 de dano em cada golpe (como a Força); em outras fases, não", () => {
     const cheia = play(withFase(hand(fresh(), ["projetil-estelar"]), 1), 0, 0);
-    expect(dmg(cheia.events)[0]!.amount).toBe(9);
+    expect(dmg(cheia.events)[0]!.amount).toBe(amt("projetil-estelar") + 3);
     const cres = play(hand(fresh(), ["projetil-estelar"]), 0, 0);
-    expect(dmg(cres.events)[0]!.amount).toBe(6);
+    expect(dmg(cres.events)[0]!.amount).toBe(amt("projetil-estelar"));
     const multi = play(withFase(hand(fresh(), ["fragmento-estelar"]), 1), 0, 0);
     expect(dmg(multi.events).map((e) => e.amount)).toEqual([7, 7, 7]);
   });
@@ -260,7 +261,7 @@ describe("poderes e relíquia", () => {
   it("Eclipse Total: os três passivos valem ao mesmo tempo", () => {
     // Cheia: +3 de dano mesmo na Crescente.
     const s = withStatus(hand(fresh(), ["projetil-estelar"]), "player", "eclipseTotal", 1);
-    expect(dmg(play(s, 0, 0).events)[0]!.amount).toBe(9);
+    expect(dmg(play(s, 0, 0).events)[0]!.amount).toBe(amt("projetil-estelar") + 3);
     // Minguante: o bloqueio no fim do turno vale em qualquer fase.
     const m = endTurn(C, withStatus(hand(fresh(), []), "player", "eclipseTotal", 1));
     const sem = endTurn(C, hand(fresh(), []));

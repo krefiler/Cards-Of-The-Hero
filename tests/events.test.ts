@@ -6,6 +6,7 @@ import {
   removalPrice, startEvent, upgradedId, type RunState,
 } from "../src/engine";
 import { content, rawContent } from "../src/data";
+const HP_GUERREIRO = content.characters["guerreiro"]!.maxHp;
 
 /** Os 2 eventos que só entram no sorteio com o marco "Complete 5 runs" (ver data/unlocks.json). */
 const UNLOCKABLE = ["santuario-esquecido", "vendedor-de-pocoes"];
@@ -151,10 +152,10 @@ describe("escolhas: Estátua Dourada, Fonte, Mercador", () => {
     expect(next.event!.done).toBe(true);
   });
 
-  it("Fonte: beber cura 25% da vida máxima (23 de 92), cap na vida máxima", () => {
+  it("Fonte: beber cura 25% da vida máxima, cap na vida máxima", () => {
     const hurt = choose(atEvent("fonte-misteriosa", (r) => ({ ...r, hp: 30 })), 0);
-    expect(hurt.hp).toBe(53);
-    expect(choose(atEvent("fonte-misteriosa", (r) => ({ ...r, hp: 70 })), 0).hp).toBe(92);
+    expect(hurt.hp).toBe(30 + Math.floor(HP_GUERREIRO * 0.25));
+    expect(choose(atEvent("fonte-misteriosa", (r) => ({ ...r, hp: 70 })), 0).hp).toBe(HP_GUERREIRO);
   });
 
   it("Fonte: 30% de chance de Pavor, determinística pela semente", () => {
@@ -215,7 +216,7 @@ describe("escolhas: Altar, Forja, Goblins", () => {
   it("Altar: oferecer sangue custa 10 de vida e dá 1 relíquia comum que o herói não tinha", () => {
     for (let seed = 1; seed <= 20; seed++) {
       const next = choose(atEvent("altar-sombrio", (r) => r, seed), 0);
-      expect(next.hp).toBe(82);
+      expect(next.hp).toBe(HP_GUERREIRO - 10);
       expect(next.relics).toHaveLength(2);
       const relic = content.relics[next.relics[1]!]!;
       expect(relic.rarity).toBe("common");
@@ -237,7 +238,7 @@ describe("escolhas: Altar, Forja, Goblins", () => {
 
   it("Forja: reforjar custa 8 de vida e melhora a carta escolhida", () => {
     const run = choose(atEvent("forja-abandonada"), 0);
-    expect(run.hp).toBe(84);
+    expect(run.hp).toBe(HP_GUERREIRO - 8);
     expect(run.event!.prompt).toEqual({ type: "upgradeCard" });
     const target = run.deck.find((c) => c.id === "defesa")!;
     const next = eventUpgradeCard(content, run, target.uid);
@@ -300,7 +301,7 @@ describe("escolhas: Altar, Forja, Goblins", () => {
       expect(next).toEqual(choose(atEvent("acampamento-de-goblins", (r) => r, seed), 1));
       if (next.gold === 169) gold++;
       else {
-        expect(next.hp).toBe(80);
+        expect(next.hp).toBe(HP_GUERREIRO - 12);
         hurt++;
       }
     }
@@ -336,8 +337,8 @@ describe("escolhas: Biblioteca e Poço", () => {
     }
   });
 
-  it("Biblioteca: descansar cura 20% da vida máxima (18)", () => {
-    expect(choose(atEvent("biblioteca-velha", (r) => ({ ...r, hp: 40 })), 1).hp).toBe(58);
+  it("Biblioteca: descansar cura 20% da vida máxima", () => {
+    expect(choose(atEvent("biblioteca-velha", (r) => ({ ...r, hp: 40 })), 1).hp).toBe(40 + Math.floor(HP_GUERREIRO * 0.2));
   });
 
   it("Poço: 30 de ouro compram 1 poção; espaços cheios ou pouco ouro recusam", () => {
