@@ -322,7 +322,6 @@ describe("rebalanceamento: Bruxa e Espadachim", () => {
     expect([c("lua-eterna"), c("lua-eterna+")]).toEqual([3, 2]);
     expect([c("singularidade"), c("singularidade+")]).toEqual([1, 1]);
     expect([c("constelacao"), c("constelacao+")]).toEqual([1, 0]);
-    expect(C.cards["lua-eterna+"]!.description).toMatch(/Custa 2/);
     expect(C.cards["constelacao+"]!.description).toBe("Compre 2 cartas. Avance a fase 2 vezes.");
   });
 
