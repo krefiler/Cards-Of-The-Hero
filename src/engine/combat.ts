@@ -215,7 +215,7 @@ export function playCard(
   }
   // Terra Viva (Guardião): a 1ª carta que aplica Enraizamento em cada combate compra 1 carta.
   if (jogada.effects.some((e) => e.type === "applyStatus" && e.status === "rooted") && umaVezPorCombate(s, "terra-viva")) {
-    efeitos = [...efeitos, { type: "draw", amount: 1 }];
+    efeitos = [...efeitos, { type: "draw", amount: 1 }, { type: "gainBlock", target: "player", amount: 3 }];
   }
   // Limiar: abaixo da metade da vida, os ataques causam +2 de dano em cada golpe.
   if (def.type === "attack" && talento(s, "limiar") > 0 && s.player.hp * 2 < s.player.maxHp) {

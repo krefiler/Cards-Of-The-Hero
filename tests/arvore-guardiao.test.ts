@@ -146,17 +146,17 @@ describe("talentos do Guardião: Bosque", () => {
     expect(b(["raizes-compartilhadas"])).toBe(b([]) + 1);
   });
 
-  it("Polinização: quando um aliado cresce, cura 1 (até 3 por turno)", () => {
+  it("Polinização: quando um aliado cresce, cura 1 (até 2 por turno)", () => {
     const hp = (ids: string[]) => { const s = fresh(ids, { allies: [cog(50), cog(51), cog(52), cog(53)] }); s.player.hp = 40; return s; };
     const a = jogar(hp(["polinizacao"]), "crescimento-rapido").state;
-    expect(a.player.hp).toBe(jogar(hp([]), "crescimento-rapido").state.player.hp + 3);
+    expect(a.player.hp).toBe(jogar(hp([]), "crescimento-rapido").state.player.hp + 2);
     const b = jogar({ ...a, hand: [] }, "crescimento-rapido").state;
-    expect(b.player.hp).toBe(a.player.hp); // já curou 3 neste turno
+    expect(b.player.hp).toBe(a.player.hp); // já curou 2 neste turno
   });
 
-  it("Bosque Denso: com o campo cheio, invocar fortalece o mais fraco em +4 de vida", () => {
+  it("Bosque Denso: com o campo cheio, invocar fortalece o mais fraco em +6 de vida", () => {
     const cheio = (ids: string[]) => { const s = fresh(ids, { allies: [cog(50), cog(51), cog(52)] }); return jogar(s, "brotar").state.allies.reduce((a, x) => a + x.maxHp, 0); };
-    expect(cheio(["bosque-denso"])).toBe(cheio([]) + 1); // +4 de vida em vez de +3
+    expect(cheio(["bosque-denso"])).toBe(cheio([]) + 3); // +6 de vida em vez de +3
   });
 
   it("Renovo: o 1º aliado que morre volta como Cogumelo Aliado no turno seguinte", () => {
@@ -189,15 +189,15 @@ describe("talentos do Guardião: Bosque", () => {
 });
 
 describe("talentos do Guardião: Casca", () => {
-  it("Casca Grossa, Musgo Denso e Espinhos Afiados: +1 e +2 de bloqueio, +1 Espinho", () => {
-    expect(jogar(fresh(["casca-grossa"]), "casca").state.player.block).toBe(jogar(fresh(), "casca").state.player.block + 1);
-    expect(jogar(fresh(["musgo-denso"]), "pele-de-musgo").state.player.block).toBe(jogar(fresh(), "pele-de-musgo").state.player.block + 2);
+  it("Casca Grossa, Musgo Denso e Espinhos Afiados: +2 e +3 de bloqueio, +2 Espinhos", () => {
+    expect(jogar(fresh(["casca-grossa"]), "casca").state.player.block).toBe(jogar(fresh(), "casca").state.player.block + 2);
+    expect(jogar(fresh(["musgo-denso"]), "pele-de-musgo").state.player.block).toBe(jogar(fresh(), "pele-de-musgo").state.player.block + 3);
     const e = (ids: string[]) => jogar(fresh(ids), "escudo-de-espinhos").state.player.statuses["thorns"] ?? 0;
-    expect(e(["espinhos-afiados"])).toBe(e([]) + 1);
+    expect(e(["espinhos-afiados"])).toBe(e([]) + 2);
   });
 
-  it("Casca Antiga: começa o combate com 3 de bloqueio", () => {
-    expect(fresh(["casca-antiga"]).player.block).toBe(fresh().player.block + 3);
+  it("Casca Antiga: começa o combate com 5 de bloqueio", () => {
+    expect(fresh(["casca-antiga"]).player.block).toBe(fresh().player.block + 5);
   });
 
   it("Seiva Protetora: aliado com Provocação recebe 1 de dano a menos por golpe", () => {
@@ -241,12 +241,16 @@ describe("talentos do Guardião: Casca", () => {
     expect(b(["simbiose-forte"])).toBe(b([]) + 1);
   });
 
-  it("Tronco Firme: o bloqueio do 1º turno não some no turno seguinte", () => {
+  it("Tronco Firme: o bloqueio dos 2 primeiros turnos não some no turno seguinte", () => {
     const t = (ids: string[]) => endTurn(C, jogar(fresh(ids), "barreira-viva").state).state.player.block;
     expect(t([])).toBe(0);
     expect(t(["tronco-firme"])).toBe(12);
-    const turno3 = (ids: string[]) => { let s = endTurn(C, jogar(fresh(ids), "casca").state).state; s = endTurn(C, jogar(s, "barreira-viva").state).state; return s.player.block; };
-    expect(turno3(["tronco-firme"])).toBe(0); // só o 1º turno
+    const calmo = (s: CombatState) => { s.enemies.forEach((e) => { e.nextAction = "defender"; }); return s; }; // inimigos não atacam, para o bloqueio não ser gasto
+    const turno3 = (ids: string[]) => { let s = calmo(endTurn(C, jogar(fresh(ids), "casca").state).state); s = endTurn(C, jogar(s, "barreira-viva").state).state; return s.player.block; };
+    expect(turno3(["tronco-firme"])).toBeGreaterThanOrEqual(12); // o do 2º turno também fica
+    expect(turno3([])).toBe(0);
+    const turno4 = (ids: string[]) => { let s = calmo(endTurn(C, jogar(fresh(ids), "casca").state).state); s = calmo(endTurn(C, jogar(s, "casca").state).state); s = endTurn(C, jogar(s, "barreira-viva").state).state; return s.player.block; };
+    expect(turno4(["tronco-firme"])).toBe(0); // do 3º turno em diante, some normalmente
   });
 
   it("Retribuição: Espinhos que causam dano dão 1 de bloqueio", () => {
@@ -268,24 +272,24 @@ describe("talentos do Guardião: Casca", () => {
     expect(h(["retribuicao"])).toBe(h([]) + 1);
   });
 
-  it("Coração de Carvalho: até 2 de bloqueio passa para o turno seguinte", () => {
+  it("Coração de Carvalho: até 5 de bloqueio passa para o turno seguinte", () => {
     const t = (ids: string[]) => endTurn(C, jogar(fresh(ids), "barreira-viva").state).state.player.block;
     expect(t([])).toBe(0);
-    expect(t(["coracao-de-carvalho"])).toBe(2);
-    expect(endTurn(C, jogar(fresh(["coracao-de-carvalho"]), "casca").state).state.player.block).toBe(2);
+    expect(t(["coracao-de-carvalho"])).toBe(5);
+    expect(endTurn(C, jogar(fresh(["coracao-de-carvalho"]), "casca").state).state.player.block).toBe(Math.min(5, jogar(fresh(), "casca").state.player.block));
     expect(endTurn(C, fresh(["coracao-de-carvalho"])).state.player.block).toBe(0); // sem bloqueio, nada passa
   });
 });
 
 describe("talentos do Guardião: Raízes", () => {
-  it("Cajado Firme: Golpe de Cajado causa +1 de dano", () => {
+  it("Cajado Firme: Golpe de Cajado causa +2 de dano", () => {
     const d = (ids: string[]) => 999 - jogar(fresh(ids), "golpe-de-cajado", 3, 0).state.enemies[0]!.hp;
-    expect(d(["cajado-firme"])).toBe(d([]) + 1);
+    expect(d(["cajado-firme"])).toBe(d([]) + 2);
   });
 
-  it("Lanças Profundas: Lanças de Raiz causa +1 de dano", () => {
+  it("Lanças Profundas: Lanças de Raiz causa +2 de dano", () => {
     const d = (ids: string[]) => 999 - jogar(fresh(ids), "lancas-de-raiz", 3, 0).state.enemies[0]!.hp;
-    expect(d(["lancas-profundas"])).toBe(d([]) + 1);
+    expect(d(["lancas-profundas"])).toBe(d([]) + 2);
   });
 
   it("Chicote Longo: Chicote de Vinha causa +1 de dano por aliado", () => {
@@ -293,17 +297,19 @@ describe("talentos do Guardião: Raízes", () => {
     expect(d(["chicote-longo"])).toBe(d([]) + 2);
   });
 
-  it("Terra Viva: a 1ª carta que aplica Enraizamento em cada combate compra 1 carta", () => {
+  it("Terra Viva: a 1ª carta que aplica Enraizamento em cada combate compra 1 carta e dá 3 de bloqueio", () => {
     const n = (ids: string[]) => jogar(fresh(ids), "lancas-de-raiz", 3, 0).state.hand.length;
     expect(n(["terra-viva"])).toBe(n([]) + 1);
+    const bl = (ids: string[]) => jogar(fresh(ids), "lancas-de-raiz", 3, 0).state.player.block;
+    expect(bl(["terra-viva"])).toBe(bl([]) + 3);
     const a = jogar(fresh(["terra-viva"]), "lancas-de-raiz", 3, 0).state;
     const b = jogar({ ...a, hand: [] }, "lancas-de-raiz", 3, 0).state;
     expect(b.hand.length).toBe(0); // só a primeira
   });
 
-  it("Chuva Densa: Chuva de Folhas causa +2 de dano", () => {
+  it("Chuva Densa: Chuva de Folhas causa +3 de dano", () => {
     const d = (ids: string[]) => 1998 - vidaInimigos(jogar(fresh(ids), "chuva-de-folhas").state);
-    expect(d(["chuva-densa"])).toBe(d([]) + 4);
+    expect(d(["chuva-densa"])).toBe(d([]) + 6);
   });
 
   it("Esporos Densos: Esporos Paralisantes aplica +1 Fraco", () => {

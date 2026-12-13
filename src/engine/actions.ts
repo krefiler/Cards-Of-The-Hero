@@ -752,8 +752,8 @@ function execute(ctx: Ctx, a: GameAction): void {
       state.turnUsed = [];
       if (state.contadores) state.contadores = { ...state.contadores, sangueEmBloqueio: 0, polinizacao: 0 };
       if (!keepsBlock(state, "player")) {
-        // Tronco Firme: o bloqueio do 1º turno passa para o 2º. Coração de Carvalho: até 5 de bloqueio passa de um turno para o outro.
-        const guarda = state.turn === 2 && talento(state, "tronco-firme") > 0 ? state.player.block : Math.min(state.player.block, talento(state, "coracao-de-carvalho"));
+        // Tronco Firme: o bloqueio dos 2 primeiros turnos passa para o turno seguinte. Coração de Carvalho: até 5 de bloqueio passa de um turno para o outro.
+        const guarda = state.turn <= 3 && talento(state, "tronco-firme") > 0 ? state.player.block : Math.min(state.player.block, talento(state, "coracao-de-carvalho"));
         state.player.block = Math.max(guarda, bloqueioGuardado(state)); // Fortaleza Viva (Guerreiro) guarda até 4 de bloqueio
       }
       fecharTurnoInimigo(ctx); // Guerreiro: o dano recebido no turno inimigo vira o "último turno" da Vingança

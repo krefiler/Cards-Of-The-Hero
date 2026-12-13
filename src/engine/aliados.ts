@@ -71,7 +71,7 @@ export function crescerAliado(ctx: Ctx, ally: CombatAlly): boolean {
     state.player.block += adulto;
     ctx.events.push({ type: "block", target: "player", amount: adulto, total: state.player.block });
   }
-  if (talento(state, "polinizacao") > 0 && contador(state, "polinizacao") < 3 && state.player.hp < state.player.maxHp) {
+  if (talento(state, "polinizacao") > 0 && contador(state, "polinizacao") < 2 && state.player.hp < state.player.maxHp) {
     somarContador(state, "polinizacao", 1);
     state.player.hp += 1;
     ctx.events.push({ type: "heal", target: "player", amount: 1, hp: state.player.hp });
@@ -137,7 +137,7 @@ export function invocarAliados(ctx: Ctx, ally: string, count: number, extraHp = 
       if (ifRoom || def.noGrowth) return; // campo cheio: o aliado do Necromante simplesmente não entra
       const fraco = maisFraco(state);
       if (fraco) {
-        const vida = talento(state, "bosque-denso") || FORTALECER_VIDA; // Bosque Denso: +5 de vida em vez de +3
+        const vida = talento(state, "bosque-denso") || FORTALECER_VIDA; // Bosque Denso: +6 de vida em vez de +3
         fraco.maxHp += vida;
         fraco.hp += vida;
         fraco.attack += FORTALECER_ATAQUE;

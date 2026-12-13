@@ -2029,7 +2029,7 @@
       "id": "polinizacao",
       "character": "guardiao",
       "name": "Polinização",
-      "description": "Quando um aliado cresce, cura 1 de vida (até 3 por turno).",
+      "description": "Quando um aliado cresce, cura 1 de vida (até 2 por turno).",
       "costs": [
         2
       ],
@@ -2048,7 +2048,7 @@
       "id": "bosque-denso",
       "character": "guardiao",
       "name": "Bosque Denso",
-      "description": "Com o campo cheio, invocar fortalece o aliado mais fraco com +4 de vida (em vez de +3).",
+      "description": "Com o campo cheio, invocar fortalece o aliado mais fraco com +6 de vida (em vez de +3).",
       "costs": [
         2
       ],
@@ -2056,7 +2056,7 @@
         {
           "type": "talent",
           "id": "bosque-denso",
-          "amount": 4
+          "amount": 6
         }
       ],
       "branch": "bosque",
@@ -2105,7 +2105,7 @@
       "id": "casca-grossa",
       "character": "guardiao",
       "name": "Casca Grossa",
-      "description": "Casca dá +1 de bloqueio.",
+      "description": "Casca dá +2 de bloqueio.",
       "costs": [
         1
       ],
@@ -2113,7 +2113,7 @@
         {
           "type": "cardBlock",
           "card": "casca",
-          "amount": 1
+          "amount": 2
         }
       ],
       "branch": "casca",
@@ -2124,7 +2124,7 @@
       "id": "musgo-denso",
       "character": "guardiao",
       "name": "Musgo Denso",
-      "description": "Pele de Musgo dá +2 de bloqueio.",
+      "description": "Pele de Musgo dá +3 de bloqueio.",
       "costs": [
         1
       ],
@@ -2132,7 +2132,7 @@
         {
           "type": "cardBlock",
           "card": "pele-de-musgo",
-          "amount": 2
+          "amount": 3
         }
       ],
       "branch": "casca",
@@ -2143,7 +2143,7 @@
       "id": "espinhos-afiados",
       "character": "guardiao",
       "name": "Espinhos Afiados",
-      "description": "Escudo de Espinhos dá +1 Espinho.",
+      "description": "Escudo de Espinhos dá +2 Espinhos.",
       "costs": [
         1
       ],
@@ -2152,7 +2152,7 @@
           "type": "cardStatus",
           "card": "escudo-de-espinhos",
           "status": "thorns",
-          "amount": 1
+          "amount": 2
         }
       ],
       "branch": "casca",
@@ -2163,14 +2163,14 @@
       "id": "casca-antiga",
       "character": "guardiao",
       "name": "Casca Antiga",
-      "description": "Começa cada combate com 3 de bloqueio.",
+      "description": "Começa cada combate com 5 de bloqueio.",
       "costs": [
         1
       ],
       "effects": [
         {
           "type": "combatBlock",
-          "amount": 3
+          "amount": 5
         }
       ],
       "branch": "casca",
@@ -2276,7 +2276,7 @@
       "id": "tronco-firme",
       "character": "guardiao",
       "name": "Tronco Firme",
-      "description": "O bloqueio do 1º turno não some no turno seguinte.",
+      "description": "O bloqueio dos 2 primeiros turnos não some no turno seguinte.",
       "costs": [
         2
       ],
@@ -2314,7 +2314,7 @@
       "id": "coracao-de-carvalho",
       "character": "guardiao",
       "name": "Coração de Carvalho",
-      "description": "No fim do turno, até 2 de bloqueio passa para o turno seguinte.",
+      "description": "No fim do turno, até 5 de bloqueio passa para o turno seguinte.",
       "costs": [
         3
       ],
@@ -2322,7 +2322,7 @@
         {
           "type": "talent",
           "id": "coracao-de-carvalho",
-          "amount": 2
+          "amount": 5
         }
       ],
       "branch": "casca",
@@ -2333,7 +2333,7 @@
       "id": "cajado-firme",
       "character": "guardiao",
       "name": "Cajado Firme",
-      "description": "Golpe de Cajado causa +1 de dano.",
+      "description": "Golpe de Cajado causa +2 de dano.",
       "costs": [
         1
       ],
@@ -2341,7 +2341,7 @@
         {
           "type": "cardDamage",
           "card": "golpe-de-cajado",
-          "amount": 1
+          "amount": 2
         }
       ],
       "branch": "raizes",
@@ -2352,7 +2352,7 @@
       "id": "lancas-profundas",
       "character": "guardiao",
       "name": "Lanças Profundas",
-      "description": "Lanças de Raiz causa +1 de dano.",
+      "description": "Lanças de Raiz causa +2 de dano.",
       "costs": [
         1
       ],
@@ -2360,7 +2360,7 @@
         {
           "type": "cardDamage",
           "card": "lancas-de-raiz",
-          "amount": 1
+          "amount": 2
         }
       ],
       "branch": "raizes",
@@ -2394,7 +2394,7 @@
       "id": "terra-viva",
       "character": "guardiao",
       "name": "Terra Viva",
-      "description": "A 1ª carta que aplica Enraizamento em cada combate compra 1 carta.",
+      "description": "A 1ª carta que aplica Enraizamento em cada combate compra 1 carta e dá 3 de bloqueio.",
       "costs": [
         1
       ],
@@ -2413,7 +2413,7 @@
       "id": "chuva-densa",
       "character": "guardiao",
       "name": "Chuva Densa",
-      "description": "Chuva de Folhas causa +2 de dano.",
+      "description": "Chuva de Folhas causa +3 de dano.",
       "costs": [
         1
       ],
@@ -2421,7 +2421,7 @@
         {
           "type": "cardDamage",
           "card": "chuva-de-folhas",
-          "amount": 2
+          "amount": 3
         }
       ],
       "branch": "raizes",
