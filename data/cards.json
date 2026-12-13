@@ -10,18 +10,18 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 6
+        "amount": 5
       }
     ],
-    "description": "Causa 6 de dano.",
+    "description": "Causa 5 de dano.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
-          "amount": 8
+          "amount": 6
         }
       ],
-      "description": "Causa 8 de dano."
+      "description": "Causa 6 de dano."
     },
     "character": "guerreiro"
   },
@@ -35,18 +35,18 @@
     "effects": [
       {
         "type": "block",
-        "amount": 5
+        "amount": 4
       }
     ],
-    "description": "Ganha 5 de bloqueio.",
+    "description": "Ganha 4 de bloqueio.",
     "upgrade": {
       "effects": [
         {
           "type": "block",
-          "amount": 7
+          "amount": 5
         }
       ],
-      "description": "Ganha 7 de bloqueio."
+      "description": "Ganha 5 de bloqueio."
     },
     "character": "guerreiro"
   },
@@ -91,9 +91,9 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 6,
+        "amount": 5,
         "bonus": {
-          "amount": 7,
+          "amount": 3,
           "if": {
             "type": "hasStatus",
             "who": "self",
@@ -114,14 +114,14 @@
         }
       }
     ],
-    "description": "Causa 6 de dano. Fúria 2: causa +7.",
+    "description": "Causa 5 de dano. Fúria 2: causa +3.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
-          "amount": 8,
+          "amount": 7,
           "bonus": {
-            "amount": 9,
+            "amount": 6,
             "if": {
               "type": "hasStatus",
               "who": "self",
@@ -142,7 +142,7 @@
           }
         }
       ],
-      "description": "Causa 8 de dano. Fúria 1: causa +9."
+      "description": "Causa 7 de dano. Fúria 1: causa +6."
     },
     "character": "guerreiro"
   },
@@ -184,18 +184,18 @@
     "effects": [
       {
         "type": "block",
-        "amount": 12
+        "amount": 9
       }
     ],
-    "description": "Ganha 12 de bloqueio.",
+    "description": "Ganha 9 de bloqueio.",
     "upgrade": {
       "effects": [
         {
           "type": "block",
-          "amount": 16
+          "amount": 12
         }
       ],
-      "description": "Ganha 16 de bloqueio."
+      "description": "Ganha 12 de bloqueio."
     },
     "character": "guerreiro"
   },
@@ -209,14 +209,14 @@
     "effects": [
       {
         "type": "block",
-        "amount": 6
+        "amount": 5
       },
       {
         "type": "draw",
         "amount": 1
       }
     ],
-    "description": "Ganha 6 de bloqueio. Compra 1 carta.",
+    "description": "Ganha 5 de bloqueio. Compra 1 carta.",
     "upgrade": {
       "effects": [
         {
@@ -244,21 +244,21 @@
       {
         "type": "applyStatus",
         "status": "armadura",
-        "amount": 3,
+        "amount": 2,
         "to": "self"
       }
     ],
-    "description": "Ganha 3 de Armadura.",
+    "description": "Ganha 2 de Armadura.",
     "upgrade": {
       "effects": [
         {
           "type": "applyStatus",
           "status": "armadura",
-          "amount": 4,
+          "amount": 3,
           "to": "self"
         }
       ],
-      "description": "Ganha 4 de Armadura."
+      "description": "Ganha 3 de Armadura."
     },
     "character": "guerreiro"
   },
@@ -306,7 +306,7 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 8
+        "amount": 7
       },
       {
         "type": "block",
@@ -316,7 +316,7 @@
         }
       }
     ],
-    "description": "Causa 8 de dano. Se o alvo pretende atacar, ganha 4 de bloqueio.",
+    "description": "Causa 7 de dano. Se o alvo pretende atacar, ganha 4 de bloqueio.",
     "upgrade": {
       "effects": [
         {
@@ -346,18 +346,18 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 14
+        "amount": 12
       }
     ],
-    "description": "Causa 14 de dano.",
+    "description": "Causa 12 de dano.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
-          "amount": 18
+          "amount": 15
         }
       ],
-      "description": "Causa 18 de dano."
+      "description": "Causa 15 de dano."
     },
     "character": "guerreiro"
   },
@@ -407,9 +407,9 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 10,
+        "amount": 8,
         "bonus": {
-          "amount": 10,
+          "amount": 8,
           "if": {
             "type": "hasStatus",
             "who": "self",
@@ -430,7 +430,7 @@
         }
       }
     ],
-    "description": "Causa 10 de dano. Fúria 3: o dano dobra.",
+    "description": "Causa 8 de dano. Fúria 3: o dano dobra.",
     "upgrade": {
       "effects": [
         {
@@ -472,21 +472,21 @@
     "effects": [
       {
         "type": "block",
-        "amount": 7
+        "amount": 6
       }
     ],
     "keywords": [
       "retain"
     ],
-    "description": "Ganha 7 de bloqueio. Reter.",
+    "description": "Ganha 6 de bloqueio. Reter.",
     "upgrade": {
       "effects": [
         {
           "type": "block",
-          "amount": 9
+          "amount": 8
         }
       ],
-      "description": "Ganha 9 de bloqueio. Reter."
+      "description": "Ganha 8 de bloqueio. Reter."
     },
     "character": "guerreiro"
   },
@@ -535,7 +535,7 @@
     "effects": [
       {
         "type": "block",
-        "amount": 8
+        "amount": 6
       },
       {
         "type": "applyStatus",
@@ -544,12 +544,12 @@
         "to": "self"
       }
     ],
-    "description": "Ganha 8 de bloqueio e 1 de Fúria.",
+    "description": "Ganha 6 de bloqueio e 1 de Fúria.",
     "upgrade": {
       "effects": [
         {
           "type": "block",
-          "amount": 10
+          "amount": 8
         },
         {
           "type": "applyStatus",
@@ -558,7 +558,7 @@
           "to": "self"
         }
       ],
-      "description": "Ganha 10 de bloqueio e 1 de Fúria."
+      "description": "Ganha 8 de bloqueio e 1 de Fúria."
     },
     "character": "guerreiro"
   },
@@ -596,7 +596,7 @@
       {
         "type": "applyStatus",
         "status": "armadura",
-        "amount": 4,
+        "amount": 3,
         "to": "self"
       },
       {
@@ -604,7 +604,7 @@
         "amount": 6
       }
     ],
-    "description": "Ganha 4 de Armadura e 6 de bloqueio.",
+    "description": "Ganha 3 de Armadura e 6 de bloqueio.",
     "upgrade": {
       "effects": [
         {
@@ -7327,7 +7327,7 @@
       }
     ],
     "character": "necromante",
-    "description": "Cause 7 de dano a todos os inimigos. Almas 2: cause 11.",
+    "description": "Cause 7 de dano a todos os inimigos. Almas 2: cause 14.",
     "upgrade": {
       "effects": [
         {
@@ -7350,7 +7350,7 @@
           }
         }
       ],
-      "description": "Cause 9 de dano a todos os inimigos. Almas 2: cause 14."
+      "description": "Cause 9 de dano a todos os inimigos. Almas 2: cause 17."
     },
     "efeito": "legiao_do_veu",
     "animacao": "habilidade"

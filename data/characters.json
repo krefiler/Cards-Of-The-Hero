@@ -2,7 +2,7 @@
   {
     "id": "guerreiro",
     "name": "Guerreiro",
-    "maxHp": 92,
+    "maxHp": 79,
     "maxEnergy": 3,
     "handSize": 5,
     "starterDeck": [
@@ -14,7 +14,7 @@
       "defesa",
       "defesa",
       "defesa",
-      "erguer-escudo",
+      "defesa",
       "golpe-de-furia"
     ],
     "startingRelic": "ombreira-do-veterano",
