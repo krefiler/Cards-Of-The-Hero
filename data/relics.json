@@ -1374,10 +1374,13 @@
     "name": "Diadema Estelar",
     "rarity": "rare",
     "character": "bruxa_astral",
-    "description": "Sempre que a fase mudar para Lua Cheia, compra 1 carta e ganha 3 de bloqueio.",
+    "description": "Uma vez por turno, quando a fase mudar para Lua Cheia, compra 1 carta e ganha 2 de bloqueio.",
     "triggers": [
       {
         "on": "fullMoon",
+        "limit": {
+          "turn": 1
+        },
         "effects": [
           {
             "type": "draw",
@@ -1385,7 +1388,7 @@
           },
           {
             "type": "block",
-            "amount": 3
+            "amount": 2
           }
         ]
       }

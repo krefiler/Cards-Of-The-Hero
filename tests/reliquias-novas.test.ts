@@ -152,6 +152,19 @@ describe("travas contra combos sem fim (relíquias)", () => {
     }
   });
 
+  it("Lua Cheia em cadeia: a Diadema Estelar compra no máximo 1 carta por turno, mesmo com várias Luas Cheias", () => {
+    let s = createCombat(real, { seed: 1, character: "bruxa_astral", encounter: "ogro", relics: relicas(["diadema-estelar"], "bruxa_astral"), deck: Array(14).fill("fulgor"), hp: 900, maxHp: 900 }).state;
+    let luas = 0, diademas = 0;
+    for (let k = 0; k < 12 && s.hand.some((c) => c.id === "fulgor"); k++) {
+      const r = jogar(s, "fulgor");
+      luas += r.events.filter((e) => e.type === "moon" && e.phase === 1).length;
+      diademas += r.events.filter((e) => e.type === "relic" && e.relic === "diadema-estelar").length;
+      s = r.state;
+    }
+    expect(luas).toBeGreaterThanOrEqual(2);
+    expect(diademas).toBe(1);
+  });
+
   it("golpes múltiplos: Manoplas dá bloqueio no máximo 3 vezes e o Estandarte 2 vezes por turno", () => {
     const ids = ["manoplas-de-bronze", "estandarte-do-cacador", "espelho-rachado"];
     let s = createCombat(real, { seed: 1, character: "assassino", encounter: "ogro", relics: relicas(ids, "assassino"), deck: Array(12).fill("as-estocada-rapida"), hp: 900, maxHp: 900 }).state;
@@ -171,6 +184,8 @@ describe("travas contra combos sem fim (relíquias)", () => {
     expect(com({ triggers: [{ on: "attackHit", effects: [{ type: "draw", amount: 1 }] }] })).toThrow(/precisa de once, limit ou cardNumber/);
     expect(com({ triggers: [{ on: "attackHit", limit: { turn: 1 }, effects: [{ type: "draw", amount: 1 }] }] })).not.toThrow();
     expect(com({ triggers: [{ on: "attackHit", limit: { turn: 0 }, effects: [{ type: "block", amount: 1 }] }] })).toThrow(/limit/);
+    expect(com({ triggers: [{ on: "fullMoon", effects: [{ type: "draw", amount: 1 }] }] })).toThrow(/precisa de once, limit ou cardNumber/);
+    expect(com({ triggers: [{ on: "fullMoon", limit: { turn: 1 }, effects: [{ type: "draw", amount: 1 }] }] })).not.toThrow();
   });
 
   it("hpLost: Cicatriz de Guerra dá Força só na primeira perda de vida do turno", () => {

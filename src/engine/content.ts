@@ -14,7 +14,7 @@ function check(cond: unknown, msg: string): asserts cond {
 const isInt = (n: unknown): n is number => Number.isInteger(n);
 const RELIC_HOOKS = ["combatStart", "combatEnd", "turnStart", "cardPlayed", "enemyDefeated", "shuffle", "rest", "reaction", "attackHit", "fullMoon", "potionUsed", "sacrifice", "pickup", "hpLost"];
 /** Ganchos que podem disparar várias vezes no mesmo turno (a cada golpe, carta, reação...). */
-const RELIC_REPEATING_HOOKS = ["cardPlayed", "attackHit", "reaction", "sacrifice", "potionUsed", "hpLost", "shuffle", "enemyDefeated"];
+const RELIC_REPEATING_HOOKS = ["cardPlayed", "attackHit", "reaction", "sacrifice", "potionUsed", "hpLost", "shuffle", "enemyDefeated", "fullMoon"];
 /** Efeitos que dão recurso: num gancho que se repete, precisam de limite (é por eles que um combo vira laço). */
 const RELIC_RESOURCE_EFFECTS = ["gainEnergy", "draw", "gainSouls", "gainCombo", "summonAlly", "growAllies"];
 /** Status que crescem sozinhos (Força a cada turno ou a cada perda de vida): relíquia não pode dá-los; dá Força direto, sob o teto. */
