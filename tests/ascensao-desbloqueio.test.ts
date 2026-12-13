@@ -1,7 +1,7 @@
 // Ascensão nova (mods novos e limite de remoção na loja) e desbloqueio de relíquias por Ascensão e herói.
 import { describe, expect, it } from "vitest";
 import {
-  buildContent, buyRemoval, canBuyRemoval, createProfile, createRun, enterRoom, evaluateRunEnd, heroesWonAt, lockedIds, makeProfileFile,
+  ascensionMods, buildContent, buyRemoval, canBuyRemoval, createProfile, createRun, enterRoom, evaluateRunEnd, heroesWonAt, lockedIds, makeProfileFile,
   maxAscension, potionSlotsOf, restoreProfile, shopRemovalsLeft, unlockProgress, type Profile, type RunState,
 } from "../src/engine";
 import { content, rawContent } from "../src/data";
@@ -24,6 +24,10 @@ describe("Ascensão: mods novos", () => {
     expect(run.hp).toBe(Math.floor(run.maxHp * 0.9 + 1e-9));
     expect(potionSlotsOf(c, run)).toBe(content.run.potionSlots - 1);
     expect(potionSlotsOf(c, createRun(c, { seed: 1, character: "guerreiro" }))).toBe(content.run.potionSlots);
+    expect(ascensionMods(c, 1).enemyDamage).toEqual({ normal: 1, elite: 1, boss: 1.2 });
+    const cura = comNivel([{ type: "actHeal", delta: -0.1 }]);
+    expect(ascensionMods(cura, 1).actHeal).toBeCloseTo(-0.1);
+    expect(ascensionMods(cura, 0).actHeal).toBe(0);
   });
 
   it("a validação recusa valores inválidos dos mods novos", () => {
