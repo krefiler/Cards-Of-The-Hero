@@ -146,12 +146,12 @@ describe("talentos do Guardião: Bosque", () => {
     expect(b(["raizes-compartilhadas"])).toBe(b([]) + 1);
   });
 
-  it("Polinização: quando um aliado cresce, cura 1 (até 2 por turno)", () => {
+  it("Polinização: quando um aliado cresce, cura 1 (1 vez por turno)", () => {
     const hp = (ids: string[]) => { const s = fresh(ids, { allies: [cog(50), cog(51), cog(52), cog(53)] }); s.player.hp = 40; return s; };
     const a = jogar(hp(["polinizacao"]), "crescimento-rapido").state;
-    expect(a.player.hp).toBe(jogar(hp([]), "crescimento-rapido").state.player.hp + 2);
+    expect(a.player.hp).toBe(jogar(hp([]), "crescimento-rapido").state.player.hp + 1);
     const b = jogar({ ...a, hand: [] }, "crescimento-rapido").state;
-    expect(b.player.hp).toBe(a.player.hp); // já curou 2 neste turno
+    expect(b.player.hp).toBe(a.player.hp); // já curou neste turno
   });
 
   it("Bosque Denso: com o campo cheio, invocar fortalece o mais fraco em +6 de vida", () => {

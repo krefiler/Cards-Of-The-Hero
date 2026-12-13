@@ -151,8 +151,8 @@ describe("talentos ajustados do Sangramento", () => {
 });
 
 describe("talentos de Sombra e Lâminas ajustados", () => {
-  it("Sombra Protetora dá 3 de bloqueio ao consumir Sombra", () => {
-    expect(jogar(st(fresh({ ids: ["sombra-protetora"] }), "player", "umbra", 1), "adaga-arremessada").state.player.block).toBe(3);
+  it("Sombra Protetora dá 2 de bloqueio ao consumir Sombra", () => {
+    expect(jogar(st(fresh({ ids: ["sombra-protetora"] }), "player", "umbra", 1), "adaga-arremessada").state.player.block).toBe(2);
     expect(jogar(fresh({ ids: ["sombra-protetora"] }), "adaga-arremessada").state.player.block).toBe(0);
   });
 
@@ -293,7 +293,7 @@ describe("árvore de talentos", () => {
     expect(jogar(st(fresh({ ids: ["veia-exposta"] }), 0, "bleed", 1), "adaga-arremessada").state.enemies[0]!.hp).toBe(999 - 4 - 1 - 1);
     const noite = jogar(st(fresh({ ids: ["senhor-da-noite"] }), "player", "umbra", 1), "adaga-arremessada").state;
     expect(noite.player.statuses["umbra"]).toBe(1);
-    expect(noite.enemies[0]!.statuses["bleed"]).toBe(1); // e aplica 1 Sangramento
+    expect(noite.enemies[0]!.statuses["bleed"]).toBeUndefined(); // não aplica Sangramento
     expect(jogar(fresh({ ids: ["senhor-da-noite"] }), "adaga-arremessada").state.enemies[0]!.statuses["bleed"]).toBeUndefined();
   });
 

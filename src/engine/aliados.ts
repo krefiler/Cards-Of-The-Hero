@@ -71,7 +71,7 @@ export function crescerAliado(ctx: Ctx, ally: CombatAlly): boolean {
     state.player.block += adulto;
     ctx.events.push({ type: "block", target: "player", amount: adulto, total: state.player.block });
   }
-  if (talento(state, "polinizacao") > 0 && contador(state, "polinizacao") < 2 && state.player.hp < state.player.maxHp) {
+  if (talento(state, "polinizacao") > 0 && contador(state, "polinizacao") < 1 && state.player.hp < state.player.maxHp) {
     somarContador(state, "polinizacao", 1);
     state.player.hp += 1;
     ctx.events.push({ type: "heal", target: "player", amount: 1, hp: state.player.hp });

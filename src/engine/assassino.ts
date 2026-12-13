@@ -41,11 +41,9 @@ export function prepararSombra(ctx: Ctx, def: CardDef, alvos: EntityRef[] = []):
   const extras: GameAction[] = [];
   s.emboscada = true;
   const grátis = umaVezPorTurno(s, "senhor-da-noite");
-  // Senhor da Noite: o ataque que não gasta a Sombra também aplica 1 Sangramento ao alvo.
-  if (grátis) for (const t of alvos) if (t !== "player") extras.push({ type: "applyStatus", target: t, status: "bleed", amount: 1, source: "player" });
   if (!grátis) {
     mudarStatus(ctx, "umbra", -1);
-    if (talento(s, "sombra-protetora") > 0) extras.push({ type: "gainBlock", target: "player", amount: 3 });
+    if (talento(s, "sombra-protetora") > 0) extras.push({ type: "gainBlock", target: "player", amount: 2 });
   }
   if (temEmboscada(def) && umaVezPorTurno(s, "silencio")) extras.push({ type: "draw", amount: 1 });
   return { bonus: BONUS_DA_SOMBRA + 25 * talento(s, "golpe-pelas-costas"), extras };

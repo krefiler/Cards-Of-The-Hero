@@ -2029,7 +2029,7 @@
       "id": "polinizacao",
       "character": "guardiao",
       "name": "Polinização",
-      "description": "Quando um aliado cresce, cura 1 de vida (até 2 por turno).",
+      "description": "Quando um aliado cresce, cura 1 de vida (1 vez por turno).",
       "costs": [
         2
       ],
@@ -2962,7 +2962,7 @@
       "id": "as-sombra-protetora",
       "character": "assassino",
       "name": "Sombra Protetora",
-      "description": "Ao consumir Sombra, ganhe 3 de bloqueio.",
+      "description": "Ao consumir Sombra, ganhe 2 de bloqueio.",
       "costs": [
         2
       ],
@@ -3063,7 +3063,7 @@
       "id": "as-senhor-da-noite",
       "character": "assassino",
       "name": "Senhor da Noite",
-      "description": "O 1º ataque com Sombra de cada turno não consome a Sombra e aplica 1 Sangramento no alvo.",
+      "description": "O 1º ataque com Sombra de cada turno não consome a Sombra.",
       "costs": [
         3
       ],
