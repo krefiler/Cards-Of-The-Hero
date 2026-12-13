@@ -647,7 +647,7 @@ function validateAscension(content: Content): void {
 
 const UNLOCK_HOOK_OF: Record<UnlockCondition["type"], UnlockDef["hook"]> = {
   bossDefeated: "combatEnd", elitesDefeated: "combatEnd", cardsInTurn: "combatEnd", reactionsInCombat: "combatEnd",
-  runWon: "runEnd", runsCompleted: "runEnd",
+  runWon: "runEnd", runsCompleted: "runEnd", runWonByHeroes: "runEnd",
   eliteDefeated: "combatEnd", potionsInRun: "combatEnd", bossDefeatedByHeroes: "combatEnd",
 };
 
@@ -667,6 +667,10 @@ function validateUnlocks(content: Content): void {
     if (c.type === "runWon") {
       check(c.maxHpFraction === undefined || (c.maxHpFraction > 0 && c.maxHpFraction <= 1), `${where}: maxHpFraction inválido`);
       check(c.minGold === undefined || (isInt(c.minGold) && c.minGold >= 0), `${where}: minGold inválido`);
+    }
+    if (c.type === "runWon" || c.type === "runWonByHeroes") {
+      const a = c.minAscension;
+      check((a === undefined && c.type === "runWon") || (isInt(a) && a! >= 0 && a! <= content.ascension.length), `${where}: minAscension inválido`);
     }
     const r = u.reward;
     if (r.type === "ascension") {

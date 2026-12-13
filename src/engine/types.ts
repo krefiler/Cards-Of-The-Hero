@@ -666,8 +666,13 @@ export type UnlockCondition =
   | { type: "cardsInTurn"; min: number }
   /** (combatEnd) Ter provocado `min` reações neste combate. */
   | { type: "reactionsInCombat"; min: number }
-  /** (runEnd) Vencer a run; com `maxHpFraction`, terminando com menos que essa fração da vida; com `minGold`, com esse ouro ou mais. */
-  | { type: "runWon"; maxHpFraction?: number; minGold?: number }
+  /**
+   * (runEnd) Vencer a run; com `maxHpFraction`, terminando com menos que essa fração da vida; com `minGold`, com esse ouro ou mais;
+   * com `minAscension`, numa Ascensão desse nível ou acima.
+   */
+  | { type: "runWon"; maxHpFraction?: number; minGold?: number; minAscension?: number }
+  /** (runEnd) Ter vencido runs com `min` heróis diferentes, cada um numa Ascensão `minAscension` ou acima (somando as runs). */
+  | { type: "runWonByHeroes"; min: number; minAscension: number }
   /** (runEnd) Ter terminado `min` runs (vitória, derrota ou abandono). */
   | { type: "runsCompleted"; min: number }
   /** (combatEnd) Derrotar um elite no ato `act`. */

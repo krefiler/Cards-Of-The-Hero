@@ -6,7 +6,7 @@ import { adotarArvores, settleRun, talentPoints, treeViolation, type RunSummary 
 import type { RunState } from "./run";
 import type { CombatState, Content, UnlockCondition, UnlockDef } from "./types";
 
-export const PROFILE_VERSION = 3;
+export const PROFILE_VERSION = 4;
 /**
  * Marcos que passaram a bloquear heróis na versão 3. Quem tem um perfil mais antigo já podia jogar com todos eles,
  * então esses marcos entram como cumpridos ao carregar o perfil.
@@ -145,13 +145,20 @@ function conditionMet(c: UnlockCondition, info: { combat?: CombatEndInfo; end?: 
     case "reactionsInCombat": return !!combat && combat.combat.phase === "won" && combat.combat.stats.reactions >= c.min;
     case "runWon":
       return !!end && end.won
+        && (c.minAscension === undefined || end.run.ascension >= c.minAscension)
         && (c.maxHpFraction === undefined || end.run.hp / end.run.maxHp < c.maxHpFraction)
         && (c.minGold === undefined || end.run.gold >= c.minGold);
     case "runsCompleted": return profile.runs >= c.min;
     case "eliteDefeated": return !!combat && combat.combat.phase === "won" && combat.combat.kind === "elite" && combat.combat.act === c.act;
     case "potionsInRun": return !!combat && combat.combat.phase === "won" && (combat.run.stats.potions ?? 0) >= c.min;
+    case "runWonByHeroes": return heroesWonAt(profile, c.minAscension) >= c.min;
     case "bossDefeatedByHeroes": return (profile.chefesDerrotados?.[String(c.act)]?.length ?? 0) >= c.min;
   }
+}
+
+/** Quantos heróis já venceram uma run numa Ascensão `minAscension` ou acima (pelo melhor resultado de cada um). */
+export function heroesWonAt(profile: Profile, minAscension: number): number {
+  return Object.values(profile.best).filter((b) => b.won && b.ascension >= minAscension).length;
 }
 
 function award(content: Content, profile: Profile, run: RunState, hook: UnlockDef["hook"], info: { combat?: CombatEndInfo; end?: RunEndInfo }): UnlockResult {
@@ -196,8 +203,8 @@ export function evaluateRunEnd(content: Content, profile: Profile, info: RunEndI
   const result: BestResult = { won, act: run.act, floor: run.position?.floor ?? 0, ascension: run.ascension };
   const old = p.best[run.character];
   if (!old || rank(result) > rank(old)) p.best[run.character] = result;
-  // Vencer em um nível de Ascensão libera o seguinte (até o último).
-  if (won && run.ascension > 0) {
+  // A Ascensão é por herói: vencer no nível máximo liberado (inclusive no A0) libera o seguinte para esse herói (até o último).
+  if (won) {
     p.ascension[run.character] = Math.max(p.ascension[run.character] ?? 0, Math.min(run.ascension + 1, content.ascension.length));
   }
   return { ...award(content, p, run, "runEnd", { end: info }), summary: settled.summary };
@@ -211,6 +218,7 @@ function rank(r: BestResult): number {
 export function unlockProgress(profile: Profile, u: UnlockDef): string | null {
   if (profile.unlocked.includes(u.id)) return null;
   if (u.condition.type === "runsCompleted") return `${Math.min(profile.runs, u.condition.min)}/${u.condition.min}`;
+  if (u.condition.type === "runWonByHeroes") return `${Math.min(heroesWonAt(profile, u.condition.minAscension), u.condition.min)}/${u.condition.min}`;
   return null;
 }
 
@@ -235,12 +243,45 @@ const isNumMap = (v: unknown): v is Record<string, number> =>
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** Perfis da versão 1 (sem Essência, XP, talentos e Santuário do Herói) ganham esses campos vazios: nada do que já tinham se perde. */
-function migrateProfile(p: Record<string, unknown>, from: number): Record<string, unknown> {
-  const base = from === 1 ? { ...createProfile(), ...p } : p;
-  if (from >= 3) return base;
-  // Antes da versão 3 todos os heróis estavam liberados: os marcos novos entram como cumpridos e ninguém perde nada.
-  const unlocked = Array.isArray(base["unlocked"]) ? (base["unlocked"] as unknown[]) : [];
-  return { ...base, unlocked: [...unlocked, ...MARCOS_DOS_HEROIS_NOVOS.filter((id) => !unlocked.includes(id))] };
+function migrateProfile(p: Record<string, unknown>, from: number, content?: Content): Record<string, unknown> {
+  let base = from === 1 ? { ...createProfile(), ...p } : p;
+  if (from < 3) {
+    // Antes da versão 3 todos os heróis estavam liberados: os marcos novos entram como cumpridos e ninguém perde nada.
+    const unlocked = Array.isArray(base["unlocked"]) ? (base["unlocked"] as unknown[]) : [];
+    base = { ...base, unlocked: [...unlocked, ...MARCOS_DOS_HEROIS_NOVOS.filter((id) => !unlocked.includes(id))] };
+  }
+  if (from < 4) base = migrarAscensaoPorHeroi(base, content);
+  return base;
+}
+
+/**
+ * Versão 4: a Ascensão passou a subir por herói (vencer no A0 libera o A1 daquele herói) e as relíquias fortes passaram a ser liberadas
+ * por vitórias em Ascensão. O perfil antigo guarda o melhor resultado de cada herói, então o que ele já conquistou é recalculado daí:
+ * cada herói que venceu no nível N fica com o N+1 liberado, e os marcos de vitória em Ascensão que esse histórico já cumpre entram como cumpridos.
+ */
+function migrarAscensaoPorHeroi(base: Record<string, unknown>, content?: Content): Record<string, unknown> {
+  if (!isObj(base["best"]) || !isNumMap(base["ascension"]) || !Array.isArray(base["unlocked"])) return base;
+  const best = base["best"] as Record<string, BestResult>;
+  const ascension = { ...(base["ascension"] as Record<string, number>) };
+  const ultimo = content?.ascension.length ?? MAX_ASCENSION;
+  for (const [heroi, b] of Object.entries(best)) {
+    if (isObj(b) && b.won === true && Number.isInteger(b.ascension)) ascension[heroi] = Math.max(ascension[heroi] ?? 0, Math.min(b.ascension + 1, ultimo));
+  }
+  const unlocked = [...(base["unlocked"] as string[])];
+  if (content) {
+    const perfil = { best } as Profile;
+    for (const u of content.unlocks) {
+      if (unlocked.includes(u.id) || u.hook !== "runEnd") continue;
+      const c = u.condition;
+      let cumprido = false;
+      if (c.type === "runWonByHeroes") cumprido = heroesWonAt(perfil, c.minAscension) >= c.min;
+      else if (c.type === "runWon" && c.minAscension !== undefined && c.maxHpFraction === undefined && c.minGold === undefined) {
+        cumprido = Object.entries(best).some(([h, b]) => (!u.character || u.character === h) && b.won && b.ascension >= c.minAscension!);
+      }
+      if (cumprido) unlocked.push(u.id);
+    }
+  }
+  return { ...base, ascension, unlocked };
 }
 
 export function restoreProfile(text: string, content?: Content): ProfileRestore {
@@ -252,7 +293,7 @@ export function restoreProfile(text: string, content?: Content): ProfileRestore 
   }
   const d = data as { format?: unknown; version?: unknown; profile?: unknown };
   if (typeof d !== "object" || d === null || d.format !== PROFILE_FORMAT) return { ok: false, reason: "invalid", message: "Isto não é um perfil do jogo" };
-  if (d.version !== PROFILE_VERSION && d.version !== 2 && d.version !== 1) {
+  if (d.version !== PROFILE_VERSION && d.version !== 3 && d.version !== 2 && d.version !== 1) {
     return { ok: false, reason: "version", message: `O perfil é da versão ${String(d.version)} e o jogo usa a ${PROFILE_VERSION}. Ele não foi alterado` };
   }
   if (!isObj(d.profile)) return { ok: false, reason: "invalid", message: "O perfil salvo está corrompido" };
@@ -260,7 +301,7 @@ export function restoreProfile(text: string, content?: Content): ProfileRestore 
   if (typeof d.version === "number" && d.version >= 2 && !verify(JSON.stringify(d.profile), (d as { sig?: unknown }).sig)) {
     return { ok: false, reason: "tampered", message: "O perfil foi alterado fora do jogo e não pôde ser carregado" };
   }
-  const p = migrateProfile(d.profile, d.version as number);
+  const p = migrateProfile(d.profile, d.version as number, content);
   const talentsOk = isObj(p.talents) && Object.values(p.talents).every(isNumMap);
   if (!Number.isInteger(p.runs) || !isNumMap(p.wins) || !isNumMap(p.ascension) || !Array.isArray(p.unlocked)
     || !(p.unlocked as unknown[]).every((x) => typeof x === "string") || !isObj(p.best)
