@@ -320,7 +320,7 @@ describe("outras telas com listas", () => {
     app.keyDown("Escape");
     app.abrirFeitos();
     expect(app.screen).toBe("unlocks");
-    for (let i = 0; i < 20; i++) app.wheel(1);
+    for (let i = 0; i < 60; i++) app.wheel(1);
     const r = unlockRowRect(n - 1, app.listScroll);
     expect(r.y + r.h).toBeLessThanOrEqual(LIST_VIEW.y + LIST_VIEW.h);
     app.wheel(-1);

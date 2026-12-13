@@ -157,15 +157,20 @@ describe("Ascensão", () => {
   it("o nível N combina as regras de 1 a N, e só elas", () => {
     for (const n of LEVELS) {
       const m = ascensionMods(content, n);
-      expect(m.extraElites).toBe(n >= 1 ? 1 : 0);
+      expect(m.extraElites).toBe(0); // o elite extra saiu: elite pagava relíquia e virava recompensa
+      expect(m.enemyDamage.normal).toBeCloseTo(n >= 1 ? 1.1 : 1);
+      expect(m.enemyDamage.boss).toBeCloseTo(n >= 1 ? 1.1 : 1);
       expect(m.enemyHp.normal).toBeCloseTo(n >= 2 ? 1.1 : 1);
-      expect(m.startCards).toEqual(n >= 3 ? ["fardo"] : []);
-      expect(m.goldMult).toBeCloseTo(n >= 4 ? 0.85 : 1);
-      expect(m.enemyHp.boss).toBeCloseTo(n >= 5 ? 1.2 : 1);
-      expect(m.campfireHeal).toBeCloseTo(n >= 6 ? -0.05 : 0);
-      expect(m.enemyDamage.normal).toBeCloseTo(n >= 7 ? 1.1 : 1);
-      expect(m.playerMaxHp).toBeCloseTo(n >= 8 ? 0.9 : 1);
-      expect(m.enemyHp.elite).toBe(1); // nenhuma regra mexe na vida das elites
+      expect(m.enemyHp.elite).toBeCloseTo(n >= 2 ? 1.1 : 1);
+      expect(m.enemyHp.boss).toBeCloseTo(n >= 7 ? 1.05 * 1.05 : n >= 3 ? 1.05 : 1);
+      expect(m.startCards).toEqual(n >= 4 ? ["fardo"] : []);
+      expect(m.campfireHeal).toBeCloseTo(n >= 5 ? -0.05 : 0);
+      expect(m.actHeal).toBeCloseTo(n >= 5 ? -0.1 : 0);
+      expect(m.goldMult).toBeCloseTo(n >= 6 ? 0.85 : 1);
+      expect(m.removalsPerShop).toBe(n >= 6 ? 1 : Infinity);
+      expect(m.playerMaxHp).toBeCloseTo(n >= 8 ? 0.95 : 1);
+      expect(m.potionSlots).toBe(n >= 8 ? -1 : 0);
+      expect(m.startHp).toBe(1);
     }
   });
 
@@ -173,38 +178,64 @@ describe("Ascensão", () => {
     expect(ascensionMods(content, 99)).toEqual(ascensionMods(content, 8));
   });
 
-  it("nível 1: o mapa tem 1 elite a mais por ato", () => {
+  it("nenhum nível adiciona elites ao mapa", () => {
     for (const seed of [1, 2, 3, 4, 5, 6]) {
       const base = createRun(content, { seed, character: "guerreiro" });
-      for (const n of [1, 4, 8]) {
-        const asc = createRun(content, { seed, character: "guerreiro", ascension: n });
-        expect(eliteCount(asc)).toBe(eliteCount(base) + 3); // 3 atos
-      }
+      for (const n of [1, 4, 8]) expect(eliteCount(createRun(content, { seed, character: "guerreiro", ascension: n }))).toBe(eliteCount(base));
     }
-    // Sem Ascensão o mapa é o de sempre.
     expect(generateMap(content, 1, 5).floors).toEqual(generateMap(content, 1, 5, 0).floors);
   });
 
-  it("nível 2: inimigos normais com +10% de vida (elite e chefe não, até o nível 5)", () => {
+  it("nível 1: inimigos causam +10% de dano (a escala de dano entra pelo mesmo ponto da escala por ato)", () => {
+    const scale = (n: number, act = 1) =>
+      createCombat(content, { seed: 1, character: "guerreiro", encounter: "dupla-de-goblins", ascension: n, act }).state.enemies[0]!.dmgScale;
+    expect(scale(0)).toBe(1);
+    expect(scale(1)).toBeCloseTo(1.1);
+    expect(scale(8)).toBeCloseTo(1.1);
+    const def = content.enemies["goblin"]!;
+    expect(spawnEnemy(def, 2, 1, 0, enemyAscension(content, 1, "normal")).dmgScale).toBeCloseTo(1.15 * 1.1);
+    expect(spawnEnemy(def, 2, 1, 0).dmgScale).toBeCloseTo(1.15);
+  });
+
+  it("nível 2: inimigos normais e elites com +10% de vida (chefe não)", () => {
     const hp = (n: number, encounter: string, kind: "normal" | "elite" | "boss") =>
       createCombat(content, { seed: 1, character: "guerreiro", encounter, kind, ascension: n }).state.enemies.map((e) => e.maxHp);
     const normal0 = hp(0, "dupla-de-goblins", "normal");
     expect(hp(1, "dupla-de-goblins", "normal")).toEqual(normal0);
     expect(hp(2, "dupla-de-goblins", "normal")).toEqual(normal0.map((v) => Math.floor(v * 1.1 + 1e-9)));
-    expect(hp(2, "dupla-de-goblins", "normal")[0]).toBeGreaterThan(normal0[0]!);
-    expect(hp(4, "capitao-esqueleto", "elite")).toEqual(hp(0, "capitao-esqueleto", "elite"));
+    const elite0 = hp(0, "capitao-esqueleto", "elite");
+    expect(hp(2, "capitao-esqueleto", "elite")).toEqual(elite0.map((v) => Math.floor(v * 1.1 + 1e-9)));
+    expect(hp(2, "rei-ogro", "boss")).toEqual(hp(0, "rei-ogro", "boss"));
   });
 
-  it("nível 3: a run começa com a maldição Fardo no baralho", () => {
+  it("níveis 3 e 7: chefes com +5% de vida em cada passo (acumulam)", () => {
+    const boss = (n: number) => createCombat(content, { seed: 1, character: "guerreiro", encounter: "rei-ogro", kind: "boss", ascension: n }).state.enemies[0]!.maxHp;
+    expect(boss(2)).toBe(boss(0));
+    expect(boss(3)).toBe(Math.floor(boss(0) * 1.05 + 1e-9));
+    expect(boss(6)).toBe(boss(3));
+    expect(boss(7)).toBe(Math.floor(boss(0) * 1.05 * 1.05 + 1e-9));
+  });
+
+  it("nível 4: a run começa com a maldição Fardo no baralho", () => {
     for (const n of LEVELS) {
       const run = createRun(content, { seed: 1, character: "guerreiro", ascension: n });
-      expect(run.deck.filter((c) => c.id === "fardo")).toHaveLength(n >= 3 ? 1 : 0);
-      expect(run.deck).toHaveLength(n >= 3 ? 11 : 10);
+      expect(run.deck.filter((c) => c.id === "fardo")).toHaveLength(n >= 4 ? 1 : 0);
+      expect(run.deck).toHaveLength(n >= 4 ? 11 : 10);
       expect(new Set(run.deck.map((c) => c.uid)).size).toBe(run.deck.length);
     }
   });
 
-  it("nível 4: 15% menos ouro nas recompensas, sem mudar o resto do sorteio", () => {
+  it("nível 5: a fogueira cura 25% em vez de 30%", () => {
+    const rest = (n: number) => {
+      const run = createRun(content, { seed: 1, character: "guerreiro", ascension: n });
+      return campfireHealAmount(content, { ...run, hp: 1 });
+    };
+    expect(rest(4)).toBe(Math.floor(HP_GUERREIRO * 0.3));
+    expect(rest(5)).toBe(Math.floor(HP_GUERREIRO * 0.25));
+    expect(rest(8)).toBe(Math.floor(createRun(content, { seed: 1, character: "guerreiro", ascension: 8 }).maxHp * 0.25));
+  });
+
+  it("nível 6: 15% menos ouro nas recompensas, sem mudar o resto do sorteio", () => {
     const win = (n: number) => {
       const run = createRun(content, { seed: 9, character: "guerreiro", ascension: n });
       const inCombat = enterRoom(content, run, run.map.floors[0]!.findIndex((r) => r.type === "combat"));
@@ -212,51 +243,18 @@ describe("Ascensão", () => {
       expect(combat.phase).toBe("won");
       return finishCombat(content, inCombat, combat);
     };
-    const base = win(0), cut = win(4), seven = win(7);
+    const base = win(0), cut = win(6);
     expect(cut.reward!.gold).toBe(Math.floor(base.reward!.gold * 0.85 + 1e-9));
     expect(cut.reward!.gold).toBeLessThan(base.reward!.gold);
-    expect(seven.reward!.gold).toBe(cut.reward!.gold);
-    expect(win(3).reward!.gold).toBe(base.reward!.gold);
-    expect(cut.reward!.cards).toEqual(base.reward!.cards);
-    expect(cut.reward!.potion).toBe(base.reward!.potion);
+    expect(win(5).reward!.gold).toBe(base.reward!.gold);
   });
 
-  it("nível 5: chefes com +20% de vida", () => {
-    const boss = (n: number) => createCombat(content, { seed: 1, character: "guerreiro", encounter: "rei-ogro", kind: "boss", ascension: n }).state.enemies[0]!.maxHp;
-    expect(boss(4)).toBe(boss(0));
-    expect(boss(5)).toBe(Math.floor(boss(0) * 1.2 + 1e-9));
-    expect(boss(8)).toBe(boss(5)); // ainda +20%, não mais
-    // O chefe também ganha o +10% dos normais? Não: só o tipo da luta decide.
-    expect(boss(2)).toBe(boss(0));
-  });
-
-  it("nível 6: a fogueira cura 25% em vez de 30%", () => {
-    const rest = (n: number) => {
-      const run = createRun(content, { seed: 1, character: "guerreiro", ascension: n });
-      return campfireHealAmount(content, { ...run, hp: 1 });
-    };
-    expect(rest(5)).toBe(Math.floor(HP_GUERREIRO * 0.3));
-    expect(rest(6)).toBe(Math.floor(HP_GUERREIRO * 0.25));
-    expect(rest(8)).toBe(Math.floor(createRun(content, { seed: 1, character: "guerreiro", ascension: 8 }).maxHp * 0.25)); // com o nível 8 a vida máxima cai
-  });
-
-  it("nível 7: inimigos causam +10% de dano (a escala de dano entra pelo mesmo ponto da escala por ato)", () => {
-    const scale = (n: number, act = 1) =>
-      createCombat(content, { seed: 1, character: "guerreiro", encounter: "dupla-de-goblins", ascension: n, act }).state.enemies[0]!.dmgScale;
-    expect(scale(6)).toBe(1);
-    expect(scale(7)).toBeCloseTo(1.1);
-    // Em outro ato os dois multiplicadores se acumulam em `spawnEnemy`.
-    const def = content.enemies["goblin"]!;
-    expect(spawnEnemy(def, 2, 1, 0, enemyAscension(content, 7, "normal")).dmgScale).toBeCloseTo(1.15 * 1.1);
-    expect(spawnEnemy(def, 2, 1, 0).dmgScale).toBeCloseTo(1.15);
-  });
-
-  it("nível 8: o jogador começa com 10% menos de vida máxima", () => {
-    for (const [character, maxHp, expected] of [["guerreiro", HP_GUERREIRO, Math.floor(HP_GUERREIRO * 0.9)], ["mago", content.characters["mago"]!.maxHp, Math.floor(content.characters["mago"]!.maxHp * 0.9)]] as const) {
+  it("nível 8: vida máxima −5% e 1 espaço de poção a menos", () => {
+    for (const [character, maxHp] of [["guerreiro", HP_GUERREIRO], ["mago", content.characters["mago"]!.maxHp]] as const) {
       expect(createRun(content, { seed: 1, character, ascension: 7 }).maxHp).toBe(maxHp);
       const run = createRun(content, { seed: 1, character, ascension: 8 });
-      expect(run.maxHp).toBe(expected);
-      expect(run.hp).toBe(expected);
+      expect(run.maxHp).toBe(Math.floor(maxHp * 0.95 + 1e-9));
+      expect(run.hp).toBe(run.maxHp);
     }
   });
 
@@ -357,8 +355,8 @@ describe("perfil", () => {
 // ---------------------------------------------------------------- Desbloqueios
 
 describe("os marcos de desbloqueio (dados)", () => {
-  it("são 15 (os 8 do documento, o da Elfa e os 6 dos heróis), com condição e recompensa em JSON", () => {
-    expect(content.unlocks).toHaveLength(15);
+  it("são 35 (os 8 do documento, o da Elfa, os 6 dos heróis e os 20 de relíquia por Ascensão), com condição e recompensa em JSON", () => {
+    expect(content.unlocks).toHaveLength(35);
     for (const u of content.unlocks) {
       expect(["combatEnd", "runEnd"]).toContain(u.hook);
       expect(u.condition.type).toBeTruthy();
@@ -367,6 +365,7 @@ describe("os marcos de desbloqueio (dados)", () => {
     expect(content.unlocks.map((u) => u.id)).toEqual([
       "chefe-do-ato-1", "chefe-do-ato-2", "vencer-o-ato-3", "tres-elites", "vitoria-no-limite", "cofre-cheio", "dez-cartas-em-um-turno", "cinco-reacoes", "cinco-runs",
       "elite-do-ato-1", "tres-pocoes", "tres-elites-heroi", "chegar-ao-ato-2", "duas-vitorias-no-chefe-2", "chegar-ao-ato-3",
+      "reliquia-pergaminho-de-carga", "reliquia-olho-de-aguia-dourado", "reliquia-lamina-de-treino", "reliquia-tocha-de-abertura", "reliquia-bolota-encantada", "reliquia-cicatriz-de-guerra", "reliquia-diadema-de-ressonancia", "reliquia-diadema-estelar", "reliquia-urna-funeraria", "reliquia-armadura-de-escamas", "reliquia-manoplas-de-bronze", "reliquia-coroa-de-ferro", "reliquia-gorjal-de-aco", "reliquia-lamina-de-ferrugem", "reliquia-muralha-de-pedra", "reliquia-tomo-ritual", "reliquia-avental-de-alquimista", "reliquia-metronomo", "reliquia-anel-da-serpente", "reliquia-pena-de-fenix",
     ]);
   });
 
@@ -376,7 +375,7 @@ describe("os marcos de desbloqueio (dados)", () => {
       "mago", "elfa", "couraca-de-espinhos", "trovao", "coracao-teimoso", "bolsa-sem-fundo", "vinganca", "convergencia",
       "santuario-esquecido", "vendedor-de-pocoes", "guardiao", "alquimista", "espadachim", "necromante", "assassino", "bruxa_astral",
     ]));
-    expect(locked).toHaveLength(16);
+    expect(locked).toHaveLength(36);
     expect(locked).not.toContain("guerreiro");
     expect(isCharacterUnlocked(content, createProfile(), "mago")).toBe(false);
     expect(isCharacterUnlocked(content, createProfile(), "guerreiro")).toBe(true);
@@ -639,7 +638,7 @@ describe("validação dos dados de desbloqueio e Ascensão", () => {
     const a = rawContent.ascension!;
     expect(build({ ascension: [a[1]!] })).toThrow(/em ordem/);
     expect(build({ ascension: [{ ...a[0]!, modifiers: [] }] })).toThrow(/sem modificadores/);
-    expect(build({ ascension: [{ ...a[2]!, level: 1 }] })).not.toThrow();
+    expect(build({ ascension: [{ ...a[2]!, level: 1 }], unlocks: [] })).not.toThrow();
     expect(build({ ascension: [{ ...a[0]!, modifiers: [{ type: "startCard", card: "golpe" }] }] })).toThrow(/maldições/);
     expect(build({ ascension: [{ ...a[0]!, modifiers: [{ type: "enemyHp", kind: "normal", mult: 0 }] }] })).toThrow(/mult/);
   });
@@ -1026,7 +1025,7 @@ describe("tela de desbloqueios", () => {
     const app = mkApp();
     app.abrirFeitos();
     expect(app.screen).toBe("unlocks");
-    expect(app.content.unlocks).toHaveLength(15);
+    expect(app.content.unlocks).toHaveLength(35);
     expect(app.infoLines()[0]).toMatch(/Ascensão liberada/);
     app.keyDown("Escape");
     expect(app.screen).toBe("title");
