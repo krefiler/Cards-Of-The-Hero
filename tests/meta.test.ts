@@ -161,15 +161,15 @@ describe("Ascensão", () => {
       expect(m.enemyDamage.normal).toBeCloseTo(n >= 1 ? 1.09 : 1);
       expect(m.enemyDamage.boss).toBeCloseTo(n >= 1 ? 1.09 : 1);
       expect(m.enemyDamage.elite).toBeCloseTo(n >= 2 ? 1.09 * 1.1 : n >= 1 ? 1.09 : 1);
-      expect(m.enemyHp.normal).toBeCloseTo(n >= 2 ? 1.15 : 1);
-      expect(m.enemyHp.elite).toBeCloseTo(n >= 2 ? 1.15 : 1);
+      expect(m.enemyHp.normal).toBeCloseTo(n >= 2 ? 1.18 : 1);
+      expect(m.enemyHp.elite).toBeCloseTo(n >= 2 ? 1.18 : 1);
       expect(m.enemyHp.boss).toBeCloseTo(n >= 7 ? 1.05 * 1.05 : n >= 3 ? 1.05 : 1);
       expect(m.startCards).toEqual(n >= 4 ? ["fardo"] : []);
       expect(m.campfireHeal).toBeCloseTo(n >= 5 ? -0.05 : 0);
       expect(m.actHeal).toBeCloseTo(n >= 5 ? -0.15 : 0);
       expect(m.goldMult).toBeCloseTo(n >= 6 ? 0.85 : 1);
       expect(m.removalsPerShop).toBe(n >= 6 ? 1 : Infinity);
-      expect(m.playerMaxHp).toBeCloseTo(n >= 8 ? 0.91 : 1);
+      expect(m.playerMaxHp).toBeCloseTo(n >= 8 ? 0.94 : 1);
       expect(m.potionSlots).toBe(0); // o espaço de poção a menos tirava pontos demais (prévia do PDF) e saiu
       expect(m.startHp).toBeCloseTo(n >= 6 ? 0.9 : 1);
     }
@@ -198,14 +198,14 @@ describe("Ascensão", () => {
     expect(spawnEnemy(def, 2, 1, 0).dmgScale).toBeCloseTo(1.15);
   });
 
-  it("nível 2: inimigos normais e elites com +15% de vida e elites com +10% de dano (chefe não)", () => {
+  it("nível 2: inimigos normais e elites com +18% de vida e elites com +10% de dano (chefe não)", () => {
     const hp = (n: number, encounter: string, kind: "normal" | "elite" | "boss") =>
       createCombat(content, { seed: 1, character: "guerreiro", encounter, kind, ascension: n }).state.enemies.map((e) => e.maxHp);
     const normal0 = hp(0, "dupla-de-goblins", "normal");
     expect(hp(1, "dupla-de-goblins", "normal")).toEqual(normal0);
-    expect(hp(2, "dupla-de-goblins", "normal")).toEqual(normal0.map((v) => Math.floor(v * 1.15 + 1e-9)));
+    expect(hp(2, "dupla-de-goblins", "normal")).toEqual(normal0.map((v) => Math.floor(v * 1.18 + 1e-9)));
     const elite0 = hp(0, "capitao-esqueleto", "elite");
-    expect(hp(2, "capitao-esqueleto", "elite")).toEqual(elite0.map((v) => Math.floor(v * 1.15 + 1e-9)));
+    expect(hp(2, "capitao-esqueleto", "elite")).toEqual(elite0.map((v) => Math.floor(v * 1.18 + 1e-9)));
     expect(hp(2, "rei-ogro", "boss")).toEqual(hp(0, "rei-ogro", "boss"));
   });
 
@@ -253,11 +253,11 @@ describe("Ascensão", () => {
     expect(createRun(content, { seed: 1, character: "guerreiro", ascension: 5 }).hp).toBe(HP_GUERREIRO);
   });
 
-  it("nível 8: vida máxima −9%", () => {
+  it("nível 8: vida máxima −6%", () => {
     for (const [character, maxHp] of [["guerreiro", HP_GUERREIRO], ["mago", content.characters["mago"]!.maxHp]] as const) {
       expect(createRun(content, { seed: 1, character, ascension: 7 }).maxHp).toBe(maxHp);
       const run = createRun(content, { seed: 1, character, ascension: 8 });
-      expect(run.maxHp).toBe(Math.floor(maxHp * 0.91 + 1e-9));
+      expect(run.maxHp).toBe(Math.floor(maxHp * 0.94 + 1e-9));
       expect(run.hp).toBe(Math.floor(run.maxHp * 0.9 + 1e-9)); // o A6 já faz começar com 90%
     }
   });

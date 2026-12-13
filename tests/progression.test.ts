@@ -305,7 +305,7 @@ describe("limite de vida extra (20% da vida inicial)", () => {
     const run = createRun(C, { seed: 1, character: "guerreiro", ascension: 8, modifiers: [{ type: "maxHp", amount: 100 }] });
     const semBonus = createRun(C, { seed: 1, character: "guerreiro", ascension: 8 }).maxHp;
     const bonusA0 = createRun(C, { seed: 1, character: "guerreiro", modifiers: [{ type: "maxHp", amount: 100 }] }).maxHp - C.characters["guerreiro"]!.maxHp;
-    expect(semBonus).toBe(Math.floor(C.characters["guerreiro"]!.maxHp * 0.91 + 1e-9));
+    expect(semBonus).toBe(Math.floor(C.characters["guerreiro"]!.maxHp * 0.94 + 1e-9));
     expect(run.maxHp).toBe(semBonus + bonusA0);
   });
 });
