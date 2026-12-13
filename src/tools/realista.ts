@@ -2,12 +2,13 @@
 // Uso: tsx src/tools/realista.ts --heroi guerreiro --robo especialista --perfil medio --runs 300 [--ascensao 3]     (imprime um JSON com as contagens)
 //      tsx src/tools/realista.ts --varredura [--herois guerreiro,mago] [--robo especialista] [--perfil novo] [--runs 200] [--ascensoes 0,4,8] [--nucleos 8] [--saida dir]
 //                                (cada herói em cada Ascensão de 0 a 8, em paralelo; imprime a tabela de vitória por nível)
+//      --travadas (em qualquer modo): as relíquias que são recompensa de marco começam bloqueadas, como num perfil novo (padrão: tudo liberado)
 //      tsx src/tools/realista.ts --tabela dir      (lê os JSON de `dir` e imprime as tabelas)
 import { spawn } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { content as realContent } from "../data";
 import {
-  activeModifiers, buyTalent, essenceFor, combatOptions, createProfile, createRun, finishCombat, levelFromXp, talentPoints, talentsOf, treeBlock, treeOf,
+  activeModifiers, buyTalent, lockedIds, essenceFor, combatOptions, createProfile, createRun, finishCombat, levelFromXp, talentPoints, talentsOf, treeBlock, treeOf,
   type Content, type Profile, type RunState,
 } from "../engine";
 import { botStep, runBotCombat } from "./bot";
@@ -79,6 +80,8 @@ export function perfilDeProgressao(content: Content, character: string, perfil: 
 
 export interface Contagens {
   heroi: string; robo: Robo; perfil: PerfilDeProgressao; runs: number;
+  /** As relíquias de marco começaram bloqueadas (--travadas). */
+  comTravas?: boolean;
   /** Nível de Ascensão das runs (0 = sem Ascensão). */
   ascensao?: number;
   /** Runs que derrotaram o chefe do ato N (1 a 3; a 3ª é a vitória da run). */
@@ -95,17 +98,25 @@ export interface Contagens {
 }
 
 /** `perfilFeito` troca o perfil montado por um à mão (as sondas que isolam uma build usam isto); `ascensao` é o nível de Ascensão (0 a 8). */
-export function simular(content: Content, heroi: string, robo: Robo, perfil: PerfilDeProgressao, n: number, maxPassos = 6000, perfilFeito?: Profile, ascensao = 0): Contagens {
+/** Relíquias bloqueadas num perfil novo (recompensas de marco ainda não cumprido); heróis, cartas e eventos ficam de fora. */
+export function reliquiasTravadas(content: Content): string[] {
+  return lockedIds(content, createProfile()).filter((id) => id in content.relics);
+}
+
+export function simular(
+  content: Content, heroi: string, robo: Robo, perfil: PerfilDeProgressao, n: number, maxPassos = 6000, perfilFeito?: Profile, ascensao = 0, travadas = false,
+): Contagens {
   const c: Contagens = {
-    heroi, robo, perfil, runs: n, ascensao, venceAto: [0, 0, 0], mortes: {}, pocoesPegas: 0, pocoesUsadas: { normal: 0, elite: 0, boss: 0 }, pocoesSobraram: 0,
+    heroi, robo, perfil, runs: n, ascensao, ...(travadas ? { comTravas: true } : {}), venceAto: [0, 0, 0], mortes: {}, pocoesPegas: 0, pocoesUsadas: { normal: 0, elite: 0, boss: 0 }, pocoesSobraram: 0,
     ouroGasto: 0, melhoradas: 0, baralho: 0, reliquias: 0, nivelMedioNoFim: levelFromXp(content, 0), ms: 0,
     chefe: { "2": { dano: 0, turnos: 0, lutas: 0 }, "3": { dano: 0, turnos: 0, lutas: 0 } },
   };
   const modificadores = activeModifiers(content, perfilFeito ?? perfilDeProgressao(content, heroi, perfil, robo), heroi);
   const passo = robo === "generico" ? botStep : botStepEspecialista;
+  const locked = travadas ? reliquiasTravadas(content) : [];
   const t0 = performance.now();
   for (let seed = 1; seed <= n; seed++) {
-    let run: RunState = createRun(content, { seed, character: heroi, modifiers: modificadores, ascension: ascensao });
+    let run: RunState = createRun(content, { seed, character: heroi, modifiers: modificadores, ascension: ascensao, locked });
     let ultimaLuta: { ato: number; tipo: string; venceu: boolean } | null = null;
     for (let i = 0; i < maxPassos && run.phase !== "dead" && run.phase !== "won"; i++) {
       if (run.phase === "combat") {
@@ -199,7 +210,7 @@ export function tabelaDeAscensao(todos: Contagens[]): string[] {
   const exemplo = todos[0];
   const out: string[] = [];
   if (!exemplo) return out;
-  out.push(`Vitória da run por nível de Ascensão (robô ${exemplo.robo}, perfil ${exemplo.perfil}, ${exemplo.runs} runs por célula; ± erro padrão em p.p.)`);
+  out.push(`Vitória da run por nível de Ascensão (robô ${exemplo.robo}, perfil ${exemplo.perfil}, ${exemplo.comTravas ? "relíquias travadas" : "tudo liberado"}, ${exemplo.runs} runs por célula; ± erro padrão em p.p.)`);
   out.push(`${"herói".padEnd(12)}${niveis.map((a) => `A${a}`.padStart(11)).join("")}`);
   for (const h of herois) {
     const cel = niveis.map((a) => {
@@ -232,11 +243,12 @@ async function varredura(arg: (nome: string) => string | undefined): Promise<voi
   const dir = arg("--saida");
   if (dir) mkdirSync(dir, { recursive: true });
   const niveis = arg("--ascensoes")?.split(",").map(Number) ?? Array.from({ length: realContent.ascension.length + 1 }, (_, a) => a);
+  const travadas = process.argv.includes("--travadas");
   const fila = herois.flatMap((h) => niveis.map((a) => ({ h, a })));
   const feitas: Contagens[] = [];
   const um = async (): Promise<void> => {
     for (let t = fila.shift(); t; t = fila.shift()) {
-      const c = await rodarSimulacao(["--heroi", t.h, "--robo", robo, "--perfil", perfil, "--runs", runs, "--ascensao", String(t.a)]);
+      const c = await rodarSimulacao(["--heroi", t.h, "--robo", robo, "--perfil", perfil, "--runs", runs, "--ascensao", String(t.a), ...(travadas ? ["--travadas"] : [])]);
       feitas.push(c);
       if (dir) writeFileSync(`${dir}/${t.h}-A${t.a}.json`, JSON.stringify(c));
     }
@@ -464,7 +476,7 @@ function main(): void {
   if (process.argv.includes("--varredura")) { void varredura(arg); return; }
   const dir = arg("--tabela");
   if (dir) { console.log(tabelas(dir).join("\n")); return; }
-  const c = simular(realContent, arg("--heroi") ?? "guerreiro", (arg("--robo") ?? "generico") as Robo, (arg("--perfil") ?? "novo") as PerfilDeProgressao, Number(arg("--runs") ?? 300), 6000, undefined, Number(arg("--ascensao") ?? 0));
+  const c = simular(realContent, arg("--heroi") ?? "guerreiro", (arg("--robo") ?? "generico") as Robo, (arg("--perfil") ?? "novo") as PerfilDeProgressao, Number(arg("--runs") ?? 300), 6000, undefined, Number(arg("--ascensao") ?? 0), process.argv.includes("--travadas"));
   console.log(JSON.stringify(c));
 }
 if (process.argv[1]?.endsWith("realista.ts")) main();
