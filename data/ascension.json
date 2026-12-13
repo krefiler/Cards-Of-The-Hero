@@ -1,10 +1,10 @@
 [
   {"level": 1, "name": "Golpes Afiados", "description": "Inimigos causam +9% de dano.", "modifiers": [{"type": "enemyDamage", "mult": 1.09}]},
-  {"level": 2, "name": "Inimigos Robustos", "description": "Inimigos normais e elites com +12% de vida.", "modifiers": [{"type": "enemyHp", "kind": "normal", "mult": 1.12}, {"type": "enemyHp", "kind": "elite", "mult": 1.12}]},
+  {"level": 2, "name": "Inimigos Robustos", "description": "Inimigos normais e elites com +15% de vida, e elites causam +10% de dano.", "modifiers": [{"type": "enemyHp", "kind": "normal", "mult": 1.15}, {"type": "enemyHp", "kind": "elite", "mult": 1.15}, {"type": "enemyDamage", "kind": "elite", "mult": 1.1}]},
   {"level": 3, "name": "Chefes Imponentes I", "description": "Chefes com +5% de vida.", "modifiers": [{"type": "enemyHp", "kind": "boss", "mult": 1.05}]},
   {"level": 4, "name": "Fardo Inicial", "description": "A run começa com a maldição Fardo no baralho.", "modifiers": [{"type": "startCard", "card": "fardo"}]},
   {"level": 5, "name": "Descanso Curto", "description": "A fogueira cura 25% em vez de 30%, e a cura depois do chefe de cada ato cai de 30% para 15%.", "modifiers": [{"type": "campfireHeal", "delta": -0.05}, {"type": "actHeal", "delta": -0.15}]},
   {"level": 6, "name": "Bolsos Rasos", "description": "15% menos ouro, a run começa com 90% da vida e no máximo 1 remoção de carta por visita à loja.", "modifiers": [{"type": "goldMult", "mult": 0.85}, {"type": "startHp", "mult": 0.9}, {"type": "removalsPerShop", "max": 1}]},
   {"level": 7, "name": "Chefes Imponentes II", "description": "Chefes com mais +5% de vida.", "modifiers": [{"type": "enemyHp", "kind": "boss", "mult": 1.05}]},
-  {"level": 8, "name": "Corpo Frágil", "description": "Vida máxima −8%.", "modifiers": [{"type": "playerMaxHp", "mult": 0.92}]}
+  {"level": 8, "name": "Corpo Frágil", "description": "Vida máxima −9%.", "modifiers": [{"type": "playerMaxHp", "mult": 0.91}]}
 ]
