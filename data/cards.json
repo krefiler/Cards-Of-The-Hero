@@ -3140,56 +3140,6 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 6
-      }
-    ],
-    "character": "espadachim",
-    "description": "Cause 6 de dano.",
-    "upgrade": {
-      "effects": [
-        {
-          "type": "damage",
-          "amount": 9
-        }
-      ],
-      "description": "Cause 9 de dano."
-    }
-  },
-  {
-    "id": "guarda",
-    "name": "Guarda",
-    "type": "skill",
-    "rarity": "basic",
-    "cost": 1,
-    "target": "self",
-    "effects": [
-      {
-        "type": "block",
-        "amount": 5
-      }
-    ],
-    "character": "espadachim",
-    "description": "Ganhe 5 de bloqueio.",
-    "upgrade": {
-      "effects": [
-        {
-          "type": "block",
-          "amount": 8
-        }
-      ],
-      "description": "Ganhe 8 de bloqueio."
-    }
-  },
-  {
-    "id": "corte-arcano",
-    "name": "Corte Arcano",
-    "type": "attack",
-    "rarity": "basic",
-    "cost": 1,
-    "target": "enemy",
-    "effects": [
-      {
-        "type": "damage",
         "amount": 7
       }
     ],
@@ -3206,6 +3156,56 @@
     }
   },
   {
+    "id": "guarda",
+    "name": "Guarda",
+    "type": "skill",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "block",
+        "amount": 6
+      }
+    ],
+    "character": "espadachim",
+    "description": "Ganhe 6 de bloqueio.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "block",
+          "amount": 9
+        }
+      ],
+      "description": "Ganhe 9 de bloqueio."
+    }
+  },
+  {
+    "id": "corte-arcano",
+    "name": "Corte Arcano",
+    "type": "attack",
+    "rarity": "basic",
+    "cost": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 8
+      }
+    ],
+    "character": "espadachim",
+    "description": "Cause 8 de dano.",
+    "upgrade": {
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 11
+        }
+      ],
+      "description": "Cause 11 de dano."
+    }
+  },
+  {
     "id": "postura-arcana",
     "name": "Postura Arcana",
     "type": "skill",
@@ -3215,19 +3215,19 @@
     "effects": [
       {
         "type": "block",
-        "amount": 7
+        "amount": 8
       }
     ],
     "character": "espadachim",
-    "description": "Ganhe 7 de bloqueio.",
+    "description": "Ganhe 8 de bloqueio.",
     "upgrade": {
       "effects": [
         {
           "type": "block",
-          "amount": 10
+          "amount": 11
         }
       ],
-      "description": "Ganhe 10 de bloqueio."
+      "description": "Ganhe 11 de bloqueio."
     }
   },
   {
