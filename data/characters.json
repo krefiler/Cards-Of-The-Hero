@@ -156,7 +156,7 @@
   {
     "id": "elfa",
     "name": "Elfa",
-    "maxHp": 84,
+    "maxHp": 73,
     "maxEnergy": 3,
     "handSize": 5,
     "starterDeck": [
