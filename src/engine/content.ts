@@ -344,6 +344,7 @@ export function buildContent(raw: RawContent): Content {
       const owner = content.cards[id]!.character;
       check(!owner || owner === ch.id, `personagem ${ch.id}: a carta inicial "${id}" é de outro personagem (${owner})`);
     }
+    for (const v of ch.vidasAnteriores ?? []) check(isInt(v) && v > 0 && v !== ch.maxHp, "personagem " + ch.id + ": vidasAnteriores inválida (" + v + ")");
     if (ch.startingRelic !== undefined) {
       check(ch.startingRelic in content.relics, `personagem ${ch.id}: relíquia "${ch.startingRelic}" não existe`);
       check(content.relics[ch.startingRelic]!.rarity === "starter", `personagem ${ch.id}: a relíquia inicial deve ser "starter"`);
@@ -579,6 +580,12 @@ function validateRun(content: Content): void {
   check(t.goldChance > 0 && t.goldChance < 1, "run: treasure.goldChance inválido");
   check(isInt(t.gold[0]) && isInt(t.gold[1]) && t.gold[0] >= 0 && t.gold[0] <= t.gold[1], "run: faixa de ouro do tesouro inválida");
   check(["common", "uncommon", "rare"].includes(t.relicRarity), "run: treasure.relicRarity inválida");
+  if (r.enemyScale) {
+    for (const what of ["hp", "damage"] as const) for (const kind of ["normal", "elite", "boss"] as const) {
+      const m = r.enemyScale[what]?.[kind];
+      check(typeof m === "number" && m > 0 && m <= 3, "run: enemyScale." + what + "." + kind + " inválido");
+    }
+  }
   if (r.eliteRelic) {
     check(isInt(r.eliteRelic.guaranteedPerAct) && r.eliteRelic.guaranteedPerAct >= 0, "run: eliteRelic.guaranteedPerAct inválido");
     check(r.eliteRelic.chance >= 0 && r.eliteRelic.chance <= 1, "run: eliteRelic.chance inválida");

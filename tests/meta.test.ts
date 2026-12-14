@@ -15,7 +15,7 @@ import { cardPool, relicPool } from "../src/engine/runutil";
 import { App } from "../src/ui/app";
 import { MemoryStore, PROFILE_KEY, SAVE_KEY } from "../src/ui/storage";
 import { ASC_PLUS, characterTileRect, mapNodeAt, nodeCenter, titleButtonRect } from "../src/ui/layout";
-import { withHand } from "./helpers";
+import { semDificuldadeBase, withHand } from "./helpers";
 const HP_GUERREIRO = content.characters["guerreiro"]!.maxHp;
 
 const unlock = (id: string) => content.unlocks.find((u) => u.id === id)!;
@@ -29,7 +29,7 @@ const eliteCount = (run: RunState): number =>
 // ---------------------------------------------------------------- Salvar a run
 
 /** Valores do A6–A8 (redesenho das árvores: Ascensão alta mais dura). */
-const A1_DANO = 1.12, A3_CHEFE = 1.08, A5_VIDA = 0.85, A6_OURO = 0.8, A6_VIDA = 0.85, A7_CHEFE = 1.15, A7_DANO_CHEFE = 1.1, A8_VIDA = 0.95;
+const A1_DANO = 1.12, A3_CHEFE = 1.08, A5_VIDA = 0.85, A6_OURO = 0.8, A6_VIDA = 0.85, A7_CHEFE = 1.17, A7_DANO_CHEFE = 1.1, A8_VIDA = 0.95;
 
 describe("salvar e restaurar a run", () => {
   it("o save tem o formato, a versão e o estado do gerador de números aleatórios", () => {
@@ -151,6 +151,20 @@ describe("sementes", () => {
 
 describe("Ascensão", () => {
   const LEVELS = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+  /** Os testes de cada nível medem só a Ascensão: sem a dificuldade base (run.enemyScale), que vale desde o A0 e tem teste próprio. */
+  const neutro = semDificuldadeBase(content);
+
+  it("a dificuldade base vale desde o A0 e se multiplica com a Ascensão", () => {
+    const base = content.run.enemyScale!;
+    expect(base.hp).toEqual({ normal: 1.15, elite: 1.15, boss: 1.15 });
+    expect(base.damage).toEqual({ normal: 1.09, elite: 1.09, boss: 1.09 });
+    const luta = (c: typeof content, n: number) =>
+      createCombat(c, { seed: 1, character: "guerreiro", encounter: "dupla-de-goblins", ascension: n }).state.enemies[0]!;
+    expect(luta(content, 0).maxHp).toBe(Math.floor(luta(neutro, 0).maxHp * 1.15 + 1e-9));
+    expect(luta(content, 0).dmgScale).toBeCloseTo(1.09);
+    expect(luta(content, 1).dmgScale).toBeCloseTo(1.09 * A1_DANO);
+    expect(enemyAscension(content, 8, "boss").hp).toBeCloseTo(1.15 * A3_CHEFE * A7_CHEFE);
+  });
 
   it("há 8 níveis em dados, cada um com uma regra nova", () => {
     expect(content.ascension.map((l) => l.level)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
@@ -192,18 +206,18 @@ describe("Ascensão", () => {
 
   it("nível 1: inimigos causam +12% de dano (a escala de dano entra pelo mesmo ponto da escala por ato)", () => {
     const scale = (n: number, act = 1) =>
-      createCombat(content, { seed: 1, character: "guerreiro", encounter: "dupla-de-goblins", ascension: n, act }).state.enemies[0]!.dmgScale;
+      createCombat(neutro, { seed: 1, character: "guerreiro", encounter: "dupla-de-goblins", ascension: n, act }).state.enemies[0]!.dmgScale;
     expect(scale(0)).toBe(1);
     expect(scale(1)).toBeCloseTo(A1_DANO);
     expect(scale(8)).toBeCloseTo(A1_DANO);
-    const def = content.enemies["goblin"]!;
-    expect(spawnEnemy(def, 2, 1, 0, enemyAscension(content, 1, "normal")).dmgScale).toBeCloseTo(1.15 * A1_DANO);
+    const def = neutro.enemies["goblin"]!;
+    expect(spawnEnemy(def, 2, 1, 0, enemyAscension(neutro, 1, "normal")).dmgScale).toBeCloseTo(1.15 * A1_DANO);
     expect(spawnEnemy(def, 2, 1, 0).dmgScale).toBeCloseTo(1.15);
   });
 
   it("nível 2: inimigos normais e elites com +18% de vida e elites com +10% de dano (chefe não)", () => {
     const hp = (n: number, encounter: string, kind: "normal" | "elite" | "boss") =>
-      createCombat(content, { seed: 1, character: "guerreiro", encounter, kind, ascension: n }).state.enemies.map((e) => e.maxHp);
+      createCombat(neutro, { seed: 1, character: "guerreiro", encounter, kind, ascension: n }).state.enemies.map((e) => e.maxHp);
     const normal0 = hp(0, "dupla-de-goblins", "normal");
     expect(hp(1, "dupla-de-goblins", "normal")).toEqual(normal0);
     expect(hp(2, "dupla-de-goblins", "normal")).toEqual(normal0.map((v) => Math.floor(v * 1.18 + 1e-9)));
@@ -212,7 +226,7 @@ describe("Ascensão", () => {
     expect(hp(2, "rei-ogro", "boss")).toEqual(hp(0, "rei-ogro", "boss"));
   });
 
-  it("níveis 3 e 7: chefes com +8% de vida no A3 e mais +15% no A7 (acumulam)", () => {
+  it("níveis 3 e 7: chefes com +8% de vida no A3 e mais +17% no A7 (acumulam)", () => {
     const boss = (n: number) => createCombat(content, { seed: 1, character: "guerreiro", encounter: "rei-ogro", kind: "boss", ascension: n }).state.enemies[0]!.maxHp;
     expect(boss(2)).toBe(boss(0));
     expect(boss(3)).toBe(Math.floor(boss(0) * A3_CHEFE + 1e-9));

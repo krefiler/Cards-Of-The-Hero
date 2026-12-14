@@ -147,13 +147,15 @@ const MAX_FIGHTS = 300;
 export function implausible(content: Content, run: RunState): string | null {
   const ch = content.characters[run.character]!;
   if (run.hp < 1 || run.hp > run.maxHp) return "vida fora do máximo";
-  const expected = scaleDown(ch.maxHp, ascensionMods(content, run.ascension).playerMaxHp) + cappedHpBonus(run.modifiers, ch.maxHp, content.progression.hpBonusCap);
+  // A run pode ter começado com uma vida base anterior do herói (`vidasAnteriores`): qualquer uma delas vale.
+  const possiveis = [ch.maxHp, ...(ch.vidasAnteriores ?? [])].map((base) =>
+    scaleDown(base, ascensionMods(content, run.ascension).playerMaxHp) + cappedHpBonus(run.modifiers, base, content.progression.hpBonusCap));
   const deEventos = run.vidaDeEventos ?? 0;
   if (!Number.isInteger(deEventos) || deEventos < 0 || deEventos > 40) return "vida de eventos fora do possível";
   // Relíquias que dão vida máxima ao serem pegas (Coração do Colosso): o ganho fica na run, então conta no máximo possível.
   const deReliquias = run.relics.reduce((n, id) => n + (content.relics[id]?.triggers ?? [])
     .filter((t) => t.on === "pickup").flatMap((t) => t.effects).reduce((s, e) => s + (e.type === "gainMaxHp" ? e.amount : 0), 0), 0);
-  if (run.maxHp !== expected + deEventos + deReliquias) return "vida máxima diferente da possível";
+  if (!possiveis.some((expected) => run.maxHp === expected + deEventos + deReliquias)) return "vida máxima diferente da possível";
   if (run.gold < 0 || run.gold > MAX_GOLD) return "ouro fora do possível";
   if (run.deck.length > MAX_DECK) return "baralho grande demais";
   if (new Set(run.deck.map((c) => c.uid)).size !== run.deck.length || run.deck.some((c) => c.uid >= run.nextUid)) return "cartas repetidas";

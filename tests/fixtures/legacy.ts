@@ -6,8 +6,12 @@ import { rawContent } from "../../src/data";
 import legacyEncounters from "./legacy-encounters.json";
 import legacyEnemies from "./legacy-enemies.json";
 
+// Sem a dificuldade base (run.enemyScale): os testes de cartas conferem o dano e a vida exatos dos inimigos de treino.
+const { enemyScale: _base, ...runSemBase } = rawContent.run;
+
 export const legacyRaw: RawContent = {
   ...rawContent,
+  run: runSemBase,
   characters: rawContent.characters.map((c) => ({ ...c, maxHp: 80 })),
   enemies: [...rawContent.enemies, ...(legacyEnemies as unknown as RawContent["enemies"])],
   encounters: [...rawContent.encounters, ...legacyEncounters],

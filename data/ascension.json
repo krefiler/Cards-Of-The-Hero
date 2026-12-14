@@ -5,6 +5,6 @@
   {"level": 4, "name": "Fardo Inicial", "description": "A run começa com a maldição Fardo no baralho.", "modifiers": [{"type": "startCard", "card": "fardo"}]},
   {"level": 5, "name": "Descanso Curto", "description": "A run começa com 85% da vida, a fogueira cura 15% em vez de 30% e não há cura depois do chefe de cada ato (era 30%).", "modifiers": [{"type": "startHp", "mult": 0.85}, {"type": "campfireHeal", "delta": -0.15}, {"type": "actHeal", "delta": -0.3}]},
   {"level": 6, "name": "Bolsos Rasos", "description": "20% menos ouro, a vida inicial cai mais 15% (72% no total, com o A5) e no máximo 1 remoção de carta por visita à loja.", "modifiers": [{"type": "goldMult", "mult": 0.8}, {"type": "startHp", "mult": 0.85}, {"type": "removalsPerShop", "max": 1}]},
-  {"level": 7, "name": "Chefes Imponentes II", "description": "Chefes com mais +15% de vida e +10% de dano.", "modifiers": [{"type": "enemyHp", "kind": "boss", "mult": 1.15}, {"type": "enemyDamage", "kind": "boss", "mult": 1.1}]},
+  {"level": 7, "name": "Chefes Imponentes II", "description": "Chefes com mais +17% de vida e +10% de dano.", "modifiers": [{"type": "enemyHp", "kind": "boss", "mult": 1.17}, {"type": "enemyDamage", "kind": "boss", "mult": 1.1}]},
   {"level": 8, "name": "Corpo Frágil", "description": "Vida máxima −5%.", "modifiers": [{"type": "playerMaxHp", "mult": 0.95}]}
 ]

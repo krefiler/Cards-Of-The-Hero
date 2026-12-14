@@ -45,11 +45,11 @@ const hp = (s: CombatState, i = 0) => s.enemies[i]!.hp;
 describe("a Maga: personagem, relíquia inicial e baralho", () => {
   const mago = C.characters["mago"]!;
 
-  it("78 de vida, 3 de energia, mão de 5, baralho inicial de 10 cartas e o Cristal Arcano; o nome é Maga e o id continua mago", () => {
+  it("70 de vida, 3 de energia, mão de 5, baralho inicial de 10 cartas e o Cristal Arcano; o nome é Maga e o id continua mago", () => {
     expect(mago.name).toBe("Maga");
     expect(mago.description).toBe("Elementos e reações: acumule Brasa, Gelo e Choque no alvo e detone tudo de uma vez.");
     expect(mago.ressonancia).toBe(true);
-    expect([mago.maxHp, mago.maxEnergy, mago.handSize]).toEqual([65, 3, 5]);
+    expect([mago.maxHp, mago.maxEnergy, mago.handSize]).toEqual([70, 3, 5]);
     const count = (id: string) => mago.starterDeck.filter((c) => c === id).length;
     expect(mago.starterDeck).toHaveLength(10);
     expect([count("centelha"), count("barreira-arcana"), count("chama"), count("brisa-gelida"), count("faisca")]).toEqual([2, 5, 1, 1, 1]);

@@ -4,8 +4,12 @@ import {
   MAX_ENEMIES, actScale, applyAction, buildContent, claimCard, combatOptions, createCombat, createRun, endTurn, enterRoom, finishCombat,
   generateMap, getIntent, legalActions, playCard, skipCard, spawnEnemy, type CombatState, type RunState,
 } from "../src/engine";
-import { content as C, rawContent } from "../src/data";
+import { content as real, rawContent } from "../src/data";
 import { withHand } from "./helpers";
+import { semDificuldadeBase } from "./helpers";
+
+/** Os números dos inimigos como estão nos dados (sem a dificuldade base). */
+const C = semDificuldadeBase(real);
 const HP_GUERREIRO = C.characters["guerreiro"]!.maxHp;
 
 const open = (encounter: string, act = 1, extra: { deck?: string[]; seed?: number } = {}) =>

@@ -59,8 +59,10 @@ export function ascensionMods(content: Content, level: number): AscensionMods {
   return mods;
 }
 
-/** O que a Ascensão soma à escala de um inimigo da luta `kind` (entra em `spawnEnemy`, junto da escala por ato). */
+/** O que a dificuldade base e a Ascensão somam à escala de um inimigo da luta `kind` (entra em `spawnEnemy`, junto da escala por ato). */
 export function enemyAscension(content: Content, level: number, kind: EncounterKind): { hp: number; dmg: number } {
   const mods = ascensionMods(content, level);
-  return { hp: mods.enemyHp[kind], dmg: mods.enemyDamage[kind] };
+  // A dificuldade base (run.enemyScale) vale em qualquer nível, até no 0; a Ascensão multiplica por cima.
+  const base = content.run.enemyScale;
+  return { hp: (base?.hp[kind] ?? 1) * mods.enemyHp[kind], dmg: (base?.damage[kind] ?? 1) * mods.enemyDamage[kind] };
 }

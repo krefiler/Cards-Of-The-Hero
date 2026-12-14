@@ -5,7 +5,7 @@ import { content as realContent } from "../src/data";
 import { chooseAction } from "../src/tools/bot";
 import { applyEvent, finishBatch, initialView, snapView, type View } from "../src/ui/view";
 import { avisoDeFimDeTurno, cardSummary, intentInfo } from "../src/ui/text";
-import { start, testContent as TC, withHand } from "./helpers";
+import { semDificuldadeBase, start, testContent as TC, withHand } from "./helpers";
 
 /** Toca os eventos de uma ação no modelo de visão, como a animação faz. */
 function play(view: View, events: CombatEvent[], c = content): void {
@@ -263,6 +263,7 @@ describe("eventos novos do Ato 1 no modelo de visão", () => {
   });
 
   it("invocação: o espaço novo entra na tela (ou substitui o do invocado morto) e a intenção chega depois", () => {
+    const real = semDificuldadeBase(realContent); // o Esqueleto com a vida dos dados (25)
     const first = createCombat(real, { seed: 3, character: "guerreiro", encounter: "necromante", act: 2 });
     const view = initialView(first.state, first.events);
     play(view, first.events, real);

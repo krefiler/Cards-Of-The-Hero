@@ -28,7 +28,8 @@
   {
     "id": "mago",
     "name": "Maga",
-    "maxHp": 65,
+    "maxHp": 70,
+    "vidasAnteriores": [65],
     "maxEnergy": 3,
     "handSize": 5,
     "starterDeck": [

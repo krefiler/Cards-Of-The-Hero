@@ -29,6 +29,18 @@
     "uncommon": 25,
     "rare": 10
   },
+  "enemyScale": {
+    "hp": {
+      "normal": 1.15,
+      "elite": 1.15,
+      "boss": 1.15
+    },
+    "damage": {
+      "normal": 1.09,
+      "elite": 1.09,
+      "boss": 1.09
+    }
+  },
   "eliteRelic": {
     "guaranteedPerAct": 1,
     "chance": 0.25

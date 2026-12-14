@@ -4,10 +4,14 @@ import { describe, expect, it } from "vitest";
 import {
   applyAction, createCombat, endTurn, estadoHash, getIntent, jsonCanonico, legalActions, playCard, type CombatEvent, type CombatState,
 } from "../src/engine";
-import { content as C } from "../src/data";
+import { content as real } from "../src/data";
 import { cloneCtx, enqueue } from "../src/engine/context";
 import { drain } from "../src/engine/actions";
 import { withHand, withStatus } from "./helpers";
+import { semDificuldadeBase } from "./helpers";
+
+/** Os números dos inimigos como estão nos dados (sem a dificuldade base). */
+const C = semDificuldadeBase(real);
 
 const GD = "guardiao";
 const cog = (uid: number, over: Partial<CombatState["allies"][number]> = {}): CombatState["allies"][number] =>

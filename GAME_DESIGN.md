@@ -540,7 +540,7 @@ Conteúdo original para a etapa 7. Os números são ponto de partida.
 
 ## Segundo personagem: Mago (30 cartas, etapa 8)
 
-O Mago tem 65 de vida e a mecânica própria **Elementos**: cartas de Fogo, Gelo e Raio aplicam um status elemental no alvo, e combinar dois elementos dispara uma **reação**. Divisão das cartas: 4 iniciais, 6 neutras, 6 de Fogo, 6 de Gelo, 6 de Raio e 2 raras de reação.
+O Mago tem 70 de vida e a mecânica própria **Elementos**: cartas de Fogo, Gelo e Raio aplicam um status elemental no alvo, e combinar dois elementos dispara uma **reação**. Divisão das cartas: 4 iniciais, 6 neutras, 6 de Fogo, 6 de Gelo, 6 de Raio e 2 raras de reação.
 
 **Status elementais (novos)**
 
@@ -627,6 +627,8 @@ Proposta original para a meta-progressão. Números são ponto de partida.
 As cartas e relíquias bloqueadas não aparecem nas recompensas nem na loja até serem liberadas. A tela **Feitos do Herói** (antiga tela de desbloqueios) mostra o que falta para cada uma, o personagem dono de cada carta da recompensa (com a cor dele) e a dica da carta ao passar o mouse; ao concluir um feito, o aviso mostra "Feito concluído: nome".
 
 **Ascensão (dificuldade).** 8 níveis por personagem, cumulativos: o nível N inclui todas as regras dos anteriores. Vencer a run em um nível libera o seguinte para aquele personagem.
+
+**Dificuldade base.** Desde o A0, os inimigos têm +15% de vida e +9% de dano (`run.enemyScale` em `data/run.json`, por tipo de luta), e a Ascensão multiplica por cima. Curva-alvo do robô especialista (média dos 9 heróis): A0 sem talentos 40%, A4 com meia árvore 25%, A8 com a árvore completa 15%, A8 sem talentos 0,5%. Jogadores veteranos ficam bem acima do robô.
 
 | Nível | Regra nova |
 | --- | --- |

@@ -262,6 +262,8 @@ export interface CharacterDef {
   starterDeck: string[];
   /** Relíquia com que o personagem começa a run. */
   startingRelic?: string;
+  /** Vidas máximas base de versões anteriores: uma run salva antes da mudança continua válida ao carregar. */
+  vidasAnteriores?: number[];
   sprite?: string;
   /** O herói joga com Fases da Lua (Bruxa Astral): a luta começa na Crescente. */
   fasesDaLua?: boolean;
@@ -488,6 +490,11 @@ export interface RunConfig {
    * Sem o campo, toda elite oferece.
    */
   eliteRelic?: { guaranteedPerAct: number; chance: number };
+  /**
+   * Dificuldade base (vale desde a Ascensão 0): multiplicadores de vida e de dano dos inimigos por tipo de luta. Acumulam com a escala por ato
+   * e com a Ascensão. Sem o campo, 1.
+   */
+  enemyScale?: { hp: Record<EncounterKind, number>; damage: Record<EncounterKind, number> };
   shop: ShopConfig;
   /** Fração da vida máxima curada ao vencer o chefe de um ato (a passagem para o próximo). */
   actHeal: number;

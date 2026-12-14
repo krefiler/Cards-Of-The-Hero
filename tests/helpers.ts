@@ -144,3 +144,12 @@ export function fillTextJuntando(texts: string[]): (s: string, x?: number, y?: n
     ultimoTrecho.set(texts, { y, fim: x + s.length * 6 });
   };
 }
+
+/**
+ * O conteúdo sem a dificuldade base (run.enemyScale): os inimigos com a vida e o dano escritos nos dados. Para os testes que conferem os números
+ * de cada inimigo ou de cada nível de Ascensão, sem a escala que vale desde o A0.
+ */
+export function semDificuldadeBase(c: Content): Content {
+  const { enemyScale: _base, ...run } = c.run;
+  return { ...c, run };
+}

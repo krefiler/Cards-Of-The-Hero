@@ -38,4 +38,17 @@ describe("vida máxima do save", () => {
     const volta = restoreRun(real, makeSave({ ...r, maxHp: r.maxHp + 50 }));
     expect(volta.ok).toBe(false);
   });
+
+  it("a Maga subiu de 65 para 70 de vida: a run salva com a vida antiga continua carregando", () => {
+    expect(real.characters["mago"]!.maxHp).toBe(70);
+    for (const ascension of [0, 8]) {
+      const run = createRun(real, { seed: 3, character: "mago", ascension });
+      const antiga = ascension === 8 ? Math.floor(65 * 0.95 + 1e-9) : 65;
+      const salva: RunState = { ...run, maxHp: antiga, hp: Math.min(run.hp, antiga) };
+      expect(implausible(real, salva)).toBeNull();
+      expect(restoreRun(real, serializeRun(salva)).ok).toBe(true);
+      // valores que nem a vida nova nem a antiga produzem continuam recusados
+      expect(implausible(real, { ...salva, maxHp: antiga + 2 })).toBe("vida máxima diferente da possível");
+    }
+  });
 });
