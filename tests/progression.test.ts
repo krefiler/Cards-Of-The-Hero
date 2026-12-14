@@ -7,7 +7,7 @@ import {
   EngineError, PROFILE_VERSION, MARCOS_DOS_HEROIS_NOVOS, buyPotion, SAVE_FORMAT, SAVE_VERSION, activeModifiers, buildContent, buyTalent, buyWorkshop, campfireHealAmount,
   cappedHpBonus, claimHeritage, combatOptions, createCombat, createProfile, createRun, endTurn, enterRoom, essenceFor, evaluateCombatEnd,
   evaluateRunEnd, finishCombat, floorsCleared, levelFromXp, levelProgress, lockedIds, modifiedCard, playCard, potionSlotsOf, removalPrice,
-  restoreProfile, restoreRun, serializeProfile, serializeRun, settleRun, sumModifiers, talentPoints, talentsOf, workshopCost,
+  restoreProfile, restoreRun, serializeProfile, serializeRun, settleRun, sumModifiers, talentPoints, talentsOf, treeOf, treeViolation, workshopCost,
   type CombatEvent, type CombatState, type Modifier, type RawContent, type Profile, type RunState,
 } from "../src/engine";
 import { rawContent as rawReal } from "../src/data";
@@ -59,19 +59,17 @@ describe("dados de progressão", () => {
     expect(P.hpBonusCap).toBe(0.2);
   });
 
-  it("a Maga tem a árvore nova (38 talentos, tronco + 3 ramos); os outros, 6 talentos de 1 a 2 níveis, só efeitos em dados", () => {
-    expect(talentsOf(C, "mago")).toHaveLength(38);
+  it("a Maga, o Espadachim, a Bruxa e o Alquimista têm a árvore nova (38 talentos, tronco + 3 ramos, 64 pontos)", () => {
     expect(talentsOf(C, "mago").every((t) => t.id.startsWith("mg-") && t.effects.length > 0)).toBe(true);
-    for (const ch of ["guerreiro", "espadachim", "bruxa_astral"]) {
+    // (o Guerreiro deste arquivo usa a lista antiga de talentos, da fixture)
+    for (const ch of ["mago", "espadachim", "bruxa_astral", "alquimista"]) {
       const list = talentsOf(C, ch);
-      expect(list, ch).toHaveLength(6);
-      for (const t of list) {
-        expect(t.costs.length).toBeGreaterThanOrEqual(1);
-        expect(t.costs.length).toBeLessThanOrEqual(2);
-        expect(t.effects.length).toBeGreaterThan(0);
-      }
-      expect(list.filter((t) => t.costs.length === 2)).toHaveLength(1); // a Pele de cada um
-      expect(list.some((t) => t.effects.some((m) => m.type === "heritage"))).toBe(true);
+      expect(list, ch).toHaveLength(38);
+      expect(treeOf(C, ch), ch).toBeDefined();
+      expect(list.reduce((n, t) => n + t.costs.reduce((a, b) => a + b, 0), 0), ch).toBe(64);
+      expect(list.every((t) => t.effects.length > 0 && t.branch !== undefined), ch).toBe(true);
+      expect(list.filter((t) => t.branch === "tronco" && t.costs.length === 3), ch).toHaveLength(1); // a Pele de cada um
+      expect(list.some((t) => t.effects.some((m) => m.type === "heritage")), ch).toBe(true);
     }
   });
 
@@ -931,11 +929,11 @@ describe("resetar talentos e Santuário do Herói", () => {
 describe("talentos do Espadachim Arcano e da Bruxa Astral", () => {
   const comboDe = (s: CombatState) => s.combo;
 
-  it("ids, nomes e custos dos 12 talentos novos", () => {
-    expect(talentsOf(C, "espadachim").map((t) => t.id)).toEqual(["pele-de-aco", "lamina-afiada", "guarda-firme", "bussola-calibrada", "primeiro-movimento", "heranca-da-lamina"]);
-    expect(talentsOf(C, "bruxa_astral").map((t) => t.id)).toEqual(["pele-estelar", "foco-estelar", "veu-reforcado", "astrolabio-polido", "orbita-inicial", "heranca-cosmica"]);
-    expect(talent("pele-de-aco").costs).toEqual([1, 1]);
-    expect(talent("pele-estelar").costs).toEqual([1, 1]);
+  it("os 6 talentos antigos de cada um continuam na árvore (com os mesmos ids)", () => {
+    expect(talentsOf(C, "espadachim").map((t) => t.id)).toEqual(expect.arrayContaining(["pele-de-aco", "lamina-afiada", "guarda-firme", "bussola-calibrada", "primeiro-movimento", "heranca-da-lamina"]));
+    expect(talentsOf(C, "bruxa_astral").map((t) => t.id)).toEqual(expect.arrayContaining(["pele-estelar", "foco-estelar", "veu-reforcado", "astrolabio-polido", "orbita-inicial", "heranca-cosmica"]));
+    expect(talent("pele-de-aco").costs).toEqual([1, 1, 1]);
+    expect(talent("pele-estelar").costs).toEqual([1, 1, 1]);
     expect(talent("heranca-da-lamina").effects).toEqual([{ type: "heritage", rarity: "uncommon", choices: 3 }]);
     expect(talent("heranca-cosmica").effects).toEqual([{ type: "heritage", rarity: "uncommon", choices: 3 }]);
   });
@@ -948,7 +946,7 @@ describe("talentos do Espadachim Arcano e da Bruxa Astral", () => {
     }
   });
 
-  it("Lâmina Afiada, Guarda Firme, Foco Estelar e Véu Reforçado: +1 nas cartas iniciais", () => {
+  it("Lâmina Afiada +1; Guarda Firme, Foco Estelar e Véu Reforçado: +2 nas cartas iniciais", () => {
     const esp = activeModifiers(C, profile({ talents: { espadachim: { "lamina-afiada": 1, "guarda-firme": 1 } } }), "espadachim");
     expect(modifiedCard(C.cards["golpe-de-espada"]!, esp).effects[0]).toMatchObject({ amount: C.cards["golpe-de-espada"]!.effects[0]!["amount" as never] as number + 1 });
     for (const id of ["golpe-de-espada", "corte-arcano"]) {
@@ -958,12 +956,12 @@ describe("talentos do Espadachim Arcano e da Bruxa Astral", () => {
     }
     for (const id of ["guarda", "postura-arcana"]) {
       const antes = (C.cards[id]!.effects[0] as { amount: number }).amount;
-      expect((modifiedCard(C.cards[id]!, esp).effects[0] as { amount: number }).amount).toBe(antes + 1);
+      expect((modifiedCard(C.cards[id]!, esp).effects[0] as { amount: number }).amount).toBe(antes + 2);
     }
     const bru = activeModifiers(C, profile({ talents: { bruxa_astral: { "foco-estelar": 1, "veu-reforcado": 1 } } }), "bruxa_astral");
     for (const id of ["projetil-estelar", "veu-estelar"]) {
       const antes = (C.cards[id]!.effects[0] as { amount: number }).amount;
-      expect((modifiedCard(C.cards[id]!, bru).effects[0] as { amount: number }).amount).toBe(antes + 1);
+      expect((modifiedCard(C.cards[id]!, bru).effects[0] as { amount: number }).amount).toBe(antes + 2);
     }
   });
 
@@ -1038,7 +1036,7 @@ describe("talentos do Espadachim Arcano e da Bruxa Astral", () => {
     }
   });
 
-  it("a árvore de talentos mostra e vende os 6 de cada um", () => {
+  it("a árvore de talentos mostra e vende talentos de cada um, seguindo as regras da árvore", () => {
     const app = new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: new MemoryStore(), profile: profile({ unlocked: [], xp: { espadachim: 5000, bruxa_astral: 5000 } }) }, () => 9);
     app.pressTitle(app.titleButtons.findIndex((b) => b.id === "characters"));
     for (const ch of ["espadachim", "bruxa_astral"]) {
@@ -1046,7 +1044,10 @@ describe("talentos do Espadachim Arcano e da Bruxa Astral", () => {
       app.keyDown("t");
       expect(app.screen).toBe("talents");
       for (let i = 0; i < 6; i++) app.buyTalentAt(i);
-      expect(Object.keys(app.profile.talents[ch]!)).toEqual(talentsOf(C, ch).map((t) => t.id));
+      const comprados = Object.keys(app.profile.talents[ch] ?? {});
+      expect(comprados.length).toBeGreaterThan(0);
+      expect(talentsOf(C, ch).map((t) => t.id)).toEqual(expect.arrayContaining(comprados));
+      expect(treeViolation(C, app.profile, ch)).toBeNull();
       app.keyDown("Escape");
     }
   });

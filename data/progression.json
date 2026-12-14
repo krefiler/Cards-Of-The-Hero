@@ -776,11 +776,12 @@
       "slot": 0
     },
     {
-      "id": "pele-de-aco",
-      "character": "espadachim",
-      "name": "Pele de Aço",
-      "description": "+3 de vida máxima por nível.",
+      "id": "pele-curtida",
+      "character": "alquimista",
+      "name": "Pele Curtida",
+      "description": "+3 de vida máxima por nível (3 níveis).",
       "costs": [
+        1,
         1,
         1
       ],
@@ -789,7 +790,1012 @@
           "type": "maxHp",
           "amount": 3
         }
-      ]
+      ],
+      "branch": "tronco",
+      "floor": 0,
+      "slot": 0
+    },
+    {
+      "id": "heranca-alquimica",
+      "character": "alquimista",
+      "name": "Herança Alquímica",
+      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "heritage",
+          "rarity": "uncommon",
+          "choices": 3
+        }
+      ],
+      "branch": "tronco",
+      "floor": 0,
+      "slot": 1
+    },
+    {
+      "id": "aq-gota-densa",
+      "character": "alquimista",
+      "name": "Gota Densa",
+      "description": "Gota Ácida aplica +2 Veneno.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "gota-acida",
+          "amount": 2,
+          "status": "poison"
+        }
+      ],
+      "branch": "toxicologia",
+      "floor": 1,
+      "slot": 0
+    },
+    {
+      "id": "primeira-mistura",
+      "character": "alquimista",
+      "name": "Primeira Mistura",
+      "description": "A primeira Poção de cada combate aplica +1 Veneno.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "firstPotionPoison",
+          "amount": 1
+        }
+      ],
+      "branch": "toxicologia",
+      "floor": 2,
+      "slot": 0
+    },
+    {
+      "id": "aq-nevoa-densa",
+      "character": "alquimista",
+      "name": "Névoa Densa",
+      "description": "Névoa Tóxica aplica +1 Veneno.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "nevoa-toxica",
+          "amount": 1,
+          "status": "poison"
+        }
+      ],
+      "branch": "toxicologia",
+      "floor": 2,
+      "slot": 1
+    },
+    {
+      "id": "aq-acido-forte",
+      "character": "alquimista",
+      "name": "Ácido Forte",
+      "description": "Poção Ácida aplica +2 Veneno.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "pocao-acida",
+          "amount": 2,
+          "status": "poison"
+        }
+      ],
+      "branch": "toxicologia",
+      "floor": 3,
+      "slot": 0
+    },
+    {
+      "id": "aq-toxina-paciente",
+      "character": "alquimista",
+      "name": "Toxina Paciente",
+      "description": "Toxina Lenta custa 0.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardCost",
+          "amount": 1,
+          "card": "toxina-lenta"
+        }
+      ],
+      "branch": "toxicologia",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "aq-antidoto",
+      "character": "alquimista",
+      "name": "Antídoto",
+      "description": "No fim do turno, ganha 1 de bloqueio por inimigo com Veneno (até 3).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "aq-antidoto",
+          "amount": 1
+        }
+      ],
+      "branch": "toxicologia",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "aq-praga-contida",
+      "character": "alquimista",
+      "name": "Praga Contida",
+      "description": "Praga custa 1.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardCost",
+          "amount": 1,
+          "card": "praga"
+        }
+      ],
+      "branch": "toxicologia",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "aq-febre",
+      "character": "alquimista",
+      "name": "Febre",
+      "description": "Inimigos com 8 ou mais de Veneno causam 1 de dano a menos por golpe.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "aq-febre",
+          "amount": 1
+        }
+      ],
+      "branch": "toxicologia",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "aq-catalise-leve",
+      "character": "alquimista",
+      "name": "Catálise Leve",
+      "description": "Catalisador custa 2.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardCost",
+          "amount": 1,
+          "card": "catalisador"
+        }
+      ],
+      "branch": "toxicologia",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "aq-contagio-toxico",
+      "character": "alquimista",
+      "name": "Contágio Tóxico",
+      "description": "Ao morrer com Veneno, o inimigo passa metade dele a outro inimigo (até 10).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "aq-contagio-toxico",
+          "amount": 1
+        }
+      ],
+      "branch": "toxicologia",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "aq-ferida-quimica",
+      "character": "alquimista",
+      "name": "Ferida Química",
+      "description": "Ataques contra inimigo com Veneno causam +1 de dano.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "aq-ferida-quimica",
+          "amount": 1
+        }
+      ],
+      "branch": "toxicologia",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "aq-miasma",
+      "character": "alquimista",
+      "name": "Miasma",
+      "description": "A 1ª carta que aplica Veneno em cada turno aplica +2 Veneno.",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "aq-miasma",
+          "amount": 1
+        }
+      ],
+      "branch": "toxicologia",
+      "floor": 7,
+      "slot": 0
+    },
+    {
+      "id": "cinto-extra",
+      "character": "alquimista",
+      "name": "Cinto Extra",
+      "description": "O Cinto de Frascos dá +1 de Instabilidade (3 no total).",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "relicAmount",
+          "relic": "cinto-de-frascos",
+          "effect": "gainInstability",
+          "amount": 1
+        }
+      ],
+      "branch": "laboratorio",
+      "floor": 1,
+      "slot": 0
+    },
+    {
+      "id": "aq-destilacao-rapida",
+      "character": "alquimista",
+      "name": "Destilação Rápida",
+      "description": "Destilar dá +1 de Instabilidade.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardAppend",
+          "card": "destilar",
+          "effect": {
+            "type": "gainInstability",
+            "amount": 1
+          }
+        }
+      ],
+      "branch": "laboratorio",
+      "floor": 2,
+      "slot": 0
+    },
+    {
+      "id": "aq-estabilizar-seguro",
+      "character": "alquimista",
+      "name": "Estabilizar Seguro",
+      "description": "Estabilizar dá 5 de bloqueio por ponto (em vez de 4).",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardPerPoint",
+          "card": "estabilizar",
+          "amount": 1
+        }
+      ],
+      "branch": "laboratorio",
+      "floor": 2,
+      "slot": 1
+    },
+    {
+      "id": "aq-polvora",
+      "character": "alquimista",
+      "name": "Pólvora",
+      "description": "Pó de Faísca causa +2 de dano (nos dois efeitos).",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "po-de-faisca",
+          "amount": 2
+        }
+      ],
+      "branch": "laboratorio",
+      "floor": 3,
+      "slot": 0
+    },
+    {
+      "id": "aq-residuo-firme",
+      "character": "alquimista",
+      "name": "Resíduo Firme",
+      "description": "Resíduo dá +3 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "residuo",
+          "amount": 3
+        }
+      ],
+      "branch": "laboratorio",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "aq-detonacao-forte",
+      "character": "alquimista",
+      "name": "Detonação Forte",
+      "description": "A Detonação causa +3 de dano.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "aq-detonacao-forte",
+          "amount": 1
+        }
+      ],
+      "branch": "laboratorio",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "aq-laboratorio-seguro",
+      "character": "alquimista",
+      "name": "Laboratório Seguro",
+      "description": "A 1ª Detonação de cada combate dá 6 de bloqueio.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "aq-laboratorio-seguro",
+          "amount": 1
+        }
+      ],
+      "branch": "laboratorio",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "aq-volatil-precoce",
+      "character": "alquimista",
+      "name": "Volátil Precoce",
+      "description": "As cartas com Volátil valem com 2 de Instabilidade (em vez de 3).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "conditionShift",
+          "condition": "instability",
+          "amount": 1
+        }
+      ],
+      "branch": "laboratorio",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "aq-reacao-controlada",
+      "character": "alquimista",
+      "name": "Reação Controlada",
+      "description": "Ao Detonar, cura 2 de vida (1 vez por turno).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "aq-reacao-controlada",
+          "amount": 1
+        }
+      ],
+      "branch": "laboratorio",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "aq-residuo-instavel",
+      "character": "alquimista",
+      "name": "Resíduo Instável",
+      "description": "Depois da 1ª Detonação de cada turno, a Instabilidade volta a 1 (em vez de 0).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "aq-residuo-instavel",
+          "amount": 1
+        }
+      ],
+      "branch": "laboratorio",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "aq-detonador-afiado",
+      "character": "alquimista",
+      "name": "Detonador Afiado",
+      "description": "Detonador causa 4 de dano a todos por ponto (em vez de 3).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardPerPoint",
+          "card": "detonador",
+          "amount": 1
+        }
+      ],
+      "branch": "laboratorio",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "aq-formula-mestra",
+      "character": "alquimista",
+      "name": "Fórmula Mestra",
+      "description": "A 1ª Detonação de cada turno compra 1 carta. A 1ª de cada combate também dá 1 de energia.",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "aq-formula-mestra",
+          "amount": 1
+        }
+      ],
+      "branch": "laboratorio",
+      "floor": 7,
+      "slot": 0
+    },
+    {
+      "id": "mira-firme",
+      "character": "alquimista",
+      "name": "Mira Firme",
+      "description": "Frasco Arremessado inicial causa +2 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "frasco-arremessado",
+          "amount": 2
+        }
+      ],
+      "branch": "boticario",
+      "floor": 1,
+      "slot": 0
+    },
+    {
+      "id": "capa-reforcada",
+      "character": "alquimista",
+      "name": "Capa Reforçada",
+      "description": "Capa de Viajante inicial dá +1 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "capa-de-viajante",
+          "amount": 1
+        }
+      ],
+      "branch": "boticario",
+      "floor": 2,
+      "slot": 0
+    },
+    {
+      "id": "aq-gelo-na-mistura",
+      "character": "alquimista",
+      "name": "Gelo na Mistura",
+      "description": "Frasco Gélido aplica +1 Fraco.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "frasco-gelido",
+          "amount": 1,
+          "status": "weak"
+        }
+      ],
+      "branch": "boticario",
+      "floor": 2,
+      "slot": 1
+    },
+    {
+      "id": "aq-elixir-grosso",
+      "character": "alquimista",
+      "name": "Elixir Grosso",
+      "description": "Elixir de Ferro dá +4 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "elixir-de-ferro",
+          "amount": 4
+        }
+      ],
+      "branch": "boticario",
+      "floor": 3,
+      "slot": 0
+    },
+    {
+      "id": "aq-garrafa-cheia",
+      "character": "alquimista",
+      "name": "Garrafa Cheia",
+      "description": "Garrafa Incendiária causa +3 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "garrafa-incendiaria",
+          "amount": 3
+        }
+      ],
+      "branch": "boticario",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "aq-mao-leve",
+      "character": "alquimista",
+      "name": "Mão Leve",
+      "description": "A 1ª Poção de cada turno dá 2 de bloqueio.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "aq-mao-leve",
+          "amount": 1
+        }
+      ],
+      "branch": "boticario",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "aq-fumaca-espessa",
+      "character": "alquimista",
+      "name": "Fumaça Espessa",
+      "description": "Frasco de Fumaça dá +3 de bloqueio.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "frasco-de-fumaca",
+          "amount": 3
+        }
+      ],
+      "branch": "boticario",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "aq-bolsa-de-ervas",
+      "character": "alquimista",
+      "name": "Bolsa de Ervas",
+      "description": "No fim de cada combate, cura 3 de vida.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "aq-bolsa-de-ervas",
+          "amount": 1
+        }
+      ],
+      "branch": "boticario",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "aq-receita-guardada",
+      "character": "alquimista",
+      "name": "Receita Guardada",
+      "description": "A 1ª Poção de cada combate custa 0.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardCost",
+          "amount": 9,
+          "keyword": "potion",
+          "once": "combat"
+        }
+      ],
+      "branch": "boticario",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "aq-oleo-de-pedra",
+      "character": "alquimista",
+      "name": "Óleo de Pedra",
+      "description": "Começa cada combate com 6 de bloqueio.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "combatBlock",
+          "amount": 6
+        }
+      ],
+      "branch": "boticario",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "aq-mistura-calmante",
+      "character": "alquimista",
+      "name": "Mistura Calmante",
+      "description": "Mistura Curativa cura +4.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardAppend",
+          "card": "mistura-curativa",
+          "effect": {
+            "type": "heal",
+            "amount": 4
+          }
+        }
+      ],
+      "branch": "boticario",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "aq-mestre-boticario",
+      "character": "alquimista",
+      "name": "Mestre Boticário",
+      "description": "A 1ª Poção de cada turno causa +3 de dano ou dá +3 de bloqueio (o que ela fizer).",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "aq-mestre-boticario",
+          "amount": 1
+        }
+      ],
+      "branch": "boticario",
+      "floor": 7,
+      "slot": 0
+    },
+    {
+      "id": "pele-de-aco",
+      "character": "espadachim",
+      "name": "Pele de Aço",
+      "description": "+3 de vida máxima por nível (3 níveis).",
+      "costs": [
+        1,
+        1,
+        1
+      ],
+      "effects": [
+        {
+          "type": "maxHp",
+          "amount": 3
+        }
+      ],
+      "branch": "tronco",
+      "floor": 0,
+      "slot": 0
+    },
+    {
+      "id": "heranca-da-lamina",
+      "character": "espadachim",
+      "name": "Herança da Lâmina",
+      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "heritage",
+          "rarity": "uncommon",
+          "choices": 3
+        }
+      ],
+      "branch": "tronco",
+      "floor": 0,
+      "slot": 1
+    },
+    {
+      "id": "primeiro-movimento",
+      "character": "espadachim",
+      "name": "Primeiro Movimento",
+      "description": "O primeiro ataque de cada combate dá +1 de Combo.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "firstAttackCombo",
+          "amount": 1
+        }
+      ],
+      "branch": "fluxo",
+      "floor": 1,
+      "slot": 0
+    },
+    {
+      "id": "bussola-calibrada",
+      "character": "espadachim",
+      "name": "Bússola Calibrada",
+      "description": "A Bússola Arcana dá +1 de Combo.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "relicAmount",
+          "relic": "bussola-arcana",
+          "effect": "gainCombo",
+          "amount": 1
+        }
+      ],
+      "branch": "fluxo",
+      "floor": 2,
+      "slot": 0
+    },
+    {
+      "id": "es-estocada-ligeira",
+      "character": "espadachim",
+      "name": "Estocada Ligeira",
+      "description": "Estocada Rápida causa +2 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "estocada-rapida",
+          "amount": 2
+        }
+      ],
+      "branch": "fluxo",
+      "floor": 2,
+      "slot": 1
+    },
+    {
+      "id": "es-ritmo-marcado",
+      "character": "espadachim",
+      "name": "Ritmo Marcado",
+      "description": "Ritmo causa +3 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "ritmo",
+          "amount": 3
+        }
+      ],
+      "branch": "fluxo",
+      "floor": 3,
+      "slot": 0
+    },
+    {
+      "id": "es-reflexo-atento",
+      "character": "espadachim",
+      "name": "Reflexo Atento",
+      "description": "Reflexo compra com Combo 2+ (em vez de 3+).",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "conditionShift",
+          "condition": "combo",
+          "amount": 1,
+          "card": "reflexo"
+        }
+      ],
+      "branch": "fluxo",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "es-embalo",
+      "character": "espadachim",
+      "name": "Embalo",
+      "description": "Começa cada turno com 1 de Combo.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "es-embalo",
+          "amount": 1
+        }
+      ],
+      "branch": "fluxo",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "es-finalizador-afiado",
+      "character": "espadachim",
+      "name": "Finalizador Afiado",
+      "description": "Finalizador causa 4 de dano por Combo (em vez de 3).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardPerPoint",
+          "card": "finalizador",
+          "amount": 1
+        }
+      ],
+      "branch": "fluxo",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "es-corrente-de-golpes",
+      "character": "espadachim",
+      "name": "Corrente de Golpes",
+      "description": "Ao chegar a 4 de Combo, compre 1 carta (1 vez por turno).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "es-corrente-de-golpes",
+          "amount": 1
+        }
+      ],
+      "branch": "fluxo",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "es-danca-afiada",
+      "character": "espadachim",
+      "name": "Dança Afiada",
+      "description": "Dança das Lâminas repete com Combo 2+ (em vez de 3+).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "conditionShift",
+          "condition": "combo",
+          "amount": 1,
+          "card": "danca-das-laminas"
+        }
+      ],
+      "branch": "fluxo",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "es-guarda-fluida",
+      "character": "espadachim",
+      "name": "Guarda Fluida",
+      "description": "No fim do turno, ganha 1 de bloqueio por ponto de Combo (até 5).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "es-guarda-fluida",
+          "amount": 1
+        }
+      ],
+      "branch": "fluxo",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "es-tempestade-longa",
+      "character": "espadachim",
+      "name": "Tempestade Longa",
+      "description": "Tempestade de Aço causa 3 por carta jogada (em vez de 2).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardPerPoint",
+          "card": "tempestade-de-aco",
+          "amount": 1
+        }
+      ],
+      "branch": "fluxo",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "es-golpe-de-mestre",
+      "character": "espadachim",
+      "name": "Golpe de Mestre",
+      "description": "Com Combo 5 ou mais, seus ataques causam +3 de dano.",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "es-golpe-de-mestre",
+          "amount": 1
+        }
+      ],
+      "branch": "fluxo",
+      "floor": 7,
+      "slot": 0
+    },
+    {
+      "id": "es-lamina-carregada",
+      "character": "espadachim",
+      "name": "Lâmina Carregada",
+      "description": "Lâmina Encantada dá +1 de Carga Arcana.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "lamina-encantada",
+          "amount": 1,
+          "status": "arcaneCharge"
+        }
+      ],
+      "branch": "arcano",
+      "floor": 1,
+      "slot": 0
     },
     {
       "id": "lamina-afiada",
@@ -810,13 +1816,209 @@
           "card": "corte-arcano",
           "amount": 1
         }
-      ]
+      ],
+      "branch": "arcano",
+      "floor": 2,
+      "slot": 0
+    },
+    {
+      "id": "es-escudo-carregado",
+      "character": "espadachim",
+      "name": "Escudo Carregado",
+      "description": "Escudo de Energia dá +3 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "escudo-de-energia",
+          "amount": 3
+        }
+      ],
+      "branch": "arcano",
+      "floor": 2,
+      "slot": 1
+    },
+    {
+      "id": "es-canal-firme",
+      "character": "espadachim",
+      "name": "Canal Firme",
+      "description": "Canalizar causa +3 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "canalizar",
+          "amount": 3
+        }
+      ],
+      "branch": "arcano",
+      "floor": 3,
+      "slot": 0
+    },
+    {
+      "id": "es-faisca-inicial",
+      "character": "espadachim",
+      "name": "Faísca Inicial",
+      "description": "Começa cada combate com 1 de Carga Arcana.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "combatStatus",
+          "status": "arcaneCharge",
+          "amount": 1
+        }
+      ],
+      "branch": "arcano",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "es-descarga-segura",
+      "character": "espadachim",
+      "name": "Descarga Segura",
+      "description": "Descarga Arcana dá 1 de bloqueio por Carga gasta (até 10).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "es-descarga-segura",
+          "amount": 1
+        }
+      ],
+      "branch": "arcano",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "es-investida-leve",
+      "character": "espadachim",
+      "name": "Investida Leve",
+      "description": "Investida Etérea custa 1.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardCost",
+          "amount": 1,
+          "card": "investida-etera"
+        }
+      ],
+      "branch": "arcano",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "es-aura-pronta",
+      "character": "espadachim",
+      "name": "Aura Pronta",
+      "description": "Aura Turquesa custa 0.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardCost",
+          "amount": 1,
+          "card": "aura-turquesa"
+        }
+      ],
+      "branch": "arcano",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "es-foco-arcano",
+      "character": "espadachim",
+      "name": "Foco Arcano",
+      "description": "Foco de Batalha dá Carga com Combo 2+ (em vez de 3+).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "conditionShift",
+          "condition": "combo",
+          "amount": 1,
+          "card": "foco-de-batalha"
+        }
+      ],
+      "branch": "arcano",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "es-fenda-afiada",
+      "character": "espadachim",
+      "name": "Fenda Afiada",
+      "description": "Corte Dimensional custa 1 a menos com 2+ de Carga (em vez de 3+).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "conditionShift",
+          "condition": "hasStatus",
+          "amount": 1,
+          "card": "corte-dimensional",
+          "status": "arcaneCharge"
+        }
+      ],
+      "branch": "arcano",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "es-reserva-arcana",
+      "character": "espadachim",
+      "name": "Reserva Arcana",
+      "description": "No início do turno, com 5 ou mais de Carga Arcana, ganha 3 de bloqueio.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "es-reserva-arcana",
+          "amount": 1
+        }
+      ],
+      "branch": "arcano",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "es-fluxo-arcano",
+      "character": "espadachim",
+      "name": "Fluxo Arcano",
+      "description": "O 1º ataque de cada turno dá 1 de Carga Arcana.",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "es-fluxo-arcano",
+          "amount": 1
+        }
+      ],
+      "branch": "arcano",
+      "floor": 7,
+      "slot": 0
     },
     {
       "id": "guarda-firme",
       "character": "espadachim",
       "name": "Guarda Firme",
-      "description": "Guarda e Postura Arcana iniciais dão +1 de bloqueio.",
+      "description": "Guarda e Postura Arcana iniciais dão +2 de bloqueio.",
       "costs": [
         1
       ],
@@ -824,69 +2026,234 @@
         {
           "type": "cardBlock",
           "card": "guarda",
-          "amount": 1
+          "amount": 2
         },
         {
           "type": "cardBlock",
           "card": "postura-arcana",
-          "amount": 1
+          "amount": 2
         }
-      ]
+      ],
+      "branch": "guarda",
+      "floor": 1,
+      "slot": 0
     },
     {
-      "id": "bussola-calibrada",
+      "id": "es-postura-solida",
       "character": "espadachim",
-      "name": "Bússola Calibrada",
-      "description": "A Bússola Arcana dá +1 de Combo.",
+      "name": "Postura Sólida",
+      "description": "Postura Arcana dá +3 de bloqueio.",
       "costs": [
         1
       ],
       "effects": [
         {
-          "type": "relicAmount",
-          "relic": "bussola-arcana",
-          "effect": "gainCombo",
-          "amount": 1
+          "type": "cardBlock",
+          "card": "postura-arcana",
+          "amount": 3
         }
-      ]
+      ],
+      "branch": "guarda",
+      "floor": 2,
+      "slot": 0
     },
     {
-      "id": "primeiro-movimento",
+      "id": "es-contra-ataque-duro",
       "character": "espadachim",
-      "name": "Primeiro Movimento",
-      "description": "O primeiro ataque de cada combate dá +1 de Combo.",
+      "name": "Contra-Ataque Duro",
+      "description": "Contra-Ataque causa +3 de dano a cada golpe recebido.",
       "costs": [
         1
       ],
       "effects": [
         {
-          "type": "firstAttackCombo",
-          "amount": 1
+          "type": "cardStatus",
+          "card": "contra-ataque",
+          "amount": 3,
+          "status": "retaliate"
         }
-      ]
+      ],
+      "branch": "guarda",
+      "floor": 2,
+      "slot": 1
     },
     {
-      "id": "heranca-da-lamina",
+      "id": "es-reflexo-firme",
       "character": "espadachim",
-      "name": "Herança da Lâmina",
-      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
+      "name": "Reflexo Firme",
+      "description": "Reflexo dá +3 de bloqueio.",
       "costs": [
         1
       ],
       "effects": [
         {
-          "type": "heritage",
-          "rarity": "uncommon",
-          "choices": 3
+          "type": "cardBlock",
+          "card": "reflexo",
+          "amount": 3
         }
-      ]
+      ],
+      "branch": "guarda",
+      "floor": 3,
+      "slot": 0
+    },
+    {
+      "id": "es-guarda-pronta",
+      "character": "espadachim",
+      "name": "Guarda Pronta",
+      "description": "Começa cada combate com 5 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "combatBlock",
+          "amount": 5
+        }
+      ],
+      "branch": "guarda",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "es-aparar",
+      "character": "espadachim",
+      "name": "Aparar",
+      "description": "O 1º golpe de cada turno inimigo causa 2 a menos.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "es-aparar",
+          "amount": 1
+        }
+      ],
+      "branch": "guarda",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "es-guarda-ativa",
+      "character": "espadachim",
+      "name": "Guarda Ativa",
+      "description": "A 1ª carta de bloqueio de cada turno dá +2 de bloqueio.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "es-guarda-ativa",
+          "amount": 1
+        }
+      ],
+      "branch": "guarda",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "es-riposta",
+      "character": "espadachim",
+      "name": "Riposta",
+      "description": "Quando um inimigo te atacar e você tiver 10 ou mais de bloqueio, causa 2 de dano a ele.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "es-riposta",
+          "amount": 1
+        }
+      ],
+      "branch": "guarda",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "es-vigilia",
+      "character": "espadachim",
+      "name": "Vigília",
+      "description": "No fim do turno, se não jogou ataques, ganha 4 de bloqueio.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "es-vigilia",
+          "amount": 1
+        }
+      ],
+      "branch": "guarda",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "es-lamina-defensiva",
+      "character": "espadachim",
+      "name": "Lâmina Defensiva",
+      "description": "Cada ataque dá 1 de bloqueio (até 3 por turno).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "es-lamina-defensiva",
+          "amount": 1
+        }
+      ],
+      "branch": "guarda",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "es-postura-de-duelo",
+      "character": "espadachim",
+      "name": "Postura de Duelo",
+      "description": "Com 15 ou mais de bloqueio, seus ataques causam +2 de dano.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "es-postura-de-duelo",
+          "amount": 1
+        }
+      ],
+      "branch": "guarda",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "es-guarda-eterna",
+      "character": "espadachim",
+      "name": "Guarda Eterna",
+      "description": "No fim do turno, até 3 de bloqueio passa para o turno seguinte.",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "es-guarda-eterna",
+          "amount": 1
+        }
+      ],
+      "branch": "guarda",
+      "floor": 7,
+      "slot": 0
     },
     {
       "id": "pele-estelar",
       "character": "bruxa_astral",
       "name": "Pele Estelar",
-      "description": "+3 de vida máxima por nível.",
+      "description": "+3 de vida máxima por nível (3 níveis).",
       "costs": [
+        1,
         1,
         1
       ],
@@ -895,70 +2262,10 @@
           "type": "maxHp",
           "amount": 3
         }
-      ]
-    },
-    {
-      "id": "foco-estelar",
-      "character": "bruxa_astral",
-      "name": "Foco Estelar",
-      "description": "Projétil Estelar inicial causa +1 de dano.",
-      "costs": [
-        1
       ],
-      "effects": [
-        {
-          "type": "cardDamage",
-          "card": "projetil-estelar",
-          "amount": 1
-        }
-      ]
-    },
-    {
-      "id": "veu-reforcado",
-      "character": "bruxa_astral",
-      "name": "Véu Reforçado",
-      "description": "Véu Estelar inicial dá +1 de bloqueio.",
-      "costs": [
-        1
-      ],
-      "effects": [
-        {
-          "type": "cardBlock",
-          "card": "veu-estelar",
-          "amount": 1
-        }
-      ]
-    },
-    {
-      "id": "astrolabio-polido",
-      "character": "bruxa_astral",
-      "name": "Astrolábio Polido",
-      "description": "O Astrolábio de Prata também compra 1 carta.",
-      "costs": [
-        1
-      ],
-      "effects": [
-        {
-          "type": "relicDraw",
-          "relic": "astrolabio-de-prata",
-          "amount": 1
-        }
-      ]
-    },
-    {
-      "id": "orbita-inicial",
-      "character": "bruxa_astral",
-      "name": "Órbita Inicial",
-      "description": "A primeira vez em cada combate que uma carta avançar a fase, compre 1 carta.",
-      "costs": [
-        1
-      ],
-      "effects": [
-        {
-          "type": "firstPhaseDraw",
-          "amount": 1
-        }
-      ]
+      "branch": "tronco",
+      "floor": 0,
+      "slot": 0
     },
     {
       "id": "heranca-cosmica",
@@ -974,103 +2281,701 @@
           "rarity": "uncommon",
           "choices": 3
         }
-      ]
-    },
-    {
-      "id": "pele-curtida",
-      "character": "alquimista",
-      "name": "Pele Curtida",
-      "description": "+3 de vida máxima por nível.",
-      "costs": [
-        1,
-        1
       ],
-      "effects": [
-        {
-          "type": "maxHp",
-          "amount": 3
-        }
-      ]
+      "branch": "tronco",
+      "floor": 0,
+      "slot": 1
     },
     {
-      "id": "mira-firme",
-      "character": "alquimista",
-      "name": "Mira Firme",
-      "description": "Frasco Arremessado inicial causa +1 de dano.",
+      "id": "orbita-inicial",
+      "character": "bruxa_astral",
+      "name": "Órbita Inicial",
+      "description": "A primeira vez em cada combate que uma carta avançar a fase, compre 1 carta.",
       "costs": [
         1
       ],
       "effects": [
         {
-          "type": "cardDamage",
-          "card": "frasco-arremessado",
+          "type": "firstPhaseDraw",
           "amount": 1
         }
-      ]
+      ],
+      "branch": "crescente",
+      "floor": 1,
+      "slot": 0
     },
     {
-      "id": "capa-reforcada",
-      "character": "alquimista",
-      "name": "Capa Reforçada",
-      "description": "Capa de Viajante inicial dá +1 de bloqueio.",
+      "id": "ba-orvalho-denso",
+      "character": "bruxa_astral",
+      "name": "Orvalho Denso",
+      "description": "Orvalho Estelar dá +2 de bloqueio.",
       "costs": [
         1
       ],
       "effects": [
         {
           "type": "cardBlock",
-          "card": "capa-de-viajante",
-          "amount": 1
+          "card": "orvalho-estelar",
+          "amount": 2
         }
-      ]
+      ],
+      "branch": "crescente",
+      "floor": 2,
+      "slot": 0
     },
     {
-      "id": "cinto-extra",
-      "character": "alquimista",
-      "name": "Cinto Extra",
-      "description": "O Cinto de Frascos dá +1 de Instabilidade (3 no total).",
+      "id": "ba-raio-claro",
+      "character": "bruxa_astral",
+      "name": "Raio Claro",
+      "description": "Raio Lunar causa +3 de dano.",
       "costs": [
         1
       ],
       "effects": [
         {
-          "type": "relicAmount",
-          "relic": "cinto-de-frascos",
-          "effect": "gainInstability",
-          "amount": 1
+          "type": "cardDamage",
+          "card": "raio-lunar",
+          "amount": 3
         }
-      ]
+      ],
+      "branch": "crescente",
+      "floor": 2,
+      "slot": 1
     },
     {
-      "id": "primeira-mistura",
-      "character": "alquimista",
-      "name": "Primeira Mistura",
-      "description": "A primeira Poção de cada combate aplica +1 Veneno.",
+      "id": "astrolabio-polido",
+      "character": "bruxa_astral",
+      "name": "Astrolábio Polido",
+      "description": "O Astrolábio de Prata também compra 1 carta.",
       "costs": [
         1
       ],
       "effects": [
         {
-          "type": "firstPotionPoison",
+          "type": "relicDraw",
+          "relic": "astrolabio-de-prata",
           "amount": 1
         }
-      ]
+      ],
+      "branch": "crescente",
+      "floor": 3,
+      "slot": 0
     },
     {
-      "id": "heranca-alquimica",
-      "character": "alquimista",
-      "name": "Herança Alquímica",
-      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
+      "id": "ba-giro-protegido",
+      "character": "bruxa_astral",
+      "name": "Giro Protegido",
+      "description": "Girar os Astros também dá 3 de bloqueio.",
       "costs": [
         1
       ],
       "effects": [
         {
-          "type": "heritage",
-          "rarity": "uncommon",
-          "choices": 3
+          "type": "cardAppend",
+          "card": "girar-astros",
+          "effect": {
+            "type": "block",
+            "amount": 3
+          }
         }
-      ]
+      ],
+      "branch": "crescente",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "ba-mare-alta",
+      "character": "bruxa_astral",
+      "name": "Maré Alta",
+      "description": "Maré Crescente dá +3 de bloqueio.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "mare-crescente",
+          "amount": 3
+        }
+      ],
+      "branch": "crescente",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "ba-lua-nova-fiel",
+      "character": "bruxa_astral",
+      "name": "Lua Nova Fiel",
+      "description": "Lua Nova dá +3 de bloqueio.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "lua-nova",
+          "amount": 3
+        }
+      ],
+      "branch": "crescente",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "ba-fenda-estavel",
+      "character": "bruxa_astral",
+      "name": "Fenda Estável",
+      "description": "Fenda no Tempo também compra 1 carta.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardAppend",
+          "card": "fenda-no-tempo",
+          "effect": {
+            "type": "draw",
+            "amount": 1
+          }
+        }
+      ],
+      "branch": "crescente",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "ba-ceu-limpo",
+      "character": "bruxa_astral",
+      "name": "Céu Limpo",
+      "description": "Na Lua Crescente, a 1ª carta de custo 0 de cada turno dá 3 de bloqueio.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "ba-ceu-limpo",
+          "amount": 1
+        }
+      ],
+      "branch": "crescente",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "ba-primeira-luz",
+      "character": "bruxa_astral",
+      "name": "Primeira Luz",
+      "description": "No 1º turno de cada combate, compre +1 carta.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "ba-primeira-luz",
+          "amount": 1
+        }
+      ],
+      "branch": "crescente",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "ba-orbita-firme",
+      "character": "bruxa_astral",
+      "name": "Órbita Firme",
+      "description": "Órbita Veloz custa 0.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardCost",
+          "amount": 1,
+          "card": "orbita-veloz"
+        }
+      ],
+      "branch": "crescente",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "ba-lua-nascente",
+      "character": "bruxa_astral",
+      "name": "Lua Nascente",
+      "description": "Ao entrar na Lua Crescente, ganhe 1 de energia (1 vez por turno).",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "ba-lua-nascente",
+          "amount": 1
+        }
+      ],
+      "branch": "crescente",
+      "floor": 7,
+      "slot": 0
+    },
+    {
+      "id": "foco-estelar",
+      "character": "bruxa_astral",
+      "name": "Foco Estelar",
+      "description": "Projétil Estelar inicial causa +2 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "projetil-estelar",
+          "amount": 2
+        }
+      ],
+      "branch": "cheia",
+      "floor": 1,
+      "slot": 0
+    },
+    {
+      "id": "ba-pulso-forte",
+      "character": "bruxa_astral",
+      "name": "Pulso Forte",
+      "description": "Pulso Lunar causa +2 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "pulso-lunar",
+          "amount": 2
+        }
+      ],
+      "branch": "cheia",
+      "floor": 2,
+      "slot": 0
+    },
+    {
+      "id": "ba-cometa-brilhante",
+      "character": "bruxa_astral",
+      "name": "Cometa Brilhante",
+      "description": "Cometa causa +3 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "cometa",
+          "amount": 3
+        }
+      ],
+      "branch": "cheia",
+      "floor": 2,
+      "slot": 1
+    },
+    {
+      "id": "ba-lanca-estelar",
+      "character": "bruxa_astral",
+      "name": "Lança Estelar",
+      "description": "Lança Celeste causa +3 de dano.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "lanca-celeste",
+          "amount": 3
+        }
+      ],
+      "branch": "cheia",
+      "floor": 3,
+      "slot": 0
+    },
+    {
+      "id": "ba-fragmento-extra",
+      "character": "bruxa_astral",
+      "name": "Fragmento Extra",
+      "description": "Fragmento Estelar causa +1 por golpe.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "fragmento-estelar",
+          "amount": 1
+        }
+      ],
+      "branch": "cheia",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "ba-plenilunio",
+      "character": "bruxa_astral",
+      "name": "Plenilúnio",
+      "description": "Na Lua Cheia, cada golpe soma +4 (em vez de 3).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "ba-plenilunio",
+          "amount": 1
+        }
+      ],
+      "branch": "cheia",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "ba-meteoros-densos",
+      "character": "bruxa_astral",
+      "name": "Meteoros Densos",
+      "description": "Chuva de Meteoros causa +2 de dano.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardDamage",
+          "card": "chuva-de-meteoros",
+          "amount": 2
+        }
+      ],
+      "branch": "cheia",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "ba-supernova-pronta",
+      "character": "bruxa_astral",
+      "name": "Supernova Pronta",
+      "description": "Na Lua Cheia, Supernova custa 1 a menos.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardCost",
+          "amount": 1,
+          "card": "supernova",
+          "fase": "cheia"
+        }
+      ],
+      "branch": "cheia",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "ba-mare-cheia",
+      "character": "bruxa_astral",
+      "name": "Maré Cheia",
+      "description": "Ao entrar na Lua Cheia, ganha 4 de bloqueio.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "ba-mare-cheia",
+          "amount": 1
+        }
+      ],
+      "branch": "cheia",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "ba-brilho-persistente",
+      "character": "bruxa_astral",
+      "name": "Brilho Persistente",
+      "description": "A 1ª vez em cada combate que a fase sairia sozinha da Lua Cheia, ela fica mais 1 turno.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "ba-brilho-persistente",
+          "amount": 1
+        }
+      ],
+      "branch": "cheia",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "ba-mestra-pronta",
+      "character": "bruxa_astral",
+      "name": "Mestra Pronta",
+      "description": "Mestra do Cosmos causa +3 de dano.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "ba-mestra-pronta",
+          "amount": 1
+        }
+      ],
+      "branch": "cheia",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "ba-lua-de-sangue",
+      "character": "bruxa_astral",
+      "name": "Lua de Sangue",
+      "description": "Ao entrar na Lua Cheia, cause 5 de dano a todos os inimigos.",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "ba-lua-de-sangue",
+          "amount": 1
+        }
+      ],
+      "branch": "cheia",
+      "floor": 7,
+      "slot": 0
+    },
+    {
+      "id": "veu-reforcado",
+      "character": "bruxa_astral",
+      "name": "Véu Reforçado",
+      "description": "Véu Estelar inicial dá +2 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "veu-estelar",
+          "amount": 2
+        }
+      ],
+      "branch": "minguante",
+      "floor": 1,
+      "slot": 0
+    },
+    {
+      "id": "ba-cristal-lapidado",
+      "character": "bruxa_astral",
+      "name": "Cristal Lapidado",
+      "description": "Escudo de Cristal dá +2 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "escudo-de-cristal",
+          "amount": 2
+        }
+      ],
+      "branch": "minguante",
+      "floor": 2,
+      "slot": 0
+    },
+    {
+      "id": "ba-eclipse-profundo",
+      "character": "bruxa_astral",
+      "name": "Eclipse Profundo",
+      "description": "Eclipse Parcial aplica +1 Fraco.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "eclipse-parcial",
+          "amount": 1,
+          "status": "weak"
+        }
+      ],
+      "branch": "minguante",
+      "floor": 2,
+      "slot": 1
+    },
+    {
+      "id": "ba-singularidade-densa",
+      "character": "bruxa_astral",
+      "name": "Singularidade Densa",
+      "description": "Singularidade aplica +1 Vulnerável.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardStatus",
+          "card": "singularidade",
+          "amount": 1,
+          "status": "vulnerable"
+        }
+      ],
+      "branch": "minguante",
+      "floor": 3,
+      "slot": 0
+    },
+    {
+      "id": "ba-fulgor-forte",
+      "character": "bruxa_astral",
+      "name": "Fulgor Forte",
+      "description": "Fulgor dá +3 de bloqueio.",
+      "costs": [
+        1
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "fulgor",
+          "amount": 3
+        }
+      ],
+      "branch": "minguante",
+      "floor": 3,
+      "slot": 1
+    },
+    {
+      "id": "ba-minguante-firme",
+      "character": "bruxa_astral",
+      "name": "Minguante Firme",
+      "description": "A Lua Minguante dá 8 de bloqueio no fim do turno (em vez de 5).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "ba-minguante-firme",
+          "amount": 1
+        }
+      ],
+      "branch": "minguante",
+      "floor": 4,
+      "slot": 0
+    },
+    {
+      "id": "ba-mare-lunar-forte",
+      "character": "bruxa_astral",
+      "name": "Maré Lunar Forte",
+      "description": "Maré Lunar dá 3 de bloqueio a cada avanço (em vez de 2).",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "ba-mare-lunar-forte",
+          "amount": 1
+        }
+      ],
+      "branch": "minguante",
+      "floor": 4,
+      "slot": 1
+    },
+    {
+      "id": "ba-sombra-lunar",
+      "character": "bruxa_astral",
+      "name": "Sombra Lunar",
+      "description": "Na Lua Minguante, o 1º golpe de cada turno inimigo causa 3 a menos.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "ba-sombra-lunar",
+          "amount": 1
+        }
+      ],
+      "branch": "minguante",
+      "floor": 5,
+      "slot": 0
+    },
+    {
+      "id": "ba-aurora-serena",
+      "character": "bruxa_astral",
+      "name": "Aurora Serena",
+      "description": "Aurora dá +4 de bloqueio.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "cardBlock",
+          "card": "aurora",
+          "amount": 4
+        }
+      ],
+      "branch": "minguante",
+      "floor": 5,
+      "slot": 1
+    },
+    {
+      "id": "ba-lua-guardia",
+      "character": "bruxa_astral",
+      "name": "Lua Guardiã",
+      "description": "Começa cada combate com 6 de bloqueio.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "combatBlock",
+          "amount": 6
+        }
+      ],
+      "branch": "minguante",
+      "floor": 6,
+      "slot": 0
+    },
+    {
+      "id": "ba-veu-da-noite",
+      "character": "bruxa_astral",
+      "name": "Véu da Noite",
+      "description": "No fim do turno na Lua Minguante, até 6 de bloqueio passa para o turno seguinte.",
+      "costs": [
+        2
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "ba-veu-da-noite",
+          "amount": 1
+        }
+      ],
+      "branch": "minguante",
+      "floor": 6,
+      "slot": 1
+    },
+    {
+      "id": "ba-noite-eterna",
+      "character": "bruxa_astral",
+      "name": "Noite Eterna",
+      "description": "O bônus da Lua Minguante (bloqueio no fim do turno) também vale na Lua Crescente.",
+      "costs": [
+        3
+      ],
+      "effects": [
+        {
+          "type": "talent",
+          "id": "ba-noite-eterna",
+          "amount": 1
+        }
+      ],
+      "branch": "minguante",
+      "floor": 7,
+      "slot": 0
     },
     {
       "id": "pele-palida",
@@ -5071,6 +6976,93 @@
           "id": "tempestade",
           "name": "Tempestade",
           "description": "Choque: encadeie raios entre os inimigos."
+        }
+      ]
+    },
+    {
+      "character": "alquimista",
+      "floorCosts": [
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        3
+      ],
+      "branches": [
+        {
+          "id": "toxicologia",
+          "name": "Toxicologia",
+          "description": "Veneno: aplique Veneno com constância e se proteja enquanto ele trabalha. Nada que dobre Veneno."
+        },
+        {
+          "id": "laboratorio",
+          "name": "Laboratório",
+          "description": "Instabilidade e Detonação: as Poções enchem o frasco e a Detonação limpa a mesa."
+        },
+        {
+          "id": "boticario",
+          "name": "Boticário",
+          "description": "Poções e defesa: frascos melhores, capa mais grossa e fôlego para lutas longas."
+        }
+      ]
+    },
+    {
+      "character": "espadachim",
+      "floorCosts": [
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        3
+      ],
+      "branches": [
+        {
+          "id": "fluxo",
+          "name": "Fluxo",
+          "description": "Combo: encadeie cartas baratas e transforme o Combo em dano, compra e defesa."
+        },
+        {
+          "id": "arcano",
+          "name": "Arcano",
+          "description": "Carga Arcana: carregue a lâmina cedo e descarregue com segurança. Nada que dobre a Carga."
+        },
+        {
+          "id": "guarda",
+          "name": "Guarda",
+          "description": "Defesa e resposta: bloqueio que dura e golpes que voltam."
+        }
+      ]
+    },
+    {
+      "character": "bruxa_astral",
+      "floorCosts": [
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        3
+      ],
+      "branches": [
+        {
+          "id": "crescente",
+          "name": "Crescente",
+          "description": "Ciclo: mova a lua, compre e ache as peças certas. Sem compra ou energia garantida todo turno."
+        },
+        {
+          "id": "cheia",
+          "name": "Cheia",
+          "description": "Dano: golpes mais fortes na Lua Cheia e explosões ao chegar nela."
+        },
+        {
+          "id": "minguante",
+          "name": "Minguante",
+          "description": "Defesa e controle: bloqueio, Fraco e Vulnerável na lua que míngua."
         }
       ]
     }
