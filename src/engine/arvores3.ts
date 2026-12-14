@@ -62,7 +62,7 @@ export function cartaDasArvores(s: CombatState, def: CardDef, jogada: CardDef, c
   if (jogada.effects.some((e) => e.type === "block") && talento(s, "es-guarda-ativa") > 0 && umaVezPorTurno(s, "es-guarda-ativa")) out = [...out, { type: "gainBlock", target: "player", amount: 2 * talento(s, "es-guarda-ativa") }];
   // Miasma: a 1ª carta que aplica Veneno em cada turno aplica +2 Veneno.
   if (talento(s, "aq-miasma") > 0 && out.some((a) => a.type === "applyStatus" && a.status === "poison" && a.target !== "player" && a.amount > 0) && umaVezPorTurno(s, "aq-miasma")) {
-    const n = 2 * talento(s, "aq-miasma");
+    const n = 1 * talento(s, "aq-miasma");
     out = out.map((a) => (a.type === "applyStatus" && a.status === "poison" && a.target !== "player" && a.amount > 0 ? { ...a, amount: a.amount + n } : a));
   }
   // Céu Limpo: na Lua Crescente, a 1ª carta de custo 0 de cada turno dá 3 de bloqueio.
@@ -78,7 +78,7 @@ export function cartaDasArvores(s: CombatState, def: CardDef, jogada: CardDef, c
       if (usados < 3) { s.turnUsed.push("tal:es-lamina-defensiva"); out = [...out, { type: "gainBlock", target: "player", amount: talento(s, "es-lamina-defensiva") }]; }
     }
     // Fluxo Arcano: o 1º ataque de cada turno dá 1 de Carga Arcana.
-    if (talento(s, "es-fluxo-arcano") > 0 && umaVezPorTurno(s, "es-fluxo-arcano")) out = [...out, { type: "applyStatus", target: "player", status: "arcaneCharge", amount: talento(s, "es-fluxo-arcano"), source: "player" }];
+    if (talento(s, "es-fluxo-arcano") > 0 && s.modsUsed.filter((x) => x === "tal:es-fluxo-arcano:n").length < 5 && umaVezPorTurno(s, "es-fluxo-arcano") && s.modsUsed.push("tal:es-fluxo-arcano:n")) out = [...out, { type: "applyStatus", target: "player", status: "arcaneCharge", amount: talento(s, "es-fluxo-arcano"), source: "player" }];
   }
   // Descarga Segura: Descarga Arcana dá 1 de bloqueio por Carga gasta (até 10).
   if (idBase(def) === "descarga-arcana" && talento(s, "es-descarga-segura") > 0) {
@@ -93,7 +93,7 @@ export function pocaoDasArvores(s: CombatState, efeitos: GameAction[]): GameActi
   let out = efeitos;
   if (talento(s, "aq-mao-leve") > 0 && umaVezPorTurno(s, "aq-mao-leve")) out = [...out, { type: "gainBlock", target: "player", amount: 2 * talento(s, "aq-mao-leve") }];
   if (talento(s, "aq-mestre-boticario") > 0 && umaVezPorTurno(s, "aq-mestre-boticario")) {
-    const n = 3 * talento(s, "aq-mestre-boticario");
+    const n = 2 * talento(s, "aq-mestre-boticario");
     // Uma vez só: +3 no 1º golpe (ou no 1º bloqueio, se a Poção não causa dano). Não dobra com o Catalisador.
     const i = out.findIndex((a) => a.type === "damage" && a.source === "player");
     const j = i >= 0 ? i : out.findIndex((a) => a.type === "gainBlock" && a.target === "player");
@@ -144,7 +144,7 @@ export const cheiaExtra = (s: CombatState): number => talento(s, "ba-plenilunio"
 /** Bloqueio que passa do turno que acabou (chamado antes de a fase avançar): Guarda Eterna (3) e Véu da Noite (6 na Minguante). */
 export function bloqueioGuardadoDasArvores(s: CombatState): number {
   let n = 0;
-  if (talento(s, "es-guarda-eterna") > 0) n = Math.max(n, 3);
+  if (talento(s, "es-guarda-eterna") > 0) n = Math.max(n, 2);
   if (talento(s, "ba-veu-da-noite") > 0 && faseAtiva(s, MINGUANTE)) n = Math.max(n, 6);
   return Math.min(n, s.player.block);
 }
@@ -157,7 +157,7 @@ export function golpeNoHeroi(s: CombatState, atacante: number, amount: number): 
   let dano = amount;
   const extras: GameAction[] = [];
   if (dano > 0 && talento(s, "aq-febre") > 0 && (s.enemies[atacante]?.statuses["poison"] ?? 0) >= 8) dano = Math.max(0, dano - 1);
-  if (dano > 0 && talento(s, "es-aparar") > 0 && umaVezPorTurno(s, "es-aparar")) dano = Math.max(0, dano - 2);
+  if (dano > 0 && talento(s, "es-aparar") > 0 && umaVezPorTurno(s, "es-aparar")) dano = Math.max(0, dano - 1);
   if (dano > 0 && faseAtiva(s, MINGUANTE) && talento(s, "ba-sombra-lunar") > 0 && umaVezPorTurno(s, "ba-sombra-lunar")) dano = Math.max(0, dano - 3);
   if (talento(s, "es-riposta") > 0 && s.player.block >= 10) extras.push({ type: "damage", source: "player", target: atacante, amount: 2, raw: true });
   return { amount: dano, extras };

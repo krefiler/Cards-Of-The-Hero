@@ -1029,7 +1029,7 @@
       "id": "aq-miasma",
       "character": "alquimista",
       "name": "Miasma",
-      "description": "A 1ª carta que aplica Veneno em cada turno aplica +2 Veneno.",
+      "description": "A 1ª carta que aplica Veneno em cada turno aplica +1 Veneno.",
       "costs": [
         3
       ],
@@ -1493,7 +1493,7 @@
       "id": "aq-mestre-boticario",
       "character": "alquimista",
       "name": "Mestre Boticário",
-      "description": "A 1ª Poção de cada turno causa +3 de dano ou dá +3 de bloqueio (o que ela fizer).",
+      "description": "A 1ª Poção de cada turno causa +2 de dano ou dá +2 de bloqueio (o que ela fizer).",
       "costs": [
         3
       ],
@@ -1999,7 +1999,7 @@
       "id": "es-fluxo-arcano",
       "character": "espadachim",
       "name": "Fluxo Arcano",
-      "description": "O 1º ataque de cada turno dá 1 de Carga Arcana.",
+      "description": "O 1º ataque de cada turno dá 1 de Carga Arcana (até 5 por combate).",
       "costs": [
         3
       ],
@@ -2118,7 +2118,7 @@
       "id": "es-aparar",
       "character": "espadachim",
       "name": "Aparar",
-      "description": "O 1º golpe de cada turno inimigo causa 2 a menos.",
+      "description": "O 1º golpe de cada turno inimigo causa 1 a menos.",
       "costs": [
         2
       ],
@@ -2232,7 +2232,7 @@
       "id": "es-guarda-eterna",
       "character": "espadachim",
       "name": "Guarda Eterna",
-      "description": "No fim do turno, até 3 de bloqueio passa para o turno seguinte.",
+      "description": "No fim do turno, até 2 de bloqueio passa para o turno seguinte.",
       "costs": [
         3
       ],

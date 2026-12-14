@@ -109,12 +109,12 @@ describe("modificadores genéricos", () => {
 });
 
 describe("Alquimista", () => {
-  it("Miasma: a 1ª carta de Veneno do turno aplica +2 (só a 1ª)", () => {
+  it("Miasma: a 1ª carta de Veneno do turno aplica +1 (só a 1ª)", () => {
     const a = jogar(fresh(AQ, ["aq-miasma"]), "gota-acida").state;
     const base = jogar(fresh(AQ), "gota-acida").state.enemies[0]!.statuses["poison"]!;
-    expect(a.enemies[0]!.statuses["poison"]).toBe(base + 2);
+    expect(a.enemies[0]!.statuses["poison"]).toBe(base + 1);
     const b = jogar({ ...a, hand: [] }, "gota-acida").state;
-    expect(b.enemies[0]!.statuses["poison"]).toBe(base + 2 + base);
+    expect(b.enemies[0]!.statuses["poison"]).toBe(base + 1 + base);
   });
   it("Detonação Forte (+3), Laboratório Seguro (6 de bloqueio, 1 vez por combate) e Resíduo Instável", () => {
     const det = (ids: string[]) => { const s = fresh(AQ, ids); s.instabilidade = 4; return jogar(s, "frasco-arremessado"); };
@@ -162,7 +162,7 @@ describe("Alquimista", () => {
   });
   it("Mestre Boticário: +3 uma vez só, mesmo com o Catalisador dobrando a Poção", () => {
     const d = (ids: string[]) => { const s = fresh(AQ, ids); s.player.statuses["catalyst"] = 1; return dano(jogar(s, "frasco-arremessado").state); };
-    expect(d(["aq-mestre-boticario"])).toBe(d([]) + 3);
+    expect(d(["aq-mestre-boticario"])).toBe(d([]) + 2);
   });
   it("Bolsa de Ervas: cura 3 ao vencer o combate", () => {
     const fim = (ids: string[]) => { const s = fresh(AQ, ids); s.enemies.forEach((e) => { e.hp = 1; }); s.player.hp = 50; return jogar(s, "garrafa-incendiaria").state.player.hp; };
@@ -217,14 +217,14 @@ describe("Espadachim", () => {
   });
   it("Aparar, Riposta, Guarda Ativa, Guarda Eterna e Contra-Ataque Duro", () => {
     const perda = (ids: string[]) => danoNoHeroi(endTurn(C, golpe(fresh(ES, ids))));
-    expect(perda(["es-aparar"])).toBe(perda([]) - 2);
+    expect(perda(["es-aparar"])).toBe(perda([]) - 1);
     const rip = golpe(fresh(ES, ["es-riposta"])); rip.player.block = 10;
     expect(dano(endTurn(C, rip).state)).toBe(2);
     const a = jogar(fresh(ES, ["es-guarda-ativa"]), "guarda");
     expect(blocoEm(a)).toBe(blocoEm(jogar(fresh(ES), "guarda")) + 2);
     expect(blocoEm(jogar({ ...a.state, hand: [] }, "guarda"))).toBe(blocoEm(jogar(fresh(ES), "guarda")));
     const g = fresh(ES, ["es-guarda-eterna"]); g.player.block = 12;
-    expect(endTurn(C, g).state.player.block).toBe(3);
+    expect(endTurn(C, g).state.player.block).toBe(2);
     const ret = (ids: string[]) => jogar(fresh(ES, ids), "contra-ataque").state.player.statuses["retaliate"];
     expect(ret(["es-contra-ataque-duro"])).toBe(ret([])! + 3);
   });
