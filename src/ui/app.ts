@@ -286,6 +286,7 @@ export class App {
   /** Texto colado (Ctrl+V) nos campos das telas de conta. */
   colar(texto: string): void {
     if (this.mode === "conta") this.conta?.colar(texto);
+    else if (this.mode === "select" && this.seedFocus) for (const ch of texto) if (this.seedText.length < 16 && /[\w-]/.test(ch)) this.seedText += ch;
   }
 
   /** Ids bloqueados agora, pelo perfil. */
@@ -1405,9 +1406,9 @@ export class App {
     }
   }
 
-  keyDown(key: string): void {
+  keyDown(key: string, mods: { shiftKey?: boolean } = {}): void {
     const from = this.mode;
-    this.handleKeyDown(key);
+    this.handleKeyDown(key, mods.shiftKey ?? false);
     if (from !== null && from !== "title" && this.mode !== from) this.notice = "";
     if (this.mode !== from) this.confirmReset = false;
   }
@@ -1419,13 +1420,13 @@ export class App {
     this.notice = `Reduzir movimento: ${this.opcoes.reduzirMovimento ? "ligado" : "desligado"}`;
   }
 
-  private handleKeyDown(key: string): void {
+  private handleKeyDown(key: string, shift = false): void {
     if (this.falas && this.mode === null && this.screen === "combat") {
       if (key === "Enter" || key === " " || key === "ArrowRight") this.avancarFala();
       else if (key === "Escape" || key.toLowerCase() === "p") this.pularFalas();
       return;
     }
-    if (this.mode === "conta") { this.conta?.tecla(key); return; }
+    if (this.mode === "conta") { this.conta?.tecla(key, shift); return; }
     if (this.mode === "title" && this.splash) { this.splash = false; return; } // qualquer tecla passa da tela de título
     if (this.mode === "title" && key.toLowerCase() === "c" && this.conta) { this.openConta(); return; }
     if (this.mode === "opcoes") {

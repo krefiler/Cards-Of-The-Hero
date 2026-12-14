@@ -3175,17 +3175,22 @@ export class Renderer {
       const r = l.campos[i]!;
       text(ctx, campo.rotulo, r.x, r.y - 11, { color: C.mist, maxW: r.w });
       outlined(ctx, r.x, r.y, r.w, r.h, C.ink);
-      if (c.foco === i) strokeRect(ctx, r.x, r.y, r.w, r.h, C.gold);
-      const mostrado = campo.senha ? "*".repeat(campo.valor.length) : campo.valor;
-      // Mostra o fim do texto se ele não cabe (cada caractere tem ~6 unidades).
-      const cabem = Math.floor((r.w - 10) / 6);
-      const visivel = mostrado.length > cabem ? mostrado.slice(mostrado.length - cabem) : mostrado;
-      const cursor = c.foco === i && Math.floor(this.app.time / 400) % 2 === 0 ? "_" : "";
-      text(ctx, visivel + cursor, r.x + 4, r.y + 4, { color: C.snow, shadow: false });
+      if (c.campoFocado(i)) strokeRect(ctx, r.x, r.y, r.w, r.h, C.gold);
+      // Texto comprido rola na horizontal para o cursor continuar à vista.
+      const medir = (t: string) => larguraMista(ctx, t, 8, false);
+      c.medirTexto = medir;
+      const { inicio, texto: visivel } = c.trechoVisivel(campo, r.w, medir);
+      text(ctx, visivel, r.x + 4, r.y + 4, { color: C.snow, shadow: false });
+      if (c.campoFocado(i) && Math.floor(this.app.time / 400) % 2 === 0) {
+        const mostrado = campo.senha ? "*".repeat(campo.valor.length) : campo.valor;
+        const cx = r.x + 4 + medir(mostrado.slice(inicio, Math.max(inicio, campo.cursor)));
+        rect(ctx, cx, r.y + 3, 0.5, r.h - 6, C.snow);
+      }
     });
     if (l.links && l.aceite) {
       outlined(ctx, l.aceite.x, l.aceite.y, l.aceite.w, l.aceite.h, C.ink);
       if (c.aceite) rect(ctx, l.aceite.x + 3, l.aceite.y + 3, l.aceite.w - 6, l.aceite.h - 6, C.gold);
+      if (c.aceiteFocado) strokeRect(ctx, l.aceite.x - 1, l.aceite.y - 1, l.aceite.w + 2, l.aceite.h + 2, C.gold);
       text(ctx, "Li e aceito os", l.aceite.x + 18, l.aceite.y + 2, { color: C.snow });
       const link = (r: Rect, rotulo: string) => {
         text(ctx, rotulo, r.x, r.y, { color: C.sky, maxW: r.w });
@@ -3198,6 +3203,7 @@ export class Renderer {
       TEXTO_DE_PRIVACIDADE.forEach((linha, i) => text(ctx, linha, l.textoDePrivacidade!.x, l.textoDePrivacidade!.y + i * 10, { color: C.mist, maxW: l.textoDePrivacidade!.w }));
       outlined(ctx, l.aceite.x, l.aceite.y, l.aceite.w, l.aceite.h, C.ink);
       if (c.aceite) rect(ctx, l.aceite.x + 3, l.aceite.y + 3, l.aceite.w - 6, l.aceite.h - 6, C.gold);
+      if (c.aceiteFocado) strokeRect(ctx, l.aceite.x - 1, l.aceite.y - 1, l.aceite.w + 2, l.aceite.h + 2, C.gold);
       text(ctx, "Li e aceito a privacidade", l.aceite.x + 18, l.aceite.y + 2, { color: C.snow });
     }
     if (c.tela === "conta") {
@@ -3218,7 +3224,10 @@ export class Renderer {
       coluna(250, "NUVEM", c.conflito.nuvem);
       text(ctx, "Escolha qual manter. O outro será substituído.", W / 2, 96, { align: "center", color: C.coral, maxW: W - 20 });
     }
-    c.botoes.forEach((b, i) => this.button(l.botoes[i]!, b.label, c.ocupado ? "off" : c.hoverBotao === i ? "hover" : "normal"));
+    c.botoes.forEach((b, i) => {
+      this.button(l.botoes[i]!, b.label, c.ocupado ? "off" : c.hoverBotao === i ? "hover" : "normal");
+      if (c.botaoFocado === i) strokeRect(ctx, l.botoes[i]!.x - 1, l.botoes[i]!.y - 1, l.botoes[i]!.w + 2, l.botoes[i]!.h + 2, C.gold);
+    });
     const y = l.linhasY;
     if (c.tela === "entrar" && c.googleAtivo) text(ctx, "Ao entrar com o Google você aceita a privacidade e os termos", W / 2, y + 12, { align: "center", color: C.mist, maxW: W - 16 });
     if (c.ocupado) text(ctx, "Aguarde...", W / 2, y, { align: "center", color: C.mist });

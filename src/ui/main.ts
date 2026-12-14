@@ -12,6 +12,7 @@ import type { RepositorioDeSaves, ServicoDeConta } from "../nuvem/tipos";
 import { W, areaUtil, canvasOffset, displayMetrics, pedeGirar, toGameCoords, type Margens } from "./layout";
 import { Renderer } from "./render";
 import { MemoryStore } from "./storage";
+import { atalhoComModificador } from "./teclado";
 
 const canvas = document.getElementById("game") as HTMLCanvasElement;
 const ctx = canvas.getContext("2d")!;
@@ -282,6 +283,9 @@ const EFEITOS_DEBUG: Record<string, "corte_arcano" | "impacto" | "aura" | "estoc
   q: "corte_arcano", w: "impacto", e: "aura", r: "estocada",
 };
 window.addEventListener("keydown", guarded((e: KeyboardEvent) => {
+  // Ctrl/Cmd/Alt + tecla é atalho do navegador ou do sistema (Ctrl+V cola, Ctrl+C copia...): o jogo não trata como digitação.
+  // AltGr (Ctrl+Alt) continua valendo, porque em vários teclados escreve caracteres como @.
+  if (atalhoComModificador(e)) return;
   if (e.target === campoDeTexto && (e.key.length === 1 || e.key === "Backspace" || e.key === "Unidentified" || e.key === "Process")) return; // o campo do celular escreve pelo evento "input"
   if (e.key.toLowerCase() === "f" && !e.ctrlKey && !e.metaKey && !e.altKey && !app.digitando()) {
     e.preventDefault();
@@ -300,7 +304,8 @@ window.addEventListener("keydown", guarded((e: KeyboardEvent) => {
     }
   }
   if (e.key === "Tab" && (app.screen === "combat" || app.screen === "talents")) e.preventDefault(); // Tab troca o alvo na mira
-  app.keyDown(e.key);
+  if (e.key === "Tab" && app.screen === "conta") e.preventDefault(); // Tab/Shift+Tab andam pelo formulário, sem ir para o navegador
+  app.keyDown(e.key, { shiftKey: e.shiftKey });
 }));
 // Texto colado nos campos de e-mail e senha, e volta da rede: sincroniza o que ficou pendente.
 window.addEventListener("paste", guarded((e: ClipboardEvent) => { const t = e.clipboardData?.getData("text"); if (t) app.colar(t); }));

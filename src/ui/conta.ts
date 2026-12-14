@@ -19,6 +19,8 @@ export interface CampoDeForm {
   senha: boolean;
   max: number;
   valor: string;
+  /** Posição do cursor de texto (0 = antes do primeiro caractere, valor.length = no fim). */
+  cursor: number;
 }
 
 export interface BotaoDeForm {
@@ -76,21 +78,21 @@ export const ENDERECO_DOS_TERMOS = "/termos.html";
 export const ENDERECO_DA_PRIVACIDADE = "/privacidade.html";
 
 const CAMPOS: Partial<Record<TelaDeConta, CampoDeForm[]>> = {
-  apelido: [{ id: "apelido", rotulo: "Escolha seu apelido (3 a 16: letras, dígitos, _)", senha: false, max: APELIDO_MAX, valor: "" }],
+  apelido: [{ id: "apelido", rotulo: "Escolha seu apelido (3 a 16: letras, dígitos, _)", senha: false, max: APELIDO_MAX, valor: "", cursor: 0 }],
   entrar: [
-    { id: "email", rotulo: "E-mail", senha: false, max: 64, valor: "" },
-    { id: "senha", rotulo: "Senha", senha: true, max: 72, valor: "" },
+    { id: "email", rotulo: "E-mail", senha: false, max: 64, valor: "", cursor: 0 },
+    { id: "senha", rotulo: "Senha", senha: true, max: 72, valor: "", cursor: 0 },
   ],
   criar: [
-    { id: "apelido", rotulo: "Apelido (3 a 16: letras, dígitos, _)", senha: false, max: APELIDO_MAX, valor: "" },
-    { id: "email", rotulo: "E-mail", senha: false, max: 64, valor: "" },
-    { id: "senha", rotulo: "Senha (mínimo 8)", senha: true, max: 72, valor: "" },
-    { id: "senha2", rotulo: "Repita a senha", senha: true, max: 72, valor: "" },
+    { id: "apelido", rotulo: "Apelido (3 a 16: letras, dígitos, _)", senha: false, max: APELIDO_MAX, valor: "", cursor: 0 },
+    { id: "email", rotulo: "E-mail", senha: false, max: 64, valor: "", cursor: 0 },
+    { id: "senha", rotulo: "Senha (mínimo 8)", senha: true, max: 72, valor: "", cursor: 0 },
+    { id: "senha2", rotulo: "Repita a senha", senha: true, max: 72, valor: "", cursor: 0 },
   ],
-  esqueci: [{ id: "email", rotulo: "E-mail da conta", senha: false, max: 64, valor: "" }],
+  esqueci: [{ id: "email", rotulo: "E-mail da conta", senha: false, max: 64, valor: "", cursor: 0 }],
   novaSenha: [
-    { id: "senha", rotulo: "Senha nova (mínimo 8)", senha: true, max: 72, valor: "" },
-    { id: "senha2", rotulo: "Repita a senha", senha: true, max: 72, valor: "" },
+    { id: "senha", rotulo: "Senha nova (mínimo 8)", senha: true, max: 72, valor: "", cursor: 0 },
+    { id: "senha2", rotulo: "Repita a senha", senha: true, max: 72, valor: "", cursor: 0 },
   ],
 };
 
@@ -99,6 +101,11 @@ export class ControladorDeConta {
   tela: TelaDeConta = "entrar";
   campos: CampoDeForm[] = [];
   foco = 0;
+  /**
+   * Foco do Tab na tela: 0..campos-1 = campos; depois a caixa de aceite (se houver) e os botões, na ordem visual.
+   * `foco` continua sendo o campo que recebe o texto.
+   */
+  focoTab = 0;
   aceite = false;
   mensagem: Mensagem | null = null;
   ocupado = false;
@@ -108,6 +115,11 @@ export class ControladorDeConta {
   conflito: Conflito | null = null;
   estadoNuvem: EstadoDaNuvem = "inativo";
   aviso: AvisoDaNuvem | null = null;
+  /**
+   * Mede a largura de um texto como a tela desenha os campos (unidades de tela), para achar o cursor pelo clique.
+   * O Renderer liga a medição real; sem ela (testes), cada caractere vale ~6 unidades.
+   */
+  medirTexto: (texto: string) => number = (texto) => texto.length * 6;
   /** Botão e campo sob o mouse (-1: nenhum). */
   hoverBotao = -1;
   /** A última ação assíncrona (testes esperam por ela). */
@@ -180,6 +192,7 @@ export class ControladorDeConta {
   irPara(tela: TelaDeConta): void {
     this.tela = tela;
     this.foco = 0;
+    this.focoTab = 0;
     this.aceite = false;
     this.hoverBotao = -1;
     this.confirmarApagar = false;
@@ -234,15 +247,50 @@ export class ControladorDeConta {
     if (this.ocupado) return;
     const l = this.layout;
     const campo = l.campos.findIndex((r) => inside(r, x, y));
-    if (campo >= 0) { this.foco = campo; return; }
+    if (campo >= 0) {
+      this.foco = campo;
+      this.focoTab = campo;
+      const c = this.campos[campo];
+      if (c) c.cursor = this.cursorNoClique(c, x - l.campos[campo]!.x - 4, l.campos[campo]!.w);
+      return;
+    }
     if (l.links && inside(l.links.termos, x, y)) { this.d.abrirLink?.(ENDERECO_DOS_TERMOS); return; }
     if (l.links && inside(l.links.privacidade, x, y)) { this.d.abrirLink?.(ENDERECO_DA_PRIVACIDADE); return; }
-    if (l.aceite && inside({ x: l.aceite.x, y: l.aceite.y, w: 150, h: l.aceite.h }, x, y)) { this.aceite = !this.aceite; return; }
+    if (l.aceite && inside({ x: l.aceite.x, y: l.aceite.y, w: 150, h: l.aceite.h }, x, y)) { this.aceite = !this.aceite; this.focoTab = this.campos.length; return; }
     const b = l.botoes.findIndex((r) => inside(r, x, y));
-    if (b >= 0) this.pressionar(this.botoes[b]!.id);
+    if (b >= 0) { this.focoTab = this.campos.length + (l.aceite ? 1 : 0) + b; this.pressionar(this.botoes[b]!.id); }
   }
 
-  tecla(key: string): void {
+  /** Quantos alvos o Tab percorre: campos, a caixa de aceite (se houver) e os botões. */
+  private get totalDoTab(): number {
+    return this.campos.length + (this.layout.aceite ? 1 : 0) + this.botoes.length;
+  }
+
+  /** O foco do Tab está na caixa de aceite da privacidade? */
+  get aceiteFocado(): boolean {
+    return !!this.layout.aceite && this.focoTab === this.campos.length;
+  }
+
+  /** Botão com o foco do Tab, ou -1. */
+  get botaoFocado(): number {
+    const i = this.focoTab - this.campos.length - (this.layout.aceite ? 1 : 0);
+    return i >= 0 && i < this.botoes.length ? i : -1;
+  }
+
+  /** O campo `i` mostra o cursor (é o campo do texto e o Tab não está num botão ou na caixa de aceite). */
+  campoFocado(i: number): boolean {
+    return this.foco === i && this.focoTab < this.campos.length;
+  }
+
+  private moverTab(paraTras: boolean): void {
+    const n = this.totalDoTab;
+    if (n === 0) return;
+    if (this.focoTab >= n) this.focoTab = 0;
+    this.focoTab = (this.focoTab + (paraTras ? -1 : 1) + n) % n;
+    if (this.focoTab < this.campos.length) this.foco = this.focoTab;
+  }
+
+  tecla(key: string, shift = false): void {
     if (this.ocupado) return;
     if (key === "Escape") {
       if (this.tela === "criar" || this.tela === "esqueci") this.irPara("entrar");
@@ -251,14 +299,40 @@ export class ControladorDeConta {
       else if (this.tela === "apelido") this.pressionar("pular");
       return;
     }
+    if (key === "Tab") { this.moverTab(shift); return; }
+    const botao = this.botaoFocado;
+    if (botao >= 0 || this.aceiteFocado) {
+      // Foco num botão ou na caixa de aceite: Enter e Espaço ativam.
+      if (key === "Enter" || key === " ") {
+        if (botao >= 0) this.pressionar(this.botoes[botao]!.id);
+        else this.aceite = !this.aceite;
+      } else if (key === "ArrowDown" && botao >= 0) this.focoTab = Math.min(this.totalDoTab - 1, this.focoTab + 1);
+      else if (key === "ArrowUp") {
+        this.focoTab = Math.max(0, this.focoTab - 1);
+        if (this.focoTab < this.campos.length) this.foco = this.focoTab;
+      }
+      return;
+    }
     if (this.campos.length > 0) {
-      if (key === "Tab") { this.foco = (this.foco + 1) % this.campos.length; return; }
-      if (key === "ArrowDown") { this.foco = Math.min(this.campos.length - 1, this.foco + 1); return; }
-      if (key === "ArrowUp") { this.foco = Math.max(0, this.foco - 1); return; }
+      if (key === "ArrowDown") {
+        this.focoTab = Math.min(this.totalDoTab - 1, this.focoTab + 1);
+        if (this.focoTab < this.campos.length) this.foco = this.focoTab;
+        return;
+      }
+      if (key === "ArrowUp") { this.focoTab = Math.max(0, this.focoTab - 1); this.foco = this.focoTab; return; }
       const campo = this.campos[this.foco]!;
-      if (key === "Backspace") { campo.valor = campo.valor.slice(0, -1); return; }
+      campo.cursor = Math.max(0, Math.min(campo.cursor ?? campo.valor.length, campo.valor.length));
+      if (key === "ArrowLeft") { campo.cursor = Math.max(0, campo.cursor - 1); return; }
+      if (key === "ArrowRight") { campo.cursor = Math.min(campo.valor.length, campo.cursor + 1); return; }
+      if (key === "Home") { campo.cursor = 0; return; }
+      if (key === "End") { campo.cursor = campo.valor.length; return; }
+      if (key === "Backspace") {
+        if (campo.cursor > 0) { campo.valor = campo.valor.slice(0, campo.cursor - 1) + campo.valor.slice(campo.cursor); campo.cursor--; }
+        return;
+      }
+      if (key === "Delete") { campo.valor = campo.valor.slice(0, campo.cursor) + campo.valor.slice(campo.cursor + 1); return; }
       if (key === "Enter") {
-        if (this.foco < this.campos.length - 1) this.foco++;
+        if (this.foco < this.campos.length - 1) { this.foco++; this.focoTab = this.foco; }
         else this.pressionar(this.botoes[0]!.id);
         return;
       }
@@ -277,7 +351,54 @@ export class ControladorDeConta {
   private digitar(campo: CampoDeForm, ch: string): void {
     if (campo.valor.length >= campo.max) return;
     if (campo.id === "apelido" ? !/[A-Za-z0-9_]/.test(ch) : campo.id === "email" ? !/[^\s]/.test(ch) : ch < " " || ch === "\u007f") return;
-    campo.valor += ch;
+    const i = Math.max(0, Math.min(campo.cursor ?? campo.valor.length, campo.valor.length));
+    campo.valor = campo.valor.slice(0, i) + ch + campo.valor.slice(i);
+    campo.cursor = i + 1;
+  }
+
+  /** O texto como aparece no campo (a senha vira asteriscos). */
+  private mostrado(campo: CampoDeForm): string {
+    return campo.senha ? "*".repeat(campo.valor.length) : campo.valor;
+  }
+
+  /**
+   * Primeiro caractere visível quando o texto não cabe no campo: a janela acompanha o cursor (como num campo comum).
+   * `area` é a largura da caixa do campo (o texto começa 4 unidades depois da borda esquerda).
+   */
+  inicioVisivel(campo: CampoDeForm, area: number, medir = this.medirTexto): number {
+    const m = this.mostrado(campo);
+    const cursor = Math.max(0, Math.min(campo.cursor ?? m.length, m.length));
+    const cabe = area - 8 - medir("|");
+    let inicio = 0;
+    while (inicio < cursor && medir(m.slice(inicio, cursor)) > cabe) inicio++;
+    return inicio;
+  }
+
+  /** O trecho do campo que aparece na tela (a partir de `inicioVisivel`), cortado à direita para caber na caixa. */
+  trechoVisivel(campo: CampoDeForm, area: number, medir = this.medirTexto): { inicio: number; texto: string } {
+    const m = this.mostrado(campo);
+    const inicio = this.inicioVisivel(campo, area, medir);
+    const cabe = area - 8;
+    let fim = m.length;
+    while (fim > inicio && medir(m.slice(inicio, fim)) > cabe) fim--;
+    return { inicio, texto: m.slice(inicio, fim) };
+  }
+
+  /** Posição do cursor ao clicar a `dx` unidades do começo do texto desenhado. */
+  private cursorNoClique(campo: CampoDeForm, dx: number, larguraCampo: number): number {
+    const m = this.mostrado(campo);
+    const inicio = this.inicioVisivel(campo, larguraCampo);
+    let melhor = inicio;
+    for (let i = inicio; i <= m.length; i++) {
+      const meio = this.medirTexto(m.slice(inicio, i));
+      if (dx >= meio) melhor = i; else {
+        // Mais perto do caractere anterior ou deste?
+        const antes = this.medirTexto(m.slice(inicio, i - 1));
+        if (i > inicio && dx - antes < meio - dx) melhor = i - 1;
+        break;
+      }
+    }
+    return melhor;
   }
 
   private valor(id: CampoDeForm["id"]): string {
