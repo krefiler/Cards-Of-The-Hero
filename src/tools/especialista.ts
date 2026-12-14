@@ -350,6 +350,25 @@ function pegaRelica(content: Content, run: RunState): boolean {
   return relicPending(o) && querRelicaEspecialista(content, run, content.relics[o!.relic!]!);
 }
 
+/**
+ * Loja do veterano (OPCOES_DO_ROBO.veterano): 1) tira maldição ou status; 2) compra a relíquia mais cara que ele quer
+ * (querRelicaEspecialista); 3) tira a carta básica mais fraca enquanto houver 3 ou mais básicas e o baralho tiver 8+ cartas.
+ * Devolve null para seguir a loja normal (cartas e poções).
+ */
+function lojaDoVeterano(content: Content, run: RunState): RunState | null {
+  const shop = run.shop!;
+  const nota = (id: string) => notaDaCarta(content, run, id);
+  const fraca = (l: RunState["deck"]) => l.reduce((a, b) => (nota(b.id) < nota(a.id) ? b : a));
+  const lixo = run.deck.filter((c) => { const d = content.cards[c.id]!; return d.type === "curse" || d.type === "status"; });
+  if (lixo.length > 0 && canBuyRemoval(content, run)) return buyRemoval(content, run, fraca(lixo).uid);
+  const rel = shop.relics.map((x, i) => ({ x, i })).filter(({ x }) => !x.sold && x.price <= run.gold && querRelicaEspecialista(content, run, content.relics[x.id]!))
+    .sort((a, b) => b.x.price - a.x.price)[0];
+  if (rel) return buyRelic(run, rel.i, content);
+  const basicas = run.deck.filter((c) => content.cards[c.id]!.rarity === "basic");
+  if (basicas.length >= 3 && run.deck.length >= 8 && canBuyRemoval(content, run)) return buyRemoval(content, run, fraca(basicas).uid);
+  return null;
+}
+
 export function botStepEspecialista(content: Content, run: RunState): RunState {
   const hp = run.hp / run.maxHp;
   switch (run.phase) {
@@ -391,6 +410,7 @@ export function botStepEspecialista(content: Content, run: RunState): RunState {
     }
     case "shop": {
       const shop = run.shop!;
+      if (OPCOES_DO_ROBO.veterano) { const v = lojaDoVeterano(content, run); if (v) return v; }
       const rel = shop.relics.map((x, i) => ({ x, i })).filter(({ x }) => !x.sold && x.price <= run.gold).sort((a, b) => b.x.price - a.x.price)[0];
       if (rel) return buyRelic(run, rel.i, content);
       const basicas = run.deck.filter((c) => { const d = content.cards[c.id]!; return d.rarity === "basic" || d.type === "curse" || d.type === "status"; });

@@ -942,7 +942,8 @@ function cartaParaRemover(content: Content, run: RunState): number | null {
  * Opções só para testes de balanceamento (padrão: o comportamento de sempre). `reliquiaDeChefe`: os robôs pegam a relíquia de chefe
  * oferecida mesmo com custo (sem isso eles a recusam e ela nunca entra nas simulações).
  */
-export const OPCOES_DO_ROBO = { reliquiaDeChefe: false };
+/** veterano: o especialista joga a loja como um veterano (tira maldição e carta básica cedo e não compra relíquia que piora o baralho). */
+export const OPCOES_DO_ROBO = { reliquiaDeChefe: false, veterano: false };
 
 export function relicTemPontoNegativo(def: RelicDef): boolean {
   return def.triggers.some((t) => t.effects.some((e) => e.type === "addCard" || e.type === "loseHp"));
