@@ -12,29 +12,29 @@ const NC = "necromante";
 const TREE = treeOf(C, NC)!;
 const total = C.progression.levelXp.reduce((a, b) => a + b, 0);
 /** Perfil do Necromante no nível 30 (29 pontos), sem nada comprado. */
-const nivel30 = (): Profile => { const p = createProfile(); p.xp[NC] = total; return p; };
+const nivel25 = (): Profile => { const p = createProfile(); p.xp[NC] = total; return p; };
 const talento = (id: string) => C.progression.talents.find((t) => t.id === id && t.character === NC)!;
 const compra = (p: Profile, ...ids: string[]) => ids.reduce((acc, id) => buyTalent(C, acc, NC, id), p);
 const ramo = (b: string, f: number, slot = 0) => C.progression.talents.find((t) => t.character === NC && t.branch === b && t.floor === f && (t.slot ?? 0) === slot)!.id;
 /** Compra do andar 1 ao andar `ate` de um ramo, sempre a 1ª opção. */
 const sobe = (p: Profile, b: string, ate: number) => { for (let f = 1; f <= ate; f++) p = compra(p, ramo(b, f)); return p; };
 
-describe("progressão: nível 30", () => {
-  it("29 níveis de XP, nível 30 no total, 29 Pontos de Talento", () => {
-    expect(C.progression.levelXp).toHaveLength(29);
-    expect(levelFromXp(C, total)).toBe(30);
-    expect(talentPoints(C, nivel30(), NC)).toEqual({ earned: 25, spent: 0, free: 25 });
+describe("progressão: nível 25", () => {
+  it("25 níveis de XP, do 0 ao 25, e nível = Pontos de Talento", () => {
+    expect(C.progression.levelXp).toHaveLength(25);
+    expect(levelFromXp(C, total)).toBe(25);
+    expect(levelFromXp(C, 0)).toBe(0);
+    expect(talentPoints(C, nivel25(), NC)).toEqual({ earned: 25, spent: 0, free: 25 });
   });
 
-  it("a curva é crescente, rápida no começo, e o total fecha ~55 runs de ~200 de XP", () => {
+  it("a curva é crescente e lenta: uma vitória no A0 (~390 de XP) rende no máximo 2 níveis, e o total fecha em 6000", () => {
     const xp = C.progression.levelXp;
     for (let i = 1; i < xp.length; i++) expect(xp[i]).toBeGreaterThanOrEqual(xp[i - 1]!);
-    expect(xp[0]).toBeLessThanOrEqual(100);
-    expect(total).toBeGreaterThan(9000);
-    expect(total).toBeLessThan(13000);
+    expect(xp[0]! + xp[1]! + xp[2]!).toBeGreaterThan(400);
+    expect(total).toBe(6000);
   });
 
-  it("o XP que passa do nível 30 vira Essência", () => {
+  it("o XP que passa do nível 25 vira Essência", () => {
     const base = createRun(C, { seed: 1, character: NC });
     const run = { ...base, act: 2, path: Array.from({ length: 5 }, (_, i) => ({ floor: i + 1, index: 0 })), stats: { elites: 2, bosses: 1 } };
     const cheio = { ...createProfile(), xp: { [NC]: total } };
@@ -64,7 +64,7 @@ describe("árvore: dados e custos", () => {
   });
 
   it("comprar cobra o custo do andar", () => {
-    let p = nivel30();
+    let p = nivel25();
     p = sobe(p, "ossario", 4); // 1 + 2 + 2 + 3
     expect(talentPoints(C, p, NC).spent).toBe(8);
     p = compra(p, ramo("ossario", 5));
@@ -79,7 +79,7 @@ describe("árvore: dados e custos", () => {
 
 describe("árvore: regras", () => {
   it("o andar anterior do mesmo ramo é obrigatório", () => {
-    const p = nivel30();
+    const p = nivel25();
     expect(() => compra(p, ramo("ossario", 2))).toThrow(/andar 1/);
     const p1 = compra(p, ramo("ossario", 1));
     expect(() => compra(p1, ramo("ossario", 3))).toThrow(/andar 2/);
@@ -88,13 +88,13 @@ describe("árvore: regras", () => {
   });
 
   it("o andar 1 e o tronco são livres", () => {
-    expect(() => compra(nivel30(), "pele-palida")).not.toThrow();
-    expect(() => compra(nivel30(), ramo("sangue", 1))).not.toThrow();
+    expect(() => compra(nivel25(), "pele-palida")).not.toThrow();
+    expect(() => compra(nivel25(), ramo("sangue", 1))).not.toThrow();
   });
 
   it("nos andares 2 a 6 as duas opções são exclusivas", () => {
     for (let f = 2; f <= 6; f++) {
-      let p = sobe(nivel30(), "ossario", f - 1);
+      let p = sobe(nivel25(), "ossario", f - 1);
       p = compra(p, ramo("ossario", f, 0));
       expect(() => compra(p, ramo("ossario", f, 1)), `andar ${f}`).toThrow(/já escolheu/);
       expect(talentState(C, p, NC, talento(ramo("ossario", f, 1)))).toBe("rejected");
@@ -103,7 +103,7 @@ describe("árvore: regras", () => {
   });
 
   it("só 1 talento final em toda a árvore", () => {
-    let p = nivel30();
+    let p = nivel25();
     p = sobe(p, "ossario", 6);
     p = compra(p, ramo("ossario", 7));
     // o talento final de outro ramo não pode ser o suporte (e um 2º ramo completo é bloqueado)
@@ -112,7 +112,7 @@ describe("árvore: regras", () => {
   });
 
   it("estados: bloqueado (andar anterior), disponível e comprado", () => {
-    let p = nivel30();
+    let p = nivel25();
     expect(talentState(C, p, NC, talento(ramo("ossario", 1)))).toBe("available");
     expect(talentState(C, p, NC, talento(ramo("ossario", 2)))).toBe("locked");
     p = compra(p, ramo("ossario", 1));
@@ -122,7 +122,7 @@ describe("árvore: regras", () => {
   });
 
   it("o talento de 3 níveis do tronco sobe um nível por compra", () => {
-    let p = nivel30();
+    let p = nivel25();
     p = compra(p, "pele-palida", "pele-palida");
     expect(talentLevel(p, NC, "pele-palida")).toBe(2);
     p = compra(p, "pele-palida");
@@ -130,7 +130,7 @@ describe("árvore: regras", () => {
   });
 
   it("o reset é grátis, devolve todos os pontos e deixa recomprar de outro jeito", () => {
-    let p = sobe(nivel30(), "ossario", 5);
+    let p = sobe(nivel25(), "ossario", 5);
     p = compra(p, "pele-palida", ramo("ossario", 6));
     expect(talentPoints(C, p, NC).spent).toBeGreaterThan(0);
     const essencia = p.essence;
@@ -142,7 +142,7 @@ describe("árvore: regras", () => {
   });
 
   it("um perfil com compra fora das regras é apontado", () => {
-    const p = nivel30();
+    const p = nivel25();
     p.talents[NC] = { [ramo("ossario", 3)]: 1 };
     expect(treeViolation(C, p, NC)).toMatch(/sem o andar anterior/);
     p.talents[NC] = { [ramo("ossario", 1)]: 1, [ramo("ossario", 2, 0)]: 1, [ramo("ossario", 2, 1)]: 1 };
@@ -165,7 +165,7 @@ describe("perfis antigos", () => {
     expect(novo.xp[NC]).toBe(1000);
     expect(novo.talents[NC]).toBeUndefined();
     const nivel = levelFromXp(C, 1000);
-    expect(talentPoints(C, novo, NC)).toEqual({ earned: Math.floor(((nivel - 1) * 25) / 29), spent: 0, free: Math.floor(((nivel - 1) * 25) / 29) });
+    expect(talentPoints(C, novo, NC)).toEqual({ earned: nivel, spent: 0, free: nivel });
     expect(novo.talents["mago"]).toBeUndefined();
     expect(talentPoints(C, novo, "mago")).toEqual({ earned: talentPoints(C, novo, "mago").earned, spent: 0, free: talentPoints(C, novo, "mago").earned });
     expect(adotarArvores(C, novo)).toEqual(novo); // rodar de novo não muda nada
@@ -183,7 +183,7 @@ describe("perfis antigos", () => {
 
   it("comprar na árvore marca o personagem; um perfil sem talentos antigos não ganha marca à toa", () => {
     expect(adotarArvores(C, createProfile()).arvores).toBeUndefined();
-    const p = compra(nivel30(), "pele-palida");
+    const p = compra(nivel25(), "pele-palida");
     expect(p.arvores).toContain(NC);
   });
 });
@@ -239,7 +239,7 @@ describe("talentos do Necromante: tronco", () => {
   it("Pele Pálida: +1 de vida máxima por nível", () => {
     const base = createRun(C, { seed: 1, character: NC }).maxHp;
     for (const n of [1, 2, 3]) {
-      const p = nivel30();
+      const p = nivel25();
       p.talents[NC] = { "pele-palida": n };
       expect(createRun(C, { seed: 1, character: NC, modifiers: activeModifiers(C, p, NC) }).maxHp).toBe(base + n);
     }

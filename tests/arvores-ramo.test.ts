@@ -8,8 +8,8 @@ import {
 import { restoreRun, serializeRun } from "../src/engine";
 
 const H = "guerreiro";
-const nivelMax = C.progression.levelXp.length + 1;
-const xpAte = (nivel: number) => C.progression.levelXp.slice(0, nivel - 1).reduce((a, b) => a + b, 0);
+const nivelMax = C.progression.levelXp.length;
+const xpAte = (nivel: number) => C.progression.levelXp.slice(0, nivel).reduce((a, b) => a + b, 0);
 const comNivel = (nivel: number, heroi = H): Profile => { const p = createProfile(); p.xp[heroi] = xpAte(nivel); return p; };
 const ramos = (heroi = H) => treeOf(C, heroi)!.branches.map((b) => b.id);
 const doRamo = (ramo: string, andar: number, heroi = H) => talentsOf(C, heroi).find((t) => t.branch === ramo && t.floor === andar && (t.slot ?? 0) === 0)!;
@@ -26,11 +26,12 @@ describe("custos e teto", () => {
   it("o teto é tronco + 1 ramo completo + o suporte mais caro (25), alcançado no nível máximo", () => {
     expect(C.progression.talentPointCap).toBe(4 + 18 + 3);
     expect(talentPoints(C, comNivel(nivelMax), H).earned).toBe(25);
-    expect(talentPoints(C, comNivel(1), H).earned).toBe(0);
-    expect(talentPoints(C, comNivel(15), H).earned).toBe(12);
+    expect(talentPoints(C, comNivel(0), H).earned).toBe(0);
+    expect(talentPoints(C, comNivel(1), H).earned).toBe(1);
+    expect(talentPoints(C, comNivel(12), H).earned).toBe(12); // nível = pontos
     // os pontos nunca descem de um nível para o seguinte
     let antes = 0;
-    for (let n = 1; n <= nivelMax; n++) { const e = talentPoints(C, comNivel(n), H).earned; expect(e).toBeGreaterThanOrEqual(antes); antes = e; }
+    for (let n = 0; n <= nivelMax; n++) { const e = talentPoints(C, comNivel(n), H).earned; expect(e).toBeGreaterThanOrEqual(antes); antes = e; }
   });
   it("com o teto dá para fechar tronco + 1 ramo + 1 suporte do andar 6, e sobra 0", () => {
     let p = comNivel(nivelMax);
@@ -118,8 +119,8 @@ describe("Santuário por marcos", () => {
     const run = { ...createRun(C, { seed: 1, character: "guerreiro", ascension: 4 }), phase: "won" as const };
     expect(evaluateRunEnd(C, p, { run, won: true }).profile.workshop["corpo-forte"]).toBe(3);
   });
-  it("heroLevel: chegar ao nível 8 com qualquer herói libera Bolsa de Viagem 1 (o nível sai do XP da run)", () => {
-    const p = comNivel(8, "elfa");
+  it("heroLevel: chegar ao nível 6 com qualquer herói libera Bolsa de Viagem 1 (o nível sai do XP da run)", () => {
+    const p = comNivel(6, "elfa");
     const run = createRun(C, { seed: 1, character: "elfa" });
     const r = evaluateRunEnd(C, p, { run, won: false });
     expect(r.profile.workshop["bolsa-de-viagem"]).toBe(1);
@@ -128,7 +129,7 @@ describe("Santuário por marcos", () => {
   });
   it("heroLevel com herói: só o nível daquele herói conta, e o progresso aparece como nível x/y", () => {
     const u = { id: "teste", name: "t", description: "t", hook: "runEnd" as const, condition: { type: "heroLevel" as const, min: 12, hero: "assassino" }, reward: { type: "relic" as const, ids: [] } };
-    expect(unlockProgress(comNivel(20, "mago"), u, C)).toBe("nível 1/12");
+    expect(unlockProgress(comNivel(20, "mago"), u, C)).toBe("nível 0/12");
     expect(unlockProgress(comNivel(5, "assassino"), u, C)).toBe("nível 5/12");
   });
   it("o conferidor do save aceita o Selo do Mercador junto do Mercador Amigo", () => {

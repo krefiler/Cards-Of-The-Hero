@@ -42,12 +42,12 @@ export function essenceFor(content: Content, run: RunState, won: boolean): Essen
 // ---------- Nível ----------
 
 export function maxLevel(content: Content): number {
-  return content.progression.levelXp.length + 1;
+  return content.progression.levelXp.length;
 }
 
-/** Nível (1 a `maxLevel`) de quem tem `xp` de XP no total. */
+/** Nível (0 a `maxLevel`) de quem tem `xp` de XP no total. */
 export function levelFromXp(content: Content, xp: number): number {
-  let level = 1;
+  let level = 0;
   let left = xp;
   for (const need of content.progression.levelXp) {
     if (left < need) break;
@@ -68,12 +68,12 @@ export interface LevelProgress {
 export function levelProgress(content: Content, xp: number): LevelProgress {
   const level = levelFromXp(content, xp);
   let into = xp;
-  for (let i = 0; i < level - 1; i++) into -= content.progression.levelXp[i]!;
-  return { level, into, needed: content.progression.levelXp[level - 1] ?? null };
+  for (let i = 0; i < level; i++) into -= content.progression.levelXp[i]!;
+  return { level, into, needed: content.progression.levelXp[level] ?? null };
 }
 
 export interface TalentPoints {
-  /** Pontos ganhos (1 por nível acima do 1º). */
+  /** Pontos ganhos (1 por nível; o nível 0 não tem nenhum). */
   earned: number;
   spent: number;
   free: number;
@@ -89,9 +89,9 @@ export function talentLevel(profile: Profile, character: string, id: string): nu
 
 export function talentPoints(content: Content, profile: Profile, character: string): TalentPoints {
   const nivel = levelFromXp(content, characterXp(profile, character));
-  // Com árvore: os pontos sobem por nível até o teto (talentPointCap) no nível máximo, em vez de 1 por nível.
+  // Nível = pontos de talento (o nível máximo é o teto, talentPointCap).
   const teto = content.progression.talentPointCap;
-  const earned = teto !== undefined && treeOf(content, character) ? Math.floor(((nivel - 1) * teto) / (maxLevel(content) - 1)) : nivel - 1;
+  const earned = teto !== undefined ? Math.min(nivel, teto) : nivel;
   const spent = content.progression.talents
     .filter((t) => t.character === character)
     .reduce((sum, t) => sum + t.costs.slice(0, talentLevel(profile, character, t.id)).reduce((a, b) => a + b, 0), 0);

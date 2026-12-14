@@ -821,6 +821,7 @@ function validateProgression(content: Content): void {
   check(p.xpPerEssence >= 0, "progressão: xpPerEssence inválido");
   check(p.hpBonusCap >= 0 && p.hpBonusCap <= 1, "progressão: hpBonusCap deve ficar entre 0 e 1");
   check(p.levelXp.every((n, i) => isInt(n) && n > 0 && (i === 0 || n >= p.levelXp[i - 1]!)), "progressão: levelXp deve ser inteiros > 0 e não decrescentes");
+  check(p.talentPointCap === undefined || p.levelXp.length === p.talentPointCap, "progressão: levelXp deve ter uma entrada por nível até o teto de pontos (nível = pontos)");
   const ids = new Set<string>();
   const entry = (kind: string, def: { id: string; name: string; description: string; costs: number[]; effects: Modifier[] }) => {
     const where = `${kind} ${def.id}`;

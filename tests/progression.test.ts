@@ -57,7 +57,8 @@ describe("dados de progressão", () => {
   it("regras da Essência e tabela de XP do documento", () => {
     expect(P.essence).toEqual({ perFloor: 2, perElite: 5, perBoss: 20, victory: 40, perAscension: 0.1 });
     expect(P.xpPerEssence).toBe(2);
-    expect(P.levelXp).toEqual([80, 95, 110, 125, 140, 160, 180, 200, 220, 240, 260, 280, 305, 330, 355, 380, 405, 435, 460, 490, 520, 550, 580, 615, 645, 680, 715, 750, 785]);
+    expect(P.levelXp).toEqual([180, 185, 190, 195, 200, 205, 210, 215, 220, 225, 230, 235, 240, 245, 250, 255, 260, 265, 270, 275, 280, 285, 290, 295, 300]);
+    expect(P.levelXp).toHaveLength(P.talentPointCap!); // nível = pontos de talento
     expect(P.hpBonusCap).toBe(0.2);
   });
 
@@ -143,7 +144,7 @@ describe("Essência e XP no fim da run", () => {
     expect(r.summary.xp).toBe(48);
     expect(r.profile.essence).toBe(34);
     expect(r.profile.xp.guerreiro).toBe(78);
-    expect(r.summary).toMatchObject({ floors: 7, elites: 2, bosses: 0, won: false, balanced: false, levelBefore: 1, levelAfter: 1, pointsGained: 0 });
+    expect(r.summary).toMatchObject({ floors: 7, elites: 2, bosses: 0, won: false, balanced: false, levelBefore: 0, levelAfter: 0, pointsGained: 0 });
   });
 
   it("evaluateRunEnd devolve o resumo e soma ao perfil (vitória e derrota); abandonar é derrota", () => {
@@ -160,37 +161,39 @@ describe("Essência e XP no fim da run", () => {
   it("o resumo conta a subida de nível e os Pontos de Talento novos", () => {
     const run = inAct(2, 5, { stats: { elites: 2, bosses: 1 } }); // 34 + 10 + 20 = 64 de Essência = 128 de XP
     const r = settleRun(C, profile({ xp: { guerreiro: 90 } }), run, false);
-    expect(r.summary).toMatchObject({ xp: 128, levelBefore: 2, levelAfter: 3, pointsGained: 1 });
+    expect(r.summary).toMatchObject({ xp: 128, levelBefore: 0, levelAfter: 1, pointsGained: 1 }); // 90 + 128 = 218 passa dos 180 do nível 1
   });
 });
 
 // ---------------------------------------------------------------- Nível e Pontos de Talento
 
 describe("nível do personagem", () => {
-  it("de 1 a 30, com o XP da tabela", () => {
-    expect(levelFromXp(C, 0)).toBe(1);
-    expect(levelFromXp(C, 79)).toBe(1);
-    expect(levelFromXp(C, 80)).toBe(2);
-    expect(levelFromXp(C, 174)).toBe(2);
-    expect(levelFromXp(C, 175)).toBe(3);
-    const total = P.levelXp.reduce((a, b) => a + b, 0); // 11090
-    expect(levelFromXp(C, total - 1)).toBe(29);
-    expect(levelFromXp(C, total)).toBe(30);
-    expect(levelFromXp(C, total * 10)).toBe(30); // não passa do 30
+  it("de 0 a 25, com o XP da tabela", () => {
+    expect(levelFromXp(C, 0)).toBe(0);
+    expect(levelFromXp(C, 179)).toBe(0);
+    expect(levelFromXp(C, 180)).toBe(1);
+    expect(levelFromXp(C, 364)).toBe(1);
+    expect(levelFromXp(C, 365)).toBe(2);
+    const total = P.levelXp.reduce((a, b) => a + b, 0); // 6000
+    expect(total).toBe(6000);
+    expect(levelFromXp(C, total - 1)).toBe(24);
+    expect(levelFromXp(C, total)).toBe(25);
+    expect(levelFromXp(C, total * 10)).toBe(25); // não passa do 25
   });
 
   it("levelProgress mostra o XP dentro do nível e o que falta", () => {
-    expect(levelProgress(C, 130)).toEqual({ level: 2, into: 50, needed: 95 });
-    expect(levelProgress(C, 0)).toEqual({ level: 1, into: 0, needed: 80 });
-    expect(levelProgress(C, 99999)).toMatchObject({ level: 30, needed: null });
+    expect(levelProgress(C, 250)).toEqual({ level: 1, into: 70, needed: 185 });
+    expect(levelProgress(C, 0)).toEqual({ level: 0, into: 0, needed: 180 });
+    expect(levelProgress(C, 99999)).toMatchObject({ level: 25, needed: null });
   });
 
-  it("os pontos sobem com o nível até o teto da árvore (25 no nível 30), por personagem", () => {
-    const p = profile({ xp: { guerreiro: 175, mago: 80 } });
-    expect(talentPoints(C, p, "guerreiro")).toEqual({ earned: 2, spent: 0, free: 2 }); // o Guerreiro deste arquivo não tem árvore: 1 ponto por nível
+  it("nível = pontos de talento (0 no nível 0, 25 no nível 25), por personagem", () => {
+    const p = profile({ xp: { guerreiro: 365, mago: 179 } });
+    expect(talentPoints(C, p, "guerreiro")).toEqual({ earned: 2, spent: 0, free: 2 });
     expect(talentPoints(C, p, "mago").earned).toBe(0);
+    expect(talentPoints(C, profile({ xp: { mago: 180 } }), "mago").earned).toBe(1);
     expect(talentPoints(C, p, "elfa").earned).toBe(0);
-    expect(talentPoints(C, profile({ xp: { guerreiro: 1e6 } }), "guerreiro").earned).toBe(29);
+    expect(talentPoints(C, profile({ xp: { guerreiro: 1e6 } }), "guerreiro").earned).toBe(25);
   });
 });
 
@@ -198,7 +201,7 @@ describe("nível do personagem", () => {
 
 describe("compras", () => {
   it("talento: gasta Pontos de Talento e sobe o nível; sem pontos, falha sem alterar nada", () => {
-    const p = profile({ xp: { guerreiro: 100 } });
+    const p = profile({ xp: { guerreiro: 180 } });
     const bought = buyTalent(C, p, "guerreiro", "pele-grossa");
     expect(bought.talents).toEqual({ guerreiro: { "pele-grossa": 1 } });
     expect(talentPoints(C, bought, "guerreiro").free).toBe(0);
@@ -686,7 +689,7 @@ describe("telas: resumo, árvore de talentos, Santuário do Herói e personagem"
     press(app, "abandon");
     expect(app.screen).toBe("summary");
     const s = app.lastSummary!;
-    expect(s).toMatchObject({ won: false, floors: 17, elites: 2, bosses: 1, xp: 128, levelBefore: 2, levelAfter: 3, pointsGained: 1 });
+    expect(s).toMatchObject({ won: false, floors: 17, elites: 2, bosses: 1, xp: 128, levelBefore: 0, levelAfter: 1, pointsGained: 1 });
     expect(s.essence.total).toBe(64);
     expect(app.profile.essence).toBe(64);
     expect(JSON.parse(store.getItem(PROFILE_KEY)!).profile.essence).toBe(64); // o perfil foi guardado
@@ -739,7 +742,7 @@ describe("telas: resumo, árvore de talentos, Santuário do Herói e personagem"
 
   it("talentos: comprar pelo teclado e pelo mouse; sem pontos, avisa", () => {
     const store = new MemoryStore();
-    const app = mkApp(profile({ unlocked: [], xp: { guerreiro: 100 } }), store);
+    const app = mkApp(profile({ unlocked: [], xp: { guerreiro: 180 } }), store);
     press(app, "characters");
     app.keyDown("t");
     expect(app.screen).toBe("talents");
@@ -782,7 +785,7 @@ describe("telas: resumo, árvore de talentos, Santuário do Herói e personagem"
   });
 
   it("a escolha do herói mostra o nível de cada personagem", () => {
-    const app = mkApp(profile({ unlocked: [], xp: { guerreiro: 100 } }));
+    const app = mkApp(profile({ unlocked: [], xp: { guerreiro: 365 } }));
     press(app, "new");
     expect(levelFromXp(C, app.profile.xp.guerreiro!)).toBe(2);
   });

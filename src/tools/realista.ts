@@ -33,7 +33,7 @@ function ramoPrincipal(content: Content, character: string, robo: Robo, ramo?: s
 }
 
 /** Compra, por ordem de prioridade, tudo o que as regras da árvore e os pontos permitem: tronco, ramo principal inteiro, depois os outros ramos. */
-function gastarNaArvore(content: Content, p: Profile, character: string, robo: Robo, ramo?: string): Profile {
+export function gastarNaArvore(content: Content, p: Profile, character: string, robo: Robo, ramo?: string): Profile {
   const arvore = treeOf(content, character)!;
   const principal = ramoPrincipal(content, character, robo, ramo);
   const ordemDeRamos = ["tronco", principal, ...arvore.branches.map((b) => b.id).filter((id) => id !== principal)];
@@ -59,9 +59,9 @@ export function perfilDeProgressao(content: Content, character: string, perfil: 
   const p = createProfile();
   if (perfil === "novo") return p;
   const comArvore = treeOf(content, character) !== undefined;
-  // "quarto": nível 8 (6 de 25), para o A1–A2; "metade": nível 15 = metade do teto de pontos (12 de 25), para o A3–A4; "tresQuartos": nível 24 (19 de 25), para o A6; "máximo": nível 30 (o teto), para o A8.
-  const nivel = perfil === "medio" ? (comArvore ? 12 : 5) : perfil === "quarto" ? 8 : perfil === "metade" ? 15 : perfil === "tresQuartos" ? 24 : content.progression.levelXp.length + 1;
-  p.xp[character] = content.progression.levelXp.slice(0, nivel - 1).reduce((a, b) => a + b, 0);
+  // Nível = pontos de talento. "quarto": nível 6, para o A1–A2; "metade": nível 12, para o A3–A4; "tresQuartos": nível 19, para o A5–A6; "máximo": nível 25 (o teto), para o A7–A8.
+  const nivel = perfil === "medio" ? (comArvore ? 9 : 4) : perfil === "quarto" ? 6 : perfil === "metade" ? 12 : perfil === "tresQuartos" ? 19 : content.progression.levelXp.length;
+  p.xp[character] = content.progression.levelXp.slice(0, nivel).reduce((a, b) => a + b, 0);
   let guardado = p;
   if (comArvore) guardado = gastarNaArvore(content, p, character, robo, ramo);
   else for (;;) {

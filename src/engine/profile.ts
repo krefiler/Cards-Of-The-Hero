@@ -7,7 +7,7 @@ import { adotarArvores, levelFromXp, settleRun, talentPoints, treeViolation, typ
 import type { RunState } from "./run";
 import type { CombatState, Content, UnlockCondition, UnlockDef } from "./types";
 
-export const PROFILE_VERSION = 5;
+export const PROFILE_VERSION = 6;
 /**
  * Marcos que passaram a bloquear heróis na versão 3. Quem tem um perfil mais antigo já podia jogar com todos eles,
  * então esses marcos entram como cumpridos ao carregar o perfil.
@@ -279,6 +279,7 @@ function migrateProfile(p: Record<string, unknown>, from: number, content?: Cont
   }
   if (from < 4) base = migrarAscensaoPorHeroi(base, content);
   if (from < 5) base = migrarArvoresComRamo(base, content);
+  if (from < 6) base = migrarNivelZeroA25(base, content);
   return base;
 }
 
@@ -290,6 +291,21 @@ function migrarArvoresComRamo(base: Record<string, unknown>, content?: Content):
   if (!isObj(base["talents"]) || !content) return base;
   const talents = { ...(base["talents"] as Record<string, Record<string, number>>) };
   for (const t of content.progression.trees ?? []) delete talents[t.character];
+  return { ...base, talents };
+}
+
+/**
+ * Versão 6: os níveis passaram a ir de 0 a 25 e nível = pontos de talento, com XP mais cara por nível. O XP guardado continua o mesmo e o
+ * nível sai dele de novo; quem ficou com mais talentos do que pontos recebe os talentos daquele herói de volta (os pontos voltam a ficar livres).
+ */
+function migrarNivelZeroA25(base: Record<string, unknown>, content?: Content): Record<string, unknown> {
+  if (!isObj(base["talents"]) || !isNumMap(base["xp"]) || !content) return base;
+  const talents = { ...(base["talents"] as Record<string, Record<string, number>>) };
+  for (const ch of Object.keys(talents)) {
+    if (!isNumMap(talents[ch])) continue;
+    const perfil = { xp: base["xp"] as Record<string, number>, talents } as unknown as Profile;
+    if (talentPoints(content, perfil, ch).free < 0) delete talents[ch];
+  }
   return { ...base, talents };
 }
 
@@ -332,7 +348,7 @@ export function restoreProfile(text: string, content?: Content): ProfileRestore 
   }
   const d = data as { format?: unknown; version?: unknown; profile?: unknown };
   if (typeof d !== "object" || d === null || d.format !== PROFILE_FORMAT) return { ok: false, reason: "invalid", message: "Isto não é um perfil do jogo" };
-  if (d.version !== PROFILE_VERSION && d.version !== 4 && d.version !== 3 && d.version !== 2 && d.version !== 1) {
+  if (d.version !== PROFILE_VERSION && d.version !== 5 && d.version !== 4 && d.version !== 3 && d.version !== 2 && d.version !== 1) {
     return { ok: false, reason: "version", message: `O perfil é da versão ${String(d.version)} e o jogo usa a ${PROFILE_VERSION}. Ele não foi alterado` };
   }
   if (!isObj(d.profile)) return { ok: false, reason: "invalid", message: "O perfil salvo está corrompido" };
