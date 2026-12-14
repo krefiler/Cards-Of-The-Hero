@@ -19,7 +19,7 @@ export interface FxEntry { seq: number; t: number; fx: Fx }
 type Pending = { kind: "event"; ev: CombatEvent } | { kind: "batchEnd" };
 
 /** Teclas dos espaços de poção (1º, 2º, 3º). */
-export const POTION_KEYS = ["z", "x", "c"];
+export const POTION_KEYS = ["z", "x", "c", "v"];
 
 export type PileName = "draw" | "discard" | "exhaust";
 
@@ -595,7 +595,7 @@ export class Game {
 
     if (this.hoverPotion >= 0) {
       const p = content.potions[this.view.potions[this.hoverPotion]!];
-      if (p) return [`${p.name} (${POTION_KEYS[this.hoverPotion]!.toUpperCase()}): uso único, sem custo`, p.description ?? ""];
+      if (p) return [`${p.name} (${(POTION_KEYS[this.hoverPotion] ?? "").toUpperCase()}): uso único, sem custo`, p.description ?? ""];
     }
     if (this.hoverRelic >= 0) {
       const r = content.relics[state.relics[this.hoverRelic]!];

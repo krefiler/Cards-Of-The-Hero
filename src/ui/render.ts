@@ -1514,7 +1514,7 @@ export class Renderer {
       const active = game.hoverPotion === i || game.selectedPotion === i;
       outlined(ctx, r.x, r.y, r.w, r.h, active ? C.gold : POTION_COLOR[def.target]);
       text(ctx, def.name.charAt(0), r.x + r.w / 2, r.y + 5, { bold: true, align: "center", color: active ? C.ink : C.snow, shadow: !active });
-      text(ctx, POTION_KEYS[i]!.toUpperCase(), r.x + r.w / 2, r.y + r.h + 2, { align: "center", color: C.mist });
+      text(ctx, (POTION_KEYS[i] ?? "").toUpperCase(), r.x + r.w / 2, r.y + r.h + 2, { align: "center", color: C.mist });
     }
   }
 
