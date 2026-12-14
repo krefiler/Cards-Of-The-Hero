@@ -939,7 +939,12 @@ function alliesAttack(ctx: Ctx, bonus = 0): void {
     ctx.events.push({ type: "allyAttack", uid: ally.uid, target: index });
     // Raízes Famintas: inimigos enraizados recebem mais dano dos aliados. Ordem Feroz: `bonus` de ataque só neste ataque.
     const famintas = (target.statuses["rooted"] ?? 0) > 0 ? talento(state, "raizes-famintas") : 0;
-    const amount = calcDamage(ally.attack + (state.player.statuses["sharpenedBones"] ?? 0) + bonus + famintas, ally.statuses, target.statuses);
+    const baseAtk = ally.attack + (state.player.statuses["sharpenedBones"] ?? 0) + bonus + famintas;
+    let amount = calcDamage(baseAtk, ally.statuses, target.statuses);
+    if ((target.statuses["vulnerable"] ?? 0) > 0) { // Vulnerável vale menos nos ataques dos aliados
+      const { vulnerable: _v, ...semVuln } = target.statuses;
+      amount = Math.floor(calcDamage(baseAtk, ally.statuses, semVuln) * 1.25);
+    }
     const blocked = ally.ignoresBlock ? 0 : Math.min(target.block, amount); // o Espírito do Véu ignora o bloqueio
     const hpLost = amount - blocked;
     target.block -= blocked;

@@ -522,7 +522,7 @@ describe("talentos do Necromante: Sangue", () => {
   it("Coração Negro: a vida perdida por Sangue vira bloqueio, até 10 por turno", () => {
     const s = fresh(["coracao-negro"]);
     const a = jogar(s, "lamina-de-sangue", 3, 0).state;
-    expect(a.player.block).toBe(jogar(fresh(), "lamina-de-sangue", 3, 0).state.player.block + 3);
+    expect(a.player.block).toBe(jogar(fresh(), "lamina-de-sangue", 3, 0).state.player.block + 2);
     let t = fresh(["coracao-negro"]);
     for (let i = 0; i < 4; i++) t = playCard(C, withHand({ ...t, player: { ...t.player, hp: 70 } }, ["pacto-de-sangue"], 10), 0).state;
     expect(t.player.block).toBeLessThanOrEqual(10);

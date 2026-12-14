@@ -90,7 +90,7 @@ describe("ataque dos aliados no fim do turno", () => {
     const s = withStatus(fresh([cog(50)]), 0, "vulnerable", 2);
     s.enemies[0]!.block = 1;
     const r = endTurn(C, s);
-    expect(r.state.enemies[0]!.hp).toBe(999 - (Math.floor(3 * 1.5) - 1));
+    expect(r.state.enemies[0]!.hp).toBe(999 - (Math.floor(3 * 1.25) - 1));
   });
 
   it("matar o último inimigo com aliados vence o combate", () => {

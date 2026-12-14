@@ -7076,7 +7076,7 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 9
+        "amount": 12
       },
       {
         "type": "applyStatus",
@@ -7085,12 +7085,12 @@
       }
     ],
     "character": "necromante",
-    "description": "Cause 9 de dano. Aplique 1 Vulnerável.",
+    "description": "Cause 12 de dano. Aplique 1 Vulnerável.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
-          "amount": 11
+          "amount": 14
         },
         {
           "type": "applyStatus",
@@ -7098,7 +7098,7 @@
           "amount": 2
         }
       ],
-      "description": "Cause 11 de dano. Aplique 2 Vulnerável."
+      "description": "Cause 14 de dano. Aplique 2 Vulnerável."
     },
     "efeito": "toque_espectral"
   },
@@ -7166,7 +7166,7 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 6
+        "amount": 9
       },
       {
         "type": "spendSouls",
@@ -7186,12 +7186,12 @@
       }
     ],
     "character": "necromante",
-    "description": "Cause 6 de dano. Almas 1: cure 4 de vida.",
+    "description": "Cause 9 de dano. Almas 1: cure 4 de vida.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
-          "amount": 8
+          "amount": 11
         },
         {
           "type": "spendSouls",
@@ -7210,7 +7210,7 @@
           }
         }
       ],
-      "description": "Cause 8 de dano. Almas 1: cure 5 de vida."
+      "description": "Cause 11 de dano. Almas 1: cure 5 de vida."
     },
     "efeito": "toque_espectral"
   },
@@ -7227,11 +7227,11 @@
       },
       {
         "type": "damage",
-        "amount": 8
+        "amount": 11
       }
     ],
     "character": "necromante",
-    "description": "Sacrifique um aliado: cause 8 de dano a todos os inimigos.",
+    "description": "Sacrifique um aliado: cause 11 de dano a todos os inimigos.",
     "upgrade": {
       "effects": [
         {
@@ -7239,10 +7239,10 @@
         },
         {
           "type": "damage",
-          "amount": 10
+          "amount": 13
         }
       ],
-      "description": "Sacrifique um aliado: cause 10 de dano a todos os inimigos."
+      "description": "Sacrifique um aliado: cause 13 de dano a todos os inimigos."
     }
   },
   {
@@ -7255,27 +7255,27 @@
     "effects": [
       {
         "type": "loseHp",
-        "amount": 3
+        "amount": 2
       },
       {
         "type": "damage",
-        "amount": 12
+        "amount": 15
       }
     ],
     "character": "necromante",
-    "description": "Perca 3 de vida. Cause 12 de dano.",
+    "description": "Perca 2 de vida. Cause 15 de dano.",
     "upgrade": {
       "effects": [
         {
           "type": "loseHp",
-          "amount": 2
+          "amount": 1
         },
         {
           "type": "damage",
-          "amount": 16
+          "amount": 19
         }
       ],
-      "description": "Perca 2 de vida. Cause 16 de dano."
+      "description": "Perca 1 de vida. Cause 19 de dano."
     },
     "efeito": "toque_espectral"
   },
@@ -7308,7 +7308,7 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 9,
+        "amount": 12,
         "bonus": {
           "amount": 5,
           "if": {
@@ -7327,12 +7327,12 @@
       }
     ],
     "character": "necromante",
-    "description": "Cause 9 de dano a todos os inimigos. Almas 2: cause 14.",
+    "description": "Cause 12 de dano a todos os inimigos. Almas 2: cause 17.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
-          "amount": 11,
+          "amount": 14,
           "bonus": {
             "amount": 6,
             "if": {
@@ -7350,7 +7350,7 @@
           }
         }
       ],
-      "description": "Cause 11 de dano a todos os inimigos. Almas 2: cause 17."
+      "description": "Cause 14 de dano a todos os inimigos. Almas 2: cause 20."
     },
     "efeito": "legiao_do_veu",
     "animacao": "habilidade"
@@ -7365,21 +7365,21 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 5,
+        "amount": 8,
         "onKillSouls": 2
       }
     ],
     "character": "necromante",
-    "description": "Cause 5 de dano. Se o alvo morrer, ganhe 2 Almas extras.",
+    "description": "Cause 8 de dano. Se o alvo morrer, ganhe 2 Almas extras.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
-          "amount": 7,
+          "amount": 10,
           "onKillSouls": 3
         }
       ],
-      "description": "Cause 7 de dano. Se o alvo morrer, ganhe 3 Almas extras."
+      "description": "Cause 10 de dano. Se o alvo morrer, ganhe 3 Almas extras."
     },
     "efeito": "toque_espectral"
   },
@@ -7393,7 +7393,7 @@
     "effects": [
       {
         "type": "loseHp",
-        "amount": 4
+        "amount": 3
       },
       {
         "type": "gainSouls",
@@ -7405,12 +7405,12 @@
       }
     ],
     "character": "necromante",
-    "description": "Perca 4 de vida. Ganhe 2 Almas e compre 1 carta.",
+    "description": "Perca 3 de vida. Ganhe 2 Almas e compre 1 carta.",
     "upgrade": {
       "effects": [
         {
           "type": "loseHp",
-          "amount": 3
+          "amount": 2
         },
         {
           "type": "gainSouls",
@@ -7421,7 +7421,7 @@
           "amount": 1
         }
       ],
-      "description": "Perca 3 de vida. Ganhe 3 Almas e compre 1 carta."
+      "description": "Perca 2 de vida. Ganhe 3 Almas e compre 1 carta."
     },
     "efeito": "pacto_funerario",
     "animacao": "habilidade"
@@ -7465,7 +7465,7 @@
     "effects": [
       {
         "type": "loseHp",
-        "amount": 8
+        "amount": 6
       },
       {
         "type": "summonAlly",
@@ -7473,12 +7473,12 @@
       }
     ],
     "character": "necromante",
-    "description": "Perca 8 de vida. Invoque um Cavaleiro Ossudo.",
+    "description": "Perca 6 de vida. Invoque um Cavaleiro Ossudo.",
     "upgrade": {
       "effects": [
         {
           "type": "loseHp",
-          "amount": 7
+          "amount": 5
         },
         {
           "type": "summonAlly",
@@ -7486,7 +7486,7 @@
           "hp": 3
         }
       ],
-      "description": "Perca 7 de vida. Invoque um Cavaleiro Ossudo com +3 de vida."
+      "description": "Perca 5 de vida. Invoque um Cavaleiro Ossudo com +3 de vida."
     },
     "efeito": "pacto_funerario",
     "animacao": "habilidade"

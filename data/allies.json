@@ -28,8 +28,8 @@
   {
     "id": "esqueleto",
     "name": "Esqueleto",
-    "maxHp": 16,
-    "attack": 6,
+    "maxHp": 14,
+    "attack": 5,
     "cor": "#c9d6c0",
     "description": "Frágil e descartável: sem especial.",
     "noGrowth": true

@@ -52,8 +52,8 @@ describe("dados do Necromante", () => {
     }
   });
 
-  it("os aliados: Esqueleto 16/6, Cavaleiro Ossudo 24/8 e Espírito do Véu 4/5 (temporário, ignora bloqueio) não crescem; Toque Sombrio causa 8", () => {
-    expect(C.allies["esqueleto"]).toMatchObject({ maxHp: 16, attack: 6, noGrowth: true });
+  it("os aliados: Esqueleto 14/5, Cavaleiro Ossudo 24/8 e Espírito do Véu 4/5 (temporário, ignora bloqueio) não crescem; Toque Sombrio causa 8", () => {
+    expect(C.allies["esqueleto"]).toMatchObject({ maxHp: 14, attack: 5, noGrowth: true });
     expect(C.allies["cavaleiro-ossudo"]).toMatchObject({ maxHp: 24, attack: 8, noGrowth: true });
     expect(C.allies["espirito-do-veu"]).toMatchObject({ maxHp: 4, attack: 5, temporary: 3, ignoresBlock: true, noGrowth: true });
     expect(C.cards["toque-sombrio"]!.effects[0]).toMatchObject({ type: "damage", amount: 8 });
@@ -129,7 +129,7 @@ describe("Almas", () => {
     const sem = play(fresh({ almas: 0, hp: 40 }), ["dreno-de-vida"], 3, 0).state;
     expect(sem.almas).toBe(0);
     expect(sem.player.hp).toBe(40);
-    expect(sem.enemies[0]!.hp).toBe(993);
+    expect(sem.enemies[0]!.hp).toBe(990);
   });
 
   it("Ceifar: dano a todos; com 2 Almas gasta 2 e soma o bônus", () => {
@@ -156,11 +156,11 @@ describe("Almas", () => {
     expect(play(fresh({ almas: 0 }), ["apocalipse"], 3).state.enemies[0]!.hp).toBe(999);
   });
 
-  it("Ritual Proibido: perde 4 de vida, ganha 2 Almas, compra 1", () => {
+  it("Ritual Proibido: perde 3 de vida, ganha 2 Almas, compra 1", () => {
     const s = fresh({ hp: 30 });
     const antes = s.hand.length;
     const r = playCard(C, { ...withHand(s, ["ritual-proibido"], 0), drawPile: s.drawPile }, 0);
-    expect([r.state.player.hp, r.state.almas]).toEqual([26, 2]);
+    expect([r.state.player.hp, r.state.almas]).toEqual([27, 2]);
     expect(r.state.hand.length).toBe(Math.min(1, s.drawPile.length) + (antes > 0 ? 0 : 0));
   });
 
@@ -206,9 +206,9 @@ describe("Sacrifício", () => {
     for (const a of jogadas) expect(() => playCard(C, s, 0, undefined, a.type === "playCard" ? a.sacrificeUid : undefined)).not.toThrow();
   });
 
-  it("Explosão de Ossos: sacrifica um e causa 8 a todos; Corrente Sombria: todos, 6 de bloqueio por aliado", () => {
+  it("Explosão de Ossos: sacrifica um e causa 11 a todos; Corrente Sombria: todos, 6 de bloqueio por aliado", () => {
     const e = play(fresh({ allies: [esq(50), esq(51)] }), ["explosao-de-ossos"], 3, undefined, 50).state;
-    expect(e.enemies.map((x) => x.hp)).toEqual([991, 991]);
+    expect(e.enemies.map((x) => x.hp)).toEqual([988, 988]);
     expect(e.allies.map((a) => a.uid)).toEqual([51]);
     const c = play(fresh({ allies: [esq(50), esq(51), esq(52)] }), ["corrente-sombria"], 3).state;
     expect(c.allies).toHaveLength(0);
@@ -243,18 +243,18 @@ describe("Sangue", () => {
     const s = withStatus(fresh({ hp: 30 }), "player", "thorns", 3);
     s.player.block = 20;
     const r = play(s, ["lamina-de-sangue"], 3, 0);
-    expect(r.state.player.hp).toBe(27);
+    expect(r.state.player.hp).toBe(28);
     expect(r.state.player.block).toBe(20);
-    expect(r.state.enemies[0]!.hp).toBe(999 - 12); // Espinhos não dispararam de volta no herói: nada a verificar além do dano da carta
-    expect(r.events.some((e) => e.type === "hpLoss" && e.target === "player" && e.amount === 3)).toBe(true);
+    expect(r.state.enemies[0]!.hp).toBe(999 - 15); // Espinhos não dispararam de volta no herói: nada a verificar além do dano da carta
+    expect(r.events.some((e) => e.type === "hpLoss" && e.target === "player" && e.amount === 2)).toBe(true);
     expect(r.events.some((e) => e.type === "damage" && e.target === "player")).toBe(false);
   });
 
   it("só joga se o herói ficar com pelo menos 1 de vida", () => {
-    const s = withHand(fresh({ hp: 3 }), ["lamina-de-sangue"], 3);
+    const s = withHand(fresh({ hp: 2 }), ["lamina-de-sangue"], 3);
     expect(() => playCard(C, s, 0, 0)).toThrow(/Vida insuficiente/);
     expect(legalActions(C, s).some((a) => a.type === "playCard")).toBe(false);
-    const ok = withHand(fresh({ hp: 4 }), ["lamina-de-sangue"], 3);
+    const ok = withHand(fresh({ hp: 3 }), ["lamina-de-sangue"], 3);
     expect(playCard(C, ok, 0, 0).state.player.hp).toBe(1);
     expect(legalActions(C, ok).some((a) => a.type === "playCard")).toBe(true);
   });
