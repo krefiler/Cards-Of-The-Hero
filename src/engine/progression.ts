@@ -132,7 +132,7 @@ export function treeBlock(content: Content, profile: Profile, character: string,
     if (aqui > 0) return REGRA_UM_RAMO;
     if (outrosComTalento.some(([b]) => b !== principal)) return REGRA_SUPORTE;
     if (floor === 7) return "O talento final não pode ser suporte";
-    return null; // suporte: não precisa do andar anterior
+    // O suporte também sobe de baixo para cima: só o andar 1 de outro ramo pode ser o suporte.
   }
   if (aqui >= 1 && outrosComTalento.reduce((s, [, n]) => s + n, 0) > 1) return REGRA_UM_RAMO;
   if (aqui === 0 && outrosComTalento.length >= 2) return REGRA_SUPORTE;

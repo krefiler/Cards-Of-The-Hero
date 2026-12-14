@@ -33,13 +33,13 @@ describe("custos e teto", () => {
     let antes = 0;
     for (let n = 0; n <= nivelMax; n++) { const e = talentPoints(C, comNivel(n), H).earned; expect(e).toBeGreaterThanOrEqual(antes); antes = e; }
   });
-  it("com o teto dá para fechar tronco + 1 ramo + 1 suporte do andar 6, e sobra 0", () => {
+  it("com o teto dá para fechar tronco + 1 ramo + 1 suporte (andar 1), e sobram 2 (o teto contava o suporte do andar 6)", () => {
     let p = comNivel(nivelMax);
     for (const t of tronco()) for (let i = 0; i < t.costs.length; i++) p = buyTalent(C, p, H, t.id);
     const [a, b] = ramos();
     p = compraRamo(p, a!);
-    p = buyTalent(C, p, H, doRamo(b!, 6).id);
-    expect(talentPoints(C, p, H).free).toBe(0);
+    p = buyTalent(C, p, H, doRamo(b!, 1).id);
+    expect(talentPoints(C, p, H).free).toBe(2);
     expect(treeViolation(C, p, H)).toBeNull();
   });
 });
@@ -47,12 +47,13 @@ describe("custos e teto", () => {
 describe("1 ramo completo + 1 suporte", () => {
   const [a, b, c] = ramos();
   const base = () => compraRamo(comNivel(nivelMax), a!, 2);
-  it("com um ramo principal, o suporte pode ser de qualquer andar (menos o final) sem o andar anterior", () => {
-    expect(treeBlock(C, base(), H, doRamo(b!, 5))).toBeNull();
+  it("com um ramo principal, o suporte também sobe de baixo para cima: só o andar 1 de outro ramo", () => {
+    expect(treeBlock(C, base(), H, doRamo(b!, 1))).toBeNull();
+    expect(treeBlock(C, base(), H, doRamo(b!, 5))).toMatch(/andar 4 deste ramo/);
     expect(treeBlock(C, base(), H, doRamo(b!, 7))).toMatch(/final não pode ser suporte/);
   });
   it("só 1 suporte: o 2º talento fora do ramo principal é bloqueado com o motivo", () => {
-    const p = buyTalent(C, base(), H, doRamo(b!, 5).id);
+    const p = buyTalent(C, base(), H, doRamo(b!, 1).id);
     expect(treeBlock(C, p, H, doRamo(c!, 1))).toBe(REGRA_SUPORTE);
     expect(treeBlock(C, p, H, doRamo(b!, 1))).toBe(REGRA_UM_RAMO);
     expect(() => buyTalent(C, p, H, doRamo(c!, 1).id)).toThrow(REGRA_SUPORTE);
