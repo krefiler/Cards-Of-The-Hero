@@ -122,7 +122,7 @@ export function cartaDaElfa(s: Pick<CombatState, "modifiers">, def: CardDef): Ca
 export function custoDaElfa(s: CombatState, def: CardDef, custo: number): number {
   if (!s.mira) return custo;
   const base = idBase(def);
-  if (base === "flecha-marcante" && talento(s, "flecha-agil") > 0 && !s.turnUsed.includes("tal:flecha-agil")) return 0;
+  if (base === "flecha-marcante" && talento(s, "flecha-agil") > 0 && s.turn % 2 === 1 && !s.turnUsed.includes("tal:flecha-agil")) return 0; // Flecha Ágil: turnos ímpares
   if (base === "tempestade-de-flechas" && talento(s, "tempestade-leve") > 0) return Math.min(custo, 2);
   if (base === "chuva-de-flechas" && talento(s, "flechas-leves") > 0) return Math.min(custo, 1);
   return custo;

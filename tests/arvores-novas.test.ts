@@ -45,8 +45,8 @@ describe("estrutura das 3 árvores novas", () => {
       }
       expect(lista.filter((t) => t.branch === "tronco").map((t) => t.costs.length).sort()).toEqual([1, 3]);
     });
-    it(ch + ": os perfis 'metade' (12 pontos) e 'máximo' (25 pontos) obedecem à árvore", () => {
-      for (const [perfil, pontos] of [["metade", 12], ["maximo", 25]] as const) {
+    it(ch + ": os perfis 'quarto' (6 pontos), 'metade' (12 pontos) e 'máximo' (25 pontos) obedecem à árvore", () => {
+      for (const [perfil, pontos] of [["quarto", 6], ["metade", 12], ["maximo", 25]] as const) {
         const p = perfilDeProgressao(C, ch, perfil, "especialista");
         expect(talentPoints(C, p, ch).spent).toBeGreaterThanOrEqual(pontos - 2);
         expect(talentPoints(C, p, ch).earned).toBe(pontos);
@@ -109,12 +109,12 @@ describe("modificadores genéricos", () => {
 });
 
 describe("Alquimista", () => {
-  it("Miasma: a 1ª carta de Veneno do turno aplica +2 (só a 1ª)", () => {
+  it("Miasma: a 1ª carta de Veneno do turno aplica +1 (só a 1ª)", () => {
     const a = jogar(fresh(AQ, ["aq-miasma"]), "gota-acida").state;
     const base = jogar(fresh(AQ), "gota-acida").state.enemies[0]!.statuses["poison"]!;
-    expect(a.enemies[0]!.statuses["poison"]).toBe(base + 2);
+    expect(a.enemies[0]!.statuses["poison"]).toBe(base + 1);
     const b = jogar({ ...a, hand: [] }, "gota-acida").state;
-    expect(b.enemies[0]!.statuses["poison"]).toBe(base + 2 + base);
+    expect(b.enemies[0]!.statuses["poison"]).toBe(base + 1 + base);
   });
   it("Detonação Forte (+3), Laboratório Seguro (6 de bloqueio, 1 vez por combate) e Resíduo Instável", () => {
     const det = (ids: string[]) => { const s = fresh(AQ, ids); s.instabilidade = 4; return jogar(s, "frasco-arremessado"); };
@@ -183,19 +183,19 @@ describe("Espadachim", () => {
     expect(endTurn(C, t2).state.combo).toBe(1); // turno 3: ímpar
     expect(endTurn(C, fresh(ES)).state.combo).toBe(0);
   });
-  it("Corrente de Golpes: ao chegar a 5 de Combo compra 1 (1 vez por turno)", () => {
-    const mao = (ids: string[]) => { const s = fresh(ES, ids); s.combo = 4; return jogar(s, "estocada-rapida").state.hand.length; };
+  it("Corrente de Golpes: ao chegar a 7 de Combo compra 1 (1 vez por turno)", () => {
+    const mao = (ids: string[]) => { const s = fresh(ES, ids); s.combo = 6; return jogar(s, "estocada-rapida").state.hand.length; };
     expect(mao(["es-corrente-de-golpes"])).toBe(mao([]) + 1);
   });
-  it("Guarda Fluida: no fim do turno, bloqueio igual ao Combo (até 5); Vigília: 4 sem atacar", () => {
+  it("Guarda Fluida: no fim do turno, bloqueio igual ao Combo (até 2); Vigília: 4 sem atacar", () => {
     const fim = (ids: string[], combo: number) => { const s = fresh(ES, ids); s.combo = combo; return blocoEm(endTurn(C, s)); };
-    expect(fim(["es-guarda-fluida"], 3)).toBe(fim([], 3) + 3);
-    expect(fim(["es-guarda-fluida"], 9)).toBe(fim([], 9) + 4);
+    expect(fim(["es-guarda-fluida"], 1)).toBe(fim([], 1) + 1);
+    expect(fim(["es-guarda-fluida"], 9)).toBe(fim([], 9) + 2);
     expect(fim(["es-vigilia"], 0)).toBe(fim([], 0) + 3);
   });
-  it("Golpe de Mestre: com Combo 5 (contando esta carta) cada golpe causa +2", () => {
+  it("Golpe de Mestre: com Combo 5 (contando esta carta) cada golpe causa +4", () => {
     const d = (ids: string[], combo: number) => { const s = fresh(ES, ids); s.combo = combo; return dano(jogar(s, "estocada-rapida").state); };
-    expect(d(["es-golpe-de-mestre"], 4)).toBe(d([], 4) + 2);
+    expect(d(["es-golpe-de-mestre"], 4)).toBe(d([], 4) + 4);
     expect(d(["es-golpe-de-mestre"], 2)).toBe(d([], 2));
   });
   it("Postura de Duelo (+2 com 15 de bloqueio) e Lâmina Defensiva (1 de bloqueio por ataque, até 3)", () => {
@@ -262,7 +262,7 @@ describe("Bruxa Astral", () => {
   it("Maré Cheia, Lua de Sangue e Mestra Pronta: ao entrar na Lua Cheia", () => {
     const entra = (ids: string[], mestra = false) => { const s = fresh(BA, ids); s.fase = CRESCENTE; if (mestra) s.player.statuses["cosmosMaster"] = 1; return jogar(s, "fulgor"); };
     expect(blocoEm(entra(["ba-mare-cheia"]))).toBe(blocoEm(entra([])) + 4);
-    expect(dano(entra(["ba-lua-de-sangue"]).state, 1)).toBe(5);
+    expect(dano(entra(["ba-lua-de-sangue"]).state, 1)).toBe(3);
     expect(dano(entra(["ba-mestra-pronta"], true).state, 1)).toBe(dano(entra([], true).state, 1) + 3);
   });
   it("Brilho Persistente: a 1ª vez que sairia sozinha da Lua Cheia, a fase fica", () => {

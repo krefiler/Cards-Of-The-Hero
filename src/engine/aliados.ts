@@ -24,7 +24,8 @@ export const limiteDeAliados = (state: CombatState): number => {
   // Rei dos Ossos (talento final): o campo ganha 1 lugar.
   if (state.almas !== undefined) return ((state.player.statuses["lordOfDead"] ?? 0) > 0 ? LIMITE_COM_SENHOR : LIMITE_DO_NECROMANTE) + talento(state, "rei-dos-ossos");
   // Floresta Plena (talento final do Guardião): com a Floresta Antiga o campo vai a 5 (em vez de 4).
-  return (state.player.statuses["ancientForest"] ?? 0) > 0 ? LIMITE_COM_FLORESTA + talento(state, "floresta-plena") : LIMITE_DE_ALIADOS;
+  // Floresta Plena também dá +1 lugar sem a Floresta Antiga.
+  return (state.player.statuses["ancientForest"] ?? 0) > 0 ? LIMITE_COM_FLORESTA + talento(state, "floresta-plena") : LIMITE_DE_ALIADOS + (talento(state, "floresta-plena") > 0 ? 1 : 0);
 };
 
 /** Os aliados vivos, em ordem de campo (quem morre sai da lista, então é a própria lista). */
@@ -158,7 +159,7 @@ export function invocarAliados(ctx: Ctx, ally: string, count: number, extraHp = 
       uid: state.nextUid++, defId: def.id, name: def.name, hp: vida, maxHp: vida,
       attack: def.attack + raiva + (esqueleto ? talento(state, "esqueleto-afiado") : 0), stage: 0,
       // Cavaleiro Jurado: o primeiro Cavaleiro Ossudo de cada combate surge com Provocação.
-      taunt: def.taunt === true || (def.id === "cavaleiro-ossudo" && umaVezPorCombate(state, "cavaleiro-jurado")), thorns: espinhos, statuses: {},
+      taunt: def.taunt === true || (def.id === "cavaleiro-ossudo" && state.kind !== "normal" && state.kind !== undefined && umaVezPorCombate(state, "cavaleiro-jurado")), thorns: espinhos, statuses: {},
       ...(def.temporary !== undefined ? { turns: def.temporary } : {}),
       ...(def.ignoresBlock ? { ignoresBlock: true } : {}),
       ...(def.noGrowth ? { noGrowth: true } : {}),
@@ -166,11 +167,11 @@ export function invocarAliados(ctx: Ctx, ally: string, count: number, extraHp = 
     state.allies.push(novo);
     ctx.events.push({ type: "allySummon", ally: copia(novo) });
     // Rei dos Ossos: invocar um Esqueleto dá 1 de bloqueio. Exército em Fúria: o 4º aliado invocado do combate dá 1 de energia.
-    if (esqueleto && talento(state, "rei-dos-ossos") > 0) {
+    if (false && esqueleto && talento(state, "rei-dos-ossos") > 0) { // Rei dos Ossos não dá mais bloqueio (só o lugar extra)
       state.player.block += talento(state, "rei-dos-ossos");
       ctx.events.push({ type: "block", target: "player", amount: talento(state, "rei-dos-ossos"), total: state.player.block });
     }
-    if (somarContador(state, "invocados", 1) === 5 && talento(state, "exercito-em-furia") > 0) { // Exército em Fúria: o 5º aliado invocado
+    if (somarContador(state, "invocados", 1) === 6 && talento(state, "exercito-em-furia") > 0) { // Exército em Fúria: o 6º aliado invocado
       state.player.energy += 1;
       ctx.events.push({ type: "energy", amount: 1, total: state.player.energy });
     }

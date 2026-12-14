@@ -953,7 +953,7 @@
       "id": "aq-febre",
       "character": "alquimista",
       "name": "Febre",
-      "description": "Inimigos com 8 ou mais de Veneno causam 1 de dano a menos por golpe.",
+      "description": "Inimigos com 5 ou mais de Veneno causam 1 de dano a menos por golpe.",
       "costs": [
         3
       ],
@@ -1029,7 +1029,7 @@
       "id": "aq-miasma",
       "character": "alquimista",
       "name": "Miasma",
-      "description": "A 1ª carta que aplica Veneno em cada turno aplica +2 Veneno.",
+      "description": "A 1ª carta que aplica Veneno em cada turno aplica +1 Veneno.",
       "costs": [
         4
       ],
@@ -1037,7 +1037,7 @@
         {
           "type": "talent",
           "id": "aq-miasma",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "toxicologia",
@@ -1685,7 +1685,7 @@
       "id": "es-corrente-de-golpes",
       "character": "espadachim",
       "name": "Corrente de Golpes",
-      "description": "Ao chegar a 5 de Combo, compre 1 carta (1 vez por turno).",
+      "description": "Ao chegar a 7 de Combo, compre 1 carta (1 vez por turno).",
       "costs": [
         3
       ],
@@ -1724,7 +1724,7 @@
       "id": "es-guarda-fluida",
       "character": "espadachim",
       "name": "Guarda Fluida",
-      "description": "No fim do turno, ganha 1 de bloqueio por ponto de Combo (até 4).",
+      "description": "No fim do turno, ganha 1 de bloqueio por ponto de Combo (até 2).",
       "costs": [
         3
       ],
@@ -1732,7 +1732,7 @@
         {
           "type": "talent",
           "id": "es-guarda-fluida",
-          "amount": 1
+          "amount": 2
         }
       ],
       "branch": "fluxo",
@@ -1762,7 +1762,7 @@
       "id": "es-golpe-de-mestre",
       "character": "espadachim",
       "name": "Golpe de Mestre",
-      "description": "Com Combo 5 ou mais, seus ataques causam +2 de dano.",
+      "description": "Com Combo 5 ou mais, seus ataques causam +4 de dano.",
       "costs": [
         4
       ],
@@ -1770,7 +1770,7 @@
         {
           "type": "talent",
           "id": "es-golpe-de-mestre",
-          "amount": 1
+          "amount": 2
         }
       ],
       "branch": "fluxo",
@@ -2733,7 +2733,7 @@
       "id": "ba-lua-de-sangue",
       "character": "bruxa_astral",
       "name": "Lua de Sangue",
-      "description": "Ao entrar na Lua Cheia, cause 5 de dano a todos os inimigos.",
+      "description": "Ao entrar na Lua Cheia, cause 3 de dano a todos os inimigos.",
       "costs": [
         4
       ],
@@ -3115,7 +3115,7 @@
       "id": "cavaleiro-jurado",
       "character": "necromante",
       "name": "Cavaleiro Jurado",
-      "description": "O 1º Cavaleiro Ossudo de cada combate surge com Provocação.",
+      "description": "Nas lutas contra elite e chefe, o 1º Cavaleiro Ossudo surge com Provocação.",
       "costs": [
         3
       ],
@@ -3153,7 +3153,7 @@
       "id": "marcha-incessante",
       "character": "necromante",
       "name": "Marcha Incessante",
-      "description": "Marcha dos Mortos compra 1 carta.",
+      "description": "Marcha dos Mortos também dá 2 de bloqueio.",
       "costs": [
         3
       ],
@@ -3162,8 +3162,8 @@
           "type": "cardAppend",
           "card": "marcha-dos-mortos",
           "effect": {
-            "type": "draw",
-            "amount": 1
+            "type": "block",
+            "amount": 2
           }
         }
       ],
@@ -3194,7 +3194,7 @@
       "id": "exercito-em-furia",
       "character": "necromante",
       "name": "Exército em Fúria",
-      "description": "Ao invocar o 5º aliado de um combate, ganha 1 de energia.",
+      "description": "Ao invocar o 6º aliado de um combate, ganha 1 de energia.",
       "costs": [
         3
       ],
@@ -3232,7 +3232,7 @@
       "id": "rei-dos-ossos",
       "character": "necromante",
       "name": "Rei dos Ossos",
-      "description": "Campo +1 aliado (6, ou 8 com Senhor dos Mortos) e invocar um Esqueleto dá 1 de bloqueio.",
+      "description": "Campo +1 aliado (6, ou 8 com Senhor dos Mortos).",
       "costs": [
         4
       ],
@@ -3775,7 +3775,7 @@
       "id": "semente-forte",
       "character": "guardiao",
       "name": "Semente Forte",
-      "description": "O Cogumelo da Semente Ancestral surge com +4 de vida.",
+      "description": "O Cogumelo da Semente Ancestral surge com +1 de vida.",
       "costs": [
         1
       ],
@@ -3784,7 +3784,7 @@
           "type": "relicAmount",
           "relic": "semente-ancestral",
           "effect": "summonAlly",
-          "amount": 4
+          "amount": 1
         }
       ],
       "branch": "bosque",
@@ -3953,7 +3953,7 @@
       "id": "bosque-denso",
       "character": "guardiao",
       "name": "Bosque Denso",
-      "description": "Com o campo cheio, invocar fortalece o aliado mais fraco com +20 de vida (em vez de +3).",
+      "description": "Com o campo cheio, invocar fortalece o aliado mais fraco com +6 de vida (em vez de +3).",
       "costs": [
         3
       ],
@@ -3961,7 +3961,7 @@
         {
           "type": "talent",
           "id": "bosque-denso",
-          "amount": 20
+          "amount": 6
         }
       ],
       "branch": "bosque",
@@ -3991,7 +3991,7 @@
       "id": "floresta-plena",
       "character": "guardiao",
       "name": "Floresta Plena",
-      "description": "Com a Floresta Antiga, você pode ter até 7 aliados.",
+      "description": "+1 lugar de aliado; com a Floresta Antiga, até 8 aliados.",
       "costs": [
         4
       ],
@@ -3999,7 +3999,7 @@
         {
           "type": "talent",
           "id": "floresta-plena",
-          "amount": 3
+          "amount": 4
         }
       ],
       "branch": "bosque",
@@ -5399,7 +5399,7 @@
       "id": "el-flecha-agil",
       "character": "elfa",
       "name": "Flecha Ágil",
-      "description": "A 1ª Flecha Marcante de cada turno custa 0.",
+      "description": "A 1ª Flecha Marcante de cada turno ímpar custa 0.",
       "costs": [
         3
       ],
@@ -6401,7 +6401,7 @@
       "id": "mg-quebra-gelo",
       "character": "mago",
       "name": "Quebra-Gelo",
-      "description": "Ataques contra inimigo Congelado causam +8 de dano.",
+      "description": "Ataques contra inimigo Congelado causam +5 de dano.",
       "costs": [
         3
       ],
@@ -6409,7 +6409,7 @@
         {
           "type": "talent",
           "id": "quebra-gelo",
-          "amount": 8
+          "amount": 5
         }
       ],
       "branch": "criomante",
@@ -6439,7 +6439,7 @@
       "id": "mg-zero-absoluto",
       "character": "mago",
       "name": "Zero Absoluto",
-      "description": "Congelar um inimigo dá 1 de energia (1 vez por turno).",
+      "description": "Congelar um inimigo dá 2 de energia (1 vez por turno).",
       "costs": [
         4
       ],
@@ -6447,7 +6447,7 @@
         {
           "type": "talent",
           "id": "zero-absoluto",
-          "amount": 2
+          "amount": 3
         }
       ],
       "branch": "criomante",

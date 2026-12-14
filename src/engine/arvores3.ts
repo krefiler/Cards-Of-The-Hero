@@ -105,7 +105,7 @@ export function pocaoDasArvores(s: CombatState, efeitos: GameAction[]): GameActi
 
 /** Depois de o Combo subir com a carta: Corrente de Golpes (ao chegar a 4 de Combo, compra 1, 1 vez por turno). */
 export function comboDasArvores(s: CombatState): GameAction[] {
-  return s.combo >= 5 && talento(s, "es-corrente-de-golpes") > 0 && umaVezPorTurno(s, "es-corrente-de-golpes") ? [{ type: "draw", amount: 1 }] : [];
+  return s.combo >= 7 && talento(s, "es-corrente-de-golpes") > 0 && umaVezPorTurno(s, "es-corrente-de-golpes") ? [{ type: "draw", amount: 1 }] : [];
 }
 
 /** Início do turno do herói (depois do bloqueio zerar): Embalo, Reserva Arcana e Primeira Luz. */
@@ -127,7 +127,7 @@ export function fimDoTurnoDasArvores(s: CombatState, comboAntes: number): GameAc
     const n = Math.min(talento(s, "aq-antidoto"), s.enemies.filter((e) => e.hp > 0 && (e.statuses["poison"] ?? 0) > 0).length);
     if (n > 0) out.push({ type: "gainBlock", target: "player", amount: n });
   }
-  if (talento(s, "es-guarda-fluida") > 0 && comboAntes > 0) out.push({ type: "gainBlock", target: "player", amount: Math.min(4, comboAntes) });
+  if (talento(s, "es-guarda-fluida") > 0 && comboAntes > 0) out.push({ type: "gainBlock", target: "player", amount: Math.min(talento(s, "es-guarda-fluida"), comboAntes) }); // até o amount
   if (talento(s, "es-vigilia") > 0 && s.stats.attacksThisTurn === 0) out.push({ type: "gainBlock", target: "player", amount: 3 });
   return out;
 }
@@ -157,7 +157,7 @@ export function bloqueioGuardadoDasArvores(s: CombatState): number {
 export function golpeNoHeroi(s: CombatState, atacante: number, amount: number): { amount: number; extras: GameAction[] } {
   let dano = amount;
   const extras: GameAction[] = [];
-  if (dano > 0 && talento(s, "aq-febre") > 0 && (s.enemies[atacante]?.statuses["poison"] ?? 0) >= 8) dano = Math.max(0, dano - 1);
+  if (dano > 0 && talento(s, "aq-febre") > 0 && (s.enemies[atacante]?.statuses["poison"] ?? 0) >= 5) dano = Math.max(0, dano - 1); // Febre: 5+ Veneno
   if (dano > 0 && talento(s, "es-aparar") > 0 && umaVezPorTurno(s, "es-aparar")) dano = Math.max(0, dano - 1);
   if (dano > 0 && faseAtiva(s, MINGUANTE) && talento(s, "ba-sombra-lunar") > 0 && umaVezPorTurno(s, "ba-sombra-lunar")) dano = Math.max(0, dano - 3);
   if (talento(s, "es-riposta") > 0 && s.player.block >= 10 && umaVezPorTurno(s, "es-riposta")) extras.push({ type: "damage", source: "player", target: atacante, amount: 2, raw: true });
@@ -179,7 +179,7 @@ export function aoMudarFaseDasArvores(s: CombatState, depois: number): GameActio
   if (depois === CRESCENTE && talento(s, "ba-lua-nascente") > 0 && umaVezPorTurno(s, "ba-lua-nascente")) out.push({ type: "gainEnergy", amount: 1 });
   if (depois === CHEIA) {
     if (talento(s, "ba-mare-cheia") > 0) out.push({ type: "gainBlock", target: "player", amount: 4 });
-    if (talento(s, "ba-lua-de-sangue") > 0) out.push(...todos(5));
+    if (talento(s, "ba-lua-de-sangue") > 0) out.push(...todos(3)); // Lua de Sangue: 3 a todos
     if (talento(s, "ba-mestra-pronta") > 0 && (s.player.statuses["cosmosMaster"] ?? 0) > 0) out.push(...todos(3));
   }
   return out;

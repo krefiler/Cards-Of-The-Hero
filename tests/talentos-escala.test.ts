@@ -10,10 +10,10 @@ const tal = (id: string, amount: number) => [{ type: "talent" as const, id, amou
 
 describe("talentos que escalam pelo amount", () => {
   it("valores da curva final", () => {
-    expect([amt("mg-gelo-protetor"), amt("mg-zero-absoluto"), amt("mg-quebra-gelo")]).toEqual([1, 2, 8]);
+    expect([amt("mg-gelo-protetor"), amt("mg-zero-absoluto"), amt("mg-quebra-gelo")]).toEqual([1, 3, 5]);
     expect([amt("el-ferida-exposta"), amt("el-sentenca")]).toEqual([2, 2]);
-    expect([amt("aq-antidoto"), amt("aq-miasma"), amt("gu-furia-duradoura"), amt("rei-dos-ossos")]).toEqual([1, 2, 1, 1]);
-    expect([amt("bosque-denso"), amt("floresta-plena"), amt("musgo-leal")]).toEqual([20, 3, 1]);
+    expect([amt("aq-antidoto"), amt("aq-miasma"), amt("gu-furia-duradoura"), amt("rei-dos-ossos")]).toEqual([1, 1, 1, 1]);
+    expect([amt("bosque-denso"), amt("floresta-plena"), amt("musgo-leal")]).toEqual([6, 4, 1]);
   });
 
   it("Congelar Cedo vale contra inimigo comum, não contra chefe", () => {

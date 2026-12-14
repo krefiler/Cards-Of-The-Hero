@@ -45,7 +45,7 @@ export function congelarSeChegou(s: CombatState, alvo: EntityRef, origem: Entity
   ];
   if (talento(s, "gelo-protetor") > 0) out.push({ type: "gainBlock", target: "player", amount: talento(s, "gelo-protetor") });
   // Zero Absoluto: com amount 2 ou mais vale em todo turno (com 1, só nos turnos ímpares).
-  if (talento(s, "zero-absoluto") > 0 && (talento(s, "zero-absoluto") >= 2 || s.turn % 2 === 1) && umaVezPorTurno(s, "zero-absoluto")) out.push({ type: "gainEnergy", amount: 1 });
+  if (talento(s, "zero-absoluto") > 0 && (talento(s, "zero-absoluto") >= 2 || s.turn % 2 === 1) && umaVezPorTurno(s, "zero-absoluto")) out.push({ type: "gainEnergy", amount: Math.max(1, talento(s, "zero-absoluto") - 1) }); // amount 3: 2 de energia
   return out;
 }
 

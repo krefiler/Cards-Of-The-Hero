@@ -6967,19 +6967,19 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 10
+        "amount": 12
       }
     ],
     "character": "necromante",
-    "description": "Cause 10 de dano.",
+    "description": "Cause 12 de dano.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
-          "amount": 12
+          "amount": 14
         }
       ],
-      "description": "Cause 12 de dano."
+      "description": "Cause 14 de dano."
     },
     "efeito": "toque_espectral"
   },

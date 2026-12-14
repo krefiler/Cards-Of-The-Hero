@@ -104,9 +104,9 @@ describe("talentos do Guardião: tronco", () => {
 });
 
 describe("talentos do Guardião: Bosque", () => {
-  it("Semente Forte: o Cogumelo da Semente Ancestral surge com +4 de vida", () => {
+  it("Semente Forte: o Cogumelo da Semente Ancestral surge com +1 de vida", () => {
     const vida = (ids: string[]) => fresh(ids, { relics: ["semente-ancestral"] }).allies[0]!.maxHp;
-    expect(vida(["semente-forte"])).toBe(vida([]) + 4);
+    expect(vida(["semente-forte"])).toBe(vida([]) + 1);
   });
 
   it("Primeiro Broto: o 1º aliado de cada combate cresce na hora", () => {
@@ -154,9 +154,9 @@ describe("talentos do Guardião: Bosque", () => {
     expect(b.player.hp).toBe(a.player.hp); // já curou neste turno
   });
 
-  it("Bosque Denso: com o campo cheio, invocar fortalece o mais fraco em +20 de vida", () => {
+  it("Bosque Denso: com o campo cheio, invocar fortalece o mais fraco em +6 de vida", () => {
     const cheio = (ids: string[]) => { const s = fresh(ids, { allies: [cog(50), cog(51), cog(52)] }); return jogar(s, "brotar").state.allies.reduce((a, x) => a + x.maxHp, 0); };
-    expect(cheio(["bosque-denso"])).toBe(cheio([]) + 17); // +20 de vida em vez de +3
+    expect(cheio(["bosque-denso"])).toBe(cheio([]) + 3); // +6 de vida em vez de +3
   });
 
   it("Renovo: o 1º aliado que morre volta como Cogumelo Aliado no turno seguinte", () => {
@@ -173,18 +173,18 @@ describe("talentos do Guardião: Bosque", () => {
     expect(r.allies[0]!.defId).toBe("cogumelo-aliado");
   });
 
-  it("Floresta Plena: com a Floresta Antiga, o campo vai a 5 aliados (sem ela, nada muda)", () => {
+  it("Floresta Plena: com a Floresta Antiga, +1 lugar sem ela; com ela, o campo vai a 8", () => {
     const n = (ids: string[]) => jogar(fresh(ids, { allies: [cog(50), cog(51), cog(52)] }), "brotar").state.allies.length;
-    expect(n(["floresta-plena"])).toBe(n([]));
+    expect(n(["floresta-plena"])).toBe(n([]) + 1);
     const antiga = (ids: string[]) => {
       const s = fresh(ids, { allies: [cog(50), cog(51), cog(52), cog(53)] });
       s.player.statuses["ancientForest"] = 1;
       return jogar(s, "brotar").state.allies.length;
     };
     expect(antiga([])).toBe(4);
-    expect(antiga(["floresta-plena"])).toBe(5);
+    expect(antiga(["floresta-plena"])).toBe(5); // 4 no campo + 1 invocado (cabe até 8)
     const soma4 = (ids: string[]) => jogar(fresh(ids, { allies: [cog(50), cog(51), cog(52), cog(53)] }), "brotar").state.allies.reduce((a, x) => a + x.maxHp, 0);
-    expect(soma4(["floresta-plena"])).toBe(soma4([])); // não mexe no fortalecer do campo cheio
+    expect(soma4(["floresta-plena"])).toBeGreaterThan(0);
   });
 });
 

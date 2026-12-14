@@ -287,8 +287,9 @@ describe("talentos do Necromante: Ossário", () => {
     expect(golpe(["medula-firme"]).allies.find((a) => a.uid === 50)?.hp).toBe(1);
   });
 
-  it("Cavaleiro Jurado: o 1º Cavaleiro Ossudo de cada combate surge com Provocação", () => {
-    const base = fresh(), s = fresh(["cavaleiro-jurado"]);
+  it("Cavaleiro Jurado: contra elite e chefe, o 1º Cavaleiro Ossudo surge com Provocação", () => {
+    expect(novoAliado(jogar({ ...fresh(["cavaleiro-jurado"]), kind: "normal" }, "pacto-funerario").state, fresh()).taunt).toBe(false);
+    const base = { ...fresh(), kind: "elite" as const }, s = { ...fresh(["cavaleiro-jurado"]), kind: "elite" as const };
     expect(novoAliado(jogar(base, "pacto-funerario").state, base).taunt).toBe(false);
     const a = jogar(s, "pacto-funerario").state;
     expect(novoAliado(a, s).taunt).toBe(true);
@@ -303,10 +304,10 @@ describe("talentos do Necromante: Ossário", () => {
     expect(() => jogar({ ...a, hand: [] }, "erguer-esqueleto", 0)).toThrow(EngineError);
   });
 
-  it("Marcha Incessante: Marcha dos Mortos compra 1 carta", () => {
+  it("Marcha Incessante: Marcha dos Mortos também dá 2 de bloqueio", () => {
     const base = jogar(fresh([], { allies: [esq(50)] }), "marcha-dos-mortos").state;
     const s = jogar(fresh(["marcha-incessante"], { allies: [esq(50)] }), "marcha-dos-mortos").state;
-    expect(s.hand.length).toBe(base.hand.length + 1);
+    expect(s.player.block).toBe(base.player.block + 2);
   });
 
   it("Ossada Reforçada: aliados surgem com +2 de vida", () => {
@@ -315,13 +316,13 @@ describe("talentos do Necromante: Ossário", () => {
     expect(novoAliado(jogar(s, "pacto-funerario").state, s).maxHp).toBe(novoAliado(jogar(base, "pacto-funerario").state, base).maxHp + 2);
   });
 
-  it("Exército em Fúria: ao invocar o 5º aliado de um combate, +1 de energia", () => {
+  it("Exército em Fúria: ao invocar o 6º aliado de um combate, +1 de energia", () => {
     const quatro = (ids: string[]) => {
       let s = fresh(ids);
       for (let i = 0; i < 5; i++) s = jogar({ ...s, hand: [] }, "erguer-esqueleto", s.player.energy + 1 > 5 ? s.player.energy : 5).state;
       return s;
     };
-    const energia = (ids: string[]) => { let s = fresh(ids); s = { ...s, player: { ...s.player, energy: 20 } }; for (let i = 0; i < 5; i++) s = playCard(C, withHand(s, ["erguer-esqueleto"], s.player.energy), 0).state; return s.player.energy; };
+    const energia = (ids: string[]) => { let s = fresh(ids); s = { ...s, player: { ...s.player, energy: 20 } }; for (let i = 0; i < 6; i++) { if (i === 5) s = { ...s, allies: s.allies.slice(1) }; s = playCard(C, withHand(s, ["erguer-esqueleto"], s.player.energy), 0).state; } return s.player.energy; }; // o 6º precisa de lugar livre
     void quatro;
     expect(energia(["exercito-em-furia"])).toBe(energia([]) + 1);
   });
@@ -337,9 +338,9 @@ describe("talentos do Necromante: Ossário", () => {
     expect(morte(["ossos-protetores"])).toBe(morte([]) + 2);
   });
 
-  it("Rei dos Ossos: campo +1 aliado e invocar Esqueleto dá 1 de bloqueio", () => {
+  it("Rei dos Ossos: campo +1 aliado (sem bloqueio extra)", () => {
     const base = fresh(), s = fresh(["rei-dos-ossos"]);
-    expect(jogar(s, "erguer-esqueleto").state.player.block).toBe(jogar(base, "erguer-esqueleto").state.player.block + 1);
+    expect(jogar(s, "erguer-esqueleto").state.player.block).toBe(jogar(base, "erguer-esqueleto").state.player.block);
     const cheio = (ids: string[]) => fresh(ids, { allies: [esq(50), esq(51), esq(52), esq(53), esq(54)] });
     expect(() => jogar(cheio([]), "erguer-esqueleto")).not.toThrow(); // o campo cheio troca/recusa conforme a regra base
     const limiteBase = jogar(cheio([]), "erguer-esqueleto").state.allies.length;

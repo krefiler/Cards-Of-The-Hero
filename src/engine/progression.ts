@@ -206,7 +206,9 @@ export function treeViolation(content: Content, profile: Profile, character: str
   const conta = contagemPorRamo(content, profile, character);
   const principais = [...conta].filter(([, n]) => n >= 2).map(([b]) => b);
   if (principais.length > 1) return "mais de um ramo completo";
-  if ([...conta].filter(([b]) => b !== principais[0]).reduce((s, [, n]) => s + n, 0) > 1) return "mais de um talento de suporte";
+  // Sem ramo com 2+ talentos, o ramo com mais talentos conta como o principal (ex.: 1 talento em cada de 2 ramos = principal + suporte).
+  const principal = principais[0] ?? [...conta].filter(([, n]) => n > 0).sort((x, y) => y[1] - x[1])[0]?.[0];
+  if ([...conta].filter(([b]) => b !== principal).reduce((s, [, n]) => s + n, 0) > 1) return "mais de um talento de suporte";
   let finais = 0;
   for (const t of talentsOf(content, character)) {
     if (talentLevel(profile, character, t.id) === 0 || t.branch === undefined || t.branch === "tronco") continue;
