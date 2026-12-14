@@ -52,12 +52,20 @@ describe("dados do Necromante", () => {
     }
   });
 
-  it("os aliados: Esqueleto 9/4 e Cavaleiro Ossudo 14/5 crescem; Espírito do Véu 3/4 temporário que ignora bloqueio, sem crescer", () => {
-    expect(C.allies["esqueleto"]).toMatchObject({ maxHp: 9, attack: 4 });
-    expect(C.allies["esqueleto"]!.noGrowth).toBeUndefined();
-    expect(C.allies["cavaleiro-ossudo"]).toMatchObject({ maxHp: 14, attack: 5 });
-    expect(C.allies["cavaleiro-ossudo"]!.noGrowth).toBeUndefined();
-    expect(C.allies["espirito-do-veu"]).toMatchObject({ maxHp: 3, attack: 4, temporary: 3, ignoresBlock: true, noGrowth: true });
+  it("os aliados: Esqueleto 16/6, Cavaleiro Ossudo 24/8 e Espírito do Véu 4/5 (temporário, ignora bloqueio) não crescem; Toque Sombrio causa 8", () => {
+    expect(C.allies["esqueleto"]).toMatchObject({ maxHp: 16, attack: 6, noGrowth: true });
+    expect(C.allies["cavaleiro-ossudo"]).toMatchObject({ maxHp: 24, attack: 8, noGrowth: true });
+    expect(C.allies["espirito-do-veu"]).toMatchObject({ maxHp: 4, attack: 5, temporary: 3, ignoresBlock: true, noGrowth: true });
+    expect(C.cards["toque-sombrio"]!.effects[0]).toMatchObject({ type: "damage", amount: 8 });
+    expect(C.cards["toque-sombrio+"]!.effects[0]).toMatchObject({ type: "damage", amount: 10 });
+  });
+
+  it("os aliados do Necromante não crescem no início do turno (só as plantas do Guardião crescem)", () => {
+    let s = play(play(fresh(), ["erguer-esqueleto"], 3).state, ["erguer-esqueleto"], 3).state;
+    const antes = s.allies.map((a) => ({ hp: a.maxHp, atk: a.attack, stage: a.stage }));
+    expect(antes.length).toBe(2);
+    s = endTurn(C, s).state;
+    expect(s.allies.map((a) => ({ hp: a.maxHp, atk: a.attack, stage: a.stage }))).toEqual(antes);
   });
 
   it("tem árvore nova: tronco com 2 talentos e 3 ramos de 7 andares", () => {
@@ -305,7 +313,7 @@ describe("aliados do Necromante", () => {
     for (let i = 0; i < 3; i++) {
       const antes = s.enemies[0]!.hp;
       s = endTurn(C, s).state;
-      expect(s.enemies[0]!.hp, `turno ${i + 1}`).toBe(antes - 12); // 3 espíritos × 4, o bloqueio de 50 não conta
+      expect(s.enemies[0]!.hp, `turno ${i + 1}`).toBe(antes - 3 * C.allies["espirito-do-veu"]!.attack); // 3 espíritos, o bloqueio de 50 não conta
       s.enemies[0]!.block = 50;
       s.enemies[0]!.nextAction = "defender";
       s.hand = [];

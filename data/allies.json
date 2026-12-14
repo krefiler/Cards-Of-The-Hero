@@ -28,24 +28,26 @@
   {
     "id": "esqueleto",
     "name": "Esqueleto",
-    "maxHp": 9,
-    "attack": 4,
+    "maxHp": 16,
+    "attack": 6,
     "cor": "#c9d6c0",
-    "description": "Frágil e descartável: sem especial."
+    "description": "Frágil e descartável: sem especial.",
+    "noGrowth": true
   },
   {
     "id": "cavaleiro-ossudo",
     "name": "Cavaleiro Ossudo",
-    "maxHp": 14,
-    "attack": 5,
+    "maxHp": 24,
+    "attack": 8,
     "cor": "#7a4fb0",
-    "description": "Um morto-vivo resistente: sem especial."
+    "description": "Um morto-vivo resistente: sem especial.",
+    "noGrowth": true
   },
   {
     "id": "espirito-do-veu",
     "name": "Espírito do Véu",
-    "maxHp": 3,
-    "attack": 4,
+    "maxHp": 4,
+    "attack": 5,
     "noGrowth": true,
     "ignoresBlock": true,
     "temporary": 3,
