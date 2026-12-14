@@ -126,8 +126,8 @@ export function fimDoTurnoDasArvores(s: CombatState, comboAntes: number): GameAc
     const n = Math.min(3, s.enemies.filter((e) => e.hp > 0 && (e.statuses["poison"] ?? 0) > 0).length);
     if (n > 0) out.push({ type: "gainBlock", target: "player", amount: n });
   }
-  if (talento(s, "es-guarda-fluida") > 0 && comboAntes > 0) out.push({ type: "gainBlock", target: "player", amount: Math.min(5, comboAntes) });
-  if (talento(s, "es-vigilia") > 0 && s.stats.attacksThisTurn === 0) out.push({ type: "gainBlock", target: "player", amount: 4 });
+  if (talento(s, "es-guarda-fluida") > 0 && comboAntes > 0) out.push({ type: "gainBlock", target: "player", amount: Math.min(4, comboAntes) });
+  if (talento(s, "es-vigilia") > 0 && s.stats.attacksThisTurn === 0) out.push({ type: "gainBlock", target: "player", amount: 3 });
   return out;
 }
 
@@ -159,7 +159,7 @@ export function golpeNoHeroi(s: CombatState, atacante: number, amount: number): 
   if (dano > 0 && talento(s, "aq-febre") > 0 && (s.enemies[atacante]?.statuses["poison"] ?? 0) >= 8) dano = Math.max(0, dano - 1);
   if (dano > 0 && talento(s, "es-aparar") > 0 && umaVezPorTurno(s, "es-aparar")) dano = Math.max(0, dano - 1);
   if (dano > 0 && faseAtiva(s, MINGUANTE) && talento(s, "ba-sombra-lunar") > 0 && umaVezPorTurno(s, "ba-sombra-lunar")) dano = Math.max(0, dano - 3);
-  if (talento(s, "es-riposta") > 0 && s.player.block >= 10) extras.push({ type: "damage", source: "player", target: atacante, amount: 2, raw: true });
+  if (talento(s, "es-riposta") > 0 && s.player.block >= 10 && umaVezPorTurno(s, "es-riposta")) extras.push({ type: "damage", source: "player", target: atacante, amount: 2, raw: true });
   return { amount: dano, extras };
 }
 
@@ -195,7 +195,7 @@ export function aoDetonarDasArvores(ctx: Ctx): GameAction[] {
   const s = ctx.state;
   const out: GameAction[] = [];
   if (umaVezPorCombate(s, "aq-laboratorio-seguro")) out.push({ type: "gainBlock", target: "player", amount: 6 });
-  if (umaVezPorTurno(s, "aq-reacao-controlada")) out.push({ type: "heal", target: "player", amount: 2 });
+  if (umaVezPorCombate(s, "aq-reacao-controlada")) out.push({ type: "heal", target: "player", amount: 2 });
   if (talento(s, "aq-formula-mestra") > 0) {
     if (umaVezPorTurno(s, "aq-formula-mestra")) out.push({ type: "draw", amount: 1 });
     if (!s.modsUsed.includes("tal:aq-formula-mestra:energia")) { s.modsUsed.push("tal:aq-formula-mestra:energia"); out.push({ type: "gainEnergy", amount: 1 }); }
@@ -219,5 +219,5 @@ export function aoMorrerComVeneno(ctx: Ctx, morto: number): GameAction[] {
 
 /** Fim do combate vencido: Bolsa de Ervas cura 3. */
 export function fimDoCombateDasArvores(s: CombatState): GameAction[] {
-  return talento(s, "aq-bolsa-de-ervas") > 0 ? [{ type: "heal", target: "player", amount: 3 * talento(s, "aq-bolsa-de-ervas") }] : [];
+  return talento(s, "aq-bolsa-de-ervas") > 0 ? [{ type: "heal", target: "player", amount: 2 * talento(s, "aq-bolsa-de-ervas") }] : [];
 }

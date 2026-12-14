@@ -134,7 +134,7 @@ describe("Alquimista", () => {
     const b = playCard(C, withHand(b0, ["frasco-arremessado"], 3), 0, 0).state;
     expect(b.player.energy).toBe(2);
   });
-  it("Reação Controlada: ao Detonar cura 2 (1 vez por turno)", () => {
+  it("Reação Controlada: ao Detonar cura 2 (1 vez por combate)", () => {
     const s = fresh(AQ, ["aq-reacao-controlada"]); s.instabilidade = 4; s.player.hp = 50;
     expect(jogar(s, "frasco-arremessado").state.player.hp).toBe(52);
   });
@@ -166,7 +166,7 @@ describe("Alquimista", () => {
   });
   it("Bolsa de Ervas: cura 3 ao vencer o combate", () => {
     const fim = (ids: string[]) => { const s = fresh(AQ, ids); s.enemies.forEach((e) => { e.hp = 1; }); s.player.hp = 50; return jogar(s, "garrafa-incendiaria").state.player.hp; };
-    expect(fim(["aq-bolsa-de-ervas"])).toBe(fim([]) + 3);
+    expect(fim(["aq-bolsa-de-ervas"])).toBe(fim([]) + 2);
   });
   it("trava: Destilação Rápida soma Instabilidade, mas Destilar continua comprando só 1", () => {
     const a = jogar(fresh(AQ, ["aq-destilacao-rapida"]), "destilar");
@@ -188,8 +188,8 @@ describe("Espadachim", () => {
   it("Guarda Fluida: no fim do turno, bloqueio igual ao Combo (até 5); Vigília: 4 sem atacar", () => {
     const fim = (ids: string[], combo: number) => { const s = fresh(ES, ids); s.combo = combo; return blocoEm(endTurn(C, s)); };
     expect(fim(["es-guarda-fluida"], 3)).toBe(fim([], 3) + 3);
-    expect(fim(["es-guarda-fluida"], 9)).toBe(fim([], 9) + 5);
-    expect(fim(["es-vigilia"], 0)).toBe(fim([], 0) + 4);
+    expect(fim(["es-guarda-fluida"], 9)).toBe(fim([], 9) + 4);
+    expect(fim(["es-vigilia"], 0)).toBe(fim([], 0) + 3);
   });
   it("Golpe de Mestre: com Combo 5 (contando esta carta) cada golpe causa +3", () => {
     const d = (ids: string[], combo: number) => { const s = fresh(ES, ids); s.combo = combo; return dano(jogar(s, "estocada-rapida").state); };

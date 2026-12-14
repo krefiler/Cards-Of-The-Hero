@@ -1204,7 +1204,7 @@
       "id": "aq-reacao-controlada",
       "character": "alquimista",
       "name": "Reação Controlada",
-      "description": "Ao Detonar, cura 2 de vida (1 vez por turno).",
+      "description": "Ao Detonar, cura 2 de vida (1 vez por combate).",
       "costs": [
         2
       ],
@@ -1414,7 +1414,7 @@
       "id": "aq-bolsa-de-ervas",
       "character": "alquimista",
       "name": "Bolsa de Ervas",
-      "description": "No fim de cada combate, cura 3 de vida.",
+      "description": "No fim de cada combate, cura 2 de vida.",
       "costs": [
         2
       ],
@@ -1724,7 +1724,7 @@
       "id": "es-guarda-fluida",
       "character": "espadachim",
       "name": "Guarda Fluida",
-      "description": "No fim do turno, ganha 1 de bloqueio por ponto de Combo (até 5).",
+      "description": "No fim do turno, ganha 1 de bloqueio por ponto de Combo (até 4).",
       "costs": [
         2
       ],
@@ -2156,7 +2156,7 @@
       "id": "es-riposta",
       "character": "espadachim",
       "name": "Riposta",
-      "description": "Quando um inimigo te atacar e você tiver 10 ou mais de bloqueio, causa 2 de dano a ele.",
+      "description": "Quando um inimigo te atacar e você tiver 10 ou mais de bloqueio, causa 2 de dano a ele (1 vez por turno).",
       "costs": [
         2
       ],
@@ -2175,7 +2175,7 @@
       "id": "es-vigilia",
       "character": "espadachim",
       "name": "Vigília",
-      "description": "No fim do turno, se não jogou ataques, ganha 4 de bloqueio.",
+      "description": "No fim do turno, se não jogou ataques, ganha 3 de bloqueio.",
       "costs": [
         2
       ],
