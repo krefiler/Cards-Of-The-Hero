@@ -115,40 +115,54 @@ export type TalentState = "owned" | "available" | "locked" | "rejected";
 const ownedAt = (content: Content, profile: Profile, character: string, branch: string, floor: number): TalentDef[] =>
   talentsOf(content, character).filter((t) => t.branch === branch && t.floor === floor && talentLevel(profile, character, t.id) > 0);
 
+/** Andares comprados em cada ramo (sem o tronco). */
+function andaresPorRamo(content: Content, profile: Profile, character: string): Map<string, Set<number>> {
+  const m = new Map<string, Set<number>>();
+  for (const t of talentsOf(content, character)) {
+    if (t.branch === undefined || t.branch === "tronco" || talentLevel(profile, character, t.id) === 0) continue;
+    if (!m.has(t.branch)) m.set(t.branch, new Set());
+    m.get(t.branch)!.add(t.floor!);
+  }
+  return m;
+}
+
+/** Um ramo é "fundo" (candidato a principal) quando tem talento do andar 3 ou acima. */
+const fundo = (andares: Set<number> | undefined): boolean => !!andares && [...andares].some((f) => f >= 3);
+
 /**
  * Por que o talento não pode ser comprado agora pelas regras da árvore (sem contar os pontos), ou null se pode:
- * andar anterior do mesmo ramo, a outra opção do andar, e só 1 talento final entre os 3 ramos. O tronco e os personagens sem árvore não têm regra.
+ * andar anterior do mesmo ramo, a outra opção do andar, só 1 talento final entre os 3 ramos, e, fora do ramo principal,
+ * até 2 talentos de suporte num único outro ramo, de baixo para cima (andares 1 e 2). O tronco e os personagens sem árvore não têm regra.
  */
 export function treeBlock(content: Content, profile: Profile, character: string, talent: TalentDef): string | null {
   const tree = treeOf(content, character);
   if (!tree || talent.branch === undefined || talent.branch === "tronco") return null;
   const floor = talent.floor!;
-  // Um ramo completo + no máximo 1 talento de suporte de outro ramo.
-  const conta = contagemPorRamo(content, profile, character);
-  const aqui = conta.get(talent.branch) ?? 0;
-  const principal = [...conta].find(([b, n]) => b !== talent.branch && n >= 2)?.[0];
-  const outrosComTalento = [...conta].filter(([b, n]) => b !== talent.branch && n > 0);
-  if (principal !== undefined) {
-    if (aqui > 0) return REGRA_UM_RAMO;
-    if (outrosComTalento.some(([b]) => b !== principal)) return REGRA_SUPORTE;
-    if (floor === 7) return "O talento final não pode ser suporte";
-    // O suporte também sobe de baixo para cima: só o andar 1 de outro ramo pode ser o suporte.
+  const ramo = talent.branch;
+  const andares = andaresPorRamo(content, profile, character);
+  const outros = [...andares.keys()].filter((b) => b !== ramo);
+  const fundos = [...andares].filter(([, a]) => fundo(a)).map(([b]) => b);
+  if (fundos.some((b) => b !== ramo)) {
+    // Já há um ramo principal fundo: os outros ramos só podem ser o suporte.
+    if (outros.some((b) => b !== fundos[0])) return REGRA_SUPORTE;
+    if (floor >= 3) return floor === 7 ? "O talento final não pode ser suporte" : REGRA_UM_RAMO;
+  } else if (!fundos.includes(ramo) && floor <= 2) {
+    // Nenhum ramo fundo ainda.
+    if (outros.length >= 2) return REGRA_SUPORTE;
   }
-  if (aqui >= 1 && outrosComTalento.reduce((s, [, n]) => s + n, 0) > 1) return REGRA_UM_RAMO;
-  if (aqui === 0 && outrosComTalento.length >= 2) return REGRA_SUPORTE;
-  if (floor > 1 && ownedAt(content, profile, character, talent.branch, floor - 1).length === 0) return `Compre antes um talento do andar ${floor - 1} deste ramo`;
+  if (floor > 1 && ownedAt(content, profile, character, ramo, floor - 1).length === 0) return `Compre antes um talento do andar ${floor - 1} deste ramo`;
   if (floor === 7) {
     const outro = talentsOf(content, character).find((t) => t.floor === 7 && t.id !== talent.id && talentLevel(profile, character, t.id) > 0);
     if (outro) return `Só 1 talento final pode ser comprado (você já tem ${outro.name})`;
   } else if (floor >= 2) {
-    const irmao = ownedAt(content, profile, character, talent.branch, floor).find((t) => t.id !== talent.id);
+    const irmao = ownedAt(content, profile, character, ramo, floor).find((t) => t.id !== talent.id);
     if (irmao) return `Você já escolheu ${irmao.name} neste andar`;
   }
   return null;
 }
 
 export const REGRA_UM_RAMO = "Só um ramo completo";
-export const REGRA_SUPORTE = "Já tem um talento de suporte";
+export const REGRA_SUPORTE = "Já tem talentos de suporte em outro ramo";
 
 /** Quantos talentos comprados há em cada ramo (sem o tronco). */
 function contagemPorRamo(content: Content, profile: Profile, character: string): Map<string, number> {
@@ -200,8 +214,38 @@ export function adotarArvores(content: Content, profile: Profile): Profile {
   return p;
 }
 
-/** Confere se o que o perfil tem comprado numa árvore obedece às regras (andar anterior, 1 opção por andar, 1 final). Devolve o problema, ou null. */
+/** Confere se o que o perfil tem comprado numa árvore obedece às regras. Aceita a regra atual (1 ramo principal + até 2 suportes de baixo para cima num único outro ramo) e também a antiga (1 suporte de qualquer andar), para saves antigos continuarem carregando. */
 export function treeViolation(content: Content, profile: Profile, character: string): string | null {
+  const atual = violacaoRegraAtual(content, profile, character);
+  if (atual === null) return null;
+  const antiga = violacaoRegraAntiga(content, profile, character);
+  return antiga === null ? null : atual;
+}
+
+/** Regra atual: no máximo 2 ramos com talentos; no máximo 1 ramo com andar 3+; se um ramo tem andar 3+, o outro só tem andares 1 e 2; andar anterior, 1 opção por andar, 1 final. */
+function violacaoRegraAtual(content: Content, profile: Profile, character: string): string | null {
+  if (!treeOf(content, character)) return null;
+  const andares = andaresPorRamo(content, profile, character);
+  const ramos = [...andares.keys()];
+  if (ramos.length > 2) return "talentos em mais de 2 ramos";
+  const fundos = ramos.filter((b) => fundo(andares.get(b)));
+  if (fundos.length > 1) return "mais de um ramo completo";
+  if (fundos.length === 1) {
+    const outro = ramos.find((b) => b !== fundos[0]);
+    if (outro !== undefined && [...andares.get(outro)!].some((f) => f > 2)) return "suporte acima do andar 2";
+  }
+  let finais = 0;
+  for (const t of talentsOf(content, character)) {
+    if (talentLevel(profile, character, t.id) === 0 || t.branch === undefined || t.branch === "tronco") continue;
+    if (t.floor! > 1 && ownedAt(content, profile, character, t.branch, t.floor! - 1).length === 0) return `${t.name} sem o andar anterior`;
+    if (t.floor === 7) finais++;
+    else if (ownedAt(content, profile, character, t.branch, t.floor!).length > 1) return `duas opções do mesmo andar (${t.name})`;
+  }
+  return finais > 1 ? "mais de um talento final" : null;
+}
+
+/** Regra antiga (1 ramo completo + 1 suporte de qualquer andar até o 6): só para aceitar saves antigos. */
+function violacaoRegraAntiga(content: Content, profile: Profile, character: string): string | null {
   if (!treeOf(content, character)) return null;
   const conta = contagemPorRamo(content, profile, character);
   const principais = [...conta].filter(([, n]) => n >= 2).map(([b]) => b);

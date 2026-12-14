@@ -56,11 +56,28 @@ describe("árvore liberada de baixo para cima", () => {
           expect(livre(p, H, t.id), `${H}: ${principal} até ${f} liberou ${t.id}`).toBe(false);
         }
       }
-      // com o ramo completo, o suporte de outro ramo só pode ser o andar 1
+      // com o ramo completo, o suporte de outro ramo começa pelo andar 1
       for (const outro of ramos(H).filter((b) => b !== principal)) {
         expect(livre(p, H, doRamo(H, outro, 1).id), `${H}: suporte ${outro} 1`).toBe(true);
       }
     }
+  });
+
+  it.each(HEROIS)("%s: o suporte de outro ramo sobe de baixo para cima até o andar 2, e não passa disso nem vai para um 3º ramo", (H) => {
+    const [principal, b, c] = ramos(H);
+    let p = noMaximo(H);
+    for (let f = 1; f <= 7; f++) p = comprar(p, H, principal!, f);
+    expect(livre(p, H, doRamo(H, b!, 1).id)).toBe(true);
+    expect(livre(p, H, doRamo(H, b!, 2).id)).toBe(false);
+    p = comprar(p, H, b!, 1);
+    // com o andar 1 do suporte, o andar 2 do mesmo ramo abre; andares 3+ e o 3º ramo não
+    for (const t of talentsOf(C, H).filter((x) => x.branch === b && x.floor === 2)) expect(livre(p, H, t.id), `${H} ${t.id}`).toBe(true);
+    for (const t of talentsOf(C, H).filter((x) => x.branch === b && (x.floor ?? 0) > 2)) expect(livre(p, H, t.id), `${H} ${t.id}`).toBe(false);
+    expect(livre(p, H, doRamo(H, c!, 1).id)).toBe(false);
+    p = comprar(p, H, b!, 2);
+    for (const t of talentsOf(C, H).filter((x) => x.branch === b && (x.floor ?? 0) > 2)) expect(livre(p, H, t.id), `${H} ${t.id}`).toBe(false);
+    expect(livre(p, H, doRamo(H, c!, 1).id)).toBe(false);
+    expect(treeViolation(C, p, H)).toBeNull();
   });
 
   it.each(HEROIS)("%s: os dados põem cada talento num ramo da árvore, com andares 1 a 7 completos", (H) => {

@@ -1,4 +1,4 @@
-// Regra de 1 ramo completo + 1 suporte, teto de pontos, migração para a versão 5 e Santuário por marcos.
+// Regra de 1 ramo completo + até 2 suportes, teto de pontos, migração para a versão 5 e Santuário por marcos.
 import { describe, expect, it } from "vitest";
 import { content as C } from "../src/data";
 import {
@@ -33,45 +33,59 @@ describe("custos e teto", () => {
     let antes = 0;
     for (let n = 0; n <= nivelMax; n++) { const e = talentPoints(C, comNivel(n), H).earned; expect(e).toBeGreaterThanOrEqual(antes); antes = e; }
   });
-  it("com o teto dá para fechar tronco + 1 ramo + 1 suporte (andar 1), e sobram 2 (o teto contava o suporte do andar 6)", () => {
+  it("com o teto dá para fechar tronco + 1 ramo + 2 suportes (andares 1 e 2 de outro ramo), e sobra 0", () => {
     let p = comNivel(nivelMax);
     for (const t of tronco()) for (let i = 0; i < t.costs.length; i++) p = buyTalent(C, p, H, t.id);
     const [a, b] = ramos();
     p = compraRamo(p, a!);
     p = buyTalent(C, p, H, doRamo(b!, 1).id);
-    expect(talentPoints(C, p, H).free).toBe(2);
+    p = buyTalent(C, p, H, doRamo(b!, 2).id);
+    expect(talentPoints(C, p, H).free).toBe(0);
     expect(treeViolation(C, p, H)).toBeNull();
   });
 });
 
-describe("1 ramo completo + 1 suporte", () => {
+describe("1 ramo completo + até 2 suportes num único outro ramo", () => {
   const [a, b, c] = ramos();
-  const base = () => compraRamo(comNivel(nivelMax), a!, 2);
-  it("com um ramo principal, o suporte também sobe de baixo para cima: só o andar 1 de outro ramo", () => {
+  const base = () => compraRamo(comNivel(nivelMax), a!, 3);
+  it("com um ramo principal, o suporte sobe de baixo para cima: andar 1, depois andar 2; andar 3 e o final não", () => {
     expect(treeBlock(C, base(), H, doRamo(b!, 1))).toBeNull();
-    expect(treeBlock(C, base(), H, doRamo(b!, 5))).toMatch(/andar 4 deste ramo/);
+    expect(treeBlock(C, base(), H, doRamo(b!, 2))).toMatch(/andar 1 deste ramo/);
+    const p = buyTalent(C, base(), H, doRamo(b!, 1).id);
+    expect(treeBlock(C, p, H, doRamo(b!, 2))).toBeNull();
+    const q = buyTalent(C, p, H, doRamo(b!, 2).id);
+    expect(treeBlock(C, q, H, doRamo(b!, 3))).toBe(REGRA_UM_RAMO);
     expect(treeBlock(C, base(), H, doRamo(b!, 7))).toMatch(/final não pode ser suporte/);
+    expect(treeViolation(C, q, H)).toBeNull();
   });
-  it("só 1 suporte: o 2º talento fora do ramo principal é bloqueado com o motivo", () => {
+  it("os 2 suportes ficam num só ramo: um talento num 3º ramo é bloqueado com o motivo", () => {
     const p = buyTalent(C, base(), H, doRamo(b!, 1).id);
     expect(treeBlock(C, p, H, doRamo(c!, 1))).toBe(REGRA_SUPORTE);
-    expect(treeBlock(C, p, H, doRamo(b!, 1))).toBe(REGRA_UM_RAMO);
     expect(() => buyTalent(C, p, H, doRamo(c!, 1).id)).toThrow(REGRA_SUPORTE);
+    const q = buyTalent(C, p, H, doRamo(b!, 2).id);
+    expect(treeBlock(C, q, H, doRamo(c!, 1))).toBe(REGRA_SUPORTE);
   });
-  it("dois ramos com 1 talento cada: o 2º de um deles vira o principal; um 3º ramo fica bloqueado", () => {
+  it("dois ramos com 1 talento cada: o 2º de um deles pode ser o principal; com 2 em cada, o andar 3 decide; um 3º ramo fica bloqueado", () => {
     let p = buyTalent(C, comNivel(nivelMax), H, doRamo(a!, 1).id);
     p = buyTalent(C, p, H, doRamo(b!, 1).id);
     expect(treeBlock(C, p, H, doRamo(c!, 1))).toBe(REGRA_SUPORTE);
     p = buyTalent(C, p, H, doRamo(a!, 2).id);
-    expect(treeBlock(C, p, H, doRamo(b!, 2))).toBe(REGRA_UM_RAMO);
+    expect(treeBlock(C, p, H, doRamo(b!, 2))).toBeNull();
+    p = buyTalent(C, p, H, doRamo(b!, 2).id);
+    expect(treeBlock(C, p, H, doRamo(b!, 3))).toBeNull();
+    p = buyTalent(C, p, H, doRamo(a!, 3).id);
+    expect(treeBlock(C, p, H, doRamo(b!, 3))).toBe(REGRA_UM_RAMO);
     expect(treeViolation(C, p, H)).toBeNull();
   });
-  it("treeViolation pega perfil editado com 2 ramos ou 2 suportes", () => {
+  it("treeViolation pega perfil editado com 3 ramos, 2 ramos fundos ou suporte acima do andar 2", () => {
     const p = comNivel(nivelMax);
-    p.talents[H] = { [doRamo(a!, 1).id]: 1, [doRamo(a!, 2).id]: 1, [doRamo(b!, 1).id]: 1, [doRamo(b!, 2).id]: 1 };
+    p.talents[H] = { [doRamo(a!, 1).id]: 1, [doRamo(a!, 2).id]: 1, [doRamo(a!, 3).id]: 1, [doRamo(b!, 1).id]: 1, [doRamo(b!, 2).id]: 1, [doRamo(b!, 3).id]: 1 };
     expect(treeViolation(C, p, H)).toBe("mais de um ramo completo");
     p.talents[H] = { [doRamo(a!, 1).id]: 1, [doRamo(a!, 2).id]: 1, [doRamo(b!, 1).id]: 1, [doRamo(c!, 1).id]: 1 };
-    expect(treeViolation(C, p, H)).toBe("mais de um talento de suporte");
+    expect(treeViolation(C, p, H)).toBe("talentos em mais de 2 ramos");
+    // suporte de andar alto da regra antiga continua aceito (o save carrega)
+    p.talents[H] = { [doRamo(a!, 1).id]: 1, [doRamo(a!, 2).id]: 1, [doRamo(a!, 3).id]: 1, [doRamo(b!, 5).id]: 1 };
+    expect(treeViolation(C, p, H)).toBeNull();
   });
 });
 
