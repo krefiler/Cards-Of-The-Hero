@@ -29,7 +29,7 @@ const eliteCount = (run: RunState): number =>
 // ---------------------------------------------------------------- Salvar a run
 
 /** Valores do A6–A8 (redesenho das árvores: Ascensão alta mais dura). */
-const A6_OURO = 0.65, A6_VIDA = 0.7, A7_CHEFE = 1.2, A7_DANO_CHEFE = 1.1, A8_VIDA = 0.8;
+const A5_VIDA = 0.85, A6_OURO = 0.65, A6_VIDA = 0.8, A7_CHEFE = 1.2, A7_DANO_CHEFE = 1.1, A8_VIDA = 0.95;
 
 describe("salvar e restaurar a run", () => {
   it("o save tem o formato, a versão e o estado do gerador de números aleatórios", () => {
@@ -168,13 +168,13 @@ describe("Ascensão", () => {
       expect(m.enemyHp.elite).toBeCloseTo(n >= 2 ? 1.18 : 1);
       expect(m.enemyHp.boss).toBeCloseTo(n >= 7 ? 1.05 * A7_CHEFE : n >= 3 ? 1.05 : 1);
       expect(m.startCards).toEqual(n >= 4 ? ["fardo"] : []);
-      expect(m.campfireHeal).toBeCloseTo(n >= 5 ? -0.05 : 0);
-      expect(m.actHeal).toBeCloseTo(n >= 5 ? -0.15 : 0);
+      expect(m.campfireHeal).toBeCloseTo(n >= 5 ? -0.15 : 0);
+      expect(m.actHeal).toBeCloseTo(n >= 5 ? -0.3 : 0);
       expect(m.goldMult).toBeCloseTo(n >= 6 ? A6_OURO : 1);
       expect(m.removalsPerShop).toBe(n >= 6 ? 1 : Infinity);
       expect(m.playerMaxHp).toBeCloseTo(n >= 8 ? A8_VIDA : 1);
       expect(m.potionSlots).toBe(0); // o espaço de poção a menos tirava pontos demais (prévia do PDF) e saiu
-      expect(m.startHp).toBeCloseTo(n >= 6 ? A6_VIDA : 1);
+      expect(m.startHp).toBeCloseTo((n >= 5 ? A5_VIDA : 1) * (n >= 6 ? A6_VIDA : 1));
     }
   });
 
@@ -229,17 +229,17 @@ describe("Ascensão", () => {
     }
   });
 
-  it("nível 5: a fogueira cura 25% em vez de 30%", () => {
+  it("nível 5: a fogueira cura 15% em vez de 30%", () => {
     const rest = (n: number) => {
       const run = createRun(content, { seed: 1, character: "guerreiro", ascension: n });
       return campfireHealAmount(content, { ...run, hp: 1 });
     };
     expect(rest(4)).toBe(Math.floor(HP_GUERREIRO * 0.3));
-    expect(rest(5)).toBe(Math.floor(HP_GUERREIRO * 0.25));
-    expect(rest(8)).toBe(Math.floor(createRun(content, { seed: 1, character: "guerreiro", ascension: 8 }).maxHp * 0.25));
+    expect(rest(5)).toBe(Math.floor(HP_GUERREIRO * 0.15));
+    expect(rest(8)).toBe(Math.floor(createRun(content, { seed: 1, character: "guerreiro", ascension: 8 }).maxHp * 0.15));
   });
 
-  it("nível 6: 35% menos ouro nas recompensas (sem mudar o resto do sorteio) e a run começa com 70% da vida", () => {
+  it("nível 6: 35% menos ouro nas recompensas (sem mudar o resto do sorteio) e a vida inicial cai mais 20%", () => {
     const win = (n: number) => {
       const run = createRun(content, { seed: 9, character: "guerreiro", ascension: n });
       const inCombat = enterRoom(content, run, run.map.floors[0]!.findIndex((r) => r.type === "combat"));
@@ -252,16 +252,16 @@ describe("Ascensão", () => {
     expect(cut.reward!.gold).toBeLessThan(base.reward!.gold);
     expect(win(5).reward!.gold).toBe(base.reward!.gold);
     const r6 = createRun(content, { seed: 1, character: "guerreiro", ascension: 6 });
-    expect(r6.hp).toBe(Math.floor(r6.maxHp * A6_VIDA + 1e-9));
-    expect(createRun(content, { seed: 1, character: "guerreiro", ascension: 5 }).hp).toBe(HP_GUERREIRO);
+    expect(r6.hp).toBe(Math.floor(r6.maxHp * A5_VIDA * A6_VIDA + 1e-9));
+    expect(createRun(content, { seed: 1, character: "guerreiro", ascension: 4 }).hp).toBe(HP_GUERREIRO);
   });
 
-  it("nível 8: vida máxima −20%", () => {
+  it("nível 8: vida máxima −5%", () => {
     for (const [character, maxHp] of [["guerreiro", HP_GUERREIRO], ["mago", content.characters["mago"]!.maxHp]] as const) {
       expect(createRun(content, { seed: 1, character, ascension: 7 }).maxHp).toBe(maxHp);
       const run = createRun(content, { seed: 1, character, ascension: 8 });
       expect(run.maxHp).toBe(Math.floor(maxHp * A8_VIDA + 1e-9));
-      expect(run.hp).toBe(Math.floor(run.maxHp * A6_VIDA + 1e-9)); // o A6 já faz começar com 70%
+      expect(run.hp).toBe(Math.floor(run.maxHp * A5_VIDA * A6_VIDA + 1e-9)); // o A5 e o A6 já cortam a vida inicial
     }
   });
 
