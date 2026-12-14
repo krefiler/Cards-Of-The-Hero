@@ -359,14 +359,28 @@ export function finishCombat(content: Content, run: RunState, combat: CombatStat
   // Ordem fixa de sorteios (ouro, cartas, poção): a mesma semente dá sempre a mesma recompensa.
   const cards = rollCards(content, r, kind, content.run.choices + (fight?.extraCards ?? 0));
   const potion = rollPotion(content, r, kind);
-  // Elite: 1 relíquia para pegar (o sorteio vem por último, então não muda as outras recompensas; pegar ou não não mexe no sorteio).
+  // Elite: 1 relíquia para pegar, nas primeiras elites do ato sempre e nas seguintes com chance (`eliteRelic`). O sorteio vem por último, então não muda as outras recompensas; pegar ou não não mexe no sorteio.
   // Chefe de um ato: 1 relíquia de chefe (com custo), sorteada também por último.
   const bossPool = kind === "boss" ? bossRelicPool(content, r) : [];
-  const relic = kind === "elite" ? pickWeighted(r.rng, relicPool(content, r), content.run.relicRarityWeights.elite)?.id ?? null
+  let relic = kind === "elite" ? pickWeighted(r.rng, relicPool(content, r), content.run.relicRarityWeights.elite)?.id ?? null
     : bossPool.length > 0 ? bossPool[nextInt(r.rng, bossPool.length)]!.id : null;
+  if (kind === "elite" && relic && !eliteOffersRelic(content, r)) relic = null;
   r.reward = { gold, cards, resolved: false, picked: null, potion, potionTaken: false, relic, ...(relic ? { relicTaken: false } : {}) };
   r.phase = "reward";
   return r;
+}
+
+/**
+ * A elite que acabou de ser vencida oferece relíquia? As primeiras `guaranteedPerAct` elites do ato (contadas no caminho do ato, a atual inclusa)
+ * sempre; as seguintes, com chance `chance` (um sorteio a mais, depois da relíquia, para não mudar as outras recompensas).
+ */
+function eliteOffersRelic(content: Content, r: RunState): boolean {
+  const cfg = content.run.eliteRelic;
+  if (!cfg) return true;
+  const elitesNoAto = r.path.filter((q) => r.map.floors[q.floor - 1]?.[q.index]?.type === "elite").length;
+  if (elitesNoAto <= cfg.guaranteedPerAct) return true;
+  if (cfg.chance >= 1) return true;
+  return nextFloat(r.rng) < cfg.chance;
 }
 
 // ---------- Recompensa ----------

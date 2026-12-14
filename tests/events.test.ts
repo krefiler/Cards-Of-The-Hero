@@ -425,6 +425,8 @@ describe("validação dos dados dos eventos", () => {
     expect(bad((r) => { r.acts[0]!.eventRooms = { fromFloor: 2, min: 5, max: 4 }; })).toThrow(/eventRooms.min\/max/);
     expect(bad((r) => { r.acts[1]!.treasure = { fromFloor: 4, min: 0, max: 2 }; })).toThrow(/ato 2: no máximo 1 tesouro/);
     expect(bad((r) => { r.run.treasure.goldChance = 1; })).toThrow(/goldChance/);
+    expect(bad((r) => { r.run.eliteRelic = { guaranteedPerAct: -1, chance: 0.25 }; })).toThrow(/guaranteedPerAct/);
+    expect(bad((r) => { r.run.eliteRelic = { guaranteedPerAct: 1, chance: 1.5 }; })).toThrow(/eliteRelic.chance/);
     expect(bad((r) => { r.run.actHeal = 0; })).toThrow(/actHeal/);
   });
 });
@@ -440,7 +442,7 @@ describe("sala de tesouro", () => {
     expect(next.treasure).toEqual({ opened: false, gold: 0, relic: null });
   });
 
-  it("abrir: 60% de 40 a 60 de ouro, 40% de uma relíquia comum", () => {
+  it("abrir: 80% de 40 a 60 de ouro, 20% de uma relíquia comum", () => {
     let gold = 0, relic = 0;
     const N = 500;
     for (let seed = 1; seed <= N; seed++) {
@@ -463,8 +465,9 @@ describe("sala de tesouro", () => {
         expect(next.gold).toBe(99 + next.treasure!.gold);
       }
     }
-    expect(gold / N).toBeGreaterThan(0.52);
-    expect(gold / N).toBeLessThan(0.68);
+    expect(gold / N).toBeGreaterThan(0.74);
+    expect(gold / N).toBeLessThan(0.86);
+    expect(relic).toBeGreaterThan(0);
     expect(gold + relic).toBe(N);
   });
 

@@ -381,6 +381,47 @@ describe("relíquia de elite", () => {
     expect(after.relics).toHaveLength(Object.keys(content.relics).length);
   });
 
+  /** Vence a elite do mapa com `anteriores` elites já vencidas no ato (o caminho do ato ganha essas salas antes da atual). */
+  function winEliteAfter(seed: number, anteriores: number): RunState {
+    const run = newRun(seed);
+    const room = run.map.floors.flat().find((n) => n.type === "elite")!;
+    const pos = { floor: room.floor, index: room.index };
+    const before: RunState = { ...run, position: pos, path: [...Array.from({ length: anteriores }, () => pos), pos], phase: "combat" };
+    const s = createCombat(content, { seed: 1, character: "guerreiro", encounter: room.encounter! }).state;
+    return finishCombat(content, before, { ...s, phase: "won" });
+  }
+
+  it("os dados: a 1ª elite de cada ato sempre dá relíquia, as seguintes 25%", () => {
+    expect(content.run.eliteRelic).toEqual({ guaranteedPerAct: 1, chance: 0.25 });
+  });
+
+  it("a 2ª elite do ato (e as seguintes) oferece relíquia só às vezes (cerca de 25%)", () => {
+    for (const anteriores of [1, 2]) {
+      let com = 0;
+      const N = 400;
+      for (let seed = 1; seed <= N; seed++) {
+        const after = winEliteAfter(seed, anteriores);
+        expect(after.reward!.cards.length).toBeGreaterThan(0); // o resto da recompensa continua
+        if (after.reward!.relic) { com++; expect(after.reward!.relicTaken).toBe(false); }
+        else expect(relicPending(after.reward)).toBe(false);
+        expect(winEliteAfter(seed, anteriores).reward).toEqual(after.reward); // a mesma semente dá o mesmo resultado
+      }
+      expect(com / N).toBeGreaterThan(0.18);
+      expect(com / N).toBeLessThan(0.32);
+    }
+  });
+
+  it("sem a chance, a 2ª elite não dá; a regra vale por ato (o caminho recomeça no ato seguinte)", () => {
+    const semChance = buildContent({ ...rawContent, run: { ...rawContent.run, eliteRelic: { guaranteedPerAct: 1, chance: 0 } } });
+    const run = createRun(semChance, { seed: 5, character: "guerreiro" });
+    const room = run.map.floors.flat().find((n) => n.type === "elite")!;
+    const pos = { floor: room.floor, index: room.index };
+    const s = createCombat(semChance, { seed: 1, character: "guerreiro", encounter: room.encounter! }).state;
+    const won: CombatState = { ...s, phase: "won" };
+    expect(finishCombat(semChance, { ...run, position: pos, path: [pos, pos], phase: "combat" }, won).reward!.relic).toBeNull();
+    expect(finishCombat(semChance, { ...run, position: pos, path: [pos], phase: "combat" }, won).reward!.relic).not.toBeNull();
+  });
+
   it("combate comum não dá relíquia; chefe oferece uma de chefe (só entra ao pegar)", () => {
     for (const type of ["combat", "boss"] as const) {
       const run = newRun(2);

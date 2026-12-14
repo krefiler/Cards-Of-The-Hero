@@ -579,6 +579,10 @@ function validateRun(content: Content): void {
   check(t.goldChance > 0 && t.goldChance < 1, "run: treasure.goldChance inválido");
   check(isInt(t.gold[0]) && isInt(t.gold[1]) && t.gold[0] >= 0 && t.gold[0] <= t.gold[1], "run: faixa de ouro do tesouro inválida");
   check(["common", "uncommon", "rare"].includes(t.relicRarity), "run: treasure.relicRarity inválida");
+  if (r.eliteRelic) {
+    check(isInt(r.eliteRelic.guaranteedPerAct) && r.eliteRelic.guaranteedPerAct >= 0, "run: eliteRelic.guaranteedPerAct inválido");
+    check(r.eliteRelic.chance >= 0 && r.eliteRelic.chance <= 1, "run: eliteRelic.chance inválida");
+  }
   for (const kind of ["normal", "elite", "boss"] as const) {
     const w = r.rarityWeights[kind];
     check(w.common >= 0 && w.uncommon >= 0 && w.rare >= 0 && w.common + w.uncommon + w.rare > 0, `run: pesos de raridade inválidos (${kind})`);

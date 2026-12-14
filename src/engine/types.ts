@@ -483,6 +483,11 @@ export interface RunConfig {
   potionRarityWeights: Record<PoolRarity, number>;
   /** Pesos de raridade das relíquias sorteadas (elite e loja). */
   relicRarityWeights: { elite: Record<PoolRarity, number>; shop: Record<PoolRarity, number> };
+  /**
+   * Relíquia de elite: as primeiras `guaranteedPerAct` elites vencidas em cada ato sempre oferecem uma; as seguintes, com chance `chance` (0 a 1).
+   * Sem o campo, toda elite oferece.
+   */
+  eliteRelic?: { guaranteedPerAct: number; chance: number };
   shop: ShopConfig;
   /** Fração da vida máxima curada ao vencer o chefe de um ato (a passagem para o próximo). */
   actHeal: number;

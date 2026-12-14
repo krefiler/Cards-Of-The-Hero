@@ -29,6 +29,10 @@
     "uncommon": 25,
     "rare": 10
   },
+  "eliteRelic": {
+    "guaranteedPerAct": 1,
+    "chance": 0.25
+  },
   "relicRarityWeights": {
     "elite": {
       "common": 50,
@@ -86,7 +90,7 @@
   },
   "actHeal": 0.3,
   "treasure": {
-    "goldChance": 0.6,
+    "goldChance": 0.8,
     "gold": [
       40,
       60

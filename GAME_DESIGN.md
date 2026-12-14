@@ -28,7 +28,7 @@ Uma run tem 3 atos, e cada ato é um mapa gerado aleatoriamente, com caminhos qu
 | Sala | O que acontece | Pontos de projeto |
 | --- | --- | --- |
 | Combate normal | Luta contra um grupo de inimigos comuns | Mais frequente. Dá ouro, 3 cartas para escolher e, às vezes, poção |
-| Elite | Luta mais difícil | Sempre dá pelo menos uma relíquia. É a aposta de risco do mapa |
+| Elite | Luta mais difícil | A 1ª elite de cada ato sempre dá relíquia; as seguintes, 25% das vezes. É a aposta de risco do mapa |
 | Descanso (fogueira) | Recuperar cerca de 30% da vida ou melhorar uma carta | Vida e força competem entre si |
 | Loja (mercador) | Comprar cartas, relíquias e poções, ou pagar para remover uma carta | Onde o ouro vira baralho melhor |
 | Evento (?) | Situação aleatória com escolhas, quase sempre com custo | O conteúdo fica oculto até entrar |
@@ -474,7 +474,7 @@ O jogador começa a run com 99 de ouro. Os preços variam um pouco ao acaso, den
 
 Conteúdo original para a etapa 7. Os números são ponto de partida.
 
-**Salas novas no mapa.** Evento (?): a partir do andar 2, de 3 a 4 por mapa. Tesouro: a partir do andar 4, no máximo 1 por mapa. Quando o jogador abre um baú, 60% das vezes recebe de 40 a 60 de ouro e 40% das vezes uma relíquia comum.
+**Salas novas no mapa.** Evento (?): a partir do andar 2, de 3 a 4 por mapa. Tesouro: a partir do andar 4, no máximo 1 por mapa. Quando o jogador abre um baú, 80% das vezes recebe de 40 a 60 de ouro e 20% das vezes uma relíquia comum.
 
 **Cartas de maldição (3).** Entram no baralho pela vida e só saem removendo na loja ou por eventos.
 
