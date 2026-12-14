@@ -202,7 +202,7 @@ describe("perfil editado à mão", () => {
     app.pressTitle(1);
     app.keyDown("1");
     app.keyDown("Enter");
-    expect(app.run.maxHp).toBe(C.characters["guerreiro"]!.maxHp + 1); // Guerreiro + Corpo Forte (os talentos do perfil são do Mago)
+    expect(app.run.maxHp).toBe(C.characters["guerreiro"]!.maxHp + 2); // Guerreiro + Corpo Forte (os talentos do perfil são do Mago)
     expect(restoreRun(C, store.getItem(SAVE_KEY)!).ok).toBe(true);
   });
 });

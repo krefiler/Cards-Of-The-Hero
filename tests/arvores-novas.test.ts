@@ -118,9 +118,9 @@ describe("Alquimista", () => {
   });
   it("Detonação Forte (+3), Laboratório Seguro (6 de bloqueio, 1 vez por combate) e Resíduo Instável", () => {
     const det = (ids: string[]) => { const s = fresh(AQ, ids); s.instabilidade = 4; return jogar(s, "frasco-arremessado"); };
-    expect(dano(det(["aq-detonacao-forte"]).state, 1)).toBe(dano(det([]).state, 1) + 2);
+    expect(dano(det(["aq-detonacao-forte"]).state, 1)).toBe(dano(det([]).state, 1) + 3);
     const lab = det(["aq-laboratorio-seguro"]);
-    expect(blocoEm(lab)).toBe(3);
+    expect(blocoEm(lab)).toBe(6);
     const s2 = { ...lab.state, hand: [] }; s2.instabilidade = 4;
     expect(blocoEm(jogar(s2, "frasco-arremessado"))).toBe(0);
     expect(det([]).state.instabilidade).toBe(0);
@@ -157,16 +157,16 @@ describe("Alquimista", () => {
   });
   it("Mão Leve: a 1ª Poção do turno dá 2 de bloqueio (só a 1ª)", () => {
     const a = jogar(fresh(AQ, ["aq-mao-leve"]), "frasco-arremessado");
-    expect(blocoEm(a)).toBe(1);
+    expect(blocoEm(a)).toBe(2);
     expect(blocoEm(jogar({ ...a.state, hand: [] }, "frasco-arremessado"))).toBe(0);
   });
   it("Mestre Boticário: +3 uma vez só, mesmo com o Catalisador dobrando a Poção", () => {
     const d = (ids: string[]) => { const s = fresh(AQ, ids); s.player.statuses["catalyst"] = 1; return dano(jogar(s, "frasco-arremessado").state); };
-    expect(d(["aq-mestre-boticario"])).toBe(d([]) + 1);
+    expect(d(["aq-mestre-boticario"])).toBe(d([]) + 2);
   });
   it("Bolsa de Ervas: cura 3 ao vencer o combate", () => {
     const fim = (ids: string[]) => { const s = fresh(AQ, ids); s.enemies.forEach((e) => { e.hp = 1; }); s.player.hp = 50; return jogar(s, "garrafa-incendiaria").state.player.hp; };
-    expect(fim(["aq-bolsa-de-ervas"])).toBe(fim([]) + 1);
+    expect(fim(["aq-bolsa-de-ervas"])).toBe(fim([]) + 2);
   });
   it("trava: Destilação Rápida soma Instabilidade, mas Destilar continua comprando só 1", () => {
     const a = jogar(fresh(AQ, ["aq-destilacao-rapida"]), "destilar");
@@ -187,21 +187,21 @@ describe("Espadachim", () => {
   });
   it("Guarda Fluida: no fim do turno, bloqueio igual ao Combo (até 5); Vigília: 4 sem atacar", () => {
     const fim = (ids: string[], combo: number) => { const s = fresh(ES, ids); s.combo = combo; return blocoEm(endTurn(C, s)); };
-    expect(fim(["es-guarda-fluida"], 3)).toBe(fim([], 3) + 2);
-    expect(fim(["es-guarda-fluida"], 9)).toBe(fim([], 9) + 2);
-    expect(fim(["es-vigilia"], 0)).toBe(fim([], 0) + 2);
+    expect(fim(["es-guarda-fluida"], 3)).toBe(fim([], 3) + 3);
+    expect(fim(["es-guarda-fluida"], 9)).toBe(fim([], 9) + 4);
+    expect(fim(["es-vigilia"], 0)).toBe(fim([], 0) + 3);
   });
   it("Golpe de Mestre: com Combo 5 (contando esta carta) cada golpe causa +3", () => {
     const d = (ids: string[], combo: number) => { const s = fresh(ES, ids); s.combo = combo; return dano(jogar(s, "estocada-rapida").state); };
-    expect(d(["es-golpe-de-mestre"], 4)).toBe(d([], 4) + 2);
+    expect(d(["es-golpe-de-mestre"], 4)).toBe(d([], 4) + 3);
     expect(d(["es-golpe-de-mestre"], 2)).toBe(d([], 2));
   });
   it("Postura de Duelo (+2 com 15 de bloqueio) e Lâmina Defensiva (1 de bloqueio por ataque, até 3)", () => {
     const d = (ids: string[]) => { const s = fresh(ES, ids); s.player.block = 15; return dano(jogar(s, "estocada-rapida").state); };
-    expect(d(["es-postura-de-duelo"])).toBe(d([]) + 1);
+    expect(d(["es-postura-de-duelo"])).toBe(d([]) + 2);
     let s = withHand(fresh(ES, ["es-lamina-defensiva"]), Array(5).fill("estocada-rapida"), 0);
     for (let i = 0; i < 5; i++) s = playCard(C, s, 0, 0).state;
-    expect(s.player.block).toBe(2);
+    expect(s.player.block).toBe(3);
   });
   it("Fluxo Arcano: o 1º ataque do turno dá 1 de Carga (só o 1º)", () => {
     let s = withHand(fresh(ES, ["es-fluxo-arcano"]), ["estocada-rapida", "estocada-rapida"], 0);
@@ -219,14 +219,14 @@ describe("Espadachim", () => {
     const perda = (ids: string[]) => danoNoHeroi(endTurn(C, golpe(fresh(ES, ids))));
     expect(perda(["es-aparar"])).toBe(perda([]) - 1);
     const rip = golpe(fresh(ES, ["es-riposta"])); rip.player.block = 10;
-    expect(dano(endTurn(C, rip).state)).toBe(1);
+    expect(dano(endTurn(C, rip).state)).toBe(2);
     const a = jogar(fresh(ES, ["es-guarda-ativa"]), "guarda");
     expect(blocoEm(a)).toBe(blocoEm(jogar(fresh(ES), "guarda")) + 2);
     expect(blocoEm(jogar({ ...a.state, hand: [] }, "guarda"))).toBe(blocoEm(jogar(fresh(ES), "guarda")));
     const g = fresh(ES, ["es-guarda-eterna"]); g.player.block = 12;
-    expect(endTurn(C, g).state.player.block).toBe(1);
+    expect(endTurn(C, g).state.player.block).toBe(2);
     const ret = (ids: string[]) => jogar(fresh(ES, ids), "contra-ataque").state.player.statuses["retaliate"];
-    expect(ret(["es-contra-ataque-duro"])).toBe(ret([])! + 1);
+    expect(ret(["es-contra-ataque-duro"])).toBe(ret([])! + 3);
   });
 });
 
@@ -271,12 +271,12 @@ describe("Bruxa Astral", () => {
   });
   it("Minguante Firme (8 de bloqueio) e Noite Eterna (o bônus também na Crescente)", () => {
     const fim = (ids: string[], fase: number) => { const s = fresh(BA, ids); s.fase = fase; return blocoEm(endTurn(C, s)); };
-    expect(fim(["ba-minguante-firme"], MINGUANTE)).toBe(fim([], MINGUANTE) + 2);
+    expect(fim(["ba-minguante-firme"], MINGUANTE)).toBe(fim([], MINGUANTE) + 3);
     expect(fim(["ba-noite-eterna"], CRESCENTE)).toBe(fim([], CRESCENTE) + 5);
   });
   it("Sombra Lunar: na Minguante o 1º golpe do turno inimigo causa 3 a menos", () => {
     const perda = (ids: string[]) => { const s = golpe(fresh(BA, ids)); s.fase = MINGUANTE; return danoNoHeroi(endTurn(C, s)); };
-    expect(perda(["ba-sombra-lunar"])).toBe(perda([]) - 2);
+    expect(perda(["ba-sombra-lunar"])).toBe(perda([]) - 3);
   });
   it("Véu da Noite: na Minguante até 6 de bloqueio passa para o turno seguinte", () => {
     const s = fresh(BA, ["ba-veu-da-noite"]); s.fase = MINGUANTE; s.player.block = 20;

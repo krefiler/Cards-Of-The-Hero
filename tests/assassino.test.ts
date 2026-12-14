@@ -289,7 +289,7 @@ describe("árvore de talentos", () => {
 
   it("Corte Firme, Fio Afiado, Veia Exposta e Senhor da Noite", () => {
     expect(jogar(fresh({ ids: ["corte-firme"] }), "corte-profundo").state.enemies[0]!.statuses["bleed"]).toBe(4);
-    expect(jogar(fresh({ ids: ["fio-afiado"] }), "golpe-de-adaga").state.enemies[0]!.hp).toBe(999 - 8); // +1 por golpe
+    expect(jogar(fresh({ ids: ["fio-afiado"] }), "golpe-de-adaga").state.enemies[0]!.hp).toBe(999 - 10); // +2 por golpe
     expect(jogar(st(fresh({ ids: ["veia-exposta"] }), 0, "bleed", 1), "adaga-arremessada").state.enemies[0]!.hp).toBe(999 - 4 - 1 - 1);
     const noite = jogar(st(fresh({ ids: ["senhor-da-noite"] }), "player", "umbra", 1), "adaga-arremessada").state;
     expect(noite.player.statuses["umbra"]).toBe(1);

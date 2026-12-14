@@ -92,7 +92,7 @@ describe("talentos do Guardião: tronco", () => {
       const p = createProfile();
       p.xp[GD] = total;
       p.talents[GD] = { "pele-de-casca": n };
-      expect(createRun(C, { seed: 1, character: GD, modifiers: activeModifiers(C, p, GD) }).maxHp).toBe(base + 1 * n);
+      expect(createRun(C, { seed: 1, character: GD, modifiers: activeModifiers(C, p, GD) }).maxHp).toBe(base + 3 * n);
     }
   });
 
@@ -106,7 +106,7 @@ describe("talentos do Guardião: tronco", () => {
 describe("talentos do Guardião: Bosque", () => {
   it("Semente Forte: o Cogumelo da Semente Ancestral surge com +4 de vida", () => {
     const vida = (ids: string[]) => fresh(ids, { relics: ["semente-ancestral"] }).allies[0]!.maxHp;
-    expect(vida(["semente-forte"])).toBe(vida([]) + 1);
+    expect(vida(["semente-forte"])).toBe(vida([]) + 4);
   });
 
   it("Primeiro Broto: o 1º aliado de cada combate cresce na hora", () => {
@@ -131,7 +131,7 @@ describe("talentos do Guardião: Bosque", () => {
 
   it("Musgo Leal: Guardião de Musgo surge com +2 de vida", () => {
     const v = (ids: string[]) => { const s = fresh(ids); return novo(jogar(s, "guardiao-de-musgo").state, s).maxHp; };
-    expect(v(["musgo-leal"])).toBe(v([]) + 1);
+    expect(v(["musgo-leal"])).toBe(v([]) + 2);
   });
 
   it("Esporos Rápidos: o 1º Esporos Aliados de cada combate custa 1 a menos", () => {
@@ -156,7 +156,7 @@ describe("talentos do Guardião: Bosque", () => {
 
   it("Bosque Denso: com o campo cheio, invocar fortalece o mais fraco em +6 de vida", () => {
     const cheio = (ids: string[]) => { const s = fresh(ids, { allies: [cog(50), cog(51), cog(52)] }); return jogar(s, "brotar").state.allies.reduce((a, x) => a + x.maxHp, 0); };
-    expect(cheio(["bosque-denso"])).toBe(cheio([]) + 1); // +4 de vida em vez de +3
+    expect(cheio(["bosque-denso"])).toBe(cheio([]) + 3); // +6 de vida em vez de +3
   });
 
   it("Renovo: o 1º aliado que morre volta como Cogumelo Aliado no turno seguinte", () => {
@@ -190,14 +190,14 @@ describe("talentos do Guardião: Bosque", () => {
 
 describe("talentos do Guardião: Casca", () => {
   it("Casca Grossa, Musgo Denso e Espinhos Afiados: +2 e +3 de bloqueio, +2 Espinhos", () => {
-    expect(jogar(fresh(["casca-grossa"]), "casca").state.player.block).toBe(jogar(fresh(), "casca").state.player.block + 1);
-    expect(jogar(fresh(["musgo-denso"]), "pele-de-musgo").state.player.block).toBe(jogar(fresh(), "pele-de-musgo").state.player.block + 1);
+    expect(jogar(fresh(["casca-grossa"]), "casca").state.player.block).toBe(jogar(fresh(), "casca").state.player.block + 2);
+    expect(jogar(fresh(["musgo-denso"]), "pele-de-musgo").state.player.block).toBe(jogar(fresh(), "pele-de-musgo").state.player.block + 3);
     const e = (ids: string[]) => jogar(fresh(ids), "escudo-de-espinhos").state.player.statuses["thorns"] ?? 0;
-    expect(e(["espinhos-afiados"])).toBe(e([]) + 1);
+    expect(e(["espinhos-afiados"])).toBe(e([]) + 2);
   });
 
   it("Casca Antiga: começa o combate com 5 de bloqueio", () => {
-    expect(fresh(["casca-antiga"]).player.block).toBe(fresh().player.block + 2);
+    expect(fresh(["casca-antiga"]).player.block).toBe(fresh().player.block + 5);
   });
 
   it("Seiva Protetora: aliado com Provocação recebe 1 de dano a menos por golpe", () => {
@@ -220,12 +220,12 @@ describe("talentos do Guardião: Casca", () => {
 
   it("Espinheiro: Raiz Espinhosa surge com +2 Espinhos", () => {
     const t = (ids: string[]) => { const s = fresh(ids); return novo(jogar(s, "brotar").state, s).thorns; };
-    expect(t(["espinheiro"])).toBe(t([]) + 1);
+    expect(t(["espinheiro"])).toBe(t([]) + 2);
   });
 
   it("Raízes Seguras: Raízes Profundas dá no mínimo 9 de bloqueio", () => {
     expect(jogar(fresh(), "raizes-profundas").state.player.block).toBe(6);
-    expect(jogar(fresh(["raizes-seguras"]), "raizes-profundas").state.player.block).toBe(6);
+    expect(jogar(fresh(["raizes-seguras"]), "raizes-profundas").state.player.block).toBe(9);
     expect(jogar(fresh(["raizes-seguras"], { allies: [cog(50), cog(51), cog(52)] }), "raizes-profundas").state.player.block).toBe(18); // o mínimo não corta o que já passa
   });
 
@@ -275,8 +275,8 @@ describe("talentos do Guardião: Casca", () => {
   it("Coração de Carvalho: até 5 de bloqueio passa para o turno seguinte", () => {
     const t = (ids: string[]) => endTurn(C, jogar(fresh(ids), "barreira-viva").state).state.player.block;
     expect(t([])).toBe(0);
-    expect(t(["coracao-de-carvalho"])).toBe(2);
-    expect(endTurn(C, jogar(fresh(["coracao-de-carvalho"]), "casca").state).state.player.block).toBe(Math.min(2, jogar(fresh(), "casca").state.player.block));
+    expect(t(["coracao-de-carvalho"])).toBe(5);
+    expect(endTurn(C, jogar(fresh(["coracao-de-carvalho"]), "casca").state).state.player.block).toBe(Math.min(5, jogar(fresh(), "casca").state.player.block));
     expect(endTurn(C, fresh(["coracao-de-carvalho"])).state.player.block).toBe(0); // sem bloqueio, nada passa
   });
 });
@@ -284,12 +284,12 @@ describe("talentos do Guardião: Casca", () => {
 describe("talentos do Guardião: Raízes", () => {
   it("Cajado Firme: Golpe de Cajado causa +2 de dano", () => {
     const d = (ids: string[]) => 999 - jogar(fresh(ids), "golpe-de-cajado", 3, 0).state.enemies[0]!.hp;
-    expect(d(["cajado-firme"])).toBe(d([]) + 1);
+    expect(d(["cajado-firme"])).toBe(d([]) + 2);
   });
 
   it("Lanças Profundas: Lanças de Raiz causa +2 de dano", () => {
     const d = (ids: string[]) => 999 - jogar(fresh(ids), "lancas-de-raiz", 3, 0).state.enemies[0]!.hp;
-    expect(d(["lancas-profundas"])).toBe(d([]) + 1);
+    expect(d(["lancas-profundas"])).toBe(d([]) + 2);
   });
 
   it("Chicote Longo: Chicote de Vinha causa +1 de dano por aliado", () => {
@@ -309,7 +309,7 @@ describe("talentos do Guardião: Raízes", () => {
 
   it("Chuva Densa: Chuva de Folhas causa +3 de dano", () => {
     const d = (ids: string[]) => 1998 - vidaInimigos(jogar(fresh(ids), "chuva-de-folhas").state);
-    expect(d(["chuva-densa"])).toBe(d([]) + 2);
+    expect(d(["chuva-densa"])).toBe(d([]) + 6);
   });
 
   it("Esporos Densos: Esporos Paralisantes aplica +1 Fraco", () => {
@@ -319,7 +319,7 @@ describe("talentos do Guardião: Raízes", () => {
 
   it("Ordem Feroz: na Ordem da Floresta os aliados atacam com +2 de ataque", () => {
     const d = (ids: string[]) => 1998 - vidaInimigos(jogar(fresh(ids, { allies: [cog(50), cog(51)] }), "ordem-da-floresta").state);
-    expect(d(["ordem-feroz"])).toBe(d([]) + 2);
+    expect(d(["ordem-feroz"])).toBe(d([]) + 4);
   });
 
   it("Raízes Famintas: inimigos enraizados recebem +1 de dano dos aliados", () => {
@@ -355,7 +355,7 @@ describe("talentos do Guardião: Raízes", () => {
   it("Raiz do Mundo: sempre que você aplica Enraizamento a um inimigo, causa 3 de dano a ele", () => {
     const hp = (ids: string[]) => jogar(fresh(ids), "lancas-de-raiz", 3, 0).state.enemies[0]!;
     const com = hp(["raiz-do-mundo"]), sem = hp([]);
-    expect(sem.hp - com.hp).toBe(1);
+    expect(sem.hp - com.hp).toBe(3);
     expect(com.statuses["rooted"]).toBe(sem.statuses["rooted"]);
     // Sem Enraizamento aplicado (ou sem o talento), nada de dano extra; nada acontece no início do combate.
     const novo = createCombat(C, { seed: 5, character: GD, encounter: "dupla-de-goblins", modifiers: mods("raiz-do-mundo") }).state;
