@@ -280,7 +280,7 @@
       "id": "gu-reflexo-de-escudo",
       "character": "guerreiro",
       "name": "Reflexo de Escudo",
-      "description": "O 1º golpe de cada turno inimigo causa 1 a menos.",
+      "description": "O 1º golpe de cada turno inimigo causa 2 a menos.",
       "costs": [
         2
       ],
@@ -299,7 +299,7 @@
       "id": "gu-fortaleza-viva",
       "character": "guerreiro",
       "name": "Fortaleza Viva",
-      "description": "No fim do turno, até 2 de bloqueio passa para o turno seguinte.",
+      "description": "No fim do turno, até 3 de bloqueio passa para o turno seguinte.",
       "costs": [
         3
       ],
@@ -760,7 +760,7 @@
       "id": "gu-berserker",
       "character": "guerreiro",
       "name": "Berserker",
-      "description": "O 1º ataque que gasta Fúria em cada turno ímpar custa 1 a menos.",
+      "description": "O 1º ataque que gasta Fúria em cada turno custa 1 a menos.",
       "costs": [
         3
       ],
@@ -2504,7 +2504,7 @@
       "id": "ba-lua-nascente",
       "character": "bruxa_astral",
       "name": "Lua Nascente",
-      "description": "Ao entrar na Lua Crescente, ganhe 1 de energia (1 vez por turno, até 3 por combate).",
+      "description": "Ao entrar na Lua Crescente, ganhe 1 de energia (1 vez por turno).",
       "costs": [
         3
       ],
@@ -2733,7 +2733,7 @@
       "id": "ba-lua-de-sangue",
       "character": "bruxa_astral",
       "name": "Lua de Sangue",
-      "description": "Ao entrar na Lua Cheia, cause 3 de dano a todos os inimigos.",
+      "description": "Ao entrar na Lua Cheia, cause 5 de dano a todos os inimigos.",
       "costs": [
         3
       ],
@@ -2943,7 +2943,7 @@
       "id": "ba-veu-da-noite",
       "character": "bruxa_astral",
       "name": "Véu da Noite",
-      "description": "No fim do turno na Lua Minguante, até 3 de bloqueio passa para o turno seguinte.",
+      "description": "No fim do turno na Lua Minguante, até 6 de bloqueio passa para o turno seguinte.",
       "costs": [
         2
       ],
@@ -3468,7 +3468,7 @@
       "id": "ceifa-eterna",
       "character": "necromante",
       "name": "Ceifa Eterna",
-      "description": "A cada 6 Almas gastas, ganha 1 de energia.",
+      "description": "A cada 4 Almas gastas, ganha 1 de energia.",
       "costs": [
         3
       ],
@@ -3679,7 +3679,7 @@
       "id": "limiar",
       "character": "necromante",
       "name": "Limiar",
-      "description": "Abaixo da metade da vida, seus ataques causam +1 de dano.",
+      "description": "Abaixo da metade da vida, seus ataques causam +2 de dano.",
       "costs": [
         2
       ],
@@ -3717,7 +3717,7 @@
       "id": "coracao-negro",
       "character": "necromante",
       "name": "Coração Negro",
-      "description": "A vida perdida por Sangue vira bloqueio, até 5 por turno.",
+      "description": "A vida perdida por Sangue vira bloqueio, até 10 por turno.",
       "costs": [
         3
       ],
@@ -4968,7 +4968,7 @@
       "id": "as-senhor-da-noite",
       "character": "assassino",
       "name": "Senhor da Noite",
-      "description": "O 1º ataque com Sombra de cada turno ímpar não consome a Sombra.",
+      "description": "O 1º ataque com Sombra de cada turno não consome a Sombra.",
       "costs": [
         3
       ],
@@ -5199,7 +5199,7 @@
       "id": "as-mil-laminas",
       "character": "assassino",
       "name": "Mil Lâminas",
-      "description": "A cada 4 ataques jogados no turno, ganhe 1 de energia (só nos turnos ímpares).",
+      "description": "A cada 4 ataques jogados no turno, ganhe 1 de energia (no máximo 1 por turno).",
       "costs": [
         3
       ],
@@ -5706,7 +5706,7 @@
       "id": "el-olho-de-falcao",
       "character": "elfa",
       "name": "Olho de Falcão",
-      "description": "Depois de gastar Mira, mantém um terço dela (para baixo).",
+      "description": "Depois de gastar Mira, mantém metade dela (para baixo).",
       "costs": [
         3
       ],
@@ -5937,7 +5937,7 @@
       "id": "el-ceu-de-flechas",
       "character": "elfa",
       "name": "Céu de Flechas",
-      "description": "No fim do turno, se jogou 3 ou mais ataques, causa 3 de dano a todos os inimigos.",
+      "description": "No fim do turno, se jogou 3 ou mais ataques, causa 6 de dano a todos os inimigos.",
       "costs": [
         3
       ],
@@ -6680,7 +6680,7 @@
       "id": "mg-tempestade-viva",
       "character": "mago",
       "name": "Tempestade Viva",
-      "description": "O primeiro Choque consumido em cada turno ímpar não some.",
+      "description": "O primeiro Choque consumido em cada turno não some.",
       "costs": [
         3
       ],

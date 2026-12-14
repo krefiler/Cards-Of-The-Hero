@@ -540,8 +540,8 @@ describe("talentos da Elfa que mexem no motor", () => {
     expect(damages(play(withTalent(withMira(hand(fresh(), ["flecha"]), 4), "tiro-duplo"), 0, 0).events)).toHaveLength(1);
   });
 
-  it("Olho de Falcão: depois de gastar Mira, mantém um terço (para baixo)", () => {
-    expect(mira(play(withTalent(withMira(hand(fresh(), ["flecha"]), 7), "olho-de-falcao"), 0, 0).state)).toBe(2);
+  it("Olho de Falcão: depois de gastar Mira, mantém metade (para baixo)", () => {
+    expect(mira(play(withTalent(withMira(hand(fresh(), ["flecha"]), 7), "olho-de-falcao"), 0, 0).state)).toBe(3);
   });
 
   it("Detonação Forte: +1 por Marca; Sentença e Marca Duradoura deixam Marca depois de detonar", () => {
@@ -600,14 +600,14 @@ describe("talentos da Elfa que mexem no motor", () => {
     expect(damages(r.events).filter((e) => e.amount === 5).map((e) => e.target).sort()).toEqual([0, 1]);
   });
 
-  it("Céu de Flechas: com 3 ou mais ataques no turno, causa 3 de dano a todos no fim", () => {
+  it("Céu de Flechas: com 3 ou mais ataques no turno, causa 6 de dano a todos no fim", () => {
     let s = withTalent(hand(fresh(), ["flecha", "flecha", "flecha"]), "ceu-de-flechas");
     for (let i = 0; i < 3; i++) s = play(s, 0, 0).state;
     const fim = endTurn(C, s);
-    expect(damages(fim.events).filter((e) => e.amount === 3 && typeof e.target === "number").map((e) => e.target).sort()).toEqual([0, 1]);
+    expect(damages(fim.events).filter((e) => e.amount === 6 && typeof e.target === "number").map((e) => e.target).sort()).toEqual([0, 1]);
     let t = withTalent(hand(fresh(), ["flecha", "flecha"]), "ceu-de-flechas");
     for (let i = 0; i < 2; i++) t = play(t, 0, 0).state;
-    expect(damages(endTurn(C, t).events).filter((e) => e.amount === 3 && typeof e.target === "number")).toHaveLength(0);
+    expect(damages(endTurn(C, t).events).filter((e) => e.amount === 6 && typeof e.target === "number")).toHaveLength(0);
   });
 
   it("Rastreadora: ao matar um inimigo marcado, metade da Marca passa a outro", () => {

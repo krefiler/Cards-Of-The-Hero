@@ -72,7 +72,7 @@ export function gastarMira(ctx: Ctx, alvo: EntityRef, golpe: GameAction & { type
   const tem = miraDe(s);
   if (tem <= 0) return nada;
   ctx.cardHits.push("mira");
-  const guarda = talento(s, "olho-de-falcao") > 0 ? Math.floor(tem / 3) : 0;
+  const guarda = talento(s, "olho-de-falcao") > 0 ? Math.floor(tem / 2) : 0;
   if (guarda > 0) s.player.statuses["mira"] = guarda;
   else delete s.player.statuses["mira"];
   ctx.events.push({ type: "status", target: "player", status: "mira", amount: guarda - tem, total: guarda });
@@ -99,7 +99,7 @@ export function fimDoTurnoDaElfa(ctx: Ctx): GameAction[] {
   const retidas = s.hand.filter((c) => ctx.content.cards[c.id]?.keywords?.includes("retain")).length;
   if (retidas > 0) out.push({ type: "applyStatus", target: "player", status: "mira", amount: retidas, source: "player" });
   if (talento(s, "ceu-de-flechas") > 0 && s.stats.attacksThisTurn >= 3) {
-    s.enemies.forEach((e, i) => { if (e.hp > 0) out.push({ type: "damage", source: "player", target: i, amount: 3 }); });
+    s.enemies.forEach((e, i) => { if (e.hp > 0) out.push({ type: "damage", source: "player", target: i, amount: 6 }); });
   }
   return out;
 }

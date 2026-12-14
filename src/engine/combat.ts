@@ -222,7 +222,7 @@ export function playCard(
   }
   // Limiar: abaixo da metade da vida, os ataques causam +2 de dano em cada golpe.
   if (def.type === "attack" && talento(s, "limiar") > 0 && s.player.hp * 2 < s.player.maxHp) {
-    efeitos = efeitos.map((a) => (a.type === "damage" && a.source === "player" ? { ...a, amount: a.amount + 1 } : a));
+    efeitos = efeitos.map((a) => (a.type === "damage" && a.source === "player" ? { ...a, amount: a.amount + 2 } : a));
   }
   // Poção (Alquimista): soma 1 de Instabilidade depois do efeito. Catalisador: a primeira do turno tem o efeito dobrado.
   const pocao = def.keywords?.includes("potion") === true && s.instabilidade !== null;

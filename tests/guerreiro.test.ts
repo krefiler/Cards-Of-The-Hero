@@ -335,8 +335,8 @@ describe("talentos da árvore", () => {
     expect(ar(play(s).state)).toBe(10);
   });
 
-  it("Reflexo de Escudo: o 1º golpe de cada turno inimigo causa 1 a menos", () => {
-    expect(endTurn(C, setup([], { ids: ["reflexo-de-escudo"] })).state.player.hp).toBe(76);
+  it("Reflexo de Escudo: o 1º golpe de cada turno inimigo causa 2 a menos", () => {
+    expect(endTurn(C, setup([], { ids: ["reflexo-de-escudo"] })).state.player.hp).toBe(77);
   });
 
   it("Martelo e Bigorna: +1 de dano a cada 3 de Armadura (até +1)", () => {
@@ -366,9 +366,9 @@ describe("talentos da árvore", () => {
     expect(play(play(s).state).state.player.block).toBe(amt("defesa") + 2 + amt("defesa"));
   });
 
-  it("Fortaleza Viva: até 2 de bloqueio passa para o turno seguinte; Fúria Duradoura cura ao vencer", () => {
+  it("Fortaleza Viva: até 3 de bloqueio passa para o turno seguinte; Fúria Duradoura cura ao vencer", () => {
     const s = endTurn(C, setup([], { block: 9, ids: ["fortaleza-viva"], enemyAction: "escudo-improvisado" })).state;
-    expect(s.player.block).toBe(2);
+    expect(s.player.block).toBe(3);
     const v = setup(["golpe"], { statuses: { furia: 4 }, ids: ["furia-duradoura"], hp: 50 });
     v.enemies[0]!.hp = 1;
     expect(play(v).state.player.hp).toBe(52);
