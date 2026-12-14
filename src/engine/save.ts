@@ -164,6 +164,8 @@ export function implausible(content: Content, run: RunState): string | null {
   const key = (m: Modifier) => JSON.stringify({ ...m, amount: undefined });
   const room = new Map<string, number>();
   for (const m of possibleModifiers(content, run.character)) room.set(key(m), (room.get(key(m)) ?? 0) + ("amount" in m ? m.amount : 1));
+  // As relíquias da run também dão melhorias (ex.: Selo do Mercador, −10% na loja): somam ao espaço permitido.
+  for (const id of run.relics) for (const m of content.relics[id]?.modifiers ?? []) room.set(key(m), (room.get(key(m)) ?? 0) + ("amount" in m ? m.amount : 1));
   for (const m of run.modifiers) {
     const left = room.get(key(m));
     const need = "amount" in m ? m.amount : 1;
