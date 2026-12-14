@@ -290,7 +290,9 @@ describe("árvore de talentos", () => {
   it("Corte Firme, Fio Afiado, Veia Exposta e Senhor da Noite", () => {
     expect(jogar(fresh({ ids: ["corte-firme"] }), "corte-profundo").state.enemies[0]!.statuses["bleed"]).toBe(4);
     expect(jogar(fresh({ ids: ["fio-afiado"] }), "golpe-de-adaga").state.enemies[0]!.hp).toBe(999 - 10); // +2 por golpe
-    expect(jogar(st(fresh({ ids: ["veia-exposta"] }), 0, "bleed", 1), "adaga-arremessada").state.enemies[0]!.hp).toBe(999 - 4 - 1 - 1);
+    const veia = (ids: string[], n: number) => jogar(st(fresh({ ids }), 0, "bleed", n), "adaga-arremessada").state.enemies[0]!.hp;
+    expect(veia(["veia-exposta"], 5)).toBe(veia([], 5) - 1); // Veia Exposta: +1 com 5+ Sangramento
+    expect(veia(["veia-exposta"], 4)).toBe(veia([], 4));
     const noite = jogar(st(fresh({ ids: ["senhor-da-noite"] }), "player", "umbra", 1), "adaga-arremessada").state;
     expect(noite.player.statuses["umbra"]).toBe(1);
     expect(noite.enemies[0]!.statuses["bleed"]).toBeUndefined(); // não aplica Sangramento

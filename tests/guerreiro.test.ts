@@ -371,7 +371,7 @@ describe("talentos da árvore", () => {
     expect(s.player.block).toBe(3);
     const v = setup(["golpe"], { statuses: { furia: 4 }, ids: ["furia-duradoura"], hp: 50 });
     v.enemies[0]!.hp = 1;
-    expect(play(v).state.player.hp).toBe(52);
+    expect(play(v).state.player.hp).toBe(51); // Fúria Duradoura: cura 1
   });
 
   it("Ombreira Reforçada, Escudo Treinado e Sangue Quente mudam as cartas", () => {

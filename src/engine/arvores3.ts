@@ -111,7 +111,8 @@ export function comboDasArvores(s: CombatState): GameAction[] {
 /** Início do turno do herói (depois do bloqueio zerar): Embalo, Reserva Arcana e Primeira Luz. */
 export function inicioDoTurnoDasArvores(s: CombatState): GameAction[] {
   const out: GameAction[] = [];
-  if (talento(s, "es-embalo") > 0) out.push({ type: "gainCombo", amount: talento(s, "es-embalo") });
+  // Embalo: só nos turnos ímpares.
+  if (talento(s, "es-embalo") > 0 && s.turn % 2 === 1) out.push({ type: "gainCombo", amount: talento(s, "es-embalo") });
   if (talento(s, "es-reserva-arcana") > 0 && (s.player.statuses["arcaneCharge"] ?? 0) >= 5) out.push({ type: "gainBlock", target: "player", amount: 3 });
   return out;
 }
@@ -123,7 +124,7 @@ export const compraDasArvores = (s: CombatState): number => (s.turn === 1 ? tale
 export function fimDoTurnoDasArvores(s: CombatState, comboAntes: number): GameAction[] {
   const out: GameAction[] = [];
   if (talento(s, "aq-antidoto") > 0) {
-    const n = Math.min(3, s.enemies.filter((e) => e.hp > 0 && (e.statuses["poison"] ?? 0) > 0).length);
+    const n = Math.min(talento(s, "aq-antidoto"), s.enemies.filter((e) => e.hp > 0 && (e.statuses["poison"] ?? 0) > 0).length);
     if (n > 0) out.push({ type: "gainBlock", target: "player", amount: n });
   }
   if (talento(s, "es-guarda-fluida") > 0 && comboAntes > 0) out.push({ type: "gainBlock", target: "player", amount: Math.min(4, comboAntes) });

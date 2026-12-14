@@ -684,7 +684,7 @@
       "id": "gu-furia-duradoura",
       "character": "guerreiro",
       "name": "Fúria Duradoura",
-      "description": "No fim do combate, cura 1 por Fúria não gasta (até 2).",
+      "description": "No fim do combate, cura 1 se sobrar Fúria.",
       "costs": [
         3
       ],
@@ -818,7 +818,7 @@
       "id": "aq-gota-densa",
       "character": "alquimista",
       "name": "Gota Densa",
-      "description": "Gota Ácida aplica +2 Veneno.",
+      "description": "Gota Ácida aplica +1 Veneno.",
       "costs": [
         1
       ],
@@ -826,7 +826,7 @@
         {
           "type": "cardStatus",
           "card": "gota-acida",
-          "amount": 2,
+          "amount": 1,
           "status": "poison"
         }
       ],
@@ -876,7 +876,7 @@
       "id": "aq-acido-forte",
       "character": "alquimista",
       "name": "Ácido Forte",
-      "description": "Poção Ácida aplica +2 Veneno.",
+      "description": "Poção Ácida aplica +1 Veneno.",
       "costs": [
         2
       ],
@@ -884,7 +884,7 @@
         {
           "type": "cardStatus",
           "card": "pocao-acida",
-          "amount": 2,
+          "amount": 1,
           "status": "poison"
         }
       ],
@@ -915,7 +915,7 @@
       "id": "aq-antidoto",
       "character": "alquimista",
       "name": "Antídoto",
-      "description": "No fim do turno, ganha 1 de bloqueio por inimigo com Veneno (até 3).",
+      "description": "No fim do turno, ganha 1 de bloqueio se algum inimigo tiver Veneno.",
       "costs": [
         3
       ],
@@ -1029,7 +1029,7 @@
       "id": "aq-miasma",
       "character": "alquimista",
       "name": "Miasma",
-      "description": "A 1ª carta que aplica Veneno em cada turno aplica +1 Veneno.",
+      "description": "A 1ª carta que aplica Veneno em cada turno aplica +2 Veneno.",
       "costs": [
         4
       ],
@@ -1037,7 +1037,7 @@
         {
           "type": "talent",
           "id": "aq-miasma",
-          "amount": 1
+          "amount": 2
         }
       ],
       "branch": "toxicologia",
@@ -1608,7 +1608,7 @@
       "id": "es-ritmo-marcado",
       "character": "espadachim",
       "name": "Ritmo Marcado",
-      "description": "Ritmo causa +3 de dano.",
+      "description": "Ritmo causa +1 de dano.",
       "costs": [
         2
       ],
@@ -1616,7 +1616,7 @@
         {
           "type": "cardDamage",
           "card": "ritmo",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "fluxo",
@@ -1647,7 +1647,7 @@
       "id": "es-embalo",
       "character": "espadachim",
       "name": "Embalo",
-      "description": "Começa cada turno com 1 de Combo.",
+      "description": "Começa cada turno ímpar com 1 de Combo.",
       "costs": [
         3
       ],
@@ -2523,7 +2523,7 @@
       "id": "foco-estelar",
       "character": "bruxa_astral",
       "name": "Foco Estelar",
-      "description": "Projétil Estelar inicial causa +2 de dano.",
+      "description": "Projétil Estelar inicial causa +1 de dano.",
       "costs": [
         1
       ],
@@ -2531,7 +2531,7 @@
         {
           "type": "cardDamage",
           "card": "projetil-estelar",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "cheia",
@@ -2542,7 +2542,7 @@
       "id": "ba-pulso-forte",
       "character": "bruxa_astral",
       "name": "Pulso Forte",
-      "description": "Pulso Lunar causa +2 de dano.",
+      "description": "Pulso Lunar causa +1 de dano.",
       "costs": [
         2
       ],
@@ -2550,7 +2550,7 @@
         {
           "type": "cardDamage",
           "card": "pulso-lunar",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "cheia",
@@ -2580,7 +2580,7 @@
       "id": "ba-lanca-estelar",
       "character": "bruxa_astral",
       "name": "Lança Estelar",
-      "description": "Lança Celeste causa +3 de dano.",
+      "description": "Lança Celeste causa +1 de dano.",
       "costs": [
         2
       ],
@@ -2588,7 +2588,7 @@
         {
           "type": "cardDamage",
           "card": "lanca-celeste",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "cheia",
@@ -3077,7 +3077,7 @@
       "id": "vanguarda",
       "character": "necromante",
       "name": "Vanguarda",
-      "description": "No 1º turno, os aliados também atacam no início do turno.",
+      "description": "No 1º turno das lutas contra elite e chefe, os aliados também atacam no início do turno.",
       "costs": [
         2
       ],
@@ -3832,7 +3832,7 @@
       "id": "adubo-rico",
       "character": "guardiao",
       "name": "Adubo Rico",
-      "description": "Adubo também cura 3 de vida de cada aliado.",
+      "description": "Adubo também cura 1 de vida de cada aliado.",
       "costs": [
         2
       ],
@@ -3842,7 +3842,7 @@
           "card": "adubo",
           "effect": {
             "type": "healAllies",
-            "amount": 3
+            "amount": 1
           }
         }
       ],
@@ -3877,7 +3877,7 @@
       "id": "musgo-leal",
       "character": "guardiao",
       "name": "Musgo Leal",
-      "description": "Guardião de Musgo surge com +2 de vida.",
+      "description": "Guardião de Musgo surge com +1 de vida.",
       "costs": [
         3
       ],
@@ -3885,7 +3885,7 @@
         {
           "type": "talent",
           "id": "musgo-leal",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "bosque",
@@ -3953,7 +3953,7 @@
       "id": "bosque-denso",
       "character": "guardiao",
       "name": "Bosque Denso",
-      "description": "Com o campo cheio, invocar fortalece o aliado mais fraco com +6 de vida (em vez de +3).",
+      "description": "Com o campo cheio, invocar fortalece o aliado mais fraco com +15 de vida (em vez de +3).",
       "costs": [
         3
       ],
@@ -3961,7 +3961,7 @@
         {
           "type": "talent",
           "id": "bosque-denso",
-          "amount": 6
+          "amount": 15
         }
       ],
       "branch": "bosque",
@@ -3991,7 +3991,7 @@
       "id": "floresta-plena",
       "character": "guardiao",
       "name": "Floresta Plena",
-      "description": "Com a Floresta Antiga, você pode ter até 5 aliados.",
+      "description": "Com a Floresta Antiga, você pode ter até 7 aliados.",
       "costs": [
         4
       ],
@@ -3999,7 +3999,7 @@
         {
           "type": "talent",
           "id": "floresta-plena",
-          "amount": 1
+          "amount": 3
         }
       ],
       "branch": "bosque",
@@ -4615,7 +4615,7 @@
       "id": "as-sanguessuga",
       "character": "assassino",
       "name": "Sanguessuga",
-      "description": "Sede de Sangue cura até 6 por turno (era 4).",
+      "description": "Sede de Sangue cura até 5 por turno (era 4).",
       "costs": [
         3
       ],
@@ -4623,7 +4623,7 @@
         {
           "type": "talent",
           "id": "sanguessuga",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "sangria",
@@ -4657,7 +4657,7 @@
       "id": "as-veia-exposta",
       "character": "assassino",
       "name": "Veia Exposta",
-      "description": "Inimigos com Sangramento recebem +1 de dano de ataques.",
+      "description": "Inimigos com 5 ou mais Sangramento recebem +1 de dano de ataques.",
       "costs": [
         3
       ],
@@ -5257,7 +5257,7 @@
       "id": "el-marca-funda",
       "character": "elfa",
       "name": "Marca Funda",
-      "description": "Marcar Alvo aplica +2 Marca.",
+      "description": "Marcar Alvo aplica +1 Marca.",
       "costs": [
         1
       ],
@@ -5265,7 +5265,7 @@
         {
           "type": "cardStatus",
           "card": "marcar-alvo",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "cacadora",
@@ -5437,7 +5437,7 @@
       "id": "el-ferida-exposta",
       "character": "elfa",
       "name": "Ferida Exposta",
-      "description": "O 1º ataque de cada turno ganha +1 de dano extra por Marca.",
+      "description": "O 1º ataque de cada turno ganha +2 de dano extra por Marca.",
       "costs": [
         3
       ],
@@ -5445,7 +5445,7 @@
         {
           "type": "talent",
           "id": "ferida-exposta",
-          "amount": 1
+          "amount": 2
         }
       ],
       "branch": "cacadora",
@@ -5475,7 +5475,7 @@
       "id": "el-sentenca",
       "character": "elfa",
       "name": "Sentença",
-      "description": "Detonar Marca deixa 1 Marca no alvo.",
+      "description": "Detonar Marca deixa 2 Marca no alvo.",
       "costs": [
         4
       ],
@@ -5483,7 +5483,7 @@
         {
           "type": "talent",
           "id": "sentenca",
-          "amount": 1
+          "amount": 2
         }
       ],
       "branch": "cacadora",
@@ -6249,7 +6249,7 @@
       "id": "mg-lanca-afiada",
       "character": "mago",
       "name": "Lança Afiada",
-      "description": "Lança de Gelo causa +2 de dano.",
+      "description": "Lança de Gelo causa +1 de dano.",
       "costs": [
         2
       ],
@@ -6257,7 +6257,7 @@
         {
           "type": "cardDamage",
           "card": "lanca-de-gelo",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "criomante",
@@ -6287,7 +6287,7 @@
       "id": "mg-armadura-fria",
       "character": "mago",
       "name": "Armadura Fria",
-      "description": "Armadura de Gelo dá +2 de bloqueio.",
+      "description": "Armadura de Gelo dá +1 de bloqueio.",
       "costs": [
         2
       ],
@@ -6295,7 +6295,7 @@
         {
           "type": "cardBlock",
           "card": "armadura-de-gelo",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "criomante",
@@ -6325,7 +6325,7 @@
       "id": "mg-congelar-cedo",
       "character": "mago",
       "name": "Congelar Cedo",
-      "description": "Congela com 4 de Gelado (chefes: 8).",
+      "description": "Congela com 4 de Gelado (chefes não).",
       "costs": [
         3
       ],
@@ -6363,7 +6363,7 @@
       "id": "mg-gelo-protetor",
       "character": "mago",
       "name": "Gelo Protetor",
-      "description": "Ao congelar um inimigo, ganha 3 de bloqueio.",
+      "description": "Ao congelar um inimigo, ganha 1 de bloqueio.",
       "costs": [
         3
       ],
@@ -6401,7 +6401,7 @@
       "id": "mg-quebra-gelo",
       "character": "mago",
       "name": "Quebra-Gelo",
-      "description": "Ataques contra inimigo Congelado causam +1 de dano.",
+      "description": "Ataques contra inimigo Congelado causam +5 de dano.",
       "costs": [
         3
       ],
@@ -6409,7 +6409,7 @@
         {
           "type": "talent",
           "id": "quebra-gelo",
-          "amount": 1
+          "amount": 5
         }
       ],
       "branch": "criomante",
@@ -6439,7 +6439,7 @@
       "id": "mg-zero-absoluto",
       "character": "mago",
       "name": "Zero Absoluto",
-      "description": "Congelar um inimigo dá 1 de energia (1 vez por turno) (1 vez por turno ímpar).",
+      "description": "Congelar um inimigo dá 1 de energia (1 vez por turno).",
       "costs": [
         4
       ],
@@ -6447,7 +6447,7 @@
         {
           "type": "talent",
           "id": "zero-absoluto",
-          "amount": 1
+          "amount": 2
         }
       ],
       "branch": "criomante",

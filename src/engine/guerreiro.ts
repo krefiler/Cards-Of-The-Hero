@@ -159,7 +159,7 @@ export const bloqueioGuardado = (s: CombatState): number => contador(s, "bloquei
 /** Fim do combate vencido: Fúria Duradoura cura 1 por Fúria não gasta (até 2). */
 export function fimDoCombate(s: CombatState): GameAction[] {
   if (!s.furia || talento(s, "furia-duradoura") <= 0) return [];
-  const cura = Math.min(2, furiaDe(s));
+  const cura = Math.min(talento(s, "furia-duradoura"), furiaDe(s));
   return cura > 0 ? [{ type: "heal", target: "player", amount: cura }] : [];
 }
 

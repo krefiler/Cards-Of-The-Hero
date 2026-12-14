@@ -184,7 +184,8 @@ export function talentosDeFimDeCombate(state: CombatState): GameAction[] {
 /** Início de cada turno do jogador: Pele de Cera (4 de bloqueio se a vida está abaixo da metade) e Vanguarda (no 1º turno os aliados atacam). */
 export function talentosDoInicioDoTurno(state: CombatState): GameAction[] {
   const out: GameAction[] = [];
-  if (state.turn === 1 && talento(state, "vanguarda") > 0) out.push({ type: "alliesAttack" });
+  // Vanguarda: só nas lutas contra elite e chefe.
+  if (state.turn === 1 && state.kind !== "normal" && state.kind !== undefined && talento(state, "vanguarda") > 0) out.push({ type: "alliesAttack" });
   if (talento(state, "pele-de-cera") > 0 && state.player.hp * 2 < state.player.maxHp) out.push({ type: "gainBlock", target: "player", amount: 4 });
   // Guardião: Renovo (o aliado caído volta como Cogumelo Aliado) (a Raiz do Mundo está em `applyStatus`, em actions.ts).
   if (contador(state, "renovo") > 0) {

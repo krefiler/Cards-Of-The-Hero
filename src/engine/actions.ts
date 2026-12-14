@@ -456,7 +456,7 @@ function execute(ctx: Ctx, a: GameAction): void {
       if (playerAttack && amount > 0) amount += bonusContraCongelado(state, targetRef);
       if (playerAttack && amount > 0) amount += bonusDeGolpeDasArvores(state, targetRef); // Ferida Química (Alquimista)
       // Veia Exposta: inimigos com Sangramento recebem +1 de dano de cada golpe de ataque.
-      if (playerAttack && (target.statuses["bleed"] ?? 0) > 0 && amount > 0) amount += talento(state, "veia-exposta");
+      if (playerAttack && (target.statuses["bleed"] ?? 0) >= 5 && amount > 0) amount += talento(state, "veia-exposta"); // Veia Exposta: só com 5+ Sangramento
       // Martelo e Bigorna (Guerreiro): os ataques causam mais dano com Armadura.
       if (playerAttack && amount > 0) amount += bonusDeArmadura(state);
       // Guerreiro: um golpe de ataque de inimigo no herói passa antes pela Armadura (e pelo Reflexo de Escudo); o dano absorvido vira Fúria.

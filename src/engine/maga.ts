@@ -27,7 +27,7 @@ export function limitarRessonancia(s: CombatState, amount: number): number {
 /** Gelado necessário para congelar este alvo (com Congelar Cedo, 1 a menos). */
 export function limiteDoCongelado(s: CombatState): number {
   const base = s.kind === "boss" ? CONGELA_CHEFE : CONGELA_COMUM;
-  return talento(s, "congelar-cedo") > 0 ? base - 1 : base;
+  return talento(s, "congelar-cedo") > 0 && s.kind !== "boss" ? base - 1 : base; // Congelar Cedo não vale contra chefes
 }
 
 /**
@@ -43,8 +43,9 @@ export function congelarSeChegou(s: CombatState, alvo: EntityRef, origem: Entity
     { type: "removeStatus", target: alvo, statuses: ["chill"] },
     { type: "applyStatus", target: alvo, status: "frozen", amount: 1, source: origem ?? "player" },
   ];
-  if (talento(s, "gelo-protetor") > 0) out.push({ type: "gainBlock", target: "player", amount: 3 });
-  if (umaVezPorTurno(s, "zero-absoluto") && s.turn % 2 === 1) out.push({ type: "gainEnergy", amount: 1 });
+  if (talento(s, "gelo-protetor") > 0) out.push({ type: "gainBlock", target: "player", amount: talento(s, "gelo-protetor") });
+  // Zero Absoluto: com amount 2 ou mais vale em todo turno (com 1, só nos turnos ímpares).
+  if (talento(s, "zero-absoluto") > 0 && (talento(s, "zero-absoluto") >= 2 || s.turn % 2 === 1) && umaVezPorTurno(s, "zero-absoluto")) out.push({ type: "gainEnergy", amount: 1 });
   return out;
 }
 
@@ -53,7 +54,7 @@ export function congelarSeChegou(s: CombatState, alvo: EntityRef, origem: Entity
 /** Dano a mais do golpe do herói: Quebra-Gelo (+4 contra inimigo Congelado). */
 export function bonusContraCongelado(s: CombatState, alvo: EntityRef): number {
   if (alvo === "player" || talento(s, "quebra-gelo") <= 0) return 0;
-  return (s.enemies[alvo]?.statuses["frozen"] ?? 0) > 0 ? 1 : 0;
+  return (s.enemies[alvo]?.statuses["frozen"] ?? 0) > 0 ? talento(s, "quebra-gelo") : 0;
 }
 
 /** Dano a mais de uma reação (talentos): Vapor Fervente (+4), Estilhaço Afiado (+4) e Explosão Elétrica (+3). */

@@ -961,9 +961,9 @@ describe("talentos do Espadachim Arcano e da Bruxa Astral", () => {
       expect((modifiedCard(C.cards[id]!, esp).effects[0] as { amount: number }).amount).toBe(antes + 2);
     }
     const bru = activeModifiers(C, profile({ talents: { bruxa_astral: { "foco-estelar": 1, "veu-reforcado": 1 } } }), "bruxa_astral");
-    for (const id of ["projetil-estelar", "veu-estelar"]) {
+    for (const [id, mais] of [["projetil-estelar", 1], ["veu-estelar", 2]] as const) {
       const antes = (C.cards[id]!.effects[0] as { amount: number }).amount;
-      expect((modifiedCard(C.cards[id]!, bru).effects[0] as { amount: number }).amount).toBe(antes + 2);
+      expect((modifiedCard(C.cards[id]!, bru).effects[0] as { amount: number }).amount).toBe(antes + mais);
     }
   });
 

@@ -109,12 +109,12 @@ describe("modificadores genéricos", () => {
 });
 
 describe("Alquimista", () => {
-  it("Miasma: a 1ª carta de Veneno do turno aplica +1 (só a 1ª)", () => {
+  it("Miasma: a 1ª carta de Veneno do turno aplica +2 (só a 1ª)", () => {
     const a = jogar(fresh(AQ, ["aq-miasma"]), "gota-acida").state;
     const base = jogar(fresh(AQ), "gota-acida").state.enemies[0]!.statuses["poison"]!;
-    expect(a.enemies[0]!.statuses["poison"]).toBe(base + 1);
+    expect(a.enemies[0]!.statuses["poison"]).toBe(base + 2);
     const b = jogar({ ...a, hand: [] }, "gota-acida").state;
-    expect(b.enemies[0]!.statuses["poison"]).toBe(base + 1 + base);
+    expect(b.enemies[0]!.statuses["poison"]).toBe(base + 2 + base);
   });
   it("Detonação Forte (+3), Laboratório Seguro (6 de bloqueio, 1 vez por combate) e Resíduo Instável", () => {
     const det = (ids: string[]) => { const s = fresh(AQ, ids); s.instabilidade = 4; return jogar(s, "frasco-arremessado"); };
@@ -138,9 +138,9 @@ describe("Alquimista", () => {
     const s = fresh(AQ, ["aq-reacao-controlada"]); s.instabilidade = 4; s.player.hp = 50;
     expect(jogar(s, "frasco-arremessado").state.player.hp).toBe(52);
   });
-  it("Antídoto: no fim do turno, 1 de bloqueio por inimigo com Veneno", () => {
+  it("Antídoto: no fim do turno, 1 de bloqueio se algum inimigo tem Veneno", () => {
     const fim = (ids: string[]) => { const s = fresh(AQ, ids); s.enemies.forEach((e) => { e.statuses["poison"] = 5; }); return blocoEm(endTurn(C, s)); };
-    expect(fim(["aq-antidoto"])).toBe(fim([]) + 2);
+    expect(fim(["aq-antidoto"])).toBe(fim([]) + 1);
   });
   it("Febre: o inimigo com 8+ de Veneno causa 1 a menos por golpe", () => {
     const perda = (ids: string[]) => { const s = golpe(fresh(AQ, ids)); s.enemies[0]!.statuses["poison"] = 9; return danoNoHeroi(endTurn(C, s)); };
@@ -177,8 +177,10 @@ describe("Alquimista", () => {
 });
 
 describe("Espadachim", () => {
-  it("Embalo: começa cada turno com 1 de Combo", () => {
-    expect(endTurn(C, fresh(ES, ["es-embalo"])).state.combo).toBe(1);
+  it("Embalo: começa cada turno ímpar com 1 de Combo", () => {
+    const t2 = endTurn(C, fresh(ES, ["es-embalo"])).state;
+    expect(t2.combo).toBe(0); // turno 2: par
+    expect(endTurn(C, t2).state.combo).toBe(1); // turno 3: ímpar
     expect(endTurn(C, fresh(ES)).state.combo).toBe(0);
   });
   it("Corrente de Golpes: ao chegar a 4 de Combo compra 1 (1 vez por turno)", () => {

@@ -54,7 +54,7 @@ export function maisMarcado(s: CombatState): number | null {
  */
 export function bonusExtraDaMarca(s: CombatState, alvo: EntityRef, marca: number): number {
   let extra = 0;
-  if (marca > 0 && talento(s, "ferida-exposta") > 0 && umaVezPorTurno(s, "ferida-exposta")) extra += marca;
+  if (marca > 0 && talento(s, "ferida-exposta") > 0 && umaVezPorTurno(s, "ferida-exposta")) extra += marca * talento(s, "ferida-exposta");
   if (marca > 0 && typeof alvo === "number" && talento(s, "golpe-na-presa") > 0 && maisMarcado(s) === alvo) extra += 2;
   return extra;
 }
@@ -148,7 +148,7 @@ export function extrasDaElfa(s: CombatState, def: CardDef, targets: EntityRef[])
     if (talento(s, "deto-em-cadeia") > 0 && marcas > 0) {
       s.enemies.forEach((e, i) => { if (i !== alvo && e.hp > 0 && marcaDe(s, i) > 0) out.push({ type: "damage", source: "player", target: i, amount: 2 * marcaDe(s, i), card: false }); });
     }
-    let deixa = talento(s, "sentenca") > 0 ? 1 : 0;
+    let deixa = talento(s, "sentenca");
     if (marcas > 0 && umaVezPorCombate(s, "marca-que-fica")) deixa = Math.max(deixa, 2);
     if (deixa > 0 && marcas > 0) out.push({ type: "applyStatus", target: alvo, status: "mark", amount: deixa, source: "player" });
   }

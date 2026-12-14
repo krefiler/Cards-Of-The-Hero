@@ -268,9 +268,11 @@ describe("talentos do Necromante: Ossário", () => {
     expect(novoAliado(jogar(s, "erguer-esqueleto").state, s).attack).toBe(novoAliado(jogar(base, "erguer-esqueleto").state, base).attack + 1);
   });
 
-  it("Vanguarda: no 1º turno os aliados atacam já no início", () => {
-    const cria = (ids: string[]) => createCombat(C, { seed: 5, character: NC, encounter: "dupla-de-goblins", relics: ["lanterna-fantasma"], modifiers: mods(...ids) }).state;
+  it("Vanguarda: no 1º turno das lutas contra elite e chefe os aliados atacam já no início (luta comum não)", () => {
+    const cria = (ids: string[]) => createCombat(C, { seed: 5, character: NC, encounter: "capitao-esqueleto", kind: "elite", relics: ["lanterna-fantasma"], modifiers: mods(...ids) }).state;
     expect(vidaInimigos(cria(["vanguarda"]))).toBeLessThan(vidaInimigos(cria([])));
+    const comum = (ids: string[]) => createCombat(C, { seed: 5, character: NC, encounter: "dupla-de-goblins", relics: ["lanterna-fantasma"], modifiers: mods(...ids) }).state;
+    expect(vidaInimigos(comum(["vanguarda"]))).toBe(vidaInimigos(comum([])));
   });
 
   it("Medula Firme: o 1º aliado que morreria em cada combate fica com 1 de vida", () => {

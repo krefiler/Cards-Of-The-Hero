@@ -119,9 +119,9 @@ describe("talentos do Guardião: Bosque", () => {
     expect(t(["raiz-funda"])).toBe(t([]) + 1);
   });
 
-  it("Adubo Rico: Adubo também cura 3 de vida de cada aliado", () => {
+  it("Adubo Rico: Adubo também cura 1 de vida de cada aliado", () => {
     const hp = (ids: string[]) => jogar(fresh(ids, { allies: [cog(50, { hp: 2 })] }), "adubo").state.allies[0]!.hp;
-    expect(hp(["adubo-rico"])).toBe(hp([]) + 3);
+    expect(hp(["adubo-rico"])).toBe(hp([]) + 1);
   });
 
   it("Seiva Doce: Seiva Fortalecedora dá +2 de vida a mais", () => {
@@ -129,9 +129,9 @@ describe("talentos do Guardião: Bosque", () => {
     expect(vida(["seiva-doce"])).toBe(vida([]) + 2);
   });
 
-  it("Musgo Leal: Guardião de Musgo surge com +2 de vida", () => {
+  it("Musgo Leal: Guardião de Musgo surge com +1 de vida", () => {
     const v = (ids: string[]) => { const s = fresh(ids); return novo(jogar(s, "guardiao-de-musgo").state, s).maxHp; };
-    expect(v(["musgo-leal"])).toBe(v([]) + 2);
+    expect(v(["musgo-leal"])).toBe(v([]) + 1);
   });
 
   it("Esporos Rápidos: o 1º Esporos Aliados de cada combate custa 1 a menos", () => {
@@ -154,9 +154,9 @@ describe("talentos do Guardião: Bosque", () => {
     expect(b.player.hp).toBe(a.player.hp); // já curou neste turno
   });
 
-  it("Bosque Denso: com o campo cheio, invocar fortalece o mais fraco em +6 de vida", () => {
+  it("Bosque Denso: com o campo cheio, invocar fortalece o mais fraco em +15 de vida", () => {
     const cheio = (ids: string[]) => { const s = fresh(ids, { allies: [cog(50), cog(51), cog(52)] }); return jogar(s, "brotar").state.allies.reduce((a, x) => a + x.maxHp, 0); };
-    expect(cheio(["bosque-denso"])).toBe(cheio([]) + 3); // +6 de vida em vez de +3
+    expect(cheio(["bosque-denso"])).toBe(cheio([]) + 12); // +15 de vida em vez de +3
   });
 
   it("Renovo: o 1º aliado que morre volta como Cogumelo Aliado no turno seguinte", () => {
