@@ -5373,7 +5373,7 @@
       {
         "type": "applyStatus",
         "status": "poison",
-        "amount": 3,
+        "amount": 2,
         "to": "allEnemies"
       }
     ],
@@ -5381,17 +5381,17 @@
       "potion"
     ],
     "character": "alquimista",
-    "description": "Aplique 3 Veneno a todos os inimigos. Poção.",
+    "description": "Aplique 2 Veneno a todos os inimigos. Poção.",
     "upgrade": {
       "effects": [
         {
           "type": "applyStatus",
           "status": "poison",
-          "amount": 4,
+          "amount": 3,
           "to": "allEnemies"
         }
       ],
-      "description": "Aplique 4 Veneno a todos os inimigos. Poção."
+      "description": "Aplique 3 Veneno a todos os inimigos. Poção."
     },
     "efeito": "nuvem_toxica",
     "animacao": "habilidade"
@@ -6993,19 +6993,19 @@
     "effects": [
       {
         "type": "block",
-        "amount": 10
+        "amount": 8
       }
     ],
     "character": "necromante",
-    "description": "Ganhe 10 de bloqueio.",
+    "description": "Ganhe 8 de bloqueio.",
     "upgrade": {
       "effects": [
         {
           "type": "block",
-          "amount": 13
+          "amount": 11
         }
       ],
-      "description": "Ganhe 13 de bloqueio."
+      "description": "Ganhe 11 de bloqueio."
     }
   },
   {

@@ -29,7 +29,7 @@ const eliteCount = (run: RunState): number =>
 // ---------------------------------------------------------------- Salvar a run
 
 /** Valores do A6–A8 (redesenho das árvores: Ascensão alta mais dura). */
-const A5_VIDA = 0.85, A6_OURO = 0.65, A6_VIDA = 0.8, A7_CHEFE = 1.2, A7_DANO_CHEFE = 1.1, A8_VIDA = 0.95;
+const A1_DANO = 1.12, A3_CHEFE = 1.08, A5_VIDA = 0.85, A6_OURO = 0.8, A6_VIDA = 0.85, A7_CHEFE = 1.15, A7_DANO_CHEFE = 1.1, A8_VIDA = 0.95;
 
 describe("salvar e restaurar a run", () => {
   it("o save tem o formato, a versão e o estado do gerador de números aleatórios", () => {
@@ -161,12 +161,12 @@ describe("Ascensão", () => {
     for (const n of LEVELS) {
       const m = ascensionMods(content, n);
       expect(m.extraElites).toBe(0); // o elite extra saiu: elite pagava relíquia e virava recompensa
-      expect(m.enemyDamage.normal).toBeCloseTo(n >= 1 ? 1.09 : 1);
-      expect(m.enemyDamage.boss).toBeCloseTo((n >= 1 ? 1.09 : 1) * (n >= 7 ? A7_DANO_CHEFE : 1));
-      expect(m.enemyDamage.elite).toBeCloseTo(n >= 2 ? 1.09 * 1.1 : n >= 1 ? 1.09 : 1);
+      expect(m.enemyDamage.normal).toBeCloseTo(n >= 1 ? A1_DANO : 1);
+      expect(m.enemyDamage.boss).toBeCloseTo((n >= 1 ? A1_DANO : 1) * (n >= 7 ? A7_DANO_CHEFE : 1));
+      expect(m.enemyDamage.elite).toBeCloseTo(n >= 2 ? A1_DANO * 1.1 : n >= 1 ? A1_DANO : 1);
       expect(m.enemyHp.normal).toBeCloseTo(n >= 2 ? 1.18 : 1);
       expect(m.enemyHp.elite).toBeCloseTo(n >= 2 ? 1.18 : 1);
-      expect(m.enemyHp.boss).toBeCloseTo(n >= 7 ? 1.05 * A7_CHEFE : n >= 3 ? 1.05 : 1);
+      expect(m.enemyHp.boss).toBeCloseTo(n >= 7 ? A3_CHEFE * A7_CHEFE : n >= 3 ? A3_CHEFE : 1);
       expect(m.startCards).toEqual(n >= 4 ? ["fardo"] : []);
       expect(m.campfireHeal).toBeCloseTo(n >= 5 ? -0.15 : 0);
       expect(m.actHeal).toBeCloseTo(n >= 5 ? -0.3 : 0);
@@ -190,14 +190,14 @@ describe("Ascensão", () => {
     expect(generateMap(content, 1, 5).floors).toEqual(generateMap(content, 1, 5, 0).floors);
   });
 
-  it("nível 1: inimigos causam +9% de dano (a escala de dano entra pelo mesmo ponto da escala por ato)", () => {
+  it("nível 1: inimigos causam +12% de dano (a escala de dano entra pelo mesmo ponto da escala por ato)", () => {
     const scale = (n: number, act = 1) =>
       createCombat(content, { seed: 1, character: "guerreiro", encounter: "dupla-de-goblins", ascension: n, act }).state.enemies[0]!.dmgScale;
     expect(scale(0)).toBe(1);
-    expect(scale(1)).toBeCloseTo(1.09);
-    expect(scale(8)).toBeCloseTo(1.09);
+    expect(scale(1)).toBeCloseTo(A1_DANO);
+    expect(scale(8)).toBeCloseTo(A1_DANO);
     const def = content.enemies["goblin"]!;
-    expect(spawnEnemy(def, 2, 1, 0, enemyAscension(content, 1, "normal")).dmgScale).toBeCloseTo(1.15 * 1.09);
+    expect(spawnEnemy(def, 2, 1, 0, enemyAscension(content, 1, "normal")).dmgScale).toBeCloseTo(1.15 * A1_DANO);
     expect(spawnEnemy(def, 2, 1, 0).dmgScale).toBeCloseTo(1.15);
   });
 
@@ -212,12 +212,12 @@ describe("Ascensão", () => {
     expect(hp(2, "rei-ogro", "boss")).toEqual(hp(0, "rei-ogro", "boss"));
   });
 
-  it("níveis 3 e 7: chefes com +5% de vida no A3 e mais +20% no A7 (acumulam)", () => {
+  it("níveis 3 e 7: chefes com +8% de vida no A3 e mais +15% no A7 (acumulam)", () => {
     const boss = (n: number) => createCombat(content, { seed: 1, character: "guerreiro", encounter: "rei-ogro", kind: "boss", ascension: n }).state.enemies[0]!.maxHp;
     expect(boss(2)).toBe(boss(0));
-    expect(boss(3)).toBe(Math.floor(boss(0) * 1.05 + 1e-9));
+    expect(boss(3)).toBe(Math.floor(boss(0) * A3_CHEFE + 1e-9));
     expect(boss(6)).toBe(boss(3));
-    expect(boss(7)).toBe(Math.floor(boss(0) * 1.05 * A7_CHEFE + 1e-9));
+    expect(boss(7)).toBe(Math.floor(boss(0) * A3_CHEFE * A7_CHEFE + 1e-9));
   });
 
   it("nível 4: a run começa com a maldição Fardo no baralho", () => {
@@ -239,7 +239,7 @@ describe("Ascensão", () => {
     expect(rest(8)).toBe(Math.floor(createRun(content, { seed: 1, character: "guerreiro", ascension: 8 }).maxHp * 0.15));
   });
 
-  it("nível 6: 35% menos ouro nas recompensas (sem mudar o resto do sorteio) e a vida inicial cai mais 20%", () => {
+  it("nível 6: 20% menos ouro nas recompensas (sem mudar o resto do sorteio) e a vida inicial cai mais 15%", () => {
     const win = (n: number) => {
       const run = createRun(content, { seed: 9, character: "guerreiro", ascension: n });
       const inCombat = enterRoom(content, run, run.map.floors[0]!.findIndex((r) => r.type === "combat"));

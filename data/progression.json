@@ -6399,7 +6399,7 @@
       "id": "mg-quebra-gelo",
       "character": "mago",
       "name": "Quebra-Gelo",
-      "description": "Ataques contra inimigo Congelado causam +9 de dano.",
+      "description": "Ataques contra inimigo Congelado causam +5 de dano.",
       "costs": [
         3
       ],
@@ -6407,7 +6407,7 @@
         {
           "type": "talent",
           "id": "quebra-gelo",
-          "amount": 9
+          "amount": 5
         }
       ],
       "branch": "criomante",
