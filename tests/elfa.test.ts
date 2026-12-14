@@ -486,7 +486,7 @@ describe("árvore de talentos da Elfa", () => {
 
   it("tronco de 4 pontos e três ramos de 7 andares, com custos 1/1/1/2/2/2/3", () => {
     expect(tree.branches.map((b) => b.id)).toEqual(["cacadora", "atiradora", "chuva"]);
-    expect(tree.floorCosts).toEqual([1, 1, 1, 2, 2, 2, 3]);
+    expect(tree.floorCosts).toEqual([1, 2, 2, 3, 3, 3, 4]);
     const tronco = talents.filter((t) => t.branch === "tronco");
     expect(tronco.reduce((n, t) => n + t.costs.length, 0)).toBe(4);
     for (const b of tree.branches) {
@@ -503,7 +503,7 @@ describe("árvore de talentos da Elfa", () => {
     const novo = adotarArvores(C, p);
     expect(novo.talents[ELFA]).toBeUndefined();
     expect(novo.xp[ELFA]).toBe(1000);
-    expect(talentPoints(C, novo, ELFA).free).toBe(levelFromXp(C, 1000) - 1);
+    expect(talentPoints(C, novo, ELFA).free).toBe(talentPoints(C, novo, ELFA).earned);
     expect(novo.arvores).toContain(ELFA);
   });
 

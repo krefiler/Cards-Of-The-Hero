@@ -9,7 +9,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { content as realContent } from "../data";
 import {
   activeModifiers, buyTalent, lockedIds, essenceFor, combatOptions, createProfile, createRun, finishCombat, levelFromXp, talentPoints, talentsOf, treeBlock, treeOf,
-  type Content, type Profile, type RunState,
+  type Content, type UnlockCondition, type Profile, type RunState,
 } from "../engine";
 import { botStep, runBotCombat } from "./bot";
 import { botStepEspecialista, lutaEspecialista } from "./especialista";
@@ -38,7 +38,10 @@ function gastarNaArvore(content: Content, p: Profile, character: string, robo: R
   const principal = ramoPrincipal(content, character, robo, ramo);
   const ordemDeRamos = ["tronco", principal, ...arvore.branches.map((b) => b.id).filter((id) => id !== principal)];
   const prioridade = talentsOf(content, character).slice().sort((a, b) =>
-    ordemDeRamos.indexOf(a.branch ?? "") - ordemDeRamos.indexOf(b.branch ?? "") || (a.floor ?? 0) - (b.floor ?? 0) || (a.slot ?? 0) - (b.slot ?? 0));
+    ordemDeRamos.indexOf(a.branch ?? "") - ordemDeRamos.indexOf(b.branch ?? "")
+    // Fora do tronco e do ramo principal só cabe 1 talento de suporte: o mais caro (o andar mais alto que não seja o final).
+    || (a.branch === "tronco" || a.branch === principal ? (a.floor ?? 0) - (b.floor ?? 0) : (b.floor ?? 0) - (a.floor ?? 0))
+    || (a.slot ?? 0) - (b.slot ?? 0));
   let atual = p;
   for (;;) {
     const livres = talentPoints(content, atual, character).free;
@@ -57,7 +60,8 @@ export function perfilDeProgressao(content: Content, character: string, perfil: 
   if (perfil === "novo") return p;
   const comArvore = treeOf(content, character) !== undefined;
   // "metade": nível 16 (15 pontos, a árvore pela metade), para medir em torno de A4; "máximo": nível 30 (29 pontos), para A6+.
-  const nivel = perfil === "medio" ? (comArvore ? 12 : 5) : perfil === "metade" ? 16 : content.progression.levelXp.length + 1;
+  // "metade": nível 15 = metade do teto de pontos (12 de 25); "máximo": nível 30 (o teto).
+  const nivel = perfil === "medio" ? (comArvore ? 12 : 5) : perfil === "metade" ? 15 : content.progression.levelXp.length + 1;
   p.xp[character] = content.progression.levelXp.slice(0, nivel - 1).reduce((a, b) => a + b, 0);
   let guardado = p;
   if (comArvore) guardado = gastarNaArvore(content, p, character, robo, ramo);
@@ -73,10 +77,21 @@ export function perfilDeProgressao(content: Content, character: string, perfil: 
     guardado = buyTalent(content, guardado, character, opcoes[0]!.t.id);
   }
   for (const w of content.progression.workshop) {
-    const niveis = perfil === "maximo" ? w.costs.length : Math.floor(w.costs.length / 2);
+    // Santuário por marcos: o "máximo" (quem tenta o A8 pela 1ª vez) tem os marcos até A7; a "metade" (antes do A4), até A3.
+    // Marcos de nível valem se o nível do perfil chega lá; os sem Ascensão (runs, chefes) contam como cumpridos.
+    const niveis = w.unlocks
+      ? w.unlocks.filter((m) => marcoAte(m.condition, perfil === "maximo" ? 7 : perfil === "metade" ? 3 : 1, nivel)).length
+      : perfil === "maximo" ? w.costs.length : Math.floor(w.costs.length / 2);
     if (niveis > 0) guardado.workshop[w.id] = niveis;
   }
   return guardado;
+}
+
+/** O marco do Santuário já foi cumprido por quem chegou à Ascensão `asc` (vencendo até asc) e ao nível `nivel`? */
+function marcoAte(c: UnlockCondition, asc: number, nivel: number): boolean {
+  if (c.type === "heroLevel") return c.min <= nivel;
+  if (c.type === "runWon" || c.type === "runWonByHeroes") return (c.minAscension ?? 0) <= asc;
+  return true;
 }
 
 export interface Contagens {

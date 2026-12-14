@@ -274,7 +274,7 @@ describe("árvore de talentos", () => {
   it("os robôs: o perfil máximo tem 29 pontos e respeita as regras", () => {
     for (const robo of ["generico", "especialista"] as const) {
       const m = perfilDeProgressao(C, AS, "maximo", robo);
-      expect(talentPoints(C, m, AS)).toMatchObject({ earned: 29 });
+      expect(talentPoints(C, m, AS)).toMatchObject({ earned: 25 });
       expect(treeViolation(C, m, AS)).toBeNull();
     }
   });

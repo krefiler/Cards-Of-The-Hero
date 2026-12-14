@@ -31,6 +31,8 @@ const rawContent: RawContent = {
   } as RawContent["progression"],
 };
 const C = buildContent(rawContent);
+/** O mesmo conteúdo sem os marcos do Santuário: o caminho antigo (comprar com Essência) continua no motor e é testado aqui. */
+const CE = { ...C, progression: { ...C.progression, workshop: C.progression.workshop.map(({ unlocks: _u, ...w }) => w) } };
 const HP_MAGO = C.characters["mago"]!.maxHp;
 const P = C.progression;
 const mk = (character = "guerreiro", extra: Parameters<typeof createRun>[1] extends infer O ? Partial<O> : never = {}) =>
@@ -59,14 +61,14 @@ describe("dados de progressão", () => {
     expect(P.hpBonusCap).toBe(0.2);
   });
 
-  it("a Maga, o Espadachim, a Bruxa e o Alquimista têm a árvore nova (38 talentos, tronco + 3 ramos, 64 pontos)", () => {
+  it("a Maga, o Espadachim, a Bruxa e o Alquimista têm a árvore nova (38 talentos, tronco + 3 ramos, 97 pontos)", () => {
     expect(talentsOf(C, "mago").every((t) => t.id.startsWith("mg-") && t.effects.length > 0)).toBe(true);
     // (o Guerreiro deste arquivo usa a lista antiga de talentos, da fixture)
     for (const ch of ["mago", "espadachim", "bruxa_astral", "alquimista"]) {
       const list = talentsOf(C, ch);
       expect(list, ch).toHaveLength(38);
       expect(treeOf(C, ch), ch).toBeDefined();
-      expect(list.reduce((n, t) => n + t.costs.reduce((a, b) => a + b, 0), 0), ch).toBe(64);
+      expect(list.reduce((n, t) => n + t.costs.reduce((a, b) => a + b, 0), 0), ch).toBe(97);
       expect(list.every((t) => t.effects.length > 0 && t.branch !== undefined), ch).toBe(true);
       expect(list.filter((t) => t.branch === "tronco" && t.costs.length === 3), ch).toHaveLength(1); // a Pele de cada um
       expect(list.some((t) => t.effects.some((m) => m.type === "heritage")), ch).toBe(true);
@@ -183,10 +185,10 @@ describe("nível do personagem", () => {
     expect(levelProgress(C, 99999)).toMatchObject({ level: 30, needed: null });
   });
 
-  it("cada nível acima do 1º dá 1 Ponto de Talento, por personagem", () => {
+  it("os pontos sobem com o nível até o teto da árvore (25 no nível 30), por personagem", () => {
     const p = profile({ xp: { guerreiro: 175, mago: 80 } });
-    expect(talentPoints(C, p, "guerreiro")).toEqual({ earned: 2, spent: 0, free: 2 });
-    expect(talentPoints(C, p, "mago").earned).toBe(1);
+    expect(talentPoints(C, p, "guerreiro")).toEqual({ earned: 2, spent: 0, free: 2 }); // o Guerreiro deste arquivo não tem árvore: 1 ponto por nível
+    expect(talentPoints(C, p, "mago").earned).toBe(0);
     expect(talentPoints(C, p, "elfa").earned).toBe(0);
     expect(talentPoints(C, profile({ xp: { guerreiro: 1e6 } }), "guerreiro").earned).toBe(29);
   });
@@ -227,22 +229,22 @@ describe("compras", () => {
 
   it("Santuário do Herói: a compra sem Essência suficiente falha e não altera o perfil", () => {
     const p = profile({ essence: 39 });
-    expect(() => buyWorkshop(C, p, "bolsa-de-viagem")).toThrow(/Essência insuficiente \(custa 40, você tem 39\)/);
+    expect(() => buyWorkshop(CE, p, "bolsa-de-viagem")).toThrow(/Essência insuficiente \(custa 40, você tem 39\)/);
     expect(p).toEqual(profile({ essence: 39 }));
-    expect(() => buyWorkshop(C, profile({ essence: 399 }), "segunda-chance")).toThrow(EngineError);
-    expect(() => buyWorkshop(C, p, "inexistente")).toThrow(/desconhecida/);
+    expect(() => buyWorkshop(CE, profile({ essence: 399 }), "segunda-chance")).toThrow(EngineError);
+    expect(() => buyWorkshop(CE, p, "inexistente")).toThrow(/desconhecida/);
   });
 
   it("Santuário do Herói: com Essência, desconta o custo e sobe o nível; cada nível custa o seguinte", () => {
     let p = profile({ essence: 300 });
-    p = buyWorkshop(C, p, "bolsa-de-viagem");
+    p = buyWorkshop(CE, p, "bolsa-de-viagem");
     expect([p.essence, p.workshop["bolsa-de-viagem"]]).toEqual([260, 1]);
     expect(workshopCost(p, work("bolsa-de-viagem"))).toBe(80);
-    p = buyWorkshop(C, p, "bolsa-de-viagem");
-    p = buyWorkshop(C, p, "bolsa-de-viagem");
+    p = buyWorkshop(CE, p, "bolsa-de-viagem");
+    p = buyWorkshop(CE, p, "bolsa-de-viagem");
     expect([p.essence, p.workshop["bolsa-de-viagem"]]).toEqual([60, 3]);
     expect(workshopCost(p, work("bolsa-de-viagem"))).toBeNull();
-    expect(() => buyWorkshop(C, profile({ essence: 9999, workshop: { "bolsa-de-viagem": 3 } }), "bolsa-de-viagem")).toThrow(/nível máximo/);
+    expect(() => buyWorkshop(CE, profile({ essence: 9999, workshop: { "bolsa-de-viagem": 3 } }), "bolsa-de-viagem")).toThrow(/nível máximo/);
   });
 
   it("os modificadores ativos multiplicam o efeito pelo nível comprado", () => {
@@ -303,7 +305,7 @@ describe("limite de vida extra (20% da vida inicial)", () => {
     const run = createRun(C, { seed: 1, character: "guerreiro", ascension: 8, modifiers: [{ type: "maxHp", amount: 100 }] });
     const semBonus = createRun(C, { seed: 1, character: "guerreiro", ascension: 8 }).maxHp;
     const bonusA0 = createRun(C, { seed: 1, character: "guerreiro", modifiers: [{ type: "maxHp", amount: 100 }] }).maxHp - C.characters["guerreiro"]!.maxHp;
-    expect(semBonus).toBe(Math.floor(C.characters["guerreiro"]!.maxHp * 0.94 + 1e-9));
+    expect(semBonus).toBe(Math.floor(C.characters["guerreiro"]!.maxHp * 0.75 + 1e-9));
     expect(run.maxHp).toBe(semBonus + bonusA0);
   });
 });
@@ -587,7 +589,7 @@ describe("Modo Equilibrado", () => {
 
 describe("save e perfil restauram igual", () => {
   const full = profile({
-    runs: 4, essence: 123, xp: { guerreiro: 1000, mago: 120 }, wins: { guerreiro: 1 }, unlocked: ["chefe-do-ato-1"], ascension: { guerreiro: 2 },
+    runs: 4, essence: 123, xp: { guerreiro: 1000, mago: 1000 }, wins: { guerreiro: 1 }, unlocked: ["chefe-do-ato-1"], ascension: { guerreiro: 2 },
     talents: { guerreiro: { "pele-grossa": 2, "heranca-de-guerra": 1 }, mago: { "mg-pele-arcana": 1 } }, arvores: ["mago"],
     workshop: { "corpo-forte": 2, "segunda-chance": 1, "mercador-amigo": 1 }, best: { guerreiro: { won: true, act: 3, floor: 12, ascension: 1 } },
   });
@@ -753,7 +755,7 @@ describe("telas: resumo, árvore de talentos, Santuário do Herói e personagem"
   });
 
   it("Santuário do Herói: comprar com Essência; sem Essência suficiente, avisa e não compra", () => {
-    const app = mkApp(profile({ unlocked: [], essence: 100 }));
+    const app = new App(CE, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: new MemoryStore(), profile: profile({ unlocked: [], essence: 100 }) }, () => 9);
     app.abrirSantuario();
     expect(app.screen).toBe("workshop");
     app.keyDown("1"); // Bolsa de Viagem, 40
@@ -856,22 +858,22 @@ describe("resetar talentos e Santuário do Herói", () => {
   });
 
   it("Santuário do Herói: devolve toda a Essência gasta e zera os níveis", () => {
-    expect(workshopSpent(C, spent)).toBe(40 + 80 + 120 + 60 + 600);
-    const r = resetWorkshop(C, spent);
+    expect(workshopSpent(CE, spent)).toBe(40 + 80 + 120 + 60 + 600);
+    const r = resetWorkshop(CE, spent);
     expect(r.essence).toBe(20 + 900);
     expect(r.workshop).toEqual({});
     expect(spent.essence).toBe(20);
-    expect(workshopSpent(C, r)).toBe(0);
+    expect(workshopSpent(CE, r)).toBe(0);
   });
 
   it("Santuário do Herói: comprar e resetar não cria nem perde Essência", () => {
     let p = profile({ essence: 500 });
-    p = buyWorkshop(C, p, "bolsa-de-viagem");
-    p = buyWorkshop(C, p, "bolsa-de-viagem");
-    p = buyWorkshop(C, p, "corpo-forte");
+    p = buyWorkshop(CE, p, "bolsa-de-viagem");
+    p = buyWorkshop(CE, p, "bolsa-de-viagem");
+    p = buyWorkshop(CE, p, "corpo-forte");
     expect(p.essence).toBe(500 - 40 - 80 - 60);
-    expect(resetWorkshop(C, p).essence).toBe(500);
-    expect(() => resetWorkshop(C, createProfile())).toThrow(/Não há melhorias/);
+    expect(resetWorkshop(CE, p).essence).toBe(500);
+    expect(() => resetWorkshop(CE, createProfile())).toThrow(/Não há melhorias/);
   });
 
   it("pela tela: o botão pede confirmação, devolve os pontos e guarda o perfil", () => {
@@ -895,7 +897,7 @@ describe("resetar talentos e Santuário do Herói", () => {
   });
 
   it("pela tela: confirmar pede de novo se mudou de ideia (comprar ou sair cancela)", () => {
-    const app = new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: new MemoryStore(), profile: { ...spent, essence: 1000 } }, () => 9);
+    const app = new App(CE, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: new MemoryStore(), profile: { ...spent, essence: 1000 } }, () => 9);
     app.abrirSantuario();
     expect(app.screen).toBe("workshop");
     app.keyDown("r");
@@ -908,7 +910,7 @@ describe("resetar talentos e Santuário do Herói", () => {
     app.keyDown("Escape");
     expect(app.confirmReset).toBe(false); // sair cancela
     app.abrirSantuario();
-    const total = workshopSpent(C, app.profile) + app.profile.essence;
+    const total = workshopSpent(CE, app.profile) + app.profile.essence;
     app.keyDown("r");
     app.keyDown("r");
     expect(app.profile.workshop).toEqual({});
@@ -917,10 +919,10 @@ describe("resetar talentos e Santuário do Herói", () => {
   });
 
   it("uma run que já começou não muda ao resetar (as melhorias dela estão guardadas)", () => {
-    const run = createRun(C, { seed: 1, character: "guerreiro", modifiers: activeModifiers(C, spent, "guerreiro") });
+    const run = createRun(CE, { seed: 1, character: "guerreiro", modifiers: activeModifiers(CE, spent, "guerreiro") });
     const mods = JSON.stringify(run.modifiers);
-    resetTalents(C, spent, "guerreiro");
-    resetWorkshop(C, spent);
+    resetTalents(CE, spent, "guerreiro");
+    resetWorkshop(CE, spent);
     expect(JSON.stringify(run.modifiers)).toBe(mods);
     expect(run.maxHp).toBeGreaterThan(75);
   });

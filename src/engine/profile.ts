@@ -1,12 +1,13 @@
 // Perfil (meta): o que persiste de uma run para outra. É um objeto à parte da run e nunca é apagado quando ela termina.
 // Os desbloqueios são dados (`content.unlocks`: condição + recompensa) avaliados por dois ganchos,
 // `evaluateCombatEnd` (fim de cada combate) e `evaluateRunEnd` (fim da run). Não há condição de desbloqueio em nenhum outro lugar.
+import { UNLOCK_HOOK_OF } from "./content";
 import { sign, verify } from "./integrity";
-import { adotarArvores, settleRun, talentPoints, treeViolation, type RunSummary } from "./progression";
+import { adotarArvores, levelFromXp, settleRun, talentPoints, treeViolation, type RunSummary } from "./progression";
 import type { RunState } from "./run";
 import type { CombatState, Content, UnlockCondition, UnlockDef } from "./types";
 
-export const PROFILE_VERSION = 4;
+export const PROFILE_VERSION = 5;
 /**
  * Marcos que passaram a bloquear heróis na versão 3. Quem tem um perfil mais antigo já podia jogar com todos eles,
  * então esses marcos entram como cumpridos ao carregar o perfil.
@@ -43,6 +44,8 @@ export interface Profile {
   workshop: Record<string, number>;
   /** Personagens cuja árvore de talentos nova já foi adotada (os talentos soltos antigos deles foram devolvidos como pontos). */
   arvores?: string[];
+  /** Marcos do Santuário já cumpridos ("melhoria:nível"); o nível da melhoria vale quantos marcos dela foram cumpridos. */
+  santuario?: string[];
   /** Preferências da interface (Opções). Perfis antigos não têm: valem os padrões. */
   preferencias?: Preferencias;
   /** Epílogos já vistos: id do herói → capítulos (Diário). */
@@ -128,6 +131,8 @@ export interface UnlockResult {
   profile: Profile;
   /** Marcos cumpridos agora, na ordem dos dados. */
   newly: UnlockDef[];
+  /** Níveis do Santuário liberados agora ("Bolsa de Viagem 2"), para o aviso de fim de run. */
+  santuario: string[];
 }
 
 export interface RunEndResult extends UnlockResult {
@@ -135,7 +140,7 @@ export interface RunEndResult extends UnlockResult {
   summary: RunSummary;
 }
 
-function conditionMet(c: UnlockCondition, info: { combat?: CombatEndInfo; end?: RunEndInfo }, profile: Profile): boolean {
+function conditionMet(c: UnlockCondition, info: { combat?: CombatEndInfo; end?: RunEndInfo }, profile: Profile, content?: Content): boolean {
   const combat = info.combat;
   const end = info.end;
   switch (c.type) {
@@ -153,7 +158,14 @@ function conditionMet(c: UnlockCondition, info: { combat?: CombatEndInfo; end?: 
     case "potionsInRun": return !!combat && combat.combat.phase === "won" && (combat.run.stats.potions ?? 0) >= c.min;
     case "runWonByHeroes": return heroesWonAt(profile, c.minAscension) >= c.min;
     case "bossDefeatedByHeroes": return (profile.chefesDerrotados?.[String(c.act)]?.length ?? 0) >= c.min;
+    case "heroLevel": return !!content && maiorNivel(content, profile, c.hero) >= c.min;
   }
+}
+
+/** Nível do herói (pelo XP); sem herói, o maior nível entre todos. */
+export function maiorNivel(content: Content, profile: Profile, hero?: string): number {
+  const xps = hero ? [profile.xp[hero] ?? 0] : [0, ...Object.values(profile.xp)];
+  return Math.max(...xps.map((xp) => levelFromXp(content, xp)));
 }
 
 /** Quantos heróis já venceram uma run numa Ascensão `minAscension` ou acima (pelo melhor resultado de cada um). */
@@ -174,14 +186,28 @@ function award(content: Content, profile: Profile, run: RunState, hook: UnlockDe
   for (const u of content.unlocks) {
     if (u.hook !== hook || p.unlocked.includes(u.id)) continue;
     if (u.character && u.character !== run.character) continue;
-    if (!conditionMet(u.condition, info, p)) continue;
+    if (!conditionMet(u.condition, info, p, content)) continue;
     p.unlocked.push(u.id);
     newly.push(u);
     if (u.reward.type === "ascension") {
       p.ascension[run.character] = Math.max(p.ascension[run.character] ?? 0, u.reward.level);
     }
   }
-  return { profile: p, newly };
+  // Santuário: cada nível de melhoria é liberado por um marco; o nível sobe para quantos marcos dela já foram cumpridos (o que foi comprado com Essência antes continua).
+  const santuario: string[] = [];
+  for (const w of content.progression.workshop) {
+    (w.unlocks ?? []).forEach((m, i) => {
+      const chave = `${w.id}:${i + 1}`;
+      if (p.santuario?.includes(chave) || UNLOCK_HOOK_OF[m.condition.type] !== hook) return;
+      if (m.character && m.character !== run.character) return;
+      if (!conditionMet(m.condition, info, p, content)) return;
+      p.santuario = [...(p.santuario ?? []), chave];
+      const nivel = p.santuario.filter((k) => k.startsWith(`${w.id}:`)).length;
+      p.workshop[w.id] = Math.max(p.workshop[w.id] ?? 0, nivel);
+      santuario.push(`${w.name} ${p.workshop[w.id]}`);
+    });
+  }
+  return { profile: p, newly, santuario };
 }
 
 /** Gancho de fim de combate: avalia os marcos `combatEnd` (chefe derrotado, elites, cartas por turno, reações). */
@@ -215,8 +241,9 @@ function rank(r: BestResult): number {
 }
 
 /** Quanto falta para um marco, quando dá para medir (ex.: "3/5"); null quando é tudo ou nada. */
-export function unlockProgress(profile: Profile, u: UnlockDef): string | null {
+export function unlockProgress(profile: Profile, u: UnlockDef, content?: Content): string | null {
   if (profile.unlocked.includes(u.id)) return null;
+  if (u.condition.type === "heroLevel" && content) return `nível ${Math.min(maiorNivel(content, profile, u.condition.hero), u.condition.min)}/${u.condition.min}`;
   if (u.condition.type === "runsCompleted") return `${Math.min(profile.runs, u.condition.min)}/${u.condition.min}`;
   if (u.condition.type === "runWonByHeroes") return `${Math.min(heroesWonAt(profile, u.condition.minAscension), u.condition.min)}/${u.condition.min}`;
   return null;
@@ -251,7 +278,19 @@ function migrateProfile(p: Record<string, unknown>, from: number, content?: Cont
     base = { ...base, unlocked: [...unlocked, ...MARCOS_DOS_HEROIS_NOVOS.filter((id) => !unlocked.includes(id))] };
   }
   if (from < 4) base = migrarAscensaoPorHeroi(base, content);
+  if (from < 5) base = migrarArvoresComRamo(base, content);
   return base;
+}
+
+/**
+ * Versão 5: as árvores ficaram mais caras e só aceitam 1 ramo completo + 1 suporte, com teto menor. Todos os talentos dos heróis com
+ * árvore são devolvidos (os pontos saem do nível, que não muda). O Santuário comprado com Essência continua do jogador.
+ */
+function migrarArvoresComRamo(base: Record<string, unknown>, content?: Content): Record<string, unknown> {
+  if (!isObj(base["talents"]) || !content) return base;
+  const talents = { ...(base["talents"] as Record<string, Record<string, number>>) };
+  for (const t of content.progression.trees ?? []) delete talents[t.character];
+  return { ...base, talents };
 }
 
 /**
@@ -293,7 +332,7 @@ export function restoreProfile(text: string, content?: Content): ProfileRestore 
   }
   const d = data as { format?: unknown; version?: unknown; profile?: unknown };
   if (typeof d !== "object" || d === null || d.format !== PROFILE_FORMAT) return { ok: false, reason: "invalid", message: "Isto não é um perfil do jogo" };
-  if (d.version !== PROFILE_VERSION && d.version !== 3 && d.version !== 2 && d.version !== 1) {
+  if (d.version !== PROFILE_VERSION && d.version !== 4 && d.version !== 3 && d.version !== 2 && d.version !== 1) {
     return { ok: false, reason: "version", message: `O perfil é da versão ${String(d.version)} e o jogo usa a ${PROFILE_VERSION}. Ele não foi alterado` };
   }
   if (!isObj(d.profile)) return { ok: false, reason: "invalid", message: "O perfil salvo está corrompido" };

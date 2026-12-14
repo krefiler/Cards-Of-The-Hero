@@ -32,12 +32,12 @@ const danoNoHeroi = (r: { events: { type: string; target?: unknown; amount?: num
 
 describe("estrutura das 3 árvores novas", () => {
   for (const ch of [AQ, ES, BA]) {
-    it(ch + ": 38 talentos, 64 pontos, 1/2/2/2/2/2/1 nós por andar, custos [1,1,1,2,2,2,3]", () => {
+    it(ch + ": 38 talentos, 97 pontos, 1/2/2/2/2/2/1 nós por andar, custos [1,2,2,3,3,3,4]", () => {
       const lista = talentsOf(C, ch);
       expect(lista).toHaveLength(38);
-      expect(lista.reduce((n, t) => n + t.costs.reduce((a, b) => a + b, 0), 0)).toBe(64);
+      expect(lista.reduce((n, t) => n + t.costs.reduce((a, b) => a + b, 0), 0)).toBe(97);
       const arvore = treeOf(C, ch)!;
-      expect(arvore.floorCosts).toEqual([1, 1, 1, 2, 2, 2, 3]);
+      expect(arvore.floorCosts).toEqual([1, 2, 2, 3, 3, 3, 4]);
       for (const b of arvore.branches) {
         const nos = [1, 2, 3, 4, 5, 6, 7].map((f) => lista.filter((t) => t.branch === b.id && t.floor === f));
         expect(nos.map((x) => x.length)).toEqual([1, 2, 2, 2, 2, 2, 1]);
@@ -45,8 +45,8 @@ describe("estrutura das 3 árvores novas", () => {
       }
       expect(lista.filter((t) => t.branch === "tronco").map((t) => t.costs.length).sort()).toEqual([1, 3]);
     });
-    it(ch + ": os perfis 'metade' (15 pontos) e 'máximo' (29 pontos) obedecem à árvore", () => {
-      for (const [perfil, pontos] of [["metade", 15], ["maximo", 29]] as const) {
+    it(ch + ": os perfis 'metade' (12 pontos) e 'máximo' (25 pontos) obedecem à árvore", () => {
+      for (const [perfil, pontos] of [["metade", 12], ["maximo", 25]] as const) {
         const p = perfilDeProgressao(C, ch, perfil, "especialista");
         expect(talentPoints(C, p, ch).spent).toBeGreaterThanOrEqual(pontos - 2);
         expect(talentPoints(C, p, ch).earned).toBe(pontos);

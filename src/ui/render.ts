@@ -3831,6 +3831,7 @@ export class Renderer {
     if (unlocked.length > 0) text(ctx, `Feito concluído: ${unlocked.join(", ")}`, W / 2, 208, { align: "center", color: C.gold, maxW: W - 24 });
     const novas = novasReliquias(app.content, app.lastUnlocked);
     if (novas.length > 0) text(ctx, `Nova relíquia desbloqueada! ${novas.join(", ")}`, W / 2, 196, { align: "center", color: C.lime, maxW: W - 24 });
+    if (app.lastSantuario.length > 0) text(ctx, `Santuário: item desbloqueado! ${app.lastSantuario.join(", ")}`, W / 2, 222, { align: "center", color: C.lime, maxW: W - 24 });
     text(ctx, "Clique para continuar", W / 2, 236, { align: "center", color: C.mist });
   }
 
@@ -3937,14 +3938,18 @@ export class Renderer {
     });
   }
 
-  /** Santuário do Herói: melhorias compartilhadas, compradas com Essência. */
+  /** Santuário do Herói: melhorias compartilhadas, liberadas por marcos (cada nível tem o seu). */
   private workshopScreen(): void {
     const { ctx, app } = this;
     const { content, profile } = app;
     rect(ctx, 0, 0, W, H, C.sky1);
     text(ctx, "SANTUÁRIO DO HERÓI", 16, 6, { size: 12, bold: true, color: C.gold });
-    text(ctx, `Essência: ${profile.essence}`, 280, 8, { color: C.gold, align: "right" });
-    this.button(RESET_BUTTON, app.confirmReset ? "Confirmar? (R)" : "Resetar (R)", app.confirmReset ? "active" : app.hoverAction === 1 ? "hover" : "normal");
+    const porMarcos = content.progression.workshop.some((w) => w.unlocks);
+    if (porMarcos) text(ctx, "Liberado por marcos", 280, 8, { color: C.mist, align: "right" });
+    else {
+      text(ctx, `Essência: ${profile.essence}`, 280, 8, { color: C.gold, align: "right" });
+      this.button(RESET_BUTTON, app.confirmReset ? "Confirmar? (R)" : "Resetar (R)", app.confirmReset ? "active" : app.hoverAction === 1 ? "hover" : "normal");
+    }
     this.button(BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
     this.rolavel(LIST_VIEW, content.progression.workshop.length * LIST_ROW_H, app.listScroll, () => content.progression.workshop.forEach((w, i) => {
       const r = unlockRowRect(i, app.listScroll);
@@ -3954,10 +3959,12 @@ export class Renderer {
       if (app.hoverRow === i) strokeRect(ctx, r.x, r.y, r.w, r.h, C.gold);
       text(ctx, `${i + 1}. ${w.name}`, r.x + 6, r.y + 3, { color: lv > 0 ? C.gold : C.snow, maxW: 250 });
       text(ctx, `${lv}/${w.costs.length}`, r.x + 300, r.y + 3, { color: C.mist });
-      text(ctx, cost === null ? "MÁXIMO" : `${cost} essência`, r.x + r.w - 6, r.y + 3, {
+      const proximo = w.unlocks?.[lv];
+      if (w.unlocks) text(ctx, proximo ? "BLOQUEADO" : "MÁXIMO", r.x + r.w - 6, r.y + 3, { align: "right", color: proximo ? C.rose : C.lime });
+      else text(ctx, cost === null ? "MÁXIMO" : `${cost} essência`, r.x + r.w - 6, r.y + 3, {
         align: "right", color: cost === null ? C.lime : profile.essence >= cost ? C.lime : C.rose,
       });
-      text(ctx, w.description, r.x + 6, r.y + 14, { color: C.mist, maxW: r.w - 12 });
+      text(ctx, proximo ? `${w.description} Próximo nível: ${proximo.description}.` : w.description, r.x + 6, r.y + 14, { color: C.mist, maxW: r.w - 12 });
     }));
     this.infoAt(244, W / 2);
   }

@@ -96,6 +96,8 @@ export class App {
   profile: Profile;
   /** Marcos liberados desde que a última run começou (mostrados na tela inicial e na vitória). */
   lastUnlocked: UnlockDef[] = [];
+  /** Níveis do Santuário liberados na última run ("Bolsa de Viagem 2"). */
+  lastSantuario: string[] = [];
   /** Tela de título (logotipo e "Clique para começar"): só na abertura do jogo; ao voltar de uma run o menu vem direto. */
   splash = false;
   /** O herói que aparece grande na tela de título e no menu (sorteado entre os liberados na abertura). */
@@ -385,6 +387,7 @@ export class App {
     this.profile = comUltimoPersonagem(this.profile, character);
     this.savePlayerProfile();
     this.lastUnlocked = [];
+    this.lastSantuario = [];
     this.lastSummary = null;
     this.hoverRoom = null;
     this.upgrading = false;
@@ -506,6 +509,7 @@ export class App {
     this.profile = result.profile;
     this.lastSummary = result.summary;
     this.lastUnlocked.push(...result.newly);
+    this.lastSantuario.push(...result.santuario);
     this.active = false;
     this.savePlayerProfile();
     this.persistence?.clearRun();
@@ -989,6 +993,7 @@ export class App {
       this.savePlayerProfile();
     }
     this.lastUnlocked.push(...hook.newly);
+    this.lastSantuario.push(...hook.santuario);
     if (hook.newly.length > 0) this.savePlayerProfile();
     if (next.phase === "dead") {
       this.endRun(next, false);

@@ -459,6 +459,7 @@ export function buildContent(raw: RawContent): Content {
   check(content.acts.length > 0, "sem atos");
   content.acts.forEach((a, i) => validateAct(content, a, i + 1));
   validateAscension(content);
+  validateWorkshopUnlocks(content);
   validateUnlocks(content);
   validateProgression(content);
   return content;
@@ -645,11 +646,24 @@ function validateAscension(content: Content): void {
   });
 }
 
-const UNLOCK_HOOK_OF: Record<UnlockCondition["type"], UnlockDef["hook"]> = {
+export const UNLOCK_HOOK_OF: Record<UnlockCondition["type"], UnlockDef["hook"]> = {
   bossDefeated: "combatEnd", elitesDefeated: "combatEnd", cardsInTurn: "combatEnd", reactionsInCombat: "combatEnd",
   runWon: "runEnd", runsCompleted: "runEnd", runWonByHeroes: "runEnd",
-  eliteDefeated: "combatEnd", potionsInRun: "combatEnd", bossDefeatedByHeroes: "combatEnd",
+  eliteDefeated: "combatEnd", potionsInRun: "combatEnd", bossDefeatedByHeroes: "combatEnd", heroLevel: "runEnd",
 };
+
+function validateWorkshopUnlocks(content: Content): void {
+  for (const w of content.progression.workshop) {
+    if (!w.unlocks) continue;
+    check(w.unlocks.length === w.costs.length, `melhoria ${w.id}: precisa de 1 marco por nível (${w.costs.length})`);
+    for (const m of w.unlocks) {
+      check(m.condition.type in UNLOCK_HOOK_OF, `melhoria ${w.id}: condição desconhecida ${m.condition.type}`);
+      check(!m.character || !!content.characters[m.character], `melhoria ${w.id}: herói desconhecido ${m.character}`);
+      check(m.condition.type !== "heroLevel" || !m.condition.hero || !!content.characters[m.condition.hero], `melhoria ${w.id}: herói desconhecido no nível`);
+      check(typeof m.description === "string" && m.description.length > 0, `melhoria ${w.id}: marco sem descrição`);
+    }
+  }
+}
 
 function validateUnlocks(content: Content): void {
   const seen = new Set<string>();

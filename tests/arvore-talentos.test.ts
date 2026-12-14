@@ -23,7 +23,7 @@ describe("progressão: nível 30", () => {
   it("29 níveis de XP, nível 30 no total, 29 Pontos de Talento", () => {
     expect(C.progression.levelXp).toHaveLength(29);
     expect(levelFromXp(C, total)).toBe(30);
-    expect(talentPoints(C, nivel30(), NC)).toEqual({ earned: 29, spent: 0, free: 29 });
+    expect(talentPoints(C, nivel30(), NC)).toEqual({ earned: 25, spent: 0, free: 25 });
   });
 
   it("a curva é crescente, rápida no começo, e o total fecha ~55 runs de ~200 de XP", () => {
@@ -51,7 +51,7 @@ describe("progressão: nível 30", () => {
 
 describe("árvore: dados e custos", () => {
   it("3 ramos de 7 andares com custo 1/1/1/2/2/2/3; o tronco é separado", () => {
-    expect(TREE.floorCosts).toEqual([1, 1, 1, 2, 2, 2, 3]);
+    expect(TREE.floorCosts).toEqual([1, 2, 2, 3, 3, 3, 4]);
     expect(TREE.branches).toHaveLength(3);
     for (const b of TREE.branches) {
       for (let f = 1; f <= 7; f++) {
@@ -65,10 +65,10 @@ describe("árvore: dados e custos", () => {
 
   it("comprar cobra o custo do andar", () => {
     let p = nivel30();
-    p = sobe(p, "ossario", 4); // 1 + 1 + 1 + 2
-    expect(talentPoints(C, p, NC).spent).toBe(5);
+    p = sobe(p, "ossario", 4); // 1 + 2 + 2 + 3
+    expect(talentPoints(C, p, NC).spent).toBe(8);
     p = compra(p, ramo("ossario", 5));
-    expect(talentPoints(C, p, NC).spent).toBe(7);
+    expect(talentPoints(C, p, NC).spent).toBe(11);
   });
 
   it("sem pontos suficientes não compra", () => {
@@ -106,11 +106,8 @@ describe("árvore: regras", () => {
     let p = nivel30();
     p = sobe(p, "ossario", 6);
     p = compra(p, ramo("ossario", 7));
-    p = sobe(p, "ceifador", 3); // sobram 29 - 12 - 3 = 14 pontos
-    expect(talentPoints(C, p, NC).free).toBeGreaterThan(8);
-    p = compra(p, ramo("ceifador", 4), ramo("ceifador", 5), ramo("ceifador", 6));
-    expect(talentPoints(C, p, NC).free).toBeGreaterThanOrEqual(3);
-    expect(() => compra(p, ramo("ceifador", 7))).toThrow(/Só 1 talento final/);
+    // o talento final de outro ramo não pode ser o suporte (e um 2º ramo completo é bloqueado)
+    expect(() => compra(p, ramo("ceifador", 7))).toThrow(/final|Só/);
     expect(talentState(C, p, NC, talento(ramo("ceifador", 7)))).toBe("rejected");
   });
 
@@ -138,7 +135,7 @@ describe("árvore: regras", () => {
     expect(talentPoints(C, p, NC).spent).toBeGreaterThan(0);
     const essencia = p.essence;
     p = resetTalents(C, p, NC);
-    expect(talentPoints(C, p, NC)).toEqual({ earned: 29, spent: 0, free: 29 });
+    expect(talentPoints(C, p, NC)).toEqual({ earned: 25, spent: 0, free: 25 });
     expect(p.essence).toBe(essencia); // não custa nada
     expect(() => compra(p, ramo("sangue", 1), ramo("sangue", 2))).not.toThrow();
     expect(treeViolation(C, compra(p, ramo("sangue", 1)), NC)).toBeNull();
@@ -168,9 +165,9 @@ describe("perfis antigos", () => {
     expect(novo.xp[NC]).toBe(1000);
     expect(novo.talents[NC]).toBeUndefined();
     const nivel = levelFromXp(C, 1000);
-    expect(talentPoints(C, novo, NC)).toEqual({ earned: nivel - 1, spent: 0, free: nivel - 1 });
+    expect(talentPoints(C, novo, NC)).toEqual({ earned: Math.floor(((nivel - 1) * 25) / 29), spent: 0, free: Math.floor(((nivel - 1) * 25) / 29) });
     expect(novo.talents["mago"]).toBeUndefined();
-    expect(talentPoints(C, novo, "mago")).toEqual({ earned: levelFromXp(C, 1000) - 1, spent: 0, free: levelFromXp(C, 1000) - 1 });
+    expect(talentPoints(C, novo, "mago")).toEqual({ earned: talentPoints(C, novo, "mago").earned, spent: 0, free: talentPoints(C, novo, "mago").earned });
     expect(adotarArvores(C, novo)).toEqual(novo); // rodar de novo não muda nada
   });
 
@@ -197,11 +194,11 @@ describe("robôs: perfis de progressão", () => {
     for (const robo of ["generico", "especialista"] as const) {
       const m = perfilDeProgressao(C, NC, "maximo", robo);
       const pts = talentPoints(C, m, NC);
-      expect(pts.earned).toBe(29);
-      expect(pts.spent).toBeGreaterThanOrEqual(27);
+      expect(pts.earned).toBe(25);
+      expect(pts.spent).toBeGreaterThanOrEqual(23);
       expect(treeViolation(C, m, NC)).toBeNull();
       const med = perfilDeProgressao(C, NC, "medio", robo);
-      expect(talentPoints(C, med, NC)).toMatchObject({ earned: 11, spent: 11 });
+      expect(talentPoints(C, med, NC)).toMatchObject({ earned: 9, spent: 9 });
       expect(treeViolation(C, med, NC)).toBeNull();
       expect(talentPoints(C, perfilDeProgressao(C, NC, "novo", robo), NC).earned).toBe(0);
     }

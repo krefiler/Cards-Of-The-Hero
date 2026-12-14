@@ -88,7 +88,10 @@ export function talentLevel(profile: Profile, character: string, id: string): nu
 }
 
 export function talentPoints(content: Content, profile: Profile, character: string): TalentPoints {
-  const earned = levelFromXp(content, characterXp(profile, character)) - 1;
+  const nivel = levelFromXp(content, characterXp(profile, character));
+  // Com árvore: os pontos sobem por nível até o teto (talentPointCap) no nível máximo, em vez de 1 por nível.
+  const teto = content.progression.talentPointCap;
+  const earned = teto !== undefined && treeOf(content, character) ? Math.floor(((nivel - 1) * teto) / (maxLevel(content) - 1)) : nivel - 1;
   const spent = content.progression.talents
     .filter((t) => t.character === character)
     .reduce((sum, t) => sum + t.costs.slice(0, talentLevel(profile, character, t.id)).reduce((a, b) => a + b, 0), 0);
@@ -120,6 +123,19 @@ export function treeBlock(content: Content, profile: Profile, character: string,
   const tree = treeOf(content, character);
   if (!tree || talent.branch === undefined || talent.branch === "tronco") return null;
   const floor = talent.floor!;
+  // Um ramo completo + no máximo 1 talento de suporte de outro ramo.
+  const conta = contagemPorRamo(content, profile, character);
+  const aqui = conta.get(talent.branch) ?? 0;
+  const principal = [...conta].find(([b, n]) => b !== talent.branch && n >= 2)?.[0];
+  const outrosComTalento = [...conta].filter(([b, n]) => b !== talent.branch && n > 0);
+  if (principal !== undefined) {
+    if (aqui > 0) return REGRA_UM_RAMO;
+    if (outrosComTalento.some(([b]) => b !== principal)) return REGRA_SUPORTE;
+    if (floor === 7) return "O talento final não pode ser suporte";
+    return null; // suporte: não precisa do andar anterior
+  }
+  if (aqui >= 1 && outrosComTalento.reduce((s, [, n]) => s + n, 0) > 1) return REGRA_UM_RAMO;
+  if (aqui === 0 && outrosComTalento.length >= 2) return REGRA_SUPORTE;
   if (floor > 1 && ownedAt(content, profile, character, talent.branch, floor - 1).length === 0) return `Compre antes um talento do andar ${floor - 1} deste ramo`;
   if (floor === 7) {
     const outro = talentsOf(content, character).find((t) => t.floor === 7 && t.id !== talent.id && talentLevel(profile, character, t.id) > 0);
@@ -131,12 +147,25 @@ export function treeBlock(content: Content, profile: Profile, character: string,
   return null;
 }
 
+export const REGRA_UM_RAMO = "Só um ramo completo";
+export const REGRA_SUPORTE = "Já tem um talento de suporte";
+
+/** Quantos talentos comprados há em cada ramo (sem o tronco). */
+function contagemPorRamo(content: Content, profile: Profile, character: string): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const t of talentsOf(content, character)) {
+    if (t.branch === undefined || t.branch === "tronco" || talentLevel(profile, character, t.id) === 0) continue;
+    m.set(t.branch, (m.get(t.branch) ?? 0) + 1);
+  }
+  return m;
+}
+
 /** Estado de um nó da árvore para a tela: comprado, disponível (regras e pontos ok), rejeitado (a outra opção, ou outro final, foi escolhida) ou bloqueado. */
 export function talentState(content: Content, profile: Profile, character: string, talent: TalentDef): TalentState {
   if (talentLevel(profile, character, talent.id) >= talent.costs.length) return "owned";
   const motivo = treeBlock(content, profile, character, talent);
   if (motivo === null) return "available";
-  const rejeitado = motivo.startsWith("Você já escolheu") || motivo.startsWith("Só 1 talento final");
+  const rejeitado = motivo.startsWith("Você já escolheu") || motivo.startsWith("Só 1 talento final") || motivo === REGRA_UM_RAMO || motivo === REGRA_SUPORTE || motivo.startsWith("O talento final não pode");
   return rejeitado ? "rejected" : "locked";
 }
 
@@ -174,10 +203,16 @@ export function adotarArvores(content: Content, profile: Profile): Profile {
 /** Confere se o que o perfil tem comprado numa árvore obedece às regras (andar anterior, 1 opção por andar, 1 final). Devolve o problema, ou null. */
 export function treeViolation(content: Content, profile: Profile, character: string): string | null {
   if (!treeOf(content, character)) return null;
+  const conta = contagemPorRamo(content, profile, character);
+  const principais = [...conta].filter(([, n]) => n >= 2).map(([b]) => b);
+  if (principais.length > 1) return "mais de um ramo completo";
+  if ([...conta].filter(([b]) => b !== principais[0]).reduce((s, [, n]) => s + n, 0) > 1) return "mais de um talento de suporte";
   let finais = 0;
   for (const t of talentsOf(content, character)) {
     if (talentLevel(profile, character, t.id) === 0 || t.branch === undefined || t.branch === "tronco") continue;
-    if (t.floor! > 1 && ownedAt(content, profile, character, t.branch, t.floor! - 1).length === 0) return `${t.name} sem o andar anterior`;
+    const suporte = principais.length === 1 && t.branch !== principais[0];
+    if (suporte && t.floor === 7) return `${t.name}: o talento final não pode ser suporte`;
+    if (!suporte && t.floor! > 1 && ownedAt(content, profile, character, t.branch, t.floor! - 1).length === 0) return `${t.name} sem o andar anterior`;
     if (t.floor === 7) finais++;
     else if (ownedAt(content, profile, character, t.branch, t.floor!).length > 1) return `duas opções do mesmo andar (${t.name})`;
   }
@@ -204,10 +239,11 @@ export function workshopCost(profile: Profile, def: WorkshopDef): number | null 
   return def.costs[workshopLevel(profile, def.id)] ?? null;
 }
 
-/** Compra o próximo nível da melhoria com Essência. Falha sem Essência suficiente ou no nível máximo. */
+/** As melhorias do Santuário não se compram mais com Essência: cada nível é liberado por um marco (WorkshopDef.unlocks). */
 export function buyWorkshop(content: Content, profile: Profile, id: string): Profile {
   const def = content.progression.workshop.find((w) => w.id === id);
   if (!def) throw new EngineError(`Melhoria desconhecida: ${id}`);
+  if (def.unlocks) throw new EngineError(`${def.name}: os níveis do Santuário são liberados por marcos`);
   const cost = workshopCost(profile, def);
   if (cost === null) throw new EngineError(`${def.name} já está no nível máximo`);
   if (profile.essence < cost) throw new EngineError(`Essência insuficiente (custa ${cost}, você tem ${profile.essence})`);
@@ -224,6 +260,7 @@ export function workshopSpent(content: Content, profile: Profile): number {
 
 /** Desfaz todas as compras do Santuário do Herói e devolve toda a Essência gasta. Falha se não há nenhuma compra. */
 export function resetWorkshop(content: Content, profile: Profile): Profile {
+  if (content.progression.workshop.some((w) => w.unlocks)) throw new EngineError("O Santuário agora é liberado por marcos: não há o que resetar");
   const spent = workshopSpent(content, profile);
   if (spent === 0) throw new EngineError("Não há melhorias do Santuário do Herói para resetar");
   const p = JSON.parse(JSON.stringify(profile)) as Profile;

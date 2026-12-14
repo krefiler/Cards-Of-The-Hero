@@ -33,17 +33,17 @@ describe("árvore do Guardião: dados, regras e perfis", () => {
     const novo = adotarArvores(C, p);
     expect(novo.talents[GD]).toBeUndefined();
     expect(novo.xp[GD]).toBe(1000);
-    expect(talentPoints(C, novo, GD).free).toBe(levelFromXp(C, 1000) - 1);
+    expect(talentPoints(C, novo, GD).free).toBe(talentPoints(C, novo, GD).earned);
     expect(novo.arvores).toContain(GD);
   });
 
   it("os robôs: máximo com 29 pontos (quase todos gastos) e médio com 11, sempre dentro das regras", () => {
     for (const robo of ["generico", "especialista"] as const) {
       const m = perfilDeProgressao(C, GD, "maximo", robo);
-      expect(talentPoints(C, m, GD)).toMatchObject({ earned: 29 });
-      expect(talentPoints(C, m, GD).spent).toBeGreaterThanOrEqual(27);
+      expect(talentPoints(C, m, GD)).toMatchObject({ earned: 25 });
+      expect(talentPoints(C, m, GD).spent).toBeGreaterThanOrEqual(23);
       expect(treeViolation(C, m, GD)).toBeNull();
-      expect(talentPoints(C, perfilDeProgressao(C, GD, "medio", robo), GD)).toMatchObject({ earned: 11, spent: 11 });
+      expect(talentPoints(C, perfilDeProgressao(C, GD, "medio", robo), GD)).toMatchObject({ earned: 9, spent: 9 });
     }
     const esp = perfilDeProgressao(C, GD, "maximo", "especialista");
     const ger = perfilDeProgressao(C, GD, "maximo", "generico");

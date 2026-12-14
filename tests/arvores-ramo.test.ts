@@ -1,0 +1,135 @@
+// Regra de 1 ramo completo + 1 suporte, teto de pontos, migração para a versão 5 e Santuário por marcos.
+import { describe, expect, it } from "vitest";
+import { content as C } from "../src/data";
+import {
+  buyTalent, buyWorkshop, createProfile, createRun, evaluateRunEnd, levelFromXp, restoreProfile, serializeProfile, talentPoints, talentsOf, treeBlock, treeOf, treeViolation,
+  REGRA_SUPORTE, REGRA_UM_RAMO, unlockProgress, type Profile,
+} from "../src/engine";
+import { restoreRun, serializeRun } from "../src/engine";
+
+const H = "guerreiro";
+const nivelMax = C.progression.levelXp.length + 1;
+const xpAte = (nivel: number) => C.progression.levelXp.slice(0, nivel - 1).reduce((a, b) => a + b, 0);
+const comNivel = (nivel: number, heroi = H): Profile => { const p = createProfile(); p.xp[heroi] = xpAte(nivel); return p; };
+const ramos = (heroi = H) => treeOf(C, heroi)!.branches.map((b) => b.id);
+const doRamo = (ramo: string, andar: number, heroi = H) => talentsOf(C, heroi).find((t) => t.branch === ramo && t.floor === andar && (t.slot ?? 0) === 0)!;
+const tronco = (heroi = H) => talentsOf(C, heroi).filter((t) => t.branch === "tronco");
+function compraRamo(p: Profile, ramo: string, ate = 7, heroi = H): Profile {
+  for (let f = 1; f <= ate; f++) p = buyTalent(C, p, heroi, doRamo(ramo, f, heroi).id);
+  return p;
+}
+
+describe("custos e teto", () => {
+  it("andares custam [1,2,2,3,3,3,4] em todas as 9 árvores", () => {
+    for (const t of C.progression.trees!) expect(t.floorCosts).toEqual([1, 2, 2, 3, 3, 3, 4]);
+  });
+  it("o teto é tronco + 1 ramo completo + o suporte mais caro (25), alcançado no nível máximo", () => {
+    expect(C.progression.talentPointCap).toBe(4 + 18 + 3);
+    expect(talentPoints(C, comNivel(nivelMax), H).earned).toBe(25);
+    expect(talentPoints(C, comNivel(1), H).earned).toBe(0);
+    expect(talentPoints(C, comNivel(15), H).earned).toBe(12);
+    // os pontos nunca descem de um nível para o seguinte
+    let antes = 0;
+    for (let n = 1; n <= nivelMax; n++) { const e = talentPoints(C, comNivel(n), H).earned; expect(e).toBeGreaterThanOrEqual(antes); antes = e; }
+  });
+  it("com o teto dá para fechar tronco + 1 ramo + 1 suporte do andar 6, e sobra 0", () => {
+    let p = comNivel(nivelMax);
+    for (const t of tronco()) for (let i = 0; i < t.costs.length; i++) p = buyTalent(C, p, H, t.id);
+    const [a, b] = ramos();
+    p = compraRamo(p, a!);
+    p = buyTalent(C, p, H, doRamo(b!, 6).id);
+    expect(talentPoints(C, p, H).free).toBe(0);
+    expect(treeViolation(C, p, H)).toBeNull();
+  });
+});
+
+describe("1 ramo completo + 1 suporte", () => {
+  const [a, b, c] = ramos();
+  const base = () => compraRamo(comNivel(nivelMax), a!, 2);
+  it("com um ramo principal, o suporte pode ser de qualquer andar (menos o final) sem o andar anterior", () => {
+    expect(treeBlock(C, base(), H, doRamo(b!, 5))).toBeNull();
+    expect(treeBlock(C, base(), H, doRamo(b!, 7))).toMatch(/final não pode ser suporte/);
+  });
+  it("só 1 suporte: o 2º talento fora do ramo principal é bloqueado com o motivo", () => {
+    const p = buyTalent(C, base(), H, doRamo(b!, 5).id);
+    expect(treeBlock(C, p, H, doRamo(c!, 1))).toBe(REGRA_SUPORTE);
+    expect(treeBlock(C, p, H, doRamo(b!, 1))).toBe(REGRA_UM_RAMO);
+    expect(() => buyTalent(C, p, H, doRamo(c!, 1).id)).toThrow(REGRA_SUPORTE);
+  });
+  it("dois ramos com 1 talento cada: o 2º de um deles vira o principal; um 3º ramo fica bloqueado", () => {
+    let p = buyTalent(C, comNivel(nivelMax), H, doRamo(a!, 1).id);
+    p = buyTalent(C, p, H, doRamo(b!, 1).id);
+    expect(treeBlock(C, p, H, doRamo(c!, 1))).toBe(REGRA_SUPORTE);
+    p = buyTalent(C, p, H, doRamo(a!, 2).id);
+    expect(treeBlock(C, p, H, doRamo(b!, 2))).toBe(REGRA_UM_RAMO);
+    expect(treeViolation(C, p, H)).toBeNull();
+  });
+  it("treeViolation pega perfil editado com 2 ramos ou 2 suportes", () => {
+    const p = comNivel(nivelMax);
+    p.talents[H] = { [doRamo(a!, 1).id]: 1, [doRamo(a!, 2).id]: 1, [doRamo(b!, 1).id]: 1, [doRamo(b!, 2).id]: 1 };
+    expect(treeViolation(C, p, H)).toBe("mais de um ramo completo");
+    p.talents[H] = { [doRamo(a!, 1).id]: 1, [doRamo(a!, 2).id]: 1, [doRamo(b!, 1).id]: 1, [doRamo(c!, 1).id]: 1 };
+    expect(treeViolation(C, p, H)).toBe("mais de um talento de suporte");
+  });
+});
+
+describe("migração para a versão 5", () => {
+  it("devolve todos os talentos das árvores e mantém nível, Santuário e Essência", () => {
+    const p = comNivel(nivelMax);
+    p.talents[H] = { [tronco()[0]!.id]: 3 };
+    p.workshop = { "corpo-forte": 2 };
+    p.essence = 77;
+    const velho = JSON.parse(serializeProfile(p)) as { version: number; profile: Profile; sig: string };
+    // um perfil salvo na versão 4 (assinado como a 4 assinava: a assinatura é do perfil)
+    const r = restoreProfile(JSON.stringify({ ...velho, version: 4 }), C);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.profile.talents[H]).toBeUndefined();
+    expect(r.profile.workshop["corpo-forte"]).toBe(2);
+    expect(r.profile.essence).toBe(77);
+    expect(levelFromXp(C, r.profile.xp[H]!)).toBe(nivelMax);
+  });
+});
+
+describe("Santuário por marcos", () => {
+  it("cada melhoria tem 1 marco por nível e não se compra mais com Essência", () => {
+    for (const w of C.progression.workshop) expect(w.unlocks?.length).toBe(w.costs.length);
+    const p = { ...createProfile(), essence: 99999 };
+    expect(() => buyWorkshop(C, p, "corpo-forte")).toThrow(/marcos/);
+  });
+  it("vencer em A4 com o Guerreiro libera Corpo Forte 1 e avisa no fim da run", () => {
+    const run = { ...createRun(C, { seed: 1, character: "guerreiro", ascension: 4 }), phase: "won" as const };
+    const r = evaluateRunEnd(C, createProfile(), { run, won: true });
+    expect(r.profile.workshop["corpo-forte"]).toBe(1);
+    expect(r.santuario).toContain("Corpo Forte 1");
+    // com outro herói, não
+    const run2 = { ...createRun(C, { seed: 1, character: "mago", ascension: 4 }), phase: "won" as const };
+    expect(evaluateRunEnd(C, createProfile(), { run: run2, won: true }).profile.workshop["corpo-forte"] ?? 0).toBe(0);
+  });
+  it("o que foi comprado antes continua: o marco só sobe o nível se passar do que já tem", () => {
+    const p = { ...createProfile(), workshop: { "corpo-forte": 3 } };
+    const run = { ...createRun(C, { seed: 1, character: "guerreiro", ascension: 4 }), phase: "won" as const };
+    expect(evaluateRunEnd(C, p, { run, won: true }).profile.workshop["corpo-forte"]).toBe(3);
+  });
+  it("heroLevel: chegar ao nível 8 com qualquer herói libera Bolsa de Viagem 1 (o nível sai do XP da run)", () => {
+    const p = comNivel(8, "elfa");
+    const run = createRun(C, { seed: 1, character: "elfa" });
+    const r = evaluateRunEnd(C, p, { run, won: false });
+    expect(r.profile.workshop["bolsa-de-viagem"]).toBe(1);
+    const q = evaluateRunEnd(C, comNivel(3, "elfa"), { run, won: false });
+    expect(q.profile.workshop["bolsa-de-viagem"] ?? 0).toBe(0);
+  });
+  it("heroLevel com herói: só o nível daquele herói conta, e o progresso aparece como nível x/y", () => {
+    const u = { id: "teste", name: "t", description: "t", hook: "runEnd" as const, condition: { type: "heroLevel" as const, min: 12, hero: "assassino" }, reward: { type: "relic" as const, ids: [] } };
+    expect(unlockProgress(comNivel(20, "mago"), u, C)).toBe("nível 1/12");
+    expect(unlockProgress(comNivel(5, "assassino"), u, C)).toBe("nível 5/12");
+  });
+  it("o conferidor do save aceita o Selo do Mercador junto do Mercador Amigo", () => {
+    const p = { ...createProfile(), workshop: { "mercador-amigo": 3 } };
+    let run = createRun(C, { seed: 2, character: "guerreiro", modifiers: [] });
+    const mods = [...(C.relics["selo-do-mercador"]!.modifiers ?? [])];
+    run = { ...run, relics: [...run.relics, "selo-do-mercador"], modifiers: [...run.modifiers, ...mods] };
+    expect(restoreRun(C, serializeRun(run)).ok).toBe(true);
+    void p;
+  });
+});

@@ -616,15 +616,26 @@ export interface WorkshopDef {
   id: string;
   name: string;
   description: string;
-  /** Essência por nível (o tamanho da lista é o nível máximo). */
+  /** Essência por nível (o tamanho da lista é o nível máximo). Hoje só dá o nível máximo: os níveis saem dos marcos em `unlocks`. */
   costs: number[];
   effects: Modifier[];
+  /** Marco que libera cada nível (na ordem; o nível vale quantos marcos do item já foram cumpridos). */
+  unlocks?: WorkshopUnlock[];
+}
+
+/** Marco do Santuário: a condição (as mesmas dos desbloqueios) e, se houver, o herói que precisa cumpri-la. */
+export interface WorkshopUnlock {
+  condition: UnlockCondition;
+  character?: string;
+  description: string;
 }
 
 export interface ProgressionConfig {
   essence: { perFloor: number; perElite: number; perBoss: number; victory: number; perAscension: number };
   /** XP ganho por ponto de Essência. */
   xpPerEssence: number;
+  /** Teto de Pontos de Talento das árvores (tronco + 1 ramo completo + o suporte mais caro), alcançado no nível máximo. */
+  talentPointCap?: number;
   /** XP para ir do nível `n` ao `n+1` (índice 0 = do nível 1 ao 2). O nível máximo é o tamanho da lista + 1. */
   levelXp: number[];
   /** Os bônus de vida máxima somados não passam desta fração da vida inicial. */
@@ -688,7 +699,9 @@ export type UnlockCondition =
   /** (combatEnd) Ter usado `min` poções nesta run. */
   | { type: "potionsInRun"; min: number }
   /** (combatEnd) Ter derrotado o chefe do ato `act` com `min` heróis diferentes (somando as runs). */
-  | { type: "bossDefeatedByHeroes"; act: number; min: number };
+  | { type: "bossDefeatedByHeroes"; act: number; min: number }
+  /** (runEnd) Ter chegado ao nível `min` com o herói `hero` (sem `hero`: com qualquer herói). O nível sai do XP. */
+  | { type: "heroLevel"; min: number; hero?: string };
 
 export type UnlockReward =
   | { type: "character" | "card" | "relic" | "event"; ids: string[] }
