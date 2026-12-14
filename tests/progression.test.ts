@@ -248,11 +248,11 @@ describe("compras", () => {
   it("os modificadores ativos multiplicam o efeito pelo nível comprado", () => {
     const p = profile({ talents: { guerreiro: { "pele-grossa": 2, veterano: 1 } }, workshop: { "corpo-forte": 3, "bolso-extra": 1 } });
     const mods = activeModifiers(C, p, "guerreiro");
-    expect(sumModifiers(mods, "maxHp")).toBe(6 + 6);
+    expect(sumModifiers(mods, "maxHp")).toBe(6 + 3);
     expect(sumModifiers(mods, "combatBlock")).toBe(3);
     expect(sumModifiers(mods, "potionSlots")).toBe(1);
     expect(activeModifiers(C, p, "mago").some((m) => m.type === "combatBlock")).toBe(false); // talento é do Guerreiro
-    expect(sumModifiers(activeModifiers(C, p, "mago"), "maxHp")).toBe(6); // o Santuário do Herói vale para todos
+    expect(sumModifiers(activeModifiers(C, p, "mago"), "maxHp")).toBe(3); // o Santuário do Herói vale para todos
     expect(activeModifiers(C, createProfile(), "guerreiro")).toEqual([]);
   });
 });
@@ -263,7 +263,7 @@ describe("limite de vida extra (20% da vida inicial)", () => {
   it("soma talento e Santuário do Herói até o limite", () => {
     const p = profile({ talents: { guerreiro: { "pele-grossa": 2 } }, workshop: { "corpo-forte": 3 } });
     const run = createRun(C, { seed: 1, character: "guerreiro", modifiers: activeModifiers(C, p, "guerreiro") });
-    expect(run.maxHp).toBe(75 + 6 + 6);
+    expect(run.maxHp).toBe(75 + 6 + 3);
     expect(run.hp).toBe(run.maxHp);
   });
 
@@ -341,16 +341,16 @@ describe("melhorias aplicadas na criação da run", () => {
     const run = { ...mk(), hp: 1 };
     expect(campfireHealAmount(C, run)).toBe(22);
     const better = { ...run, modifiers: activeModifiers(C, profile({ workshop: { "acampamento-melhor": 2 } }), "guerreiro") };
-    expect(campfireHealAmount(C, better)).toBe(30); // 40% de 75
+    expect(campfireHealAmount(C, better)).toBe(25); // 34% de 75
   });
 
-  it("a loja cobra menos com Mercador Amigo (estoque igual, preços −5% por nível)", () => {
+  it("a loja cobra menos com Mercador Amigo (estoque igual, preços −2% por nível)", () => {
     const base = atShop(7, []);
     const cheap = atShop(7, activeModifiers(C, profile({ workshop: { "mercador-amigo": 2 } }), "guerreiro"));
     expect(cheap.shop!.cards.map((x) => x.id)).toEqual(base.shop!.cards.map((x) => x.id));
-    base.shop!.cards.forEach((item, i) => expect(cheap.shop!.cards[i]!.price).toBe(Math.round(item.price * 0.9)));
+    base.shop!.cards.forEach((item, i) => expect(cheap.shop!.cards[i]!.price).toBe(Math.round(item.price * 0.96)));
     expect(cheap.shop!.relics[0]!.price).toBeLessThan(base.shop!.relics[0]!.price);
-    expect(removalPrice(C, cheap)).toBe(Math.round(75 * 0.9));
+    expect(removalPrice(C, cheap)).toBe(Math.round(75 * 0.96));
     expect(removalPrice(C, base)).toBe(75);
   });
 
@@ -774,8 +774,8 @@ describe("telas: resumo, árvore de talentos, Santuário do Herói e personagem"
     press(app, "new");
     app.keyDown("1");
     app.keyDown("Enter");
-    expect(app.run.gold).toBe(99 + 20);
-    expect(app.run.maxHp).toBe(75 + 3 + 2);
+    expect(app.run.gold).toBe(99 + 6);
+    expect(app.run.maxHp).toBe(75 + 3 + 1);
     expect(app.run.balanced).toBe(false);
   });
 
@@ -942,7 +942,7 @@ describe("talentos do Espadachim Arcano e da Bruxa Astral", () => {
     for (const [ch, id] of [["espadachim", "pele-de-aco"], ["bruxa_astral", "pele-estelar"]] as const) {
       const base = mk(ch).maxHp;
       const run = mk(ch, { modifiers: activeModifiers(C, profile({ talents: { [ch]: { [id]: 2 } } }), ch) });
-      expect(run.maxHp).toBe(base + 6);
+      expect(run.maxHp).toBe(base + 2);
     }
   });
 
@@ -956,12 +956,12 @@ describe("talentos do Espadachim Arcano e da Bruxa Astral", () => {
     }
     for (const id of ["guarda", "postura-arcana"]) {
       const antes = (C.cards[id]!.effects[0] as { amount: number }).amount;
-      expect((modifiedCard(C.cards[id]!, esp).effects[0] as { amount: number }).amount).toBe(antes + 2);
+      expect((modifiedCard(C.cards[id]!, esp).effects[0] as { amount: number }).amount).toBe(antes + 1);
     }
     const bru = activeModifiers(C, profile({ talents: { bruxa_astral: { "foco-estelar": 1, "veu-reforcado": 1 } } }), "bruxa_astral");
     for (const id of ["projetil-estelar", "veu-estelar"]) {
       const antes = (C.cards[id]!.effects[0] as { amount: number }).amount;
-      expect((modifiedCard(C.cards[id]!, bru).effects[0] as { amount: number }).amount).toBe(antes + 2);
+      expect((modifiedCard(C.cards[id]!, bru).effects[0] as { amount: number }).amount).toBe(antes + 1);
     }
   });
 

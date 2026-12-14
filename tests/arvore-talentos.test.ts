@@ -244,7 +244,7 @@ describe("talentos do Necromante: tronco", () => {
     for (const n of [1, 2, 3]) {
       const p = nivel30();
       p.talents[NC] = { "pele-palida": n };
-      expect(createRun(C, { seed: 1, character: NC, modifiers: activeModifiers(C, p, NC) }).maxHp).toBe(base + 3 * n);
+      expect(createRun(C, { seed: 1, character: NC, modifiers: activeModifiers(C, p, NC) }).maxHp).toBe(base + 1 * n);
     }
   });
 
@@ -312,8 +312,8 @@ describe("talentos do Necromante: Ossário", () => {
 
   it("Ossada Reforçada: aliados surgem com +2 de vida", () => {
     const base = fresh(), s = fresh(["ossada-reforcada"]);
-    expect(novoAliado(jogar(s, "erguer-esqueleto").state, s).maxHp).toBe(novoAliado(jogar(base, "erguer-esqueleto").state, base).maxHp + 2);
-    expect(novoAliado(jogar(s, "pacto-funerario").state, s).maxHp).toBe(novoAliado(jogar(base, "pacto-funerario").state, base).maxHp + 2);
+    expect(novoAliado(jogar(s, "erguer-esqueleto").state, s).maxHp).toBe(novoAliado(jogar(base, "erguer-esqueleto").state, base).maxHp + 1);
+    expect(novoAliado(jogar(s, "pacto-funerario").state, s).maxHp).toBe(novoAliado(jogar(base, "pacto-funerario").state, base).maxHp + 1);
   });
 
   it("Exército em Fúria: ao invocar o 4º aliado de um combate, +1 de energia", () => {
@@ -424,8 +424,8 @@ describe("talentos do Necromante: Ceifador", () => {
 
   it("Colheita Farta: Colher Alma e Ceifar causam +2 de dano", () => {
     const dano = (ids: string[], carta: string, alvo?: number) => 1998 - vidaInimigos(jogar(fresh(ids), carta, 3, alvo).state);
-    expect(dano(["colheita-farta"], "colher-alma", 0)).toBe(dano([], "colher-alma", 0) + 2);
-    expect(dano(["colheita-farta"], "ceifar")).toBe(dano([], "ceifar") + 4); // 2 inimigos
+    expect(dano(["colheita-farta"], "colher-alma", 0)).toBe(dano([], "colher-alma", 0) + 1);
+    expect(dano(["colheita-farta"], "ceifar")).toBe(dano([], "ceifar") + 2); // 2 inimigos
   });
 
   it("Ceifa Eterna: a cada 4 Almas gastas, ganha 1 de energia", () => {
@@ -490,7 +490,7 @@ describe("talentos do Necromante: Sangue", () => {
 
   it("Lâmina Faminta: Lâmina de Sangue causa +3 de dano", () => {
     const dano = (ids: string[]) => 999 - jogar(fresh(ids), "lamina-de-sangue", 3, 0).state.enemies[0]!.hp;
-    expect(dano(["lamina-faminta"])).toBe(dano([]) + 3);
+    expect(dano(["lamina-faminta"])).toBe(dano([]) + 1);
   });
 
   it("Transfusão: perder vida por Sangue dá +2 de ataque a um aliado aleatório neste turno", () => {

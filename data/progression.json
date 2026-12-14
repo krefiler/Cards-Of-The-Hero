@@ -44,7 +44,7 @@
       "id": "gu-pele-grossa",
       "character": "guerreiro",
       "name": "Pele Grossa",
-      "description": "+3 de vida máxima por nível (3 níveis).",
+      "description": "+1 de vida máxima por nível (3 níveis).",
       "costs": [
         1,
         1,
@@ -53,7 +53,7 @@
       "effects": [
         {
           "type": "maxHp",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "tronco",
@@ -124,7 +124,7 @@
       "id": "gu-muralha-solida",
       "character": "guerreiro",
       "name": "Muralha Sólida",
-      "description": "Muralha de Ferro dá +3 de bloqueio.",
+      "description": "Muralha de Ferro dá +1 de bloqueio.",
       "costs": [
         1
       ],
@@ -132,7 +132,7 @@
         {
           "type": "cardBlock",
           "card": "muralha-de-ferro",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "muralha",
@@ -143,7 +143,7 @@
       "id": "gu-postura-veterana",
       "character": "guerreiro",
       "name": "Postura Veterana",
-      "description": "Postura Firme dá +2 de bloqueio.",
+      "description": "Postura Firme dá +1 de bloqueio.",
       "costs": [
         1
       ],
@@ -151,7 +151,7 @@
         {
           "type": "cardBlock",
           "card": "postura-firme",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "muralha",
@@ -162,7 +162,7 @@
       "id": "gu-escudada-afiada",
       "character": "guerreiro",
       "name": "Escudada Afiada",
-      "description": "Escudada causa +3 de dano.",
+      "description": "Escudada causa +1 de dano.",
       "costs": [
         1
       ],
@@ -170,7 +170,7 @@
         {
           "type": "cardDamage",
           "card": "escudada",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "muralha",
@@ -200,7 +200,7 @@
       "id": "gu-retaliacao",
       "character": "guerreiro",
       "name": "Retaliação",
-      "description": "Retaliar dá +3 de bloqueio.",
+      "description": "Retaliar dá +1 de bloqueio.",
       "costs": [
         2
       ],
@@ -208,7 +208,7 @@
         {
           "type": "cardBlock",
           "card": "retaliar",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "muralha",
@@ -779,7 +779,7 @@
       "id": "pele-curtida",
       "character": "alquimista",
       "name": "Pele Curtida",
-      "description": "+3 de vida máxima por nível (3 níveis).",
+      "description": "+1 de vida máxima por nível (3 níveis).",
       "costs": [
         1,
         1,
@@ -788,7 +788,7 @@
       "effects": [
         {
           "type": "maxHp",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "tronco",
@@ -818,7 +818,7 @@
       "id": "aq-gota-densa",
       "character": "alquimista",
       "name": "Gota Densa",
-      "description": "Gota Ácida aplica +2 Veneno.",
+      "description": "Gota Ácida aplica +1 Veneno.",
       "costs": [
         1
       ],
@@ -826,7 +826,7 @@
         {
           "type": "cardStatus",
           "card": "gota-acida",
-          "amount": 2,
+          "amount": 1,
           "status": "poison"
         }
       ],
@@ -876,7 +876,7 @@
       "id": "aq-acido-forte",
       "character": "alquimista",
       "name": "Ácido Forte",
-      "description": "Poção Ácida aplica +2 Veneno.",
+      "description": "Poção Ácida aplica +1 Veneno.",
       "costs": [
         1
       ],
@@ -884,7 +884,7 @@
         {
           "type": "cardStatus",
           "card": "pocao-acida",
-          "amount": 2,
+          "amount": 1,
           "status": "poison"
         }
       ],
@@ -1109,7 +1109,7 @@
       "id": "aq-polvora",
       "character": "alquimista",
       "name": "Pólvora",
-      "description": "Pó de Faísca causa +2 de dano (nos dois efeitos).",
+      "description": "Pó de Faísca causa +1 de dano (nos dois efeitos).",
       "costs": [
         1
       ],
@@ -1117,7 +1117,7 @@
         {
           "type": "cardDamage",
           "card": "po-de-faisca",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "laboratorio",
@@ -1128,7 +1128,7 @@
       "id": "aq-residuo-firme",
       "character": "alquimista",
       "name": "Resíduo Firme",
-      "description": "Resíduo dá +3 de bloqueio.",
+      "description": "Resíduo dá +1 de bloqueio.",
       "costs": [
         1
       ],
@@ -1136,7 +1136,7 @@
         {
           "type": "cardBlock",
           "card": "residuo",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "laboratorio",
@@ -1147,7 +1147,7 @@
       "id": "aq-detonacao-forte",
       "character": "alquimista",
       "name": "Detonação Forte",
-      "description": "A Detonação causa +3 de dano.",
+      "description": "A Detonação causa +2 de dano.",
       "costs": [
         2
       ],
@@ -1166,7 +1166,7 @@
       "id": "aq-laboratorio-seguro",
       "character": "alquimista",
       "name": "Laboratório Seguro",
-      "description": "A 1ª Detonação de cada combate dá 6 de bloqueio.",
+      "description": "A 1ª Detonação de cada combate dá 3 de bloqueio.",
       "costs": [
         2
       ],
@@ -1280,7 +1280,7 @@
       "id": "mira-firme",
       "character": "alquimista",
       "name": "Mira Firme",
-      "description": "Frasco Arremessado inicial causa +2 de dano.",
+      "description": "Frasco Arremessado inicial causa +1 de dano.",
       "costs": [
         1
       ],
@@ -1288,7 +1288,7 @@
         {
           "type": "cardDamage",
           "card": "frasco-arremessado",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "boticario",
@@ -1338,7 +1338,7 @@
       "id": "aq-elixir-grosso",
       "character": "alquimista",
       "name": "Elixir Grosso",
-      "description": "Elixir de Ferro dá +4 de bloqueio.",
+      "description": "Elixir de Ferro dá +1 de bloqueio.",
       "costs": [
         1
       ],
@@ -1346,7 +1346,7 @@
         {
           "type": "cardBlock",
           "card": "elixir-de-ferro",
-          "amount": 4
+          "amount": 1
         }
       ],
       "branch": "boticario",
@@ -1357,7 +1357,7 @@
       "id": "aq-garrafa-cheia",
       "character": "alquimista",
       "name": "Garrafa Cheia",
-      "description": "Garrafa Incendiária causa +3 de dano.",
+      "description": "Garrafa Incendiária causa +1 de dano.",
       "costs": [
         1
       ],
@@ -1365,7 +1365,7 @@
         {
           "type": "cardDamage",
           "card": "garrafa-incendiaria",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "boticario",
@@ -1376,7 +1376,7 @@
       "id": "aq-mao-leve",
       "character": "alquimista",
       "name": "Mão Leve",
-      "description": "A 1ª Poção de cada turno dá 2 de bloqueio.",
+      "description": "A 1ª Poção de cada turno dá 1 de bloqueio.",
       "costs": [
         2
       ],
@@ -1395,7 +1395,7 @@
       "id": "aq-fumaca-espessa",
       "character": "alquimista",
       "name": "Fumaça Espessa",
-      "description": "Frasco de Fumaça dá +3 de bloqueio.",
+      "description": "Frasco de Fumaça dá +1 de bloqueio.",
       "costs": [
         2
       ],
@@ -1403,7 +1403,7 @@
         {
           "type": "cardBlock",
           "card": "frasco-de-fumaca",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "boticario",
@@ -1414,7 +1414,7 @@
       "id": "aq-bolsa-de-ervas",
       "character": "alquimista",
       "name": "Bolsa de Ervas",
-      "description": "No fim de cada combate, cura 2 de vida.",
+      "description": "No fim de cada combate, cura 1 de vida.",
       "costs": [
         2
       ],
@@ -1453,14 +1453,14 @@
       "id": "aq-oleo-de-pedra",
       "character": "alquimista",
       "name": "Óleo de Pedra",
-      "description": "Começa cada combate com 6 de bloqueio.",
+      "description": "Começa cada combate com 2 de bloqueio.",
       "costs": [
         2
       ],
       "effects": [
         {
           "type": "combatBlock",
-          "amount": 6
+          "amount": 2
         }
       ],
       "branch": "boticario",
@@ -1493,7 +1493,7 @@
       "id": "aq-mestre-boticario",
       "character": "alquimista",
       "name": "Mestre Boticário",
-      "description": "A 1ª Poção de cada turno causa +2 de dano ou dá +2 de bloqueio (o que ela fizer).",
+      "description": "A 1ª Poção de cada turno causa +1 de dano ou dá +1 de bloqueio (o que ela fizer).",
       "costs": [
         3
       ],
@@ -1512,7 +1512,7 @@
       "id": "pele-de-aco",
       "character": "espadachim",
       "name": "Pele de Aço",
-      "description": "+3 de vida máxima por nível (3 níveis).",
+      "description": "+1 de vida máxima por nível (3 níveis).",
       "costs": [
         1,
         1,
@@ -1521,7 +1521,7 @@
       "effects": [
         {
           "type": "maxHp",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "tronco",
@@ -1589,7 +1589,7 @@
       "id": "es-estocada-ligeira",
       "character": "espadachim",
       "name": "Estocada Ligeira",
-      "description": "Estocada Rápida causa +2 de dano.",
+      "description": "Estocada Rápida causa +1 de dano.",
       "costs": [
         1
       ],
@@ -1597,7 +1597,7 @@
         {
           "type": "cardDamage",
           "card": "estocada-rapida",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "fluxo",
@@ -1608,7 +1608,7 @@
       "id": "es-ritmo-marcado",
       "character": "espadachim",
       "name": "Ritmo Marcado",
-      "description": "Ritmo causa +3 de dano.",
+      "description": "Ritmo causa +1 de dano.",
       "costs": [
         1
       ],
@@ -1616,7 +1616,7 @@
         {
           "type": "cardDamage",
           "card": "ritmo",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "fluxo",
@@ -1724,7 +1724,7 @@
       "id": "es-guarda-fluida",
       "character": "espadachim",
       "name": "Guarda Fluida",
-      "description": "No fim do turno, ganha 1 de bloqueio por ponto de Combo (até 4).",
+      "description": "No fim do turno, ganha 1 de bloqueio por ponto de Combo (até 2).",
       "costs": [
         2
       ],
@@ -1762,7 +1762,7 @@
       "id": "es-golpe-de-mestre",
       "character": "espadachim",
       "name": "Golpe de Mestre",
-      "description": "Com Combo 5 ou mais, seus ataques causam +3 de dano.",
+      "description": "Com Combo 5 ou mais, seus ataques causam +2 de dano.",
       "costs": [
         3
       ],
@@ -1825,7 +1825,7 @@
       "id": "es-escudo-carregado",
       "character": "espadachim",
       "name": "Escudo Carregado",
-      "description": "Escudo de Energia dá +3 de bloqueio.",
+      "description": "Escudo de Energia dá +1 de bloqueio.",
       "costs": [
         1
       ],
@@ -1833,7 +1833,7 @@
         {
           "type": "cardBlock",
           "card": "escudo-de-energia",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "arcano",
@@ -1844,7 +1844,7 @@
       "id": "es-canal-firme",
       "character": "espadachim",
       "name": "Canal Firme",
-      "description": "Canalizar causa +3 de dano.",
+      "description": "Canalizar causa +1 de dano.",
       "costs": [
         1
       ],
@@ -1852,7 +1852,7 @@
         {
           "type": "cardDamage",
           "card": "canalizar",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "arcano",
@@ -2018,7 +2018,7 @@
       "id": "guarda-firme",
       "character": "espadachim",
       "name": "Guarda Firme",
-      "description": "Guarda e Postura Arcana iniciais dão +2 de bloqueio.",
+      "description": "Guarda e Postura Arcana iniciais dão +1 de bloqueio.",
       "costs": [
         1
       ],
@@ -2026,12 +2026,12 @@
         {
           "type": "cardBlock",
           "card": "guarda",
-          "amount": 2
+          "amount": 1
         },
         {
           "type": "cardBlock",
           "card": "postura-arcana",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "guarda",
@@ -2042,7 +2042,7 @@
       "id": "es-postura-solida",
       "character": "espadachim",
       "name": "Postura Sólida",
-      "description": "Postura Arcana dá +3 de bloqueio.",
+      "description": "Postura Arcana dá +1 de bloqueio.",
       "costs": [
         1
       ],
@@ -2050,7 +2050,7 @@
         {
           "type": "cardBlock",
           "card": "postura-arcana",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "guarda",
@@ -2061,7 +2061,7 @@
       "id": "es-contra-ataque-duro",
       "character": "espadachim",
       "name": "Contra-Ataque Duro",
-      "description": "Contra-Ataque causa +3 de dano a cada golpe recebido.",
+      "description": "Contra-Ataque causa +1 de dano a cada golpe recebido.",
       "costs": [
         1
       ],
@@ -2069,7 +2069,7 @@
         {
           "type": "cardStatus",
           "card": "contra-ataque",
-          "amount": 3,
+          "amount": 1,
           "status": "retaliate"
         }
       ],
@@ -2081,7 +2081,7 @@
       "id": "es-reflexo-firme",
       "character": "espadachim",
       "name": "Reflexo Firme",
-      "description": "Reflexo dá +3 de bloqueio.",
+      "description": "Reflexo dá +1 de bloqueio.",
       "costs": [
         1
       ],
@@ -2089,7 +2089,7 @@
         {
           "type": "cardBlock",
           "card": "reflexo",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "guarda",
@@ -2100,14 +2100,14 @@
       "id": "es-guarda-pronta",
       "character": "espadachim",
       "name": "Guarda Pronta",
-      "description": "Começa cada combate com 5 de bloqueio.",
+      "description": "Começa cada combate com 2 de bloqueio.",
       "costs": [
         1
       ],
       "effects": [
         {
           "type": "combatBlock",
-          "amount": 5
+          "amount": 2
         }
       ],
       "branch": "guarda",
@@ -2156,7 +2156,7 @@
       "id": "es-riposta",
       "character": "espadachim",
       "name": "Riposta",
-      "description": "Quando um inimigo te atacar e você tiver 10 ou mais de bloqueio, causa 2 de dano a ele (1 vez por turno).",
+      "description": "Quando um inimigo te atacar e você tiver 10 ou mais de bloqueio, causa 1 de dano a ele (1 vez por turno).",
       "costs": [
         2
       ],
@@ -2175,7 +2175,7 @@
       "id": "es-vigilia",
       "character": "espadachim",
       "name": "Vigília",
-      "description": "No fim do turno, se não jogou ataques, ganha 3 de bloqueio.",
+      "description": "No fim do turno, se não jogou ataques, ganha 2 de bloqueio.",
       "costs": [
         2
       ],
@@ -2194,7 +2194,7 @@
       "id": "es-lamina-defensiva",
       "character": "espadachim",
       "name": "Lâmina Defensiva",
-      "description": "Cada ataque dá 1 de bloqueio (até 3 por turno).",
+      "description": "Cada ataque dá 1 de bloqueio (até 2 por turno).",
       "costs": [
         2
       ],
@@ -2213,7 +2213,7 @@
       "id": "es-postura-de-duelo",
       "character": "espadachim",
       "name": "Postura de Duelo",
-      "description": "Com 15 ou mais de bloqueio, seus ataques causam +2 de dano.",
+      "description": "Com 15 ou mais de bloqueio, seus ataques causam +1 de dano.",
       "costs": [
         2
       ],
@@ -2232,7 +2232,7 @@
       "id": "es-guarda-eterna",
       "character": "espadachim",
       "name": "Guarda Eterna",
-      "description": "No fim do turno, até 2 de bloqueio passa para o turno seguinte.",
+      "description": "No fim do turno, até 1 de bloqueio passa para o turno seguinte.",
       "costs": [
         3
       ],
@@ -2251,7 +2251,7 @@
       "id": "pele-estelar",
       "character": "bruxa_astral",
       "name": "Pele Estelar",
-      "description": "+3 de vida máxima por nível (3 níveis).",
+      "description": "+1 de vida máxima por nível (3 níveis).",
       "costs": [
         1,
         1,
@@ -2260,7 +2260,7 @@
       "effects": [
         {
           "type": "maxHp",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "tronco",
@@ -2308,7 +2308,7 @@
       "id": "ba-orvalho-denso",
       "character": "bruxa_astral",
       "name": "Orvalho Denso",
-      "description": "Orvalho Estelar dá +2 de bloqueio.",
+      "description": "Orvalho Estelar dá +1 de bloqueio.",
       "costs": [
         1
       ],
@@ -2316,7 +2316,7 @@
         {
           "type": "cardBlock",
           "card": "orvalho-estelar",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "crescente",
@@ -2327,7 +2327,7 @@
       "id": "ba-raio-claro",
       "character": "bruxa_astral",
       "name": "Raio Claro",
-      "description": "Raio Lunar causa +3 de dano.",
+      "description": "Raio Lunar causa +1 de dano.",
       "costs": [
         1
       ],
@@ -2335,7 +2335,7 @@
         {
           "type": "cardDamage",
           "card": "raio-lunar",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "crescente",
@@ -2387,7 +2387,7 @@
       "id": "ba-mare-alta",
       "character": "bruxa_astral",
       "name": "Maré Alta",
-      "description": "Maré Crescente dá +3 de bloqueio.",
+      "description": "Maré Crescente dá +1 de bloqueio.",
       "costs": [
         2
       ],
@@ -2395,7 +2395,7 @@
         {
           "type": "cardBlock",
           "card": "mare-crescente",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "crescente",
@@ -2406,7 +2406,7 @@
       "id": "ba-lua-nova-fiel",
       "character": "bruxa_astral",
       "name": "Lua Nova Fiel",
-      "description": "Lua Nova dá +3 de bloqueio.",
+      "description": "Lua Nova dá +1 de bloqueio.",
       "costs": [
         2
       ],
@@ -2414,7 +2414,7 @@
         {
           "type": "cardBlock",
           "card": "lua-nova",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "crescente",
@@ -2523,7 +2523,7 @@
       "id": "foco-estelar",
       "character": "bruxa_astral",
       "name": "Foco Estelar",
-      "description": "Projétil Estelar inicial causa +2 de dano.",
+      "description": "Projétil Estelar inicial causa +1 de dano.",
       "costs": [
         1
       ],
@@ -2531,7 +2531,7 @@
         {
           "type": "cardDamage",
           "card": "projetil-estelar",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "cheia",
@@ -2542,7 +2542,7 @@
       "id": "ba-pulso-forte",
       "character": "bruxa_astral",
       "name": "Pulso Forte",
-      "description": "Pulso Lunar causa +2 de dano.",
+      "description": "Pulso Lunar causa +1 de dano.",
       "costs": [
         1
       ],
@@ -2550,7 +2550,7 @@
         {
           "type": "cardDamage",
           "card": "pulso-lunar",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "cheia",
@@ -2561,7 +2561,7 @@
       "id": "ba-cometa-brilhante",
       "character": "bruxa_astral",
       "name": "Cometa Brilhante",
-      "description": "Cometa causa +3 de dano.",
+      "description": "Cometa causa +1 de dano.",
       "costs": [
         1
       ],
@@ -2569,7 +2569,7 @@
         {
           "type": "cardDamage",
           "card": "cometa",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "cheia",
@@ -2580,7 +2580,7 @@
       "id": "ba-lanca-estelar",
       "character": "bruxa_astral",
       "name": "Lança Estelar",
-      "description": "Lança Celeste causa +3 de dano.",
+      "description": "Lança Celeste causa +1 de dano.",
       "costs": [
         1
       ],
@@ -2588,7 +2588,7 @@
         {
           "type": "cardDamage",
           "card": "lanca-celeste",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "cheia",
@@ -2637,7 +2637,7 @@
       "id": "ba-meteoros-densos",
       "character": "bruxa_astral",
       "name": "Meteoros Densos",
-      "description": "Chuva de Meteoros causa +2 de dano.",
+      "description": "Chuva de Meteoros causa +1 de dano.",
       "costs": [
         2
       ],
@@ -2645,7 +2645,7 @@
         {
           "type": "cardDamage",
           "card": "chuva-de-meteoros",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "cheia",
@@ -2752,7 +2752,7 @@
       "id": "veu-reforcado",
       "character": "bruxa_astral",
       "name": "Véu Reforçado",
-      "description": "Véu Estelar inicial dá +2 de bloqueio.",
+      "description": "Véu Estelar inicial dá +1 de bloqueio.",
       "costs": [
         1
       ],
@@ -2760,7 +2760,7 @@
         {
           "type": "cardBlock",
           "card": "veu-estelar",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "minguante",
@@ -2771,7 +2771,7 @@
       "id": "ba-cristal-lapidado",
       "character": "bruxa_astral",
       "name": "Cristal Lapidado",
-      "description": "Escudo de Cristal dá +2 de bloqueio.",
+      "description": "Escudo de Cristal dá +1 de bloqueio.",
       "costs": [
         1
       ],
@@ -2779,7 +2779,7 @@
         {
           "type": "cardBlock",
           "card": "escudo-de-cristal",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "minguante",
@@ -2830,7 +2830,7 @@
       "id": "ba-fulgor-forte",
       "character": "bruxa_astral",
       "name": "Fulgor Forte",
-      "description": "Fulgor dá +3 de bloqueio.",
+      "description": "Fulgor dá +1 de bloqueio.",
       "costs": [
         1
       ],
@@ -2838,7 +2838,7 @@
         {
           "type": "cardBlock",
           "card": "fulgor",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "minguante",
@@ -2849,7 +2849,7 @@
       "id": "ba-minguante-firme",
       "character": "bruxa_astral",
       "name": "Minguante Firme",
-      "description": "A Lua Minguante dá 8 de bloqueio no fim do turno (em vez de 5).",
+      "description": "A Lua Minguante dá 7 de bloqueio no fim do turno (em vez de 5).",
       "costs": [
         2
       ],
@@ -2887,7 +2887,7 @@
       "id": "ba-sombra-lunar",
       "character": "bruxa_astral",
       "name": "Sombra Lunar",
-      "description": "Na Lua Minguante, o 1º golpe de cada turno inimigo causa 3 a menos.",
+      "description": "Na Lua Minguante, o 1º golpe de cada turno inimigo causa 2 a menos.",
       "costs": [
         2
       ],
@@ -2906,7 +2906,7 @@
       "id": "ba-aurora-serena",
       "character": "bruxa_astral",
       "name": "Aurora Serena",
-      "description": "Aurora dá +4 de bloqueio.",
+      "description": "Aurora dá +1 de bloqueio.",
       "costs": [
         2
       ],
@@ -2914,7 +2914,7 @@
         {
           "type": "cardBlock",
           "card": "aurora",
-          "amount": 4
+          "amount": 1
         }
       ],
       "branch": "minguante",
@@ -2925,14 +2925,14 @@
       "id": "ba-lua-guardia",
       "character": "bruxa_astral",
       "name": "Lua Guardiã",
-      "description": "Começa cada combate com 6 de bloqueio.",
+      "description": "Começa cada combate com 2 de bloqueio.",
       "costs": [
         2
       ],
       "effects": [
         {
           "type": "combatBlock",
-          "amount": 6
+          "amount": 2
         }
       ],
       "branch": "minguante",
@@ -2981,7 +2981,7 @@
       "id": "pele-palida",
       "character": "necromante",
       "name": "Pele Pálida",
-      "description": "+3 de vida máxima por nível (3 níveis).",
+      "description": "+1 de vida máxima por nível (3 níveis).",
       "costs": [
         1,
         1,
@@ -2990,7 +2990,7 @@
       "effects": [
         {
           "type": "maxHp",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "tronco",
@@ -3175,7 +3175,7 @@
       "id": "ossada-reforcada",
       "character": "necromante",
       "name": "Ossada Reforçada",
-      "description": "Aliados surgem com +2 de vida.",
+      "description": "Aliados surgem com +1 de vida.",
       "costs": [
         2
       ],
@@ -3183,7 +3183,7 @@
         {
           "type": "talent",
           "id": "ossada-reforcada",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "ossario",
@@ -3444,7 +3444,7 @@
       "id": "colheita-farta",
       "character": "necromante",
       "name": "Colheita Farta",
-      "description": "Colher Alma e Ceifar causam +2 de dano.",
+      "description": "Colher Alma e Ceifar causam +1 de dano.",
       "costs": [
         2
       ],
@@ -3452,12 +3452,12 @@
         {
           "type": "cardDamage",
           "card": "colher-alma",
-          "amount": 2
+          "amount": 1
         },
         {
           "type": "cardDamage",
           "card": "ceifar",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "ceifador",
@@ -3641,7 +3641,7 @@
       "id": "lamina-faminta",
       "character": "necromante",
       "name": "Lâmina Faminta",
-      "description": "Lâmina de Sangue causa +3 de dano.",
+      "description": "Lâmina de Sangue causa +1 de dano.",
       "costs": [
         2
       ],
@@ -3649,7 +3649,7 @@
         {
           "type": "cardDamage",
           "card": "lamina-de-sangue",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "sangue",
@@ -3736,7 +3736,7 @@
       "id": "pele-de-casca",
       "character": "guardiao",
       "name": "Pele de Casca",
-      "description": "+3 de vida máxima por nível (3 níveis).",
+      "description": "+1 de vida máxima por nível (3 níveis).",
       "costs": [
         1,
         1,
@@ -3745,7 +3745,7 @@
       "effects": [
         {
           "type": "maxHp",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "tronco",
@@ -3775,7 +3775,7 @@
       "id": "semente-forte",
       "character": "guardiao",
       "name": "Semente Forte",
-      "description": "O Cogumelo da Semente Ancestral surge com +4 de vida.",
+      "description": "O Cogumelo da Semente Ancestral surge com +1 de vida.",
       "costs": [
         1
       ],
@@ -3784,7 +3784,7 @@
           "type": "relicAmount",
           "relic": "semente-ancestral",
           "effect": "summonAlly",
-          "amount": 4
+          "amount": 1
         }
       ],
       "branch": "bosque",
@@ -3877,7 +3877,7 @@
       "id": "musgo-leal",
       "character": "guardiao",
       "name": "Musgo Leal",
-      "description": "Guardião de Musgo surge com +2 de vida.",
+      "description": "Guardião de Musgo surge com +1 de vida.",
       "costs": [
         2
       ],
@@ -3885,7 +3885,7 @@
         {
           "type": "talent",
           "id": "musgo-leal",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "bosque",
@@ -3953,7 +3953,7 @@
       "id": "bosque-denso",
       "character": "guardiao",
       "name": "Bosque Denso",
-      "description": "Com o campo cheio, invocar fortalece o aliado mais fraco com +6 de vida (em vez de +3).",
+      "description": "Com o campo cheio, invocar fortalece o aliado mais fraco com +4 de vida (em vez de +3).",
       "costs": [
         2
       ],
@@ -3961,7 +3961,7 @@
         {
           "type": "talent",
           "id": "bosque-denso",
-          "amount": 6
+          "amount": 4
         }
       ],
       "branch": "bosque",
@@ -4010,7 +4010,7 @@
       "id": "casca-grossa",
       "character": "guardiao",
       "name": "Casca Grossa",
-      "description": "Casca dá +2 de bloqueio.",
+      "description": "Casca dá +1 de bloqueio.",
       "costs": [
         1
       ],
@@ -4018,7 +4018,7 @@
         {
           "type": "cardBlock",
           "card": "casca",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "casca",
@@ -4029,7 +4029,7 @@
       "id": "musgo-denso",
       "character": "guardiao",
       "name": "Musgo Denso",
-      "description": "Pele de Musgo dá +3 de bloqueio.",
+      "description": "Pele de Musgo dá +1 de bloqueio.",
       "costs": [
         1
       ],
@@ -4037,7 +4037,7 @@
         {
           "type": "cardBlock",
           "card": "pele-de-musgo",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "casca",
@@ -4048,7 +4048,7 @@
       "id": "espinhos-afiados",
       "character": "guardiao",
       "name": "Espinhos Afiados",
-      "description": "Escudo de Espinhos dá +2 Espinhos.",
+      "description": "Escudo de Espinhos dá +1 Espinhos.",
       "costs": [
         1
       ],
@@ -4057,7 +4057,7 @@
           "type": "cardStatus",
           "card": "escudo-de-espinhos",
           "status": "thorns",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "casca",
@@ -4068,14 +4068,14 @@
       "id": "casca-antiga",
       "character": "guardiao",
       "name": "Casca Antiga",
-      "description": "Começa cada combate com 5 de bloqueio.",
+      "description": "Começa cada combate com 2 de bloqueio.",
       "costs": [
         1
       ],
       "effects": [
         {
           "type": "combatBlock",
-          "amount": 5
+          "amount": 2
         }
       ],
       "branch": "casca",
@@ -4124,7 +4124,7 @@
       "id": "espinheiro",
       "character": "guardiao",
       "name": "Espinheiro",
-      "description": "Raiz Espinhosa surge com +2 Espinhos.",
+      "description": "Raiz Espinhosa surge com +1 Espinhos.",
       "costs": [
         2
       ],
@@ -4132,7 +4132,7 @@
         {
           "type": "talent",
           "id": "espinheiro",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "casca",
@@ -4143,7 +4143,7 @@
       "id": "raizes-seguras",
       "character": "guardiao",
       "name": "Raízes Seguras",
-      "description": "Raízes Profundas dá no mínimo 9 de bloqueio.",
+      "description": "Raízes Profundas dá no mínimo 3 de bloqueio.",
       "costs": [
         2
       ],
@@ -4151,7 +4151,7 @@
         {
           "type": "talent",
           "id": "raizes-seguras",
-          "amount": 9
+          "amount": 3
         }
       ],
       "branch": "casca",
@@ -4219,7 +4219,7 @@
       "id": "coracao-de-carvalho",
       "character": "guardiao",
       "name": "Coração de Carvalho",
-      "description": "No fim do turno, até 5 de bloqueio passa para o turno seguinte.",
+      "description": "No fim do turno, até 2 de bloqueio passa para o turno seguinte.",
       "costs": [
         3
       ],
@@ -4227,7 +4227,7 @@
         {
           "type": "talent",
           "id": "coracao-de-carvalho",
-          "amount": 5
+          "amount": 2
         }
       ],
       "branch": "casca",
@@ -4238,7 +4238,7 @@
       "id": "cajado-firme",
       "character": "guardiao",
       "name": "Cajado Firme",
-      "description": "Golpe de Cajado causa +2 de dano.",
+      "description": "Golpe de Cajado causa +1 de dano.",
       "costs": [
         1
       ],
@@ -4246,7 +4246,7 @@
         {
           "type": "cardDamage",
           "card": "golpe-de-cajado",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "raizes",
@@ -4257,7 +4257,7 @@
       "id": "lancas-profundas",
       "character": "guardiao",
       "name": "Lanças Profundas",
-      "description": "Lanças de Raiz causa +2 de dano.",
+      "description": "Lanças de Raiz causa +1 de dano.",
       "costs": [
         1
       ],
@@ -4265,7 +4265,7 @@
         {
           "type": "cardDamage",
           "card": "lancas-de-raiz",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "raizes",
@@ -4318,7 +4318,7 @@
       "id": "chuva-densa",
       "character": "guardiao",
       "name": "Chuva Densa",
-      "description": "Chuva de Folhas causa +3 de dano.",
+      "description": "Chuva de Folhas causa +1 de dano.",
       "costs": [
         1
       ],
@@ -4326,7 +4326,7 @@
         {
           "type": "cardDamage",
           "card": "chuva-de-folhas",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "raizes",
@@ -4357,7 +4357,7 @@
       "id": "ordem-feroz",
       "character": "guardiao",
       "name": "Ordem Feroz",
-      "description": "Na Ordem da Floresta, os aliados atacam com +2 de ataque.",
+      "description": "Na Ordem da Floresta, os aliados atacam com +1 de ataque.",
       "costs": [
         2
       ],
@@ -4365,7 +4365,7 @@
         {
           "type": "talent",
           "id": "ordem-feroz",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "raizes",
@@ -4457,7 +4457,7 @@
       "id": "raiz-do-mundo",
       "character": "guardiao",
       "name": "Raiz do Mundo",
-      "description": "Sempre que você aplica Enraizamento a um inimigo, causa 3 de dano a ele.",
+      "description": "Sempre que você aplica Enraizamento a um inimigo, causa 1 de dano a ele.",
       "costs": [
         3
       ],
@@ -4465,7 +4465,7 @@
         {
           "type": "talent",
           "id": "raiz-do-mundo",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "raizes",
@@ -4476,7 +4476,7 @@
       "id": "as-pele-agil",
       "character": "assassino",
       "name": "Pele Ágil",
-      "description": "+3 de vida máxima por nível (3 níveis).",
+      "description": "+1 de vida máxima por nível (3 níveis).",
       "costs": [
         1,
         1,
@@ -4485,7 +4485,7 @@
       "effects": [
         {
           "type": "maxHp",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "tronco",
@@ -4555,7 +4555,7 @@
       "id": "as-ferida-funda",
       "character": "assassino",
       "name": "Ferida Funda",
-      "description": "Ferida Aberta causa +2 de dano.",
+      "description": "Ferida Aberta causa +1 de dano.",
       "costs": [
         1
       ],
@@ -4563,7 +4563,7 @@
         {
           "type": "cardDamage",
           "card": "as-ferida-aberta",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "sangria",
@@ -4615,7 +4615,7 @@
       "id": "as-sanguessuga",
       "character": "assassino",
       "name": "Sanguessuga",
-      "description": "Sede de Sangue cura até 6 por turno (era 4).",
+      "description": "Sede de Sangue cura até 5 por turno (era 4).",
       "costs": [
         2
       ],
@@ -4623,7 +4623,7 @@
         {
           "type": "talent",
           "id": "sanguessuga",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "sangria",
@@ -4790,7 +4790,7 @@
       "id": "as-emboscada-rapida",
       "character": "assassino",
       "name": "Emboscada Rápida",
-      "description": "Golpe Traiçoeiro causa +3 de dano.",
+      "description": "Golpe Traiçoeiro causa +1 de dano.",
       "costs": [
         1
       ],
@@ -4798,7 +4798,7 @@
         {
           "type": "cardDamage",
           "card": "as-golpe-traicoeiro",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "sombra",
@@ -4910,7 +4910,7 @@
       "id": "as-contra-golpe",
       "character": "assassino",
       "name": "Contra-Golpe",
-      "description": "Contra-Ataque causa +3 de dano.",
+      "description": "Contra-Ataque causa +1 de dano.",
       "costs": [
         2
       ],
@@ -4918,7 +4918,7 @@
         {
           "type": "cardStatus",
           "card": "as-contra-ataque",
-          "amount": 3,
+          "amount": 1,
           "status": "counter"
         }
       ],
@@ -4987,7 +4987,7 @@
       "id": "as-fio-afiado",
       "character": "assassino",
       "name": "Fio Afiado",
-      "description": "Golpe de Adaga causa +2 de dano por golpe.",
+      "description": "Golpe de Adaga causa +1 de dano por golpe.",
       "costs": [
         1
       ],
@@ -4995,7 +4995,7 @@
         {
           "type": "cardDamage",
           "card": "as-golpe-de-adaga",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "laminas",
@@ -5006,7 +5006,7 @@
       "id": "as-mao-rapida",
       "character": "assassino",
       "name": "Mão Rápida",
-      "description": "Adaga Arremessada causa +2 de dano.",
+      "description": "Adaga Arremessada causa +1 de dano.",
       "costs": [
         1
       ],
@@ -5014,7 +5014,7 @@
         {
           "type": "cardDamage",
           "card": "as-adaga-arremessada",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "laminas",
@@ -5066,7 +5066,7 @@
       "id": "as-leque-largo",
       "character": "assassino",
       "name": "Leque Largo",
-      "description": "Corte em Leque causa +2 de dano.",
+      "description": "Corte em Leque causa +1 de dano.",
       "costs": [
         1
       ],
@@ -5074,7 +5074,7 @@
         {
           "type": "cardDamage",
           "card": "as-corte-em-leque",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "laminas",
@@ -5085,7 +5085,7 @@
       "id": "as-mil-cortes-afiados",
       "character": "assassino",
       "name": "Mil Cortes Afiados",
-      "description": "Mil Cortes causa +2 de dano por golpe.",
+      "description": "Mil Cortes causa +1 de dano por golpe.",
       "costs": [
         2
       ],
@@ -5093,7 +5093,7 @@
         {
           "type": "cardDamage",
           "card": "as-mil-cortes",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "laminas",
@@ -5218,7 +5218,7 @@
       "id": "el-pele-de-floresta",
       "character": "elfa",
       "name": "Pele de Floresta",
-      "description": "+3 de vida máxima por nível (3 níveis).",
+      "description": "+1 de vida máxima por nível (3 níveis).",
       "costs": [
         1,
         1,
@@ -5227,7 +5227,7 @@
       "effects": [
         {
           "type": "maxHp",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "tronco",
@@ -5257,7 +5257,7 @@
       "id": "el-marca-funda",
       "character": "elfa",
       "name": "Marca Funda",
-      "description": "Marcar Alvo aplica +2 Marca.",
+      "description": "Marcar Alvo aplica +1 Marca.",
       "costs": [
         1
       ],
@@ -5265,7 +5265,7 @@
         {
           "type": "cardStatus",
           "card": "marcar-alvo",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "cacadora",
@@ -5494,7 +5494,7 @@
       "id": "el-respiracao",
       "character": "elfa",
       "name": "Respiração",
-      "description": "Arco Tenso dá +3 de bloqueio.",
+      "description": "Arco Tenso dá +1 de bloqueio.",
       "costs": [
         1
       ],
@@ -5502,7 +5502,7 @@
         {
           "type": "cardBlock",
           "card": "arco-tenso",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "atiradora",
@@ -5513,7 +5513,7 @@
       "id": "el-foco-firme",
       "character": "elfa",
       "name": "Foco Firme",
-      "description": "Concentração dá +2 de Mira.",
+      "description": "Concentração dá +1 de Mira.",
       "costs": [
         1
       ],
@@ -5521,7 +5521,7 @@
         {
           "type": "cardStatus",
           "card": "concentracao-elfa",
-          "amount": 2,
+          "amount": 1,
           "status": "mira"
         }
       ],
@@ -5533,7 +5533,7 @@
       "id": "el-tiro-paciente",
       "character": "elfa",
       "name": "Tiro Paciente",
-      "description": "Tiro Certeiro causa +7.",
+      "description": "Tiro Certeiro causa +2.",
       "costs": [
         1
       ],
@@ -5541,7 +5541,7 @@
         {
           "type": "cardDamage",
           "card": "tiro-certeiro",
-          "amount": 7
+          "amount": 2
         }
       ],
       "branch": "atiradora",
@@ -5552,7 +5552,7 @@
       "id": "el-postura",
       "character": "elfa",
       "name": "Postura",
-      "description": "Retirada dá +3 de bloqueio.",
+      "description": "Retirada dá +1 de bloqueio.",
       "costs": [
         1
       ],
@@ -5560,7 +5560,7 @@
         {
           "type": "cardBlock",
           "card": "retirada",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "atiradora",
@@ -5571,7 +5571,7 @@
       "id": "el-mira-rapida",
       "character": "elfa",
       "name": "Mira Rápida",
-      "description": "Foco dá +2 de Mira.",
+      "description": "Foco dá +1 de Mira.",
       "costs": [
         1
       ],
@@ -5579,7 +5579,7 @@
         {
           "type": "cardStatus",
           "card": "foco",
-          "amount": 2,
+          "amount": 1,
           "status": "mira"
         }
       ],
@@ -5610,7 +5610,7 @@
       "id": "el-disparo-medido",
       "character": "elfa",
       "name": "Disparo Medido",
-      "description": "Disparo Pesado causa +8.",
+      "description": "Disparo Pesado causa +2.",
       "costs": [
         2
       ],
@@ -5618,7 +5618,7 @@
         {
           "type": "cardDamage",
           "card": "disparo-pesado",
-          "amount": 8
+          "amount": 2
         }
       ],
       "branch": "atiradora",
@@ -5629,7 +5629,7 @@
       "id": "el-paciencia-longa",
       "character": "elfa",
       "name": "Paciência Longa",
-      "description": "Paciência dá +2 de bloqueio por carta.",
+      "description": "Paciência dá +1 de bloqueio por carta.",
       "costs": [
         2
       ],
@@ -5637,7 +5637,7 @@
         {
           "type": "cardBlock",
           "card": "paciencia",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "atiradora",
@@ -5648,7 +5648,7 @@
       "id": "el-respiracao-lenta",
       "character": "elfa",
       "name": "Respiração Lenta",
-      "description": "Mira Calma dá +2 de bloqueio por carta.",
+      "description": "Mira Calma dá +1 de bloqueio por carta.",
       "costs": [
         2
       ],
@@ -5656,7 +5656,7 @@
         {
           "type": "cardStatus",
           "card": "mira-calma",
-          "amount": 2,
+          "amount": 1,
           "status": "calmAim"
         }
       ],
@@ -5725,7 +5725,7 @@
       "id": "el-gemeas-afiadas",
       "character": "elfa",
       "name": "Gêmeas Afiadas",
-      "description": "Flechas Gêmeas causam +2 por flecha.",
+      "description": "Flechas Gêmeas causam +1 por flecha.",
       "costs": [
         1
       ],
@@ -5733,7 +5733,7 @@
         {
           "type": "cardDamage",
           "card": "flechas-gemeas",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "chuva",
@@ -5744,7 +5744,7 @@
       "id": "el-chuva-densa",
       "character": "elfa",
       "name": "Chuva Densa",
-      "description": "Chuva de Flechas causa +3.",
+      "description": "Chuva de Flechas causa +1.",
       "costs": [
         1
       ],
@@ -5752,7 +5752,7 @@
         {
           "type": "cardDamage",
           "card": "chuva-de-flechas",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "chuva",
@@ -5763,7 +5763,7 @@
       "id": "el-tiro-ligeiro",
       "character": "elfa",
       "name": "Tiro Ligeiro",
-      "description": "Tiro Rápido aplica +2 Marca.",
+      "description": "Tiro Rápido aplica +1 Marca.",
       "costs": [
         1
       ],
@@ -5771,7 +5771,7 @@
         {
           "type": "cardStatus",
           "card": "tiro-rapido",
-          "amount": 2,
+          "amount": 1,
           "status": "mark"
         }
       ],
@@ -5879,7 +5879,7 @@
       "id": "el-destino-selado",
       "character": "elfa",
       "name": "Destino Selado",
-      "description": "Flecha do Destino aplica +2 Marca.",
+      "description": "Flecha do Destino aplica +1 Marca.",
       "costs": [
         2
       ],
@@ -5887,7 +5887,7 @@
         {
           "type": "cardStatus",
           "card": "flecha-do-destino",
-          "amount": 2,
+          "amount": 1,
           "status": "mark"
         }
       ],
@@ -5956,7 +5956,7 @@
       "id": "mg-pele-arcana",
       "character": "mago",
       "name": "Pele Arcana",
-      "description": "+2 de vida máxima por nível.",
+      "description": "+1 de vida máxima por nível.",
       "costs": [
         1,
         1,
@@ -5965,7 +5965,7 @@
       "effects": [
         {
           "type": "maxHp",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "tronco",
@@ -6033,7 +6033,7 @@
       "id": "mg-labareda-larga",
       "character": "mago",
       "name": "Labareda Larga",
-      "description": "Labareda causa +3 de dano.",
+      "description": "Labareda causa +1 de dano.",
       "costs": [
         1
       ],
@@ -6041,7 +6041,7 @@
         {
           "type": "cardDamage",
           "card": "labareda",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "piromante",
@@ -6071,7 +6071,7 @@
       "id": "mg-bola-maior",
       "character": "mago",
       "name": "Bola Maior",
-      "description": "Bola de Fogo causa +5 de dano.",
+      "description": "Bola de Fogo causa +1 de dano.",
       "costs": [
         1
       ],
@@ -6079,7 +6079,7 @@
         {
           "type": "cardDamage",
           "card": "bola-de-fogo",
-          "amount": 5
+          "amount": 1
         }
       ],
       "branch": "piromante",
@@ -6249,7 +6249,7 @@
       "id": "mg-lanca-afiada",
       "character": "mago",
       "name": "Lança Afiada",
-      "description": "Lança de Gelo causa +2 de dano.",
+      "description": "Lança de Gelo causa +1 de dano.",
       "costs": [
         1
       ],
@@ -6257,7 +6257,7 @@
         {
           "type": "cardDamage",
           "card": "lanca-de-gelo",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "criomante",
@@ -6268,7 +6268,7 @@
       "id": "mg-muro-espesso",
       "character": "mago",
       "name": "Muro Espesso",
-      "description": "Muro de Gelo dá +6 de bloqueio.",
+      "description": "Muro de Gelo dá +1 de bloqueio.",
       "costs": [
         1
       ],
@@ -6276,7 +6276,7 @@
         {
           "type": "cardBlock",
           "card": "muro-de-gelo",
-          "amount": 6
+          "amount": 1
         }
       ],
       "branch": "criomante",
@@ -6287,7 +6287,7 @@
       "id": "mg-armadura-fria",
       "character": "mago",
       "name": "Armadura Fria",
-      "description": "Armadura de Gelo dá +2 de bloqueio.",
+      "description": "Armadura de Gelo dá +1 de bloqueio.",
       "costs": [
         1
       ],
@@ -6295,7 +6295,7 @@
         {
           "type": "cardBlock",
           "card": "armadura-de-gelo",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "criomante",
@@ -6306,7 +6306,7 @@
       "id": "mg-nevasca-densa",
       "character": "mago",
       "name": "Nevasca Densa",
-      "description": "Nevasca aplica +2 Gelado.",
+      "description": "Nevasca aplica +1 Gelado.",
       "costs": [
         1
       ],
@@ -6314,7 +6314,7 @@
         {
           "type": "cardStatus",
           "card": "nevasca",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "criomante",
@@ -6504,7 +6504,7 @@
       "id": "mg-carga-maior",
       "character": "mago",
       "name": "Carga Maior",
-      "description": "Carga Estática aplica +2 Choque.",
+      "description": "Carga Estática aplica +1 Choque.",
       "costs": [
         1
       ],
@@ -6512,7 +6512,7 @@
         {
           "type": "cardStatus",
           "card": "carga-estatica",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "tempestade",
@@ -6700,7 +6700,7 @@
     {
       "id": "bolsa-de-viagem",
       "name": "Bolsa de Viagem",
-      "description": "+10 de ouro inicial por nível.",
+      "description": "+3 de ouro inicial por nível.",
       "costs": [
         40,
         80,
@@ -6709,14 +6709,14 @@
       "effects": [
         {
           "type": "gold",
-          "amount": 10
+          "amount": 3
         }
       ]
     },
     {
       "id": "corpo-forte",
       "name": "Corpo Forte",
-      "description": "+2 de vida máxima por nível.",
+      "description": "+1 de vida máxima por nível.",
       "costs": [
         60,
         120,
@@ -6725,7 +6725,7 @@
       "effects": [
         {
           "type": "maxHp",
-          "amount": 2
+          "amount": 1
         }
       ]
     },
@@ -6746,7 +6746,7 @@
     {
       "id": "acampamento-melhor",
       "name": "Acampamento Melhor",
-      "description": "A fogueira cura +5% por nível.",
+      "description": "A fogueira cura +2% por nível.",
       "costs": [
         100,
         200
@@ -6754,14 +6754,14 @@
       "effects": [
         {
           "type": "campfireHeal",
-          "amount": 0.05
+          "amount": 0.02
         }
       ]
     },
     {
       "id": "mercador-amigo",
       "name": "Mercador Amigo",
-      "description": "Preços da loja −5% por nível.",
+      "description": "Preços da loja −2% por nível.",
       "costs": [
         80,
         160,
@@ -6770,14 +6770,14 @@
       "effects": [
         {
           "type": "shopDiscount",
-          "amount": 0.05
+          "amount": 0.02
         }
       ]
     },
     {
       "id": "olho-para-raridades",
       "name": "Olho para Raridades",
-      "description": "+3% de chance de carta rara nas recompensas por nível.",
+      "description": "+2% de chance de carta rara nas recompensas por nível.",
       "costs": [
         120,
         240
@@ -6785,21 +6785,21 @@
       "effects": [
         {
           "type": "rareChance",
-          "amount": 0.03
+          "amount": 0.02
         }
       ]
     },
     {
       "id": "segunda-chance",
       "name": "Segunda Chance",
-      "description": "Uma vez por run, ao chegar a 0 de vida, volta com 10%.",
+      "description": "Uma vez por run, ao chegar a 0 de vida, volta com 5%.",
       "costs": [
         600
       ],
       "effects": [
         {
           "type": "revive",
-          "amount": 0.1
+          "amount": 0.05
         }
       ]
     }

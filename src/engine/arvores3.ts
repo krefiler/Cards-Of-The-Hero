@@ -69,13 +69,13 @@ export function cartaDasArvores(s: CombatState, def: CardDef, jogada: CardDef, c
   if (custo === 0 && faseAtiva(s, CRESCENTE) && talento(s, "ba-ceu-limpo") > 0 && umaVezPorTurno(s, "ba-ceu-limpo")) out = [...out, { type: "gainBlock", target: "player", amount: 3 * talento(s, "ba-ceu-limpo") }];
   if (ataque) {
     // Golpe de Mestre: com Combo 5 ou mais (contando esta carta), cada golpe causa +3.
-    if (talento(s, "es-golpe-de-mestre") > 0 && s.combo + 1 >= 5) out = somaDano(out, 3 * talento(s, "es-golpe-de-mestre"));
+    if (talento(s, "es-golpe-de-mestre") > 0 && s.combo + 1 >= 5) out = somaDano(out, 2 * talento(s, "es-golpe-de-mestre"));
     // Postura de Duelo: com 15 ou mais de bloqueio, cada golpe causa +2.
-    if (talento(s, "es-postura-de-duelo") > 0 && s.player.block >= 15) out = somaDano(out, 2 * talento(s, "es-postura-de-duelo"));
+    if (talento(s, "es-postura-de-duelo") > 0 && s.player.block >= 15) out = somaDano(out, 1 * talento(s, "es-postura-de-duelo"));
     // Lâmina Defensiva: cada ataque dá 1 de bloqueio (até 3 por turno).
     if (talento(s, "es-lamina-defensiva") > 0) {
       const usados = s.turnUsed.filter((x) => x === "tal:es-lamina-defensiva").length;
-      if (usados < 3) { s.turnUsed.push("tal:es-lamina-defensiva"); out = [...out, { type: "gainBlock", target: "player", amount: talento(s, "es-lamina-defensiva") }]; }
+      if (usados < 2) { s.turnUsed.push("tal:es-lamina-defensiva"); out = [...out, { type: "gainBlock", target: "player", amount: talento(s, "es-lamina-defensiva") }]; }
     }
     // Fluxo Arcano: o 1º ataque de cada turno dá 1 de Carga Arcana.
     if (talento(s, "es-fluxo-arcano") > 0 && s.modsUsed.filter((x) => x === "tal:es-fluxo-arcano:n").length < 5 && umaVezPorTurno(s, "es-fluxo-arcano") && s.modsUsed.push("tal:es-fluxo-arcano:n")) out = [...out, { type: "applyStatus", target: "player", status: "arcaneCharge", amount: talento(s, "es-fluxo-arcano"), source: "player" }];
@@ -91,9 +91,9 @@ export function cartaDasArvores(s: CombatState, def: CardDef, jogada: CardDef, c
 /** Poção jogada (depois do Catalisador): Mão Leve e Mestre Boticário, na 1ª Poção de cada turno. */
 export function pocaoDasArvores(s: CombatState, efeitos: GameAction[]): GameAction[] {
   let out = efeitos;
-  if (talento(s, "aq-mao-leve") > 0 && umaVezPorTurno(s, "aq-mao-leve")) out = [...out, { type: "gainBlock", target: "player", amount: 2 * talento(s, "aq-mao-leve") }];
+  if (talento(s, "aq-mao-leve") > 0 && umaVezPorTurno(s, "aq-mao-leve")) out = [...out, { type: "gainBlock", target: "player", amount: 1 * talento(s, "aq-mao-leve") }];
   if (talento(s, "aq-mestre-boticario") > 0 && umaVezPorTurno(s, "aq-mestre-boticario")) {
-    const n = 2 * talento(s, "aq-mestre-boticario");
+    const n = 1 * talento(s, "aq-mestre-boticario");
     // Uma vez só: +3 no 1º golpe (ou no 1º bloqueio, se a Poção não causa dano). Não dobra com o Catalisador.
     const i = out.findIndex((a) => a.type === "damage" && a.source === "player");
     const j = i >= 0 ? i : out.findIndex((a) => a.type === "gainBlock" && a.target === "player");
@@ -126,8 +126,8 @@ export function fimDoTurnoDasArvores(s: CombatState, comboAntes: number): GameAc
     const n = Math.min(3, s.enemies.filter((e) => e.hp > 0 && (e.statuses["poison"] ?? 0) > 0).length);
     if (n > 0) out.push({ type: "gainBlock", target: "player", amount: n });
   }
-  if (talento(s, "es-guarda-fluida") > 0 && comboAntes > 0) out.push({ type: "gainBlock", target: "player", amount: Math.min(4, comboAntes) });
-  if (talento(s, "es-vigilia") > 0 && s.stats.attacksThisTurn === 0) out.push({ type: "gainBlock", target: "player", amount: 3 });
+  if (talento(s, "es-guarda-fluida") > 0 && comboAntes > 0) out.push({ type: "gainBlock", target: "player", amount: Math.min(2, comboAntes) });
+  if (talento(s, "es-vigilia") > 0 && s.stats.attacksThisTurn === 0) out.push({ type: "gainBlock", target: "player", amount: 2 });
   return out;
 }
 
@@ -136,7 +136,7 @@ export const minguanteVale = (s: CombatState): boolean =>
   faseAtiva(s, MINGUANTE) || (talento(s, "ba-noite-eterna") > 0 && faseAtiva(s, CRESCENTE));
 
 /** Bloqueio da Minguante a mais (Minguante Firme). */
-export const minguanteExtra = (s: CombatState): number => 3 * talento(s, "ba-minguante-firme");
+export const minguanteExtra = (s: CombatState): number => 2 * talento(s, "ba-minguante-firme");
 
 /** Dano a mais da Lua Cheia em cada golpe (Plenilúnio). */
 export const cheiaExtra = (s: CombatState): number => talento(s, "ba-plenilunio");
@@ -144,7 +144,7 @@ export const cheiaExtra = (s: CombatState): number => talento(s, "ba-plenilunio"
 /** Bloqueio que passa do turno que acabou (chamado antes de a fase avançar): Guarda Eterna (3) e Véu da Noite (6 na Minguante). */
 export function bloqueioGuardadoDasArvores(s: CombatState): number {
   let n = 0;
-  if (talento(s, "es-guarda-eterna") > 0) n = Math.max(n, 2);
+  if (talento(s, "es-guarda-eterna") > 0) n = Math.max(n, 1);
   if (talento(s, "ba-veu-da-noite") > 0 && faseAtiva(s, MINGUANTE)) n = Math.max(n, 6);
   return Math.min(n, s.player.block);
 }
@@ -158,8 +158,8 @@ export function golpeNoHeroi(s: CombatState, atacante: number, amount: number): 
   const extras: GameAction[] = [];
   if (dano > 0 && talento(s, "aq-febre") > 0 && (s.enemies[atacante]?.statuses["poison"] ?? 0) >= 8) dano = Math.max(0, dano - 1);
   if (dano > 0 && talento(s, "es-aparar") > 0 && umaVezPorTurno(s, "es-aparar")) dano = Math.max(0, dano - 1);
-  if (dano > 0 && faseAtiva(s, MINGUANTE) && talento(s, "ba-sombra-lunar") > 0 && umaVezPorTurno(s, "ba-sombra-lunar")) dano = Math.max(0, dano - 3);
-  if (talento(s, "es-riposta") > 0 && s.player.block >= 10 && umaVezPorTurno(s, "es-riposta")) extras.push({ type: "damage", source: "player", target: atacante, amount: 2, raw: true });
+  if (dano > 0 && faseAtiva(s, MINGUANTE) && talento(s, "ba-sombra-lunar") > 0 && umaVezPorTurno(s, "ba-sombra-lunar")) dano = Math.max(0, dano - 2);
+  if (talento(s, "es-riposta") > 0 && s.player.block >= 10 && umaVezPorTurno(s, "es-riposta")) extras.push({ type: "damage", source: "player", target: atacante, amount: 1, raw: true });
   return { amount: dano, extras };
 }
 
@@ -188,13 +188,13 @@ export function aoMudarFaseDasArvores(s: CombatState, depois: number): GameActio
 export const seguraACheia = (s: CombatState): boolean => s.fase === CHEIA && umaVezPorCombate(s, "ba-brilho-persistente");
 
 /** Dano a mais de cada Detonação (Detonação Forte). */
-export const detonacaoExtra = (s: CombatState): number => 3 * talento(s, "aq-detonacao-forte");
+export const detonacaoExtra = (s: CombatState): number => 2 * talento(s, "aq-detonacao-forte");
 
 /** Depois de Detonar: Laboratório Seguro, Reação Controlada, Fórmula Mestra e Resíduo Instável. */
 export function aoDetonarDasArvores(ctx: Ctx): GameAction[] {
   const s = ctx.state;
   const out: GameAction[] = [];
-  if (umaVezPorCombate(s, "aq-laboratorio-seguro")) out.push({ type: "gainBlock", target: "player", amount: 6 });
+  if (umaVezPorCombate(s, "aq-laboratorio-seguro")) out.push({ type: "gainBlock", target: "player", amount: 3 });
   if (umaVezPorCombate(s, "aq-reacao-controlada")) out.push({ type: "heal", target: "player", amount: 2 });
   if (talento(s, "aq-formula-mestra") > 0) {
     if (umaVezPorTurno(s, "aq-formula-mestra")) out.push({ type: "draw", amount: 1 });
@@ -219,5 +219,5 @@ export function aoMorrerComVeneno(ctx: Ctx, morto: number): GameAction[] {
 
 /** Fim do combate vencido: Bolsa de Ervas cura 3. */
 export function fimDoCombateDasArvores(s: CombatState): GameAction[] {
-  return talento(s, "aq-bolsa-de-ervas") > 0 ? [{ type: "heal", target: "player", amount: 2 * talento(s, "aq-bolsa-de-ervas") }] : [];
+  return talento(s, "aq-bolsa-de-ervas") > 0 ? [{ type: "heal", target: "player", amount: 1 * talento(s, "aq-bolsa-de-ervas") }] : [];
 }
