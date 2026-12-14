@@ -93,7 +93,7 @@ export interface GolpeRecebido {
 export function aoReceberGolpe(ctx: Ctx, amount: number): GolpeRecebido {
   const s = ctx.state;
   let dano = amount;
-  if (dano > 0 && umaVezPorTurno(s, "reflexo-de-escudo")) dano = Math.max(0, dano - 2); // Reflexo de Escudo: o 1º golpe de cada turno inimigo causa 2 a menos
+  if (dano > 0 && umaVezPorTurno(s, "reflexo-de-escudo")) dano = Math.max(0, dano - 1); // Reflexo de Escudo: o 1º golpe de cada turno inimigo causa 1 a menos
   somarContador(s, "danoInimigo", dano);
   const armored = Math.min(armaduraDe(s), dano);
   return { amount: dano - armored, armored };
@@ -149,7 +149,7 @@ export function fimDoTurno(ctx: Ctx): GameAction[] {
   if (!s.furia) return [];
   const out: GameAction[] = [];
   if (talento(s, "muralha-viva") > 0 && s.player.block >= 15) out.push({ type: "applyStatus", target: "player", status: "furia", amount: 1, source: "player" });
-  s.contadores = { ...s.contadores, bloqueioGuardado: talento(s, "fortaleza-viva") > 0 ? Math.min(3, s.player.block) : 0 };
+  s.contadores = { ...s.contadores, bloqueioGuardado: talento(s, "fortaleza-viva") > 0 ? Math.min(2, s.player.block) : 0 };
   return out;
 }
 
@@ -204,7 +204,7 @@ export function custoDoGuerreiro(s: CombatState, def: CardDef, custo: number): n
 }
 
 function berserkerVale(s: CombatState, def: CardDef): boolean {
-  if (def.type !== "attack" || talento(s, "berserker") <= 0 || s.turnUsed.includes("tal:berserker")) return false;
+  if (def.type !== "attack" || talento(s, "berserker") <= 0 || s.turn % 2 === 0 || s.turnUsed.includes("tal:berserker")) return false;
   const preciso = custoEmFuria(def);
   return preciso !== null && furiaDe(s) >= preciso;
 }

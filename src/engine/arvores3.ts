@@ -145,7 +145,7 @@ export const cheiaExtra = (s: CombatState): number => talento(s, "ba-plenilunio"
 export function bloqueioGuardadoDasArvores(s: CombatState): number {
   let n = 0;
   if (talento(s, "es-guarda-eterna") > 0) n = Math.max(n, 1);
-  if (talento(s, "ba-veu-da-noite") > 0 && faseAtiva(s, MINGUANTE)) n = Math.max(n, 6);
+  if (talento(s, "ba-veu-da-noite") > 0 && faseAtiva(s, MINGUANTE)) n = Math.max(n, 3);
   return Math.min(n, s.player.block);
 }
 
@@ -175,10 +175,10 @@ export function aoMudarFaseDasArvores(s: CombatState, depois: number): GameActio
   const todos = (amount: number): GameAction[] => s.enemies.flatMap((e, i): GameAction[] => (e.hp > 0 ? [{ type: "damage", source: "player", target: i, amount, raw: true }] : []));
   const mare = s.player.statuses["lunarTide"] ?? 0;
   if (mare > 0 && talento(s, "ba-mare-lunar-forte") > 0) out.push({ type: "gainBlock", target: "player", amount: mare });
-  if (depois === CRESCENTE && talento(s, "ba-lua-nascente") > 0 && umaVezPorTurno(s, "ba-lua-nascente")) out.push({ type: "gainEnergy", amount: 1 });
+  if (depois === CRESCENTE && talento(s, "ba-lua-nascente") > 0 && s.modsUsed.filter((x) => x === "tal:ba-lua-nascente:n").length < 3 && umaVezPorTurno(s, "ba-lua-nascente")) { s.modsUsed.push("tal:ba-lua-nascente:n"); out.push({ type: "gainEnergy", amount: 1 }); }
   if (depois === CHEIA) {
     if (talento(s, "ba-mare-cheia") > 0) out.push({ type: "gainBlock", target: "player", amount: 4 });
-    if (talento(s, "ba-lua-de-sangue") > 0) out.push(...todos(5));
+    if (talento(s, "ba-lua-de-sangue") > 0) out.push(...todos(3));
     if (talento(s, "ba-mestra-pronta") > 0 && (s.player.statuses["cosmosMaster"] ?? 0) > 0) out.push(...todos(3));
   }
   return out;

@@ -40,7 +40,7 @@ export function prepararSombra(ctx: Ctx, def: CardDef, alvos: EntityRef[] = []):
   if (def.type !== "attack" || sombrasDe(s) <= 0) return { bonus: 0, extras: [] };
   const extras: GameAction[] = [];
   s.emboscada = true;
-  const grátis = umaVezPorTurno(s, "senhor-da-noite");
+  const grátis = s.turn % 2 === 1 && umaVezPorTurno(s, "senhor-da-noite");
   if (!grátis) {
     mudarStatus(ctx, "umbra", -1);
     if (talento(s, "sombra-protetora") > 0) extras.push({ type: "gainBlock", target: "player", amount: 2 });
@@ -80,7 +80,7 @@ export function talentosDaCarta(s: CombatState, def: CardDef, custoPago: number)
   if (def.type === "attack") {
     if (custoPago === 0 && umaVezPorTurno(s, "lamina-leve")) danoMais += 3; // Lâmina Leve: o 1º ataque de custo 0 do turno
     if (s.stats.attacksThisTurn === 3 && talento(s, "ritmo") > 0) extras.push({ type: "draw", amount: 1 });
-    if (s.stats.attacksThisTurn === 4 && umaVezPorTurno(s, "mil-laminas")) extras.push({ type: "gainEnergy", amount: 1 });
+    if (s.stats.attacksThisTurn === 4 && s.turn % 2 === 1 && umaVezPorTurno(s, "mil-laminas")) extras.push({ type: "gainEnergy", amount: 1 });
   }
   if (def.effects.some((e) => e.type === "applyStatus" && e.status === "dodge" && e.to === "self") && s.turn === 1 && umaVezPorTurno(s, "esquiva-dupla")) {
     extras.push({ type: "applyStatus", target: "player", status: "dodge", amount: 1, source: "player" });

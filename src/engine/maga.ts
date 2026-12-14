@@ -85,7 +85,7 @@ export function aoGastarChoque(ctx: Ctx, alvo: EntityRef, tinha: number): number
     const outros = s.enemies.flatMap((e, i) => (i !== alvo && e.hp > 0 ? [i] : []));
     if (outros.length > 0) acoes.push({ type: "applyStatus", target: outros[nextInt(s.rng, outros.length)]!, status: "shock", amount: 1, source: "player" });
   }
-  if (umaVezPorTurno(s, "tempestade-viva")) acoes.push({ type: "applyStatus", target: alvo, status: "shock", amount: tinha, source: "player" });
+  if (s.turn % 2 === 1 && umaVezPorTurno(s, "tempestade-viva")) acoes.push({ type: "applyStatus", target: alvo, status: "shock", amount: tinha, source: "player" });
   if (acoes.length > 0) ctx.queue.unshift(...acoes);
   return talento(s, "sobretensao");
 }

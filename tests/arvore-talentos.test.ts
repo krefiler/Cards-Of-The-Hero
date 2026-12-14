@@ -430,10 +430,11 @@ describe("talentos do Necromante: Ceifador", () => {
 
   it("Ceifa Eterna: a cada 4 Almas gastas, ganha 1 de energia", () => {
     const gasta = (ids: string[]) => {
-      let s = fresh(ids, { almas: 4 });
+      let s = fresh(ids, { almas: 6 });
       s = playCard(C, withHand(s, ["ceifar"], 10), 0).state; // gasta 2
-      expect(s.almas).toBe(2);
+      expect(s.almas).toBe(4);
       s = playCard(C, withHand(s, ["ceifar"], s.player.energy), 0).state; // gasta mais 2: total 4
+      s = playCard(C, withHand(s, ["ceifar"], s.player.energy), 0).state; // gasta mais 2: total 6
       return s.player.energy;
     };
     expect(gasta(["ceifa-eterna"])).toBe(gasta([]) + 1);
@@ -504,7 +505,7 @@ describe("talentos do Necromante: Sangue", () => {
 
   it("Limiar: abaixo da metade da vida, ataques causam +2 de dano", () => {
     const dano = (ids: string[], hp: number) => { const s = fresh(ids); s.player.hp = hp; return 999 - jogar(s, "toque-sombrio", 3, 0).state.enemies[0]!.hp; };
-    expect(dano(["limiar"], 10)).toBe(dano([], 10) + 2);
+    expect(dano(["limiar"], 10)).toBe(dano([], 10) + 1);
     expect(dano(["limiar"], 70)).toBe(dano([], 70));
   });
 

@@ -260,7 +260,7 @@ describe("Bruxa Astral", () => {
   it("Maré Cheia, Lua de Sangue e Mestra Pronta: ao entrar na Lua Cheia", () => {
     const entra = (ids: string[], mestra = false) => { const s = fresh(BA, ids); s.fase = CRESCENTE; if (mestra) s.player.statuses["cosmosMaster"] = 1; return jogar(s, "fulgor"); };
     expect(blocoEm(entra(["ba-mare-cheia"]))).toBe(blocoEm(entra([])) + 4);
-    expect(dano(entra(["ba-lua-de-sangue"]).state, 1)).toBe(5);
+    expect(dano(entra(["ba-lua-de-sangue"]).state, 1)).toBe(3);
     expect(dano(entra(["ba-mestra-pronta"], true).state, 1)).toBe(dano(entra([], true).state, 1) + 3);
   });
   it("Brilho Persistente: a 1ª vez que sairia sozinha da Lua Cheia, a fase fica", () => {
@@ -278,9 +278,9 @@ describe("Bruxa Astral", () => {
     const perda = (ids: string[]) => { const s = golpe(fresh(BA, ids)); s.fase = MINGUANTE; return danoNoHeroi(endTurn(C, s)); };
     expect(perda(["ba-sombra-lunar"])).toBe(perda([]) - 2);
   });
-  it("Véu da Noite: na Minguante até 6 de bloqueio passa para o turno seguinte", () => {
+  it("Véu da Noite: na Minguante até 3 de bloqueio passa para o turno seguinte", () => {
     const s = fresh(BA, ["ba-veu-da-noite"]); s.fase = MINGUANTE; s.player.block = 20;
-    expect(endTurn(C, s).state.player.block).toBe(6);
+    expect(endTurn(C, s).state.player.block).toBe(3);
   });
   it("Primeira Luz (+1 carta no turno 1) e Céu Limpo (na Crescente, 1ª carta de custo 0 dá 3 de bloqueio)", () => {
     expect(fresh(BA, ["ba-primeira-luz"]).hand.length).toBe(fresh(BA).hand.length + 1);

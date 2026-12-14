@@ -35,10 +35,10 @@ export function gastarAlmas(ctx: Ctx, amount: number, all: boolean): void {
   const gasto = all ? tem : tem >= amount ? amount : 0;
   if (gasto <= 0) return;
   mudarAlmas(ctx, -gasto);
-  // Ceifa Eterna (talento final): a cada 4 Almas gastas, 1 de energia.
+  // Ceifa Eterna (talento final): a cada 6 Almas gastas, 1 de energia.
   if (talento(ctx.state, "ceifa-eterna") > 0) {
-    const antes = Math.floor(contador(ctx.state, "almasGastas") / 4);
-    const depois = Math.floor(somarContador(ctx.state, "almasGastas", gasto) / 4);
+    const antes = Math.floor(contador(ctx.state, "almasGastas") / 6);
+    const depois = Math.floor(somarContador(ctx.state, "almasGastas", gasto) / 6);
     if (depois > antes) {
       ctx.state.player.energy += depois - antes;
       ctx.events.push({ type: "energy", amount: depois - antes, total: ctx.state.player.energy });
@@ -219,7 +219,7 @@ export function aoPerderVidaPorSangue(ctx: Ctx, perdido: number): void {
   }
   if (talento(state, "coracao-negro") > 0) {
     const ja = contador(state, "sangueEmBloqueio");
-    const ganho = Math.min(perdido, Math.max(0, 10 - ja));
+    const ganho = Math.min(perdido, Math.max(0, 5 - ja));
     if (ganho > 0) {
       somarContador(state, "sangueEmBloqueio", ganho);
       state.player.block += ganho;
