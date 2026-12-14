@@ -105,7 +105,7 @@ export function reliquiasTravadas(content: Content): string[] {
 }
 
 export function simular(
-  content: Content, heroi: string, robo: Robo, perfil: PerfilDeProgressao, n: number, maxPassos = 6000, perfilFeito?: Profile, ascensao = 0, travadas = false,
+  content: Content, heroi: string, robo: Robo, perfil: PerfilDeProgressao, n: number, maxPassos = 6000, perfilFeito?: Profile, ascensao = 0, travadas = false, primeiraSemente = 1,
 ): Contagens {
   const c: Contagens = {
     heroi, robo, perfil, runs: n, ascensao, ...(travadas ? { comTravas: true } : {}), venceAto: [0, 0, 0], mortes: {}, pocoesPegas: 0, pocoesUsadas: { normal: 0, elite: 0, boss: 0 }, pocoesSobraram: 0,
@@ -116,7 +116,8 @@ export function simular(
   const passo = robo === "generico" ? botStep : botStepEspecialista;
   const locked = travadas ? reliquiasTravadas(content) : [];
   const t0 = performance.now();
-  for (let seed = 1; seed <= n; seed++) {
+  // primeiraSemente: divide uma medição grande em pedaços (sementes primeiraSemente .. primeiraSemente+n-1).
+  for (let seed = primeiraSemente; seed < primeiraSemente + n; seed++) {
     let run: RunState = createRun(content, { seed, character: heroi, modifiers: modificadores, ascension: ascensao, locked });
     let ultimaLuta: { ato: number; tipo: string; venceu: boolean } | null = null;
     for (let i = 0; i < maxPassos && run.phase !== "dead" && run.phase !== "won"; i++) {
