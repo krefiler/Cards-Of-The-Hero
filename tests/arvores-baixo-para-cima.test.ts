@@ -1,8 +1,8 @@
-// Cada ramo da árvore é liberado de baixo para cima: o progresso num ramo não libera andares de outro ramo (nem como suporte).
+// Cada ramo da árvore é liberado de baixo para cima: o progresso num ramo não libera andares de outro ramo; sem limite de ramos, só os pontos limitam.
 import { describe, expect, it } from "vitest";
 import { content as C } from "../src/data";
 import {
-  buyTalent, createProfile, restoreProfile, serializeProfile, talentState, talentsOf, treeBlock, treeOf, treeViolation, type Profile,
+  buyTalent, createProfile, restoreProfile, serializeProfile, talentPoints, talentState, talentsOf, treeBlock, treeOf, treeViolation, type Profile,
 } from "../src/engine";
 
 const HEROIS = C.progression.trees!.map((t) => t.character);
@@ -29,7 +29,7 @@ describe("árvore liberada de baixo para cima", () => {
     // a Sangria continua subindo só pelo andar seguinte
     expect(livre(p, H, doRamo(H, "sangria", 3).id)).toBe(true);
     expect(livre(p, H, doRamo(H, "sangria", 4).id)).toBe(false);
-    // o andar 1 dos outros ramos continua sendo o suporte possível
+    // o andar 1 dos outros ramos continua liberado
     expect(livre(p, H, doRamo(H, "sombra", 1).id)).toBe(true);
     expect(() => buyTalent(C, p, H, doRamo(H, "sombra", 5).id)).toThrow(/andar 4/);
   });
@@ -56,28 +56,24 @@ describe("árvore liberada de baixo para cima", () => {
           expect(livre(p, H, t.id), `${H}: ${principal} até ${f} liberou ${t.id}`).toBe(false);
         }
       }
-      // com o ramo completo, o suporte de outro ramo começa pelo andar 1
+      // com o ramo completo, os outros ramos começam pelo andar 1
       for (const outro of ramos(H).filter((b) => b !== principal)) {
-        expect(livre(p, H, doRamo(H, outro, 1).id), `${H}: suporte ${outro} 1`).toBe(true);
+        expect(livre(p, H, doRamo(H, outro, 1).id), `${H}: ${outro} 1`).toBe(true);
       }
     }
   });
 
-  it.each(HEROIS)("%s: o suporte de outro ramo sobe de baixo para cima até o andar 2, e não passa disso nem vai para um 3º ramo", (H) => {
-    const [principal, b, c] = ramos(H);
+  it.each(HEROIS)("%s: dá para subir os 3 ramos, cada um de baixo para cima, até acabarem os pontos", (H) => {
+    const rs = ramos(H);
     let p = noMaximo(H);
-    for (let f = 1; f <= 7; f++) p = comprar(p, H, principal!, f);
-    expect(livre(p, H, doRamo(H, b!, 1).id)).toBe(true);
-    expect(livre(p, H, doRamo(H, b!, 2).id)).toBe(false);
-    p = comprar(p, H, b!, 1);
-    // com o andar 1 do suporte, o andar 2 do mesmo ramo abre; andares 3+ e o 3º ramo não
-    for (const t of talentsOf(C, H).filter((x) => x.branch === b && x.floor === 2)) expect(livre(p, H, t.id), `${H} ${t.id}`).toBe(true);
-    for (const t of talentsOf(C, H).filter((x) => x.branch === b && (x.floor ?? 0) > 2)) expect(livre(p, H, t.id), `${H} ${t.id}`).toBe(false);
-    expect(livre(p, H, doRamo(H, c!, 1).id)).toBe(false);
-    p = comprar(p, H, b!, 2);
-    for (const t of talentsOf(C, H).filter((x) => x.branch === b && (x.floor ?? 0) > 2)) expect(livre(p, H, t.id), `${H} ${t.id}`).toBe(false);
-    expect(livre(p, H, doRamo(H, c!, 1).id)).toBe(false);
+    for (let f = 1; f <= 3; f++) for (const r of rs) {
+      expect(livre(p, H, doRamo(H, r, f).id), `${H} ${r} ${f}`).toBe(true);
+      for (const t of talentsOf(C, H).filter((x) => x.branch === r && (x.floor ?? 0) > f)) expect(livre(p, H, t.id), `${H} ${t.id}`).toBe(false);
+      p = comprar(p, H, r, f);
+    }
     expect(treeViolation(C, p, H)).toBeNull();
+    // andares 1 a 3 dos 3 ramos custam 3 × 5 = 15, mais o tronco
+    expect(talentPoints(C, p, H).spent).toBe(15);
   });
 
   it.each(HEROIS)("%s: os dados põem cada talento num ramo da árvore, com andares 1 a 7 completos", (H) => {
@@ -99,5 +95,26 @@ describe("árvore liberada de baixo para cima", () => {
     expect(treeViolation(C, p, H)).toBeNull();
     const r = restoreProfile(serializeProfile(p), C);
     expect(r.ok).toBe(true);
+  });
+
+  it.each(HEROIS)("%s: saves antigos (ramo completo + suporte, suporte de andar alto) e um espalhamento por 3 ramos carregam com os talentos", (H) => {
+    const [a, b, c] = ramos(H);
+    const casos: Record<string, number>[] = [
+      // a671638: ramo completo + até 2 suportes de baixo para cima num só outro ramo
+      Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((f) => [doRamo(H, a!, f).id, 1]).concat([[doRamo(H, b!, 1).id, 1], [doRamo(H, b!, 2).id, 1]])),
+      // regra antiga: 1 suporte de andar alto sem o andar anterior
+      { [doRamo(H, a!, 1).id]: 1, [doRamo(H, a!, 2).id]: 1, [doRamo(H, a!, 3).id]: 1, [doRamo(H, b!, 5).id]: 1 },
+      // regra nova: andares 1 a 3 dos 3 ramos
+      Object.fromEntries([a!, b!, c!].flatMap((r) => [1, 2, 3].map((f) => [doRamo(H, r, f).id, 1]))),
+    ];
+    for (const caso of casos) {
+      const p = noMaximo(H);
+      p.arvores = [H];
+      p.talents[H] = caso;
+      expect(treeViolation(C, p, H), H).toBeNull();
+      const r = restoreProfile(serializeProfile(p), C);
+      expect(r.ok, H).toBe(true);
+      if (r.ok) expect(r.profile.talents[H], H).toEqual(caso);
+    }
   });
 });

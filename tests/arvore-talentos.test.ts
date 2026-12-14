@@ -106,8 +106,9 @@ describe("árvore: regras", () => {
     let p = nivel25();
     p = sobe(p, "ossario", 6);
     p = compra(p, ramo("ossario", 7));
-    // o talento final de outro ramo não pode ser o suporte (e um 2º ramo completo é bloqueado)
-    expect(() => compra(p, ramo("ceifador", 7))).toThrow(/final|Só/);
+    // com o andar 6 do outro ramo comprado, o 2º final é bloqueado (2 ramos até o andar 7 passam do teto de pontos, então o perfil é montado direto)
+    p.talents[NC] = { ...p.talents[NC], ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((f) => [ramo("ceifador", f), 1])) };
+    expect(() => compra(p, ramo("ceifador", 7))).toThrow(/Só 1 talento final/);
     expect(talentState(C, p, NC, talento(ramo("ceifador", 7)))).toBe("rejected");
   });
 

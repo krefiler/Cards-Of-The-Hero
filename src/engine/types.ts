@@ -634,7 +634,7 @@ export interface ProgressionConfig {
   essence: { perFloor: number; perElite: number; perBoss: number; victory: number; perAscension: number };
   /** XP ganho por ponto de Essência. */
   xpPerEssence: number;
-  /** Teto de Pontos de Talento das árvores (tronco + 1 ramo completo + o suporte mais caro), alcançado no nível máximo. */
+  /** Teto de Pontos de Talento das árvores (25: os pontos podem ir para 1, 2 ou 3 ramos), alcançado no nível máximo. */
   talentPointCap?: number;
   /** XP para ir do nível `n` ao `n+1` (índice 0 = do nível 1 ao 2). O nível máximo é o tamanho da lista + 1. */
   levelXp: number[];

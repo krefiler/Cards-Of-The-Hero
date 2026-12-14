@@ -39,7 +39,7 @@ export function gastarNaArvore(content: Content, p: Profile, character: string, 
   const ordemDeRamos = ["tronco", principal, ...arvore.branches.map((b) => b.id).filter((id) => id !== principal)];
   const prioridade = talentsOf(content, character).slice().sort((a, b) =>
     ordemDeRamos.indexOf(a.branch ?? "") - ordemDeRamos.indexOf(b.branch ?? "")
-    // Fora do tronco e do ramo principal cabem até 2 talentos de suporte num só ramo, de baixo para cima (andares 1 e 2).
+    // Sem limite de ramos: os pontos podem ir para qualquer ramo, sempre de baixo para cima em cada um.
     || (a.branch === "tronco" || a.branch === principal ? (a.floor ?? 0) - (b.floor ?? 0) : (b.floor ?? 0) - (a.floor ?? 0))
     || (a.slot ?? 0) - (b.slot ?? 0));
   let atual = p;
