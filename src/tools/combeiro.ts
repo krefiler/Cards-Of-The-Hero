@@ -12,7 +12,7 @@ import {
   activeModifiers, applyAction, availableRooms, buyCard, buyPotion, buyRelic, buyRemoval, canBuyRemoval, chooseEventOption, claimCard, claimPotion, claimRelic,
   combatOptions, createCombat, createProfile, createRun, enterRoom, eventOptionBlocked, eventRemoveCard, eventUpgradeCard, finishCombat, leaveShop,
   potionSlotsOf, relicPending, removalPrice, restCampfire, skipCard, upgradeCard, upgradedId,
-  type CombatEvent, type CombatOptions, type CombatState, type Content, type RunState,
+  type CombatEvent, type CombatOptions, type CombatState, type Content, type Profile, type RunState,
 } from "../engine";
 import { botStepAntigo, chooseDiscard, staticCardValue } from "./bot";
 import { AJUSTES_DO_ESPECIALISTA, BUSCA_DIFICIL, BUSCA_NORMAL, botStepEspecialista, planejarTurno, querRelicaEspecialista } from "./especialista";
@@ -320,8 +320,9 @@ export interface Registro {
 }
 
 /** baralhoInicial: troca o baralho inicial (sonda do "baralho montado": mede o teto do combo sem depender de achar as peças). */
-export function jogarRun(content: Content, a: Arquetipo, modo: "combeiro" | "especialista", seed: number, asc: number, maxPassos = 6000, baralhoInicial?: string[]): Registro {
-  let run: RunState = createRun(content, { seed, character: a.heroi, modifiers: activeModifiers(content, createProfile(), a.heroi), ascension: asc });
+export function jogarRun(content: Content, a: Arquetipo, modo: "combeiro" | "especialista", seed: number, asc: number, maxPassos = 6000, baralhoInicial?: string[], perfil?: Profile): Registro {
+  // perfil: os talentos do herói (sem ele, perfil novo, sem talentos).
+  let run: RunState = createRun(content, { seed, character: a.heroi, modifiers: activeModifiers(content, perfil ?? createProfile(), a.heroi), ascension: asc });
   if (baralhoInicial) run = { ...run, deck: baralhoInicial.map((id, i) => ({ uid: 9000 + i, id })), nextUid: Math.max(run.nextUid, 9000 + baralhoInicial.length) };
   const reg: Registro = {
     modo, arquetipo: modo === "combeiro" ? a.id : "especialista", heroi: a.heroi, seed, asc, venceu: false, morte: null, travou: false,
