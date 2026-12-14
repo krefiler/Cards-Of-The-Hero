@@ -29,7 +29,7 @@ const eliteCount = (run: RunState): number =>
 // ---------------------------------------------------------------- Salvar a run
 
 /** Valores do A6–A8 (redesenho das árvores: Ascensão alta mais dura). */
-const A6_OURO = 0.75, A6_VIDA = 0.8, A7_CHEFE = 1.2, A7_DANO_CHEFE = 1.1, A8_VIDA = 0.75;
+const A6_OURO = 0.65, A6_VIDA = 0.7, A7_CHEFE = 1.2, A7_DANO_CHEFE = 1.1, A8_VIDA = 0.8;
 
 describe("salvar e restaurar a run", () => {
   it("o save tem o formato, a versão e o estado do gerador de números aleatórios", () => {
@@ -239,7 +239,7 @@ describe("Ascensão", () => {
     expect(rest(8)).toBe(Math.floor(createRun(content, { seed: 1, character: "guerreiro", ascension: 8 }).maxHp * 0.25));
   });
 
-  it("nível 6: 25% menos ouro nas recompensas (sem mudar o resto do sorteio) e a run começa com 80% da vida", () => {
+  it("nível 6: 35% menos ouro nas recompensas (sem mudar o resto do sorteio) e a run começa com 70% da vida", () => {
     const win = (n: number) => {
       const run = createRun(content, { seed: 9, character: "guerreiro", ascension: n });
       const inCombat = enterRoom(content, run, run.map.floors[0]!.findIndex((r) => r.type === "combat"));
@@ -256,12 +256,12 @@ describe("Ascensão", () => {
     expect(createRun(content, { seed: 1, character: "guerreiro", ascension: 5 }).hp).toBe(HP_GUERREIRO);
   });
 
-  it("nível 8: vida máxima −25%", () => {
+  it("nível 8: vida máxima −20%", () => {
     for (const [character, maxHp] of [["guerreiro", HP_GUERREIRO], ["mago", content.characters["mago"]!.maxHp]] as const) {
       expect(createRun(content, { seed: 1, character, ascension: 7 }).maxHp).toBe(maxHp);
       const run = createRun(content, { seed: 1, character, ascension: 8 });
       expect(run.maxHp).toBe(Math.floor(maxHp * A8_VIDA + 1e-9));
-      expect(run.hp).toBe(Math.floor(run.maxHp * A6_VIDA + 1e-9)); // o A6 já faz começar com 80%
+      expect(run.hp).toBe(Math.floor(run.maxHp * A6_VIDA + 1e-9)); // o A6 já faz começar com 70%
     }
   });
 
