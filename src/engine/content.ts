@@ -699,7 +699,7 @@ function validateUnlocks(content: Content): void {
 const MODIFIER_TYPES = [
   "maxHp", "gold", "potionSlots", "campfireHeal", "shopDiscount", "rareChance", "revive", "cardDamage", "cardBlock", "cardStatus",
   "relicAmount", "relicDraw", "firstAttackCombo", "firstPhaseDraw", "firstPotionPoison", "firstAllyGrowth", "firstSacrificeDraw", "combatBlock", "firstStatusBonus", "startCard", "heritage",
-  "talent", "cardAppend", "relicSummon", "bloodDiscount",
+  "talent", "cardAppend", "relicSummon", "bloodDiscount", "cardCost", "conditionShift", "cardPerPoint", "combatStatus",
 ];
 
 function validateModifier(content: Content, m: Modifier, where: string): void {
@@ -732,6 +732,27 @@ function validateModifier(content: Content, m: Modifier, where: string): void {
     case "heritage":
       check(["common", "uncommon", "rare"].includes(m.rarity), `${where}: raridade inválida`);
       check(isInt(m.choices) && m.choices > 0, `${where}: choices deve ser inteiro > 0`);
+      break;
+    case "cardCost":
+      check((m.card === undefined) !== (m.keyword === undefined), `${where}: cardCost usa card OU keyword`);
+      if (m.card !== undefined) check(m.card in content.cards, `${where}: carta "${m.card}" não existe`);
+      check(isInt(m.amount), `${where}: amount deve ser inteiro`);
+      if (m.fase !== undefined) check(["crescente", "cheia", "minguante"].includes(m.fase), `${where}: fase inválida`);
+      if (m.once !== undefined) check(m.once === "combat", `${where}: once inválido`);
+      break;
+    case "conditionShift":
+      check(["combo", "instability", "hasStatus"].includes(m.condition), `${where}: condição inválida`);
+      if (m.card !== undefined) check(m.card in content.cards, `${where}: carta "${m.card}" não existe`);
+      if (m.condition === "hasStatus") check(m.status !== undefined && m.status in STATUSES, `${where}: conditionShift de status precisa de status válido`);
+      check(isInt(m.amount), `${where}: amount deve ser inteiro`);
+      break;
+    case "cardPerPoint":
+      check(m.card in content.cards, `${where}: carta "${m.card}" não existe`);
+      check(isInt(m.amount), `${where}: amount deve ser inteiro`);
+      break;
+    case "combatStatus":
+      check(m.status in STATUSES, `${where}: status "${m.status}" não existe`);
+      check(isInt(m.amount), `${where}: amount deve ser inteiro`);
       break;
     case "talent":
       check(typeof m.id === "string" && m.id.length > 0, `${where}: talent precisa de id`);

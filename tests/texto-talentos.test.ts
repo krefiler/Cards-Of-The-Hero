@@ -13,7 +13,7 @@ function casos() {
     for (const m of t.effects) {
       if (!TIPOS.includes(m.type)) continue;
       const mod = scaleModifier(m, 1);
-      const alvos = "card" in mod ? [mod.card]
+      const alvos = "card" in mod && mod.card !== undefined ? [mod.card]
         : Object.values(C.cards).filter((c) => c.character === t.character && !c.upgradeOf && c.effects.some((e) => e.type === "loseHp")).map((c) => c.id);
       for (const id of alvos) for (const carta of [id, `${id}+`]) if (C.cards[carta]) out.push({ talento: t.id, mod, carta });
     }

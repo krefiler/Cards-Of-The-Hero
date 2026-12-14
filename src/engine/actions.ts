@@ -10,6 +10,10 @@ import { ALMAS_POR_INIMIGO, almasDe, aoMorrerAliado, aoPerderVidaPorSangue, gast
 import { somarContador, talento, umaVezPorCombate, umaVezPorTurno } from "./talentos";
 import { aoEsquivar, aoMorrerComSangramento, esquivasDe, limparEsquivas, sangrar, sedeDeSangue, sombraMaxima } from "./assassino";
 import { fimDoTurnoDaMaga, inicioDoTurnoDaMaga } from "./maga";
+import {
+  aoMorrerComVeneno, aoMudarFaseDasArvores, bloqueioGuardadoDasArvores, bonusDeGolpeDasArvores, cheiaExtra, compraDasArvores, fimDoCombateDasArvores,
+  fimDoTurnoDasArvores, golpeNoHeroi, inicioDoTurnoDasArvores, minguanteExtra, minguanteVale, seguraACheia, statusDoInicio,
+} from "./arvores3";
 import { aoGastarChoque, aoMorrerComBrasa, brasaInsistente, bonusContraCongelado, bonusDeReacao, limitarRessonancia, marcarCoracaoDeFogo, ressonanciaDaReacao } from "./maga";
 import { alvoComMaisMarca, aoMorrerMarcado, bonusExtraDaMarca, fimDoTurnoDaElfa, gastarMira, limitarGanhoDaElfa } from "./elfa";
 import { aoGanharArmadura, inicioDoCombate, aoReceberGolpe, bloqueioGuardado, bonusDeArmadura, depoisDoGolpe, fecharTurnoInimigo, fimDoCombate, fimDoTurno, limitarGanho, ultimoDanoRecebido } from "./guerreiro";
@@ -335,7 +339,7 @@ export function changePhase(ctx: Ctx): GameAction[] {
   const depois = proximaFase(antes);
   state.fase = depois;
   ctx.events.push({ type: "moon", from: antes, phase: depois });
-  return [...phaseHooks(ctx, antes, depois), ...(depois === CHEIA ? relicHooks(ctx, "fullMoon") : [])];
+  return [...phaseHooks(ctx, antes, depois), ...aoMudarFaseDasArvores(state, depois), ...(depois === CHEIA ? relicHooks(ctx, "fullMoon") : [])];
 }
 
 /** Bloqueio com que o combate começa (melhorias entre runs). */
@@ -370,7 +374,7 @@ export function checkEnd(ctx: Ctx): void {
     ctx.events.push({ type: "combatEnd", result: "lost" });
   } else if (state.enemies.every((e) => e.hp <= 0)) {
     // Relíquias de "fim do combate" valem antes de fechar o combate (ex.: curar).
-    runNow(ctx, [...relicHooks(ctx, "combatEnd"), ...talentosDeFimDeCombate(state), ...fimDoCombate(state)]);
+    runNow(ctx, [...relicHooks(ctx, "combatEnd"), ...talentosDeFimDeCombate(state), ...fimDoCombate(state), ...fimDoCombateDasArvores(state)]);
     state.phase = "won";
     ctx.events.push({ type: "combatEnd", result: "won" });
   }
@@ -430,7 +434,7 @@ function execute(ctx: Ctx, a: GameAction): void {
       const target = entity(state, targetRef);
       const source = entity(state, a.source);
       // Lua Cheia: cada golpe do herói soma o bônus da fase, como a Força (antes dos multiplicadores).
-      const faseBonus = a.source === "player" && !a.raw && faseAtiva(state, CHEIA) ? DANO_DA_CHEIA : 0;
+      const faseBonus = a.source === "player" && !a.raw && faseAtiva(state, CHEIA) ? DANO_DA_CHEIA + cheiaExtra(state) : 0; // Plenilúnio: +1
       let base = a.amount + faseBonus
         + (a.scaleBlock ? Math.floor(source.block * a.scaleBlock) : 0)
         + (a.scaleTargetStatus ? Math.floor((target.statuses[a.scaleTargetStatus.status] ?? 0) * a.scaleTargetStatus.mult) : 0)
@@ -450,6 +454,7 @@ function execute(ctx: Ctx, a: GameAction): void {
       }
       // Quebra-Gelo (Maga): os golpes do herói causam +4 contra um inimigo Congelado.
       if (playerAttack && amount > 0) amount += bonusContraCongelado(state, targetRef);
+      if (playerAttack && amount > 0) amount += bonusDeGolpeDasArvores(state, targetRef); // Ferida Química (Alquimista)
       // Veia Exposta: inimigos com Sangramento recebem +1 de dano de cada golpe de ataque.
       if (playerAttack && (target.statuses["bleed"] ?? 0) > 0 && amount > 0) amount += talento(state, "veia-exposta");
       // Martelo e Bigorna (Guerreiro): os ataques causam mais dano com Armadura.
@@ -462,6 +467,12 @@ function execute(ctx: Ctx, a: GameAction): void {
         const g = aoReceberGolpe(ctx, amount);
         amount = g.amount;
         armored = g.armored;
+      }
+      // Aparar, Riposta (Espadachim), Sombra Lunar (Bruxa) e Febre (Alquimista): golpe de ataque de inimigo no herói.
+      if (targetRef === "player" && typeof a.source === "number" && !a.raw && a.amount > 0) {
+        const g3 = golpeNoHeroi(state, a.source, amount);
+        amount = g3.amount;
+        if (g3.extras.length > 0) enqueue(ctx, g3.extras);
       }
       const blocked = Math.min(target.block, amount);
       const hpLost = amount - blocked;
@@ -754,7 +765,7 @@ function execute(ctx: Ctx, a: GameAction): void {
       if (!keepsBlock(state, "player")) {
         // Tronco Firme: o bloqueio dos 2 primeiros turnos passa para o turno seguinte. Coração de Carvalho: até 5 de bloqueio passa de um turno para o outro.
         const guarda = state.turn <= 3 && talento(state, "tronco-firme") > 0 ? state.player.block : Math.min(state.player.block, talento(state, "coracao-de-carvalho"));
-        state.player.block = Math.max(guarda, bloqueioGuardado(state)); // Fortaleza Viva (Guerreiro) guarda até 4 de bloqueio
+        state.player.block = Math.max(guarda, bloqueioGuardado(state), bloqueioGuardadoDasArvores(state)); // Fortaleza Viva (Guerreiro), Guarda Eterna e Véu da Noite
       }
       fecharTurnoInimigo(ctx); // Guerreiro: o dano recebido no turno inimigo vira o "último turno" da Vingança
       limparEsquivas(ctx); // a Esquiva (e o Contra-Ataque) que sobrou some, como o bloqueio
@@ -763,8 +774,9 @@ function execute(ctx: Ctx, a: GameAction): void {
       ctx.events.push({ type: "turnStart", turn: state.turn });
       crescerTodos(ctx); // Sistema de Aliados: todo aliado cresce no início do turno
       // A fase da lua avança sozinha a partir do 2º turno (menos com a Lua Eterna), antes da compra.
-      const porSi = state.turn >= 2 && state.fase !== null && (state.player.statuses["eternalMoon"] ?? 0) === 0 ? changePhase(ctx) : [];
-      let count = state.player.handSize + (faseAtiva(state, CRESCENTE) ? CARTAS_DA_CRESCENTE : 0);
+      // Brilho Persistente: a 1ª vez em cada combate que sairia sozinha da Lua Cheia, a fase fica.
+      const porSi = state.turn >= 2 && state.fase !== null && (state.player.statuses["eternalMoon"] ?? 0) === 0 && !seguraACheia(state) ? changePhase(ctx) : [];
+      let count = state.player.handSize + (faseAtiva(state, CRESCENTE) ? CARTAS_DA_CRESCENTE : 0) + compraDasArvores(state); // Primeira Luz
       if (state.turn === 1) {
         // Cartas inatas sempre entram na mão inicial, mesmo passando do tamanho dela.
         count = Math.max(count, state.drawPile.filter((c) => hasKeyword(ctx, c, "innate")).length);
@@ -773,9 +785,11 @@ function execute(ctx: Ctx, a: GameAction): void {
         // Relíquias de início de combate entram depois de o bloqueio zerar e antes da compra.
         ...(state.turn === 1 ? relicHooks(ctx, "combatStart") : []),
         ...(state.turn === 1 ? startBlock(ctx) : []),
+        ...(state.turn === 1 ? statusDoInicio(state) : []), // Faísca Inicial (combatStatus)
         ...(state.turn === 1 ? inicioDoCombate(state) : []), // Colosso (Guerreiro)
         ...inicioDoTurnoDaMaga(state), // Pele Glacial
         ...talentosDoInicioDoTurno(state), // Vanguarda (aliados atacam no 1º turno) e Pele de Cera
+        ...inicioDoTurnoDasArvores(state), // Embalo e Reserva Arcana (Espadachim)
         ...porSi,
         { type: "draw", amount: count },
         ...turnStartHooks(ctx, "player"),
@@ -809,10 +823,11 @@ function execute(ctx: Ctx, a: GameAction): void {
       }
       state.hand = kept;
       ctx.events.push({ type: "discardHand", count: discarded });
+      const comboAntes = state.combo; // Guarda Fluida usa o Combo do turno que acaba
       resetCombo(ctx); // o Combo não passa de um turno para o outro
-      // Lua Minguante: ganha bloqueio ao encerrar o turno, antes de os inimigos agirem.
-      const minguante: GameAction[] = faseAtiva(state, MINGUANTE) ? [{ type: "gainBlock", target: "player", amount: BLOQUEIO_DA_MINGUANTE }] : [];
-      enqueue(ctx, [...handEnd, ...minguante, ...fimDoTurno(ctx), ...fimDoTurnoDaElfa(ctx), ...fimDoTurnoDaMaga(ctx), ...turnEndHooks(ctx, "player")]);
+      // Lua Minguante: ganha bloqueio ao encerrar o turno, antes de os inimigos agirem (Minguante Firme: +3; Noite Eterna: também na Crescente).
+      const minguante: GameAction[] = minguanteVale(state) ? [{ type: "gainBlock", target: "player", amount: BLOQUEIO_DA_MINGUANTE + minguanteExtra(state) }] : [];
+      enqueue(ctx, [...handEnd, ...minguante, ...fimDoTurnoDasArvores(state, comboAntes), ...fimDoTurno(ctx), ...fimDoTurnoDaElfa(ctx), ...fimDoTurnoDaMaga(ctx), ...turnEndHooks(ctx, "player")]);
       return;
     }
     case "startEnemyTurn": {
@@ -1025,6 +1040,7 @@ function onDeath(ctx: Ctx, ref: EntityRef): void {
     mudarAlmas(ctx, ALMAS_POR_INIMIGO + talento(ctx.state, "colheita")); // Necromante: o inimigo derrotado vira 2 Almas (3 com a Colheita)
     runNow(ctx, relicHooks(ctx, "enemyDefeated"));
     if (typeof ref === "number") enqueue(ctx, aoMorrerComBrasa(ctx, ref)); // Contágio (Maga)
+    if (typeof ref === "number") enqueue(ctx, aoMorrerComVeneno(ctx, ref)); // Contágio Tóxico (Alquimista)
     if (typeof ref === "number") enqueue(ctx, aoMorrerComSangramento(ctx, ref)); // Sangue no Chão
     if (typeof ref === "number") enqueue(ctx, aoMorrerMarcado(ctx, ref)); // Rastreadora (Elfa)
     // Grito da Mata (Guardião): quando um inimigo morre, os aliados ganham +1 de ataque até o fim do combate.

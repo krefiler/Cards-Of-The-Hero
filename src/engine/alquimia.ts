@@ -1,5 +1,6 @@
 // Instabilidade e Detonação (Alquimista Errante). Só o Alquimista usa: nas outras classes `state.instabilidade` é null
 // e nada aqui acontece.
+import { aoDetonarDasArvores, detonacaoExtra } from "./arvores3";
 import { detonationHooks, type Ctx } from "./context";
 import type { CombatState, GameAction } from "./types";
 
@@ -34,9 +35,10 @@ function detonar(ctx: Ctx, dano: number): GameAction[] {
   state.instabilidade = 0;
   ctx.events.push({ type: "detonation", damage: dano });
   if (antes > 0) ctx.events.push({ type: "instability", amount: -antes, total: 0 });
+  const total = dano > 0 ? dano + detonacaoExtra(state) : 0; // Detonação Forte
   const golpes: GameAction[] = state.enemies.flatMap((e, i): GameAction[] =>
-    e.hp > 0 && dano > 0 ? [{ type: "damage", source: "player", target: i, amount: dano, raw: true }] : []);
-  return [...golpes, ...detonationHooks(ctx)];
+    e.hp > 0 && total > 0 ? [{ type: "damage", source: "player", target: i, amount: total, raw: true }] : []);
+  return [...golpes, ...detonationHooks(ctx), ...aoDetonarDasArvores(ctx)];
 }
 
 /**

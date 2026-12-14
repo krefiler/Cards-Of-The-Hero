@@ -1,6 +1,6 @@
 // Melhorias entre runs como modificadores em dados (`Modifier`). Funções puras: nada aqui conhece um personagem ou uma carta.
 import { STATUSES } from "./statuses";
-import type { CardDef, Effect, Modifier } from "./types";
+import type { CardDef, Condition, Effect, Modifier } from "./types";
 
 /** Multiplica o `amount` do modificador pelo nível comprado (os sem `amount`, como a Herança, ficam como estão). */
 export function scaleModifier(m: Modifier, level: number): Modifier {
@@ -27,11 +27,31 @@ export function modifiedCard(def: CardDef, mods: readonly Modifier[]): CardDef {
   const own = mods.filter((m): m is CardMod => (m.type === "cardDamage" || m.type === "cardBlock" || m.type === "cardStatus") && m.card === base);
   const anexos = mods.flatMap((m) => (m.type === "cardAppend" && m.card === base ? [m.effect] : []));
   const desconto = sumModifiers(mods, "bloodDiscount"); // Sangue Frio: as cartas de Sangue cobram menos vida
-  if (own.length === 0 && anexos.length === 0 && !(desconto > 0 && def.effects.some((e) => e.type === "loseHp"))) return def;
-  const ajusta = (e: Effect): Effect => {
-    if (e.type === "repeat") {
-      const dentro = e.effects.map(ajusta); // Lâmina Suja: o bônus vale em cada golpe repetido
-      return dentro.every((x, i) => x === e.effects[i]) ? e : { ...e, effects: dentro };
+  type Shift = Extract<Modifier, { type: "conditionShift" }>;
+  const shifts = mods.filter((m): m is Shift => m.type === "conditionShift" && (m.card === undefined || m.card === base));
+  const porPonto = mods.reduce((n, m) => (m.type === "cardPerPoint" && m.card === base ? n + m.amount : n), 0);
+  if (own.length === 0 && anexos.length === 0 && shifts.length === 0 && porPonto === 0 && !(desconto > 0 && def.effects.some((e) => e.type === "loseHp"))) return def;
+  // Condição com o mínimo baixado pelos conditionShift (Combo 2+ em vez de 3+, Volátil com 2...).
+  const desloca = (c: Condition): Condition => {
+    if (c.type !== "combo" && c.type !== "instability" && c.type !== "hasStatus") return c;
+    const n = shifts.reduce((t, m) => (m.condition === c.type && (c.type !== "hasStatus" || m.status === c.status) ? t + m.amount : t), 0);
+    if (n === 0) return c;
+    if (c.type === "hasStatus") return { ...c, min: Math.max(1, (c.min ?? 1) - n) };
+    return { ...c, min: Math.max(1, c.min - n) };
+  };
+  const ajusta = (orig: Effect): Effect => {
+    let e = orig;
+    if (orig.type === "repeat") {
+      const rep = orig;
+      const dentro = rep.effects.map(ajusta); // Lâmina Suja: o bônus vale em cada golpe repetido
+      return dentro.every((x, i) => x === rep.effects[i]) ? rep : { ...rep, effects: dentro };
+    }
+    if (e.if && shifts.length > 0) { const c = desloca(e.if); if (c !== e.if) e = { ...e, if: c } as Effect; }
+    if (porPonto > 0) {
+      if (e.type === "detonate") e = { ...e, perPoint: e.perPoint + porPonto };
+      else if (e.type === "block" && e.per === "instability") e = { ...e, amount: e.amount + porPonto };
+      else if (e.type === "damage" && (e.perCombo ?? 0) > 0) e = { ...e, perCombo: e.perCombo! + porPonto };
+      else if (e.type === "damage" && (e.perCardPlayed ?? 0) > 0) e = { ...e, perCardPlayed: e.perCardPlayed! + porPonto };
     }
     const start = (e as { amount?: number }).amount;
     if (start === undefined) return e;

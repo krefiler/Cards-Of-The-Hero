@@ -580,7 +580,15 @@ export type Modifier =
   /** Quando a relíquia dispara, invoca `amount` aliado(s) a mais com os `summonAlly` dela. */
   | { type: "relicSummon"; relic: string; amount: number }
   /** Cartas de Sangue (efeito `loseHp`) cobram `amount` de vida a menos. */
-  | { type: "bloodDiscount"; amount: number };
+  | { type: "bloodDiscount"; amount: number }
+  /** A carta (por id base, ou toda carta com a palavra-chave) custa `amount` a menos (nunca abaixo de 0); com `fase`, só nessa fase da lua; com `once: "combat"`, só a 1ª vez em cada combate. */
+  | { type: "cardCost"; card?: string; keyword?: string; amount: number; fase?: "crescente" | "cheia" | "minguante"; once?: "combat" }
+  /** Baixa em `amount` o mínimo das condições `condition` (Combo N+, Instabilidade N+, ou status N+ com `status`) da carta (ou de todas, sem `card`). */
+  | { type: "conditionShift"; condition: "combo" | "instability" | "hasStatus"; card?: string; status?: string; amount: number }
+  /** Soma `amount` ao valor "por ponto" da carta (dano por Combo, por carta jogada, por ponto de Instabilidade da Detonação, bloqueio por Instabilidade). */
+  | { type: "cardPerPoint"; card: string; amount: number }
+  /** Começa cada combate com `amount` do status no herói. */
+  | { type: "combatStatus"; status: string; amount: number };
 
 export interface TalentDef {
   id: string;

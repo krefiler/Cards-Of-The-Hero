@@ -8,6 +8,7 @@ import { scaleDown, spawnEnemy } from "./scaling";
 import { calcDamage } from "./statuses";
 import { alvoDoAtaque, aliadosVivos, invocarAliados } from "./aliados";
 import { cartaDoAssassino, custoDoAssassino, gastarPassoLeve, prepararSombra, talentosDaCarta } from "./assassino";
+import { cartaDasArvores, comboDasArvores, custoGenerico, gastarCustoGenerico, pocaoDasArvores } from "./arvores3";
 import { custoDaMaga, extrasDaMaga, gastarTalentosDaMaga } from "./maga";
 import { cartaDaElfa, custoDaElfa, extrasDaElfa, gastarTalentosDaElfa } from "./elfa";
 import { cartaDoGuerreiro, custoDoGuerreiro, extrasDoGuerreiro, gastarTalentosDeCusto } from "./guerreiro";
@@ -115,7 +116,7 @@ export function createCombat(content: Content, opts: CombatOptions): StepResult 
 
 /** Custo em energia da carta agora, com os talentos que mexem no custo (Necromante e Assassino). */
 function custoComTalentos(state: CombatState, def: CardDef, custo: number): number {
-  return custoDaMaga(state, def, custoDaElfa(state, def, custoDoGuerreiro(state, def, custoDoAssassino(state, def, custoDoNecromante(state, def, custo)))));
+  return custoGenerico(state, def, custoDaMaga(state, def, custoDaElfa(state, def, custoDoGuerreiro(state, def, custoDoAssassino(state, def, custoDoNecromante(state, def, custo))))));
 }
 
 /** Custo em energia da carta agora (considera `costIf`). */
@@ -165,6 +166,7 @@ export function playCard(
   gastarOssadaBarata(s, def);
   gastarTalentosDaElfa(s, def);
   gastarTalentosDaMaga(s, def);
+  if (!card.gratis) gastarCustoGenerico(s, def, def.cost); // Receita Guardada: o desconto "1 vez por combate" foi usado
   // Fome do Véu: 1 vez por turno, uma carta "Almas X" custa 1 Alma a menos (só se der para pagar com o desconto).
   const custoAlmas = custoEmAlmas(def);
   if (custoAlmas !== null && talento(s, "fome-do-veu") > 0 && !s.turnUsed.includes("tal:fome-do-veu") && (s.almas ?? 0) >= custoAlmas - 1) {
@@ -209,6 +211,7 @@ export function playCard(
       ? { ...a, amount: a.amount + talentosAss.danoMais, ...(sombra.bonus > 0 ? { sombra: sombra.bonus } : {}) } : a));
   }
   efeitos = [...efeitos, ...sombra.extras, ...talentosAss.extras, ...extrasDoGuerreiro(s, def), ...extrasDaElfa(s, def, targets), ...extrasDaMaga(s, def, targets, cost)];
+  efeitos = cartaDasArvores(s, def, jogada, cost, efeitos); // Bruxa, Alquimista e Espadachim
   // Ordem Feroz (Guardião): na Ordem da Floresta os aliados atacam com +2 de ataque.
   if (idBase(def) === "ordem-da-floresta" && talento(s, "ordem-feroz") > 0) {
     efeitos = efeitos.map((a) => (a.type === "alliesAttack" ? { ...a, bonus: talento(s, "ordem-feroz") } : a));
@@ -234,10 +237,11 @@ export function playCard(
       const alvos = def.target === "self" ? s.enemies.flatMap((e, i) => (e.hp > 0 ? [i] : [])) : targets;
       efeitos = [...efeitos, ...alvos.map((target): GameAction => ({ type: "applyStatus", target, status: "poison", amount: veneno, source: "player" }))];
     }
+    efeitos = pocaoDasArvores(s, efeitos); // Mão Leve e Mestre Boticário
     efeitos = [...efeitos, { type: "gainInstability", amount: 1 }];
   }
   const bonusDoPrimeiroAtaque = def.type === "attack" ? takeOncePerCombat(s.modifiers, s.modsUsed, "firstAttackCombo") : 0;
-  const ganchosDoCombo = changeCombo(ctx, 1 + bonusDoPrimeiroAtaque);
+  const ganchosDoCombo = [...changeCombo(ctx, 1 + bonusDoPrimeiroAtaque), ...comboDasArvores(s)];
   // Ganchos de "carta jogada" rodam antes dos efeitos; a carta só vai para a pilha no fim.
   // O dano da carta é marcado: só ele consome e recebe o bônus por carta (Marca).
   enqueue(ctx, [
