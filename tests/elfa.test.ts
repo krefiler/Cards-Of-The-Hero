@@ -191,7 +191,7 @@ describe("status Marca (+2 de dano por Marca, uma vez por carta, não se gasta)"
   it("Marcar Alvo e Tiro Rápido aplicam a Marca dos dados", () => {
     expect(marks(play(hand(fresh(), ["marcar-alvo+"]), 0, 0).state)[0]).toBe(3);
     const quick = play(hand(fresh(), ["tiro-rapido"], 0), 0, 0);
-    expect(damages(quick.events)[0]!.amount).toBe(3); // o dano vem antes de a Marca entrar
+    expect(damages(quick.events)[0]!.amount).toBe(2); // o dano vem antes de a Marca entrar
     expect(marks(quick.state)[0]).toBe(1);
   });
 

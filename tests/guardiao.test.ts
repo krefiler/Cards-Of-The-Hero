@@ -49,9 +49,9 @@ describe("o Guardião Silvestre (dados)", () => {
 });
 
 describe("cartas iniciais e de ataque", () => {
-  it("Golpe de Cajado (6), Casca (5)", () => {
+  it("Golpe de Cajado (6), Casca (6)", () => {
     expect(play(fresh(), ["golpe-de-cajado"], 3, 0).state.enemies[0]!.hp).toBe(993);
-    expect(play(fresh(), ["casca"], 3).state.player.block).toBe(5);
+    expect(play(fresh(), ["casca"], 3).state.player.block).toBe(6);
   });
 
   it("Lanças de Raiz: 6 de dano e 1 Enraizamento; Raízes Presas: 2", () => {
@@ -203,7 +203,7 @@ describe("melhoradas (regra provisória: +30% arredondado; Poderes custam 1 a me
   it("números ×1,3 e Poderes mais baratos", () => {
     const up = (id: string) => C.cards[`${id}+`]!;
     expect(up("golpe-de-cajado").effects).toEqual([{ type: "damage", amount: 8 }]);
-    expect(up("casca").effects).toEqual([{ type: "block", amount: 7 }]);
+    expect(up("casca").effects).toEqual([{ type: "block", amount: 8 }]);
     expect(up("barreira-viva").effects).toEqual([{ type: "block", amount: 16 }]);
     expect(up("simbiose").cost).toBe(0);
     expect(up("arvore-mae").cost).toBe(2);
@@ -240,7 +240,7 @@ describe("talentos e relíquia", () => {
   it("Cajado Firme e Casca Grossa", () => {
     const cajado = play(fresh({ modifiers: [{ type: "cardDamage", card: "golpe-de-cajado", amount: 1 }] }), ["golpe-de-cajado"], 3, 0).state;
     expect(cajado.enemies[0]!.hp).toBe(999 - 7);
-    expect(play(fresh({ modifiers: [{ type: "cardBlock", card: "casca", amount: 1 }] }), ["casca"], 3).state.player.block).toBe(6);
+    expect(play(fresh({ modifiers: [{ type: "cardBlock", card: "casca", amount: 1 }] }), ["casca"], 3).state.player.block).toBe(7);
   });
 });
 

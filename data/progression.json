@@ -1685,7 +1685,7 @@
       "id": "es-corrente-de-golpes",
       "character": "espadachim",
       "name": "Corrente de Golpes",
-      "description": "Ao chegar a 4 de Combo, compre 1 carta (1 vez por turno).",
+      "description": "Ao chegar a 5 de Combo, compre 1 carta (1 vez por turno).",
       "costs": [
         3
       ],
@@ -1762,7 +1762,7 @@
       "id": "es-golpe-de-mestre",
       "character": "espadachim",
       "name": "Golpe de Mestre",
-      "description": "Com Combo 5 ou mais, seus ataques causam +3 de dano.",
+      "description": "Com Combo 5 ou mais, seus ataques causam +2 de dano.",
       "costs": [
         4
       ],
@@ -3194,7 +3194,7 @@
       "id": "exercito-em-furia",
       "character": "necromante",
       "name": "Exército em Fúria",
-      "description": "Ao invocar o 4º aliado de um combate, ganha 1 de energia.",
+      "description": "Ao invocar o 5º aliado de um combate, ganha 1 de energia.",
       "costs": [
         3
       ],
@@ -3953,7 +3953,7 @@
       "id": "bosque-denso",
       "character": "guardiao",
       "name": "Bosque Denso",
-      "description": "Com o campo cheio, invocar fortalece o aliado mais fraco com +15 de vida (em vez de +3).",
+      "description": "Com o campo cheio, invocar fortalece o aliado mais fraco com +20 de vida (em vez de +3).",
       "costs": [
         3
       ],
@@ -3961,7 +3961,7 @@
         {
           "type": "talent",
           "id": "bosque-denso",
-          "amount": 15
+          "amount": 20
         }
       ],
       "branch": "bosque",
@@ -4695,7 +4695,7 @@
       "id": "as-furia-sangrenta",
       "character": "assassino",
       "name": "Fúria Sangrenta",
-      "description": "Aplicar 3 ou mais Sangramento de uma vez dá 2 de bloqueio (uma vez por turno).",
+      "description": "Aplicar 3 ou mais Sangramento de uma vez dá 1 de bloqueio (uma vez por turno).",
       "costs": [
         3
       ],
@@ -6401,7 +6401,7 @@
       "id": "mg-quebra-gelo",
       "character": "mago",
       "name": "Quebra-Gelo",
-      "description": "Ataques contra inimigo Congelado causam +5 de dano.",
+      "description": "Ataques contra inimigo Congelado causam +8 de dano.",
       "costs": [
         3
       ],
@@ -6409,7 +6409,7 @@
         {
           "type": "talent",
           "id": "quebra-gelo",
-          "amount": 5
+          "amount": 8
         }
       ],
       "branch": "criomante",

@@ -183,8 +183,8 @@ describe("Espadachim", () => {
     expect(endTurn(C, t2).state.combo).toBe(1); // turno 3: ímpar
     expect(endTurn(C, fresh(ES)).state.combo).toBe(0);
   });
-  it("Corrente de Golpes: ao chegar a 4 de Combo compra 1 (1 vez por turno)", () => {
-    const mao = (ids: string[]) => { const s = fresh(ES, ids); s.combo = 3; return jogar(s, "estocada-rapida").state.hand.length; };
+  it("Corrente de Golpes: ao chegar a 5 de Combo compra 1 (1 vez por turno)", () => {
+    const mao = (ids: string[]) => { const s = fresh(ES, ids); s.combo = 4; return jogar(s, "estocada-rapida").state.hand.length; };
     expect(mao(["es-corrente-de-golpes"])).toBe(mao([]) + 1);
   });
   it("Guarda Fluida: no fim do turno, bloqueio igual ao Combo (até 5); Vigília: 4 sem atacar", () => {
@@ -193,9 +193,9 @@ describe("Espadachim", () => {
     expect(fim(["es-guarda-fluida"], 9)).toBe(fim([], 9) + 4);
     expect(fim(["es-vigilia"], 0)).toBe(fim([], 0) + 3);
   });
-  it("Golpe de Mestre: com Combo 5 (contando esta carta) cada golpe causa +3", () => {
+  it("Golpe de Mestre: com Combo 5 (contando esta carta) cada golpe causa +2", () => {
     const d = (ids: string[], combo: number) => { const s = fresh(ES, ids); s.combo = combo; return dano(jogar(s, "estocada-rapida").state); };
-    expect(d(["es-golpe-de-mestre"], 4)).toBe(d([], 4) + 3);
+    expect(d(["es-golpe-de-mestre"], 4)).toBe(d([], 4) + 2);
     expect(d(["es-golpe-de-mestre"], 2)).toBe(d([], 2));
   });
   it("Postura de Duelo (+2 com 15 de bloqueio) e Lâmina Defensiva (1 de bloqueio por ataque, até 3)", () => {

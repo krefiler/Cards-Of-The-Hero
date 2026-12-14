@@ -691,7 +691,7 @@ function execute(ctx: Ctx, a: GameAction): void {
       if (amount > 0) enqueue(ctx, statusAppliedHooks(ctx, targetRef, a.status, amount, a.source));
       if (a.status === "armadura" && amount > 0 && targetRef === "player") enqueue(ctx, aoGanharArmadura(ctx));
       // Fúria Sangrenta: aplicar 3 ou mais Sangramento de uma vez dá 2 de bloqueio.
-      if (a.status === "bleed" && amount >= 3 && a.source === "player" && umaVezPorTurno(state, "furia-sangrenta")) enqueue(ctx, [{ type: "gainBlock", target: "player", amount: 2 }]);
+      if (a.status === "bleed" && amount >= 3 && a.source === "player" && umaVezPorTurno(state, "furia-sangrenta")) enqueue(ctx, [{ type: "gainBlock", target: "player", amount: talento(state, "furia-sangrenta") }]);
       // Raiz do Mundo (Guardião): sempre que o jogador aplica Enraizamento a um inimigo, causa dano a ele (o valor do talento).
       if (a.status === "rooted" && amount > 0 && targetRef !== "player" && a.source === "player") {
         const dano = talento(state, "raiz-do-mundo");

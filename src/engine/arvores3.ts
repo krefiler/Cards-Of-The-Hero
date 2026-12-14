@@ -69,7 +69,7 @@ export function cartaDasArvores(s: CombatState, def: CardDef, jogada: CardDef, c
   if (custo === 0 && faseAtiva(s, CRESCENTE) && talento(s, "ba-ceu-limpo") > 0 && umaVezPorTurno(s, "ba-ceu-limpo")) out = [...out, { type: "gainBlock", target: "player", amount: 3 * talento(s, "ba-ceu-limpo") }];
   if (ataque) {
     // Golpe de Mestre: com Combo 5 ou mais (contando esta carta), cada golpe causa +3.
-    if (talento(s, "es-golpe-de-mestre") > 0 && s.combo + 1 >= 5) out = somaDano(out, 3 * talento(s, "es-golpe-de-mestre"));
+    if (talento(s, "es-golpe-de-mestre") > 0 && s.combo + 1 >= 5) out = somaDano(out, 2 * talento(s, "es-golpe-de-mestre"));
     // Postura de Duelo: com 15 ou mais de bloqueio, cada golpe causa +2.
     if (talento(s, "es-postura-de-duelo") > 0 && s.player.block >= 15) out = somaDano(out, 2 * talento(s, "es-postura-de-duelo"));
     // Lâmina Defensiva: cada ataque dá 1 de bloqueio (até 3 por turno).
@@ -105,7 +105,7 @@ export function pocaoDasArvores(s: CombatState, efeitos: GameAction[]): GameActi
 
 /** Depois de o Combo subir com a carta: Corrente de Golpes (ao chegar a 4 de Combo, compra 1, 1 vez por turno). */
 export function comboDasArvores(s: CombatState): GameAction[] {
-  return s.combo >= 4 && talento(s, "es-corrente-de-golpes") > 0 && umaVezPorTurno(s, "es-corrente-de-golpes") ? [{ type: "draw", amount: 1 }] : [];
+  return s.combo >= 5 && talento(s, "es-corrente-de-golpes") > 0 && umaVezPorTurno(s, "es-corrente-de-golpes") ? [{ type: "draw", amount: 1 }] : [];
 }
 
 /** Início do turno do herói (depois do bloqueio zerar): Embalo, Reserva Arcana e Primeira Luz. */

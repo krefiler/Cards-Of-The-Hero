@@ -131,11 +131,11 @@ describe("Sombra e Emboscada", () => {
 });
 
 describe("talentos ajustados do Sangramento", () => {
-  it("Fúria Sangrenta dá 2 de bloqueio só na 1ª aplicação de 3+ Sangramento de cada turno", () => {
+  it("Fúria Sangrenta dá 1 de bloqueio só na 1ª aplicação de 3+ Sangramento de cada turno", () => {
     const a = jogar(fresh({ ids: ["furia-sangrenta"] }), "corte-profundo").state;
-    expect(a.player.block).toBe(2);
+    expect(a.player.block).toBe(1);
     const b = playCard(C, withHand(a, ["as-corte-profundo"], 5), 0, 0).state;
-    expect(b.player.block).toBe(2);
+    expect(b.player.block).toBe(1); // só a 1ª do turno
     expect(jogar(fresh(), "corte-profundo").state.player.block).toBe(0);
   });
 
@@ -288,7 +288,7 @@ describe("árvore de talentos", () => {
   });
 
   it("Corte Firme, Fio Afiado, Veia Exposta e Senhor da Noite", () => {
-    expect(jogar(fresh({ ids: ["corte-firme"] }), "corte-profundo").state.enemies[0]!.statuses["bleed"]).toBe(4);
+    expect(jogar(fresh({ ids: ["corte-firme"] }), "corte-profundo").state.enemies[0]!.statuses["bleed"]).toBe(5);
     expect(jogar(fresh({ ids: ["fio-afiado"] }), "golpe-de-adaga").state.enemies[0]!.hp).toBe(999 - 10); // +2 por golpe
     const veia = (ids: string[], n: number) => jogar(st(fresh({ ids }), 0, "bleed", n), "adaga-arremessada").state.enemies[0]!.hp;
     expect(veia(["veia-exposta"], 5)).toBe(veia([], 5) - 1); // Veia Exposta: +1 com 5+ Sangramento

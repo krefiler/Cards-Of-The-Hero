@@ -154,9 +154,9 @@ describe("talentos do Guardião: Bosque", () => {
     expect(b.player.hp).toBe(a.player.hp); // já curou neste turno
   });
 
-  it("Bosque Denso: com o campo cheio, invocar fortalece o mais fraco em +15 de vida", () => {
+  it("Bosque Denso: com o campo cheio, invocar fortalece o mais fraco em +20 de vida", () => {
     const cheio = (ids: string[]) => { const s = fresh(ids, { allies: [cog(50), cog(51), cog(52)] }); return jogar(s, "brotar").state.allies.reduce((a, x) => a + x.maxHp, 0); };
-    expect(cheio(["bosque-denso"])).toBe(cheio([]) + 12); // +15 de vida em vez de +3
+    expect(cheio(["bosque-denso"])).toBe(cheio([]) + 17); // +20 de vida em vez de +3
   });
 
   it("Renovo: o 1º aliado que morre volta como Cogumelo Aliado no turno seguinte", () => {

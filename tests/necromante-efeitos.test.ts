@@ -111,7 +111,7 @@ describe("efeitos do Necromante no combate", () => {
     const i = c.r.bib!.ativos.find((e) => e.nome === "impacto_espectral")!;
     expect([i.x, i.y]).toEqual([alvo.x + alvo.w / 2, alvo.y + alvo.h / 2]);
     c.frames(30);
-    expect(c.g.view.enemies[0]!.hp).toBe(999 - (C.cards["toque-espectral"]!.effects[0] as { amount: number }).amount); // o dano chega junto do impacto
+    expect(c.g.view.enemies[0]!.hp).toBe(999 - (C.cards["toque-sombrio"]!.effects[0] as { amount: number }).amount); // o dano chega junto do impacto
   });
 
   it("invocar: os ossos se erguem no lugar do aliado que surge, com o herói em habilidade", async () => {

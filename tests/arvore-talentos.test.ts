@@ -315,13 +315,13 @@ describe("talentos do Necromante: Ossário", () => {
     expect(novoAliado(jogar(s, "pacto-funerario").state, s).maxHp).toBe(novoAliado(jogar(base, "pacto-funerario").state, base).maxHp + 2);
   });
 
-  it("Exército em Fúria: ao invocar o 4º aliado de um combate, +1 de energia", () => {
+  it("Exército em Fúria: ao invocar o 5º aliado de um combate, +1 de energia", () => {
     const quatro = (ids: string[]) => {
       let s = fresh(ids);
-      for (let i = 0; i < 4; i++) s = jogar({ ...s, hand: [] }, "erguer-esqueleto", s.player.energy + 1 > 5 ? s.player.energy : 5).state;
+      for (let i = 0; i < 5; i++) s = jogar({ ...s, hand: [] }, "erguer-esqueleto", s.player.energy + 1 > 5 ? s.player.energy : 5).state;
       return s;
     };
-    const energia = (ids: string[]) => { let s = fresh(ids); s = { ...s, player: { ...s.player, energy: 20 } }; for (let i = 0; i < 4; i++) s = playCard(C, withHand(s, ["erguer-esqueleto"], s.player.energy), 0).state; return s.player.energy; };
+    const energia = (ids: string[]) => { let s = fresh(ids); s = { ...s, player: { ...s.player, energy: 20 } }; for (let i = 0; i < 5; i++) s = playCard(C, withHand(s, ["erguer-esqueleto"], s.player.energy), 0).state; return s.player.energy; };
     void quatro;
     expect(energia(["exercito-em-furia"])).toBe(energia([]) + 1);
   });

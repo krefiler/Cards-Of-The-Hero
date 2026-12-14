@@ -170,7 +170,7 @@ export function invocarAliados(ctx: Ctx, ally: string, count: number, extraHp = 
       state.player.block += talento(state, "rei-dos-ossos");
       ctx.events.push({ type: "block", target: "player", amount: talento(state, "rei-dos-ossos"), total: state.player.block });
     }
-    if (somarContador(state, "invocados", 1) === 4 && talento(state, "exercito-em-furia") > 0) {
+    if (somarContador(state, "invocados", 1) === 5 && talento(state, "exercito-em-furia") > 0) { // Exército em Fúria: o 5º aliado invocado
       state.player.energy += 1;
       ctx.events.push({ type: "energy", amount: 1, total: state.player.energy });
     }

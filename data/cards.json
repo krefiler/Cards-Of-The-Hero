@@ -2291,7 +2291,7 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 3
+        "amount": 2
       },
       {
         "type": "applyStatus",
@@ -2300,12 +2300,12 @@
       }
     ],
     "character": "elfa",
-    "description": "Causa 3 de dano e aplica 1 Marca.",
+    "description": "Causa 2 de dano e aplica 1 Marca.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
-          "amount": 4
+          "amount": 3
         },
         {
           "type": "applyStatus",
@@ -2313,7 +2313,7 @@
           "amount": 1
         }
       ],
-      "description": "Causa 4 de dano e aplica 1 Marca."
+      "description": "Causa 3 de dano e aplica 1 Marca."
     }
   },
   {
@@ -6133,19 +6133,19 @@
     "effects": [
       {
         "type": "block",
-        "amount": 5
+        "amount": 6
       }
     ],
     "character": "guardiao",
-    "description": "Ganhe 5 de bloqueio.",
+    "description": "Ganhe 6 de bloqueio.",
     "upgrade": {
       "effects": [
         {
           "type": "block",
-          "amount": 7
+          "amount": 8
         }
       ],
-      "description": "Ganhe 7 de bloqueio."
+      "description": "Ganhe 8 de bloqueio."
     }
   },
   {
@@ -6967,19 +6967,19 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 9
+        "amount": 10
       }
     ],
     "character": "necromante",
-    "description": "Cause 9 de dano.",
+    "description": "Cause 10 de dano.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
-          "amount": 11
+          "amount": 12
         }
       ],
-      "description": "Cause 11 de dano."
+      "description": "Cause 12 de dano."
     },
     "efeito": "toque_espectral"
   },
@@ -8018,11 +8018,11 @@
       {
         "type": "applyStatus",
         "status": "bleed",
-        "amount": 3
+        "amount": 4
       }
     ],
     "character": "assassino",
-    "description": "Cause 4 de dano. Aplique 3 Sangramento.",
+    "description": "Cause 4 de dano. Aplique 4 Sangramento.",
     "upgrade": {
       "effects": [
         {
@@ -8032,10 +8032,10 @@
         {
           "type": "applyStatus",
           "status": "bleed",
-          "amount": 4
+          "amount": 5
         }
       ],
-      "description": "Cause 5 de dano. Aplique 4 Sangramento."
+      "description": "Cause 5 de dano. Aplique 5 Sangramento."
     },
     "efeito": "corte"
   },
