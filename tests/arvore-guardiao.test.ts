@@ -154,9 +154,9 @@ describe("talentos do Guardião: Bosque", () => {
     expect(b.player.hp).toBe(a.player.hp); // já curou neste turno
   });
 
-  it("Bosque Denso: com o campo cheio, invocar fortalece o mais fraco em +6 de vida", () => {
+  it("Bosque Denso: com o campo cheio, invocar fortalece o mais fraco em +7 de vida", () => {
     const cheio = (ids: string[]) => { const s = fresh(ids, { allies: [cog(50), cog(51), cog(52)] }); return jogar(s, "brotar").state.allies.reduce((a, x) => a + x.maxHp, 0); };
-    expect(cheio(["bosque-denso"])).toBe(cheio([]) + 3); // +6 de vida em vez de +3
+    expect(cheio(["bosque-denso"])).toBe(cheio([]) + 4); // +7 de vida em vez de +3
   });
 
   it("Renovo: o 1º aliado que morre volta como Cogumelo Aliado no turno seguinte", () => {
@@ -189,8 +189,8 @@ describe("talentos do Guardião: Bosque", () => {
 });
 
 describe("talentos do Guardião: Casca", () => {
-  it("Casca Grossa, Musgo Denso e Espinhos Afiados: +2 e +3 de bloqueio, +2 Espinhos", () => {
-    expect(jogar(fresh(["casca-grossa"]), "casca").state.player.block).toBe(jogar(fresh(), "casca").state.player.block + 2);
+  it("Casca Grossa, Musgo Denso e Espinhos Afiados: +1 e +3 de bloqueio, +2 Espinhos", () => {
+    expect(jogar(fresh(["casca-grossa"]), "casca").state.player.block).toBe(jogar(fresh(), "casca").state.player.block + 1);
     expect(jogar(fresh(["musgo-denso"]), "pele-de-musgo").state.player.block).toBe(jogar(fresh(), "pele-de-musgo").state.player.block + 3);
     const e = (ids: string[]) => jogar(fresh(ids), "escudo-de-espinhos").state.player.statuses["thorns"] ?? 0;
     expect(e(["espinhos-afiados"])).toBe(e([]) + 2);

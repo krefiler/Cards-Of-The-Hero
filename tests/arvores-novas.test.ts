@@ -177,10 +177,10 @@ describe("Alquimista", () => {
 });
 
 describe("Espadachim", () => {
-  it("Embalo: começa cada turno ímpar com 1 de Combo", () => {
+  it("Embalo: começa cada turno com 1 de Combo", () => {
     const t2 = endTurn(C, fresh(ES, ["es-embalo"])).state;
-    expect(t2.combo).toBe(0); // turno 2: par
-    expect(endTurn(C, t2).state.combo).toBe(1); // turno 3: ímpar
+    expect(t2.combo).toBe(1); // turno 2
+    expect(endTurn(C, { ...t2, combo: 0 }).state.combo).toBe(1); // turno 3
     expect(endTurn(C, fresh(ES)).state.combo).toBe(0);
   });
   it("Corrente de Golpes: ao chegar a 7 de Combo compra 1 (1 vez por turno)", () => {
@@ -193,9 +193,9 @@ describe("Espadachim", () => {
     expect(fim(["es-guarda-fluida"], 9)).toBe(fim([], 9) + 2);
     expect(fim(["es-vigilia"], 0)).toBe(fim([], 0) + 3);
   });
-  it("Golpe de Mestre: com Combo 5 (contando esta carta) cada golpe causa +4", () => {
+  it("Golpe de Mestre: com Combo 5 (contando esta carta) cada golpe causa +6", () => {
     const d = (ids: string[], combo: number) => { const s = fresh(ES, ids); s.combo = combo; return dano(jogar(s, "estocada-rapida").state); };
-    expect(d(["es-golpe-de-mestre"], 4)).toBe(d([], 4) + 4);
+    expect(d(["es-golpe-de-mestre"], 4)).toBe(d([], 4) + 6);
     expect(d(["es-golpe-de-mestre"], 2)).toBe(d([], 2));
   });
   it("Postura de Duelo (+2 com 15 de bloqueio) e Lâmina Defensiva (1 de bloqueio por ataque, até 3)", () => {
@@ -255,9 +255,10 @@ describe("Bruxa Astral", () => {
     expect(s.fase).toBe(CRESCENTE);
     expect(s.player.energy).toBe(1);
   });
-  it("Plenilúnio: na Lua Cheia cada golpe soma 4 (em vez de 3)", () => {
-    const d = (ids: string[]) => { const s = fresh(BA, ids); s.fase = CHEIA; return dano(jogar(s, "projetil-estelar").state); };
-    expect(d(["ba-plenilunio"])).toBe(d([]) + 1);
+  it("Plenilúnio: contra elite e chefe, na Lua Cheia cada golpe soma 4 (em vez de 3)", () => {
+    const d = (ids: string[], kind: "normal" | "elite") => { const s = fresh(BA, ids); s.fase = CHEIA; s.kind = kind; return dano(jogar(s, "projetil-estelar").state); };
+    expect(d(["ba-plenilunio"], "elite")).toBe(d([], "elite") + 1);
+    expect(d(["ba-plenilunio"], "normal")).toBe(d([], "normal"));
   });
   it("Maré Cheia, Lua de Sangue e Mestra Pronta: ao entrar na Lua Cheia", () => {
     const entra = (ids: string[], mestra = false) => { const s = fresh(BA, ids); s.fase = CRESCENTE; if (mestra) s.player.statuses["cosmosMaster"] = 1; return jogar(s, "fulgor"); };
@@ -265,8 +266,10 @@ describe("Bruxa Astral", () => {
     expect(dano(entra(["ba-lua-de-sangue"]).state, 1)).toBe(3);
     expect(dano(entra(["ba-mestra-pronta"], true).state, 1)).toBe(dano(entra([], true).state, 1) + 3);
   });
-  it("Brilho Persistente: a 1ª vez que sairia sozinha da Lua Cheia, a fase fica", () => {
-    const s = fresh(BA, ["ba-brilho-persistente"]); s.fase = CHEIA;
+  it("Brilho Persistente: contra elite e chefe, a 1ª vez que sairia sozinha da Lua Cheia, a fase fica", () => {
+    const n = fresh(BA, ["ba-brilho-persistente"]); n.fase = CHEIA; n.kind = "normal";
+    expect(endTurn(C, n).state.fase).toBe(MINGUANTE); // luta comum: sai normalmente
+    const s = fresh(BA, ["ba-brilho-persistente"]); s.fase = CHEIA; s.kind = "elite";
     const a = endTurn(C, s).state;
     expect(a.fase).toBe(CHEIA);
     expect(endTurn(C, a).state.fase).toBe(MINGUANTE);

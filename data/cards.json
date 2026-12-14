@@ -6993,19 +6993,19 @@
     "effects": [
       {
         "type": "block",
-        "amount": 8
+        "amount": 10
       }
     ],
     "character": "necromante",
-    "description": "Ganhe 8 de bloqueio.",
+    "description": "Ganhe 10 de bloqueio.",
     "upgrade": {
       "effects": [
         {
           "type": "block",
-          "amount": 11
+          "amount": 13
         }
       ],
-      "description": "Ganhe 11 de bloqueio."
+      "description": "Ganhe 13 de bloqueio."
     }
   },
   {

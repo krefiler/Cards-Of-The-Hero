@@ -112,7 +112,7 @@ export function comboDasArvores(s: CombatState): GameAction[] {
 export function inicioDoTurnoDasArvores(s: CombatState): GameAction[] {
   const out: GameAction[] = [];
   // Embalo: só nos turnos ímpares.
-  if (talento(s, "es-embalo") > 0 && s.turn % 2 === 1) out.push({ type: "gainCombo", amount: talento(s, "es-embalo") });
+  if (talento(s, "es-embalo") > 0) out.push({ type: "gainCombo", amount: talento(s, "es-embalo") });
   if (talento(s, "es-reserva-arcana") > 0 && (s.player.statuses["arcaneCharge"] ?? 0) >= 5) out.push({ type: "gainBlock", target: "player", amount: 3 });
   return out;
 }
@@ -140,7 +140,7 @@ export const minguanteVale = (s: CombatState): boolean =>
 export const minguanteExtra = (s: CombatState): number => 3 * talento(s, "ba-minguante-firme");
 
 /** Dano a mais da Lua Cheia em cada golpe (Plenilúnio). */
-export const cheiaExtra = (s: CombatState): number => talento(s, "ba-plenilunio");
+export const cheiaExtra = (s: CombatState): number => (s.kind !== undefined && s.kind !== "normal" ? talento(s, "ba-plenilunio") : 0); // Plenilúnio: só contra elite e chefe
 
 /** Bloqueio que passa do turno que acabou (chamado antes de a fase avançar): Guarda Eterna (3) e Véu da Noite (6 na Minguante). */
 export function bloqueioGuardadoDasArvores(s: CombatState): number {
@@ -185,8 +185,8 @@ export function aoMudarFaseDasArvores(s: CombatState, depois: number): GameActio
   return out;
 }
 
-/** Brilho Persistente: a 1ª vez em cada combate que a fase sairia sozinha da Lua Cheia, ela fica. */
-export const seguraACheia = (s: CombatState): boolean => s.fase === CHEIA && umaVezPorCombate(s, "ba-brilho-persistente");
+/** Brilho Persistente: nas lutas contra elite e chefe, a 1ª vez que a fase sairia sozinha da Lua Cheia, ela fica. */
+export const seguraACheia = (s: CombatState): boolean => s.fase === CHEIA && s.kind !== undefined && s.kind !== "normal" && umaVezPorCombate(s, "ba-brilho-persistente"); // só contra elite e chefe
 
 /** Dano a mais de cada Detonação (Detonação Forte). */
 export const detonacaoExtra = (s: CombatState): number => 3 * talento(s, "aq-detonacao-forte");

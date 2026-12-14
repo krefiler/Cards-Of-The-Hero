@@ -258,9 +258,11 @@ describe("talentos do Necromante: Ossário", () => {
     expect(novoAliado(jogar(s, "erguer-esqueleto").state, s).maxHp).toBe(novoAliado(jogar(base, "erguer-esqueleto").state, base).maxHp + 1);
   });
 
-  it("Lanterna Cheia: a Lanterna Fantasma invoca +1 Esqueleto", () => {
-    expect(fresh([], { relics: ["lanterna-fantasma"] }).allies).toHaveLength(1);
-    expect(fresh(["lanterna-cheia"], { relics: ["lanterna-fantasma"] }).allies).toHaveLength(2);
+  it("Lanterna Cheia: o Esqueleto da Lanterna Fantasma surge com +5 de vida", () => {
+    const sem = fresh([], { relics: ["lanterna-fantasma"] }), com = fresh(["lanterna-cheia"], { relics: ["lanterna-fantasma"] });
+    expect(sem.allies).toHaveLength(1);
+    expect(com.allies).toHaveLength(1);
+    expect(com.allies[0]!.maxHp).toBe(sem.allies[0]!.maxHp + 5);
   });
 
   it("Ossos Afiados: Esqueletos surgem com +1 de ataque", () => {
@@ -304,10 +306,10 @@ describe("talentos do Necromante: Ossário", () => {
     expect(() => jogar({ ...a, hand: [] }, "erguer-esqueleto", 0)).toThrow(EngineError);
   });
 
-  it("Marcha Incessante: Marcha dos Mortos também dá 2 de bloqueio", () => {
+  it("Marcha Incessante: Marcha dos Mortos também dá 1 de bloqueio", () => {
     const base = jogar(fresh([], { allies: [esq(50)] }), "marcha-dos-mortos").state;
     const s = jogar(fresh(["marcha-incessante"], { allies: [esq(50)] }), "marcha-dos-mortos").state;
-    expect(s.player.block).toBe(base.player.block + 2);
+    expect(s.player.block).toBe(base.player.block + 1);
   });
 
   it("Ossada Reforçada: aliados surgem com +2 de vida", () => {
@@ -338,9 +340,9 @@ describe("talentos do Necromante: Ossário", () => {
     expect(morte(["ossos-protetores"])).toBe(morte([]) + 2);
   });
 
-  it("Rei dos Ossos: campo +1 aliado (sem bloqueio extra)", () => {
+  it("Rei dos Ossos: campo +1 aliado e invocar Esqueleto dá 1 de bloqueio", () => {
     const base = fresh(), s = fresh(["rei-dos-ossos"]);
-    expect(jogar(s, "erguer-esqueleto").state.player.block).toBe(jogar(base, "erguer-esqueleto").state.player.block);
+    expect(jogar(s, "erguer-esqueleto").state.player.block).toBe(jogar(base, "erguer-esqueleto").state.player.block + 1);
     const cheio = (ids: string[]) => fresh(ids, { allies: [esq(50), esq(51), esq(52), esq(53), esq(54)] });
     expect(() => jogar(cheio([]), "erguer-esqueleto")).not.toThrow(); // o campo cheio troca/recusa conforme a regra base
     const limiteBase = jogar(cheio([]), "erguer-esqueleto").state.allies.length;

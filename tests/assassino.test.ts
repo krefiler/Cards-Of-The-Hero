@@ -131,11 +131,11 @@ describe("Sombra e Emboscada", () => {
 });
 
 describe("talentos ajustados do Sangramento", () => {
-  it("Fúria Sangrenta dá 1 de bloqueio só na 1ª aplicação de 3+ Sangramento de cada turno", () => {
+  it("Fúria Sangrenta dá 2 de bloqueio só na 1ª aplicação de 3+ Sangramento de cada turno", () => {
     const a = jogar(fresh({ ids: ["furia-sangrenta"] }), "corte-profundo").state;
-    expect(a.player.block).toBe(1);
+    expect(a.player.block).toBe(2);
     const b = playCard(C, withHand(a, ["as-corte-profundo"], 5), 0, 0).state;
-    expect(b.player.block).toBe(1); // só a 1ª do turno
+    expect(b.player.block).toBe(2); // só a 1ª do turno
     expect(jogar(fresh(), "corte-profundo").state.player.block).toBe(0);
   });
 

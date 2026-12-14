@@ -1643,7 +1643,7 @@
       "id": "es-embalo",
       "character": "espadachim",
       "name": "Embalo",
-      "description": "Começa cada turno ímpar com 1 de Combo.",
+      "description": "Começa cada turno com 1 de Combo.",
       "costs": [
         3
       ],
@@ -1758,7 +1758,7 @@
       "id": "es-golpe-de-mestre",
       "character": "espadachim",
       "name": "Golpe de Mestre",
-      "description": "Com Combo 5 ou mais, seus ataques causam +4 de dano.",
+      "description": "Com Combo 5 ou mais, seus ataques causam +6 de dano.",
       "costs": [
         4
       ],
@@ -1766,7 +1766,7 @@
         {
           "type": "talent",
           "id": "es-golpe-de-mestre",
-          "amount": 2
+          "amount": 3
         }
       ],
       "branch": "fluxo",
@@ -2614,7 +2614,7 @@
       "id": "ba-plenilunio",
       "character": "bruxa_astral",
       "name": "Plenilúnio",
-      "description": "Na Lua Cheia, cada golpe soma +4 (em vez de 3).",
+      "description": "Contra elite e chefe, na Lua Cheia cada golpe soma +4 (em vez de 3).",
       "costs": [
         3
       ],
@@ -2652,7 +2652,7 @@
       "id": "ba-supernova-pronta",
       "character": "bruxa_astral",
       "name": "Supernova Pronta",
-      "description": "Na Lua Cheia, Supernova custa 1 a menos.",
+      "description": "Na Lua Cheia, a 1ª Supernova de cada combate custa 1 a menos.",
       "costs": [
         3
       ],
@@ -2661,7 +2661,8 @@
           "type": "cardCost",
           "amount": 1,
           "card": "supernova",
-          "fase": "cheia"
+          "fase": "cheia",
+          "once": "combat"
         }
       ],
       "branch": "cheia",
@@ -2691,7 +2692,7 @@
       "id": "ba-brilho-persistente",
       "character": "bruxa_astral",
       "name": "Brilho Persistente",
-      "description": "A 1ª vez em cada combate que a fase sairia sozinha da Lua Cheia, ela fica mais 1 turno.",
+      "description": "Nas lutas contra elite e chefe, a 1ª vez que a fase sairia sozinha da Lua Cheia, ela fica mais 1 turno.",
       "costs": [
         3
       ],
@@ -3035,15 +3036,16 @@
       "id": "lanterna-cheia",
       "character": "necromante",
       "name": "Lanterna Cheia",
-      "description": "A Lanterna Fantasma invoca +1 Esqueleto.",
+      "description": "O Esqueleto da Lanterna Fantasma surge com +5 de vida.",
       "costs": [
         2
       ],
       "effects": [
         {
-          "type": "relicSummon",
+          "type": "relicAmount",
           "relic": "lanterna-fantasma",
-          "amount": 1
+          "effect": "summonAlly",
+          "amount": 5
         }
       ],
       "branch": "ossario",
@@ -3149,7 +3151,7 @@
       "id": "marcha-incessante",
       "character": "necromante",
       "name": "Marcha Incessante",
-      "description": "Marcha dos Mortos também dá 2 de bloqueio.",
+      "description": "Marcha dos Mortos também dá 1 de bloqueio.",
       "costs": [
         3
       ],
@@ -3159,7 +3161,7 @@
           "card": "marcha-dos-mortos",
           "effect": {
             "type": "block",
-            "amount": 2
+            "amount": 1
           }
         }
       ],
@@ -3228,7 +3230,7 @@
       "id": "rei-dos-ossos",
       "character": "necromante",
       "name": "Rei dos Ossos",
-      "description": "Campo +1 aliado (6, ou 8 com Senhor dos Mortos).",
+      "description": "Campo +1 aliado (6, ou 8 com Senhor dos Mortos) e invocar um Esqueleto dá 1 de bloqueio.",
       "costs": [
         4
       ],
@@ -3949,7 +3951,7 @@
       "id": "bosque-denso",
       "character": "guardiao",
       "name": "Bosque Denso",
-      "description": "Com o campo cheio, invocar fortalece o aliado mais fraco com +6 de vida (em vez de +3).",
+      "description": "Com o campo cheio, invocar fortalece o aliado mais fraco com +7 de vida (em vez de +3).",
       "costs": [
         3
       ],
@@ -3957,7 +3959,7 @@
         {
           "type": "talent",
           "id": "bosque-denso",
-          "amount": 6
+          "amount": 7
         }
       ],
       "branch": "bosque",
@@ -4006,7 +4008,7 @@
       "id": "casca-grossa",
       "character": "guardiao",
       "name": "Casca Grossa",
-      "description": "Casca dá +2 de bloqueio.",
+      "description": "Casca dá +1 de bloqueio.",
       "costs": [
         1
       ],
@@ -4014,7 +4016,7 @@
         {
           "type": "cardBlock",
           "card": "casca",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "casca",
@@ -4691,7 +4693,7 @@
       "id": "as-furia-sangrenta",
       "character": "assassino",
       "name": "Fúria Sangrenta",
-      "description": "Aplicar 3 ou mais Sangramento de uma vez dá 1 de bloqueio (uma vez por turno).",
+      "description": "Aplicar 3 ou mais Sangramento de uma vez dá 2 de bloqueio (uma vez por turno).",
       "costs": [
         3
       ],
@@ -4699,7 +4701,7 @@
         {
           "type": "talent",
           "id": "furia-sangrenta",
-          "amount": 1
+          "amount": 2
         }
       ],
       "branch": "sangria",
@@ -6397,7 +6399,7 @@
       "id": "mg-quebra-gelo",
       "character": "mago",
       "name": "Quebra-Gelo",
-      "description": "Ataques contra inimigo Congelado causam +5 de dano.",
+      "description": "Ataques contra inimigo Congelado causam +9 de dano.",
       "costs": [
         3
       ],
@@ -6405,7 +6407,7 @@
         {
           "type": "talent",
           "id": "quebra-gelo",
-          "amount": 5
+          "amount": 9
         }
       ],
       "branch": "criomante",

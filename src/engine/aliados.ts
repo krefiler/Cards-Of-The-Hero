@@ -167,7 +167,7 @@ export function invocarAliados(ctx: Ctx, ally: string, count: number, extraHp = 
     state.allies.push(novo);
     ctx.events.push({ type: "allySummon", ally: copia(novo) });
     // Rei dos Ossos: invocar um Esqueleto dá 1 de bloqueio. Exército em Fúria: o 4º aliado invocado do combate dá 1 de energia.
-    if (false && esqueleto && talento(state, "rei-dos-ossos") > 0) { // Rei dos Ossos não dá mais bloqueio (só o lugar extra)
+    if (esqueleto && talento(state, "rei-dos-ossos") > 0) {
       state.player.block += talento(state, "rei-dos-ossos");
       ctx.events.push({ type: "block", target: "player", amount: talento(state, "rei-dos-ossos"), total: state.player.block });
     }
