@@ -15,7 +15,7 @@ import { botStep, runBotCombat } from "./bot";
 import { botStepEspecialista, lutaEspecialista } from "./especialista";
 
 export type Robo = "generico" | "especialista";
-export type PerfilDeProgressao = "novo" | "medio" | "metade" | "tresQuartos" | "maximo";
+export type PerfilDeProgressao = "novo" | "medio" | "quarto" | "metade" | "tresQuartos" | "maximo";
 
 /** O quanto cada tipo de talento vale para o robô (por ponto gasto): vida pesa mais, depois bloqueio/dano e o resto. */
 const VALOR_DO_TALENTO: Record<string, number> = { maxHp: 4, heritage: 3, combatBlock: 2.5, cardBlock: 2, cardDamage: 2, relicAmount: 1.8, startCard: 2, firstPotionPoison: 1.8, firstAllyGrowth: 1.8, firstSacrificeDraw: 1.8 };
@@ -59,8 +59,8 @@ export function perfilDeProgressao(content: Content, character: string, perfil: 
   const p = createProfile();
   if (perfil === "novo") return p;
   const comArvore = treeOf(content, character) !== undefined;
-  // "metade": nível 15 = metade do teto de pontos (12 de 25), para o A4; "tresQuartos": nível 24 (19 de 25), para o A6; "máximo": nível 30 (o teto), para o A8.
-  const nivel = perfil === "medio" ? (comArvore ? 12 : 5) : perfil === "metade" ? 15 : perfil === "tresQuartos" ? 24 : content.progression.levelXp.length + 1;
+  // "quarto": nível 8 (6 de 25), para o A1–A2; "metade": nível 15 = metade do teto de pontos (12 de 25), para o A3–A4; "tresQuartos": nível 24 (19 de 25), para o A6; "máximo": nível 30 (o teto), para o A8.
+  const nivel = perfil === "medio" ? (comArvore ? 12 : 5) : perfil === "quarto" ? 8 : perfil === "metade" ? 15 : perfil === "tresQuartos" ? 24 : content.progression.levelXp.length + 1;
   p.xp[character] = content.progression.levelXp.slice(0, nivel - 1).reduce((a, b) => a + b, 0);
   let guardado = p;
   if (comArvore) guardado = gastarNaArvore(content, p, character, robo, ramo);
@@ -79,7 +79,7 @@ export function perfilDeProgressao(content: Content, character: string, perfil: 
     // Santuário por marcos: o "máximo" (quem tenta o A8 pela 1ª vez) tem os marcos até A7; "tresQuartos" (antes do A6), até A5; a "metade" (antes do A4), até A3.
     // Marcos de nível valem se o nível do perfil chega lá; os sem Ascensão (runs, chefes) contam como cumpridos.
     const niveis = w.unlocks
-      ? w.unlocks.filter((m) => marcoAte(m.condition, perfil === "maximo" ? 7 : perfil === "tresQuartos" ? 5 : perfil === "metade" ? 3 : 1, nivel)).length
+      ? w.unlocks.filter((m) => marcoAte(m.condition, perfil === "maximo" ? 7 : perfil === "tresQuartos" ? 5 : perfil === "metade" ? 3 : 1, nivel)  /* "quarto" e "médio": marcos até A1 */).length
       : perfil === "maximo" || perfil === "tresQuartos" ? w.costs.length : Math.floor(w.costs.length / 2);
     if (niveis > 0) guardado.workshop[w.id] = niveis;
   }
