@@ -86,20 +86,20 @@ const cog = (uid: number, over: Partial<Ally> = {}) => ally(uid, "cogumelo-aliad
 const blocoEm = (r: { events: { type: string; amount?: number }[] }) => r.events.filter((e) => e.type === "block").reduce((a, e) => a + (e.amount ?? 0), 0);
 
 describe("talentos do Guardião: tronco", () => {
-  it("Pele de Casca: +3 de vida máxima por nível", () => {
+  it("Pele de Casca: +1 de vida máxima por nível", () => {
     const base = createRun(C, { seed: 1, character: GD }).maxHp;
     for (const n of [1, 2, 3]) {
       const p = createProfile();
       p.xp[GD] = total;
       p.talents[GD] = { "pele-de-casca": n };
-      expect(createRun(C, { seed: 1, character: GD, modifiers: activeModifiers(C, p, GD) }).maxHp).toBe(base + 3 * n);
+      expect(createRun(C, { seed: 1, character: GD, modifiers: activeModifiers(C, p, GD) }).maxHp).toBe(base + n);
     }
   });
 
-  it("Herança Silvestre: 3 cartas incomuns para escolher", () => {
+  it("Herança Silvestre: 3 cartas comuns para escolher", () => {
     const run = createRun(C, { seed: 1, character: GD, modifiers: mods("heranca-silvestre") });
     expect(run.heritage).toHaveLength(3);
-    for (const id of run.heritage!) expect(C.cards[id]!.rarity).toBe("uncommon");
+    for (const id of run.heritage!) expect(C.cards[id]!.rarity).toBe("common");
   });
 });
 

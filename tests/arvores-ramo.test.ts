@@ -97,14 +97,21 @@ describe("Santuário por marcos", () => {
     const p = { ...createProfile(), essence: 99999 };
     expect(() => buyWorkshop(C, p, "corpo-forte")).toThrow(/marcos/);
   });
-  it("vencer em A4 com o Guerreiro libera Corpo Forte 1 e avisa no fim da run", () => {
+  it("vencer em A4 com 2 heróis diferentes libera Acampamento Melhor 1 e avisa no fim da run (1 herói só não basta)", () => {
     const run = { ...createRun(C, { seed: 1, character: "guerreiro", ascension: 4 }), phase: "won" as const };
-    const r = evaluateRunEnd(C, createProfile(), { run, won: true });
-    expect(r.profile.workshop["corpo-forte"]).toBe(1);
-    expect(r.santuario).toContain("Corpo Forte 1");
-    // com outro herói, não
+    const r1 = evaluateRunEnd(C, createProfile(), { run, won: true });
+    expect(r1.profile.workshop["acampamento-melhor"] ?? 0).toBe(0);
     const run2 = { ...createRun(C, { seed: 1, character: "mago", ascension: 4 }), phase: "won" as const };
-    expect(evaluateRunEnd(C, createProfile(), { run: run2, won: true }).profile.workshop["corpo-forte"] ?? 0).toBe(0);
+    const r2 = evaluateRunEnd(C, r1.profile, { run: run2, won: true });
+    expect(r2.profile.workshop["acampamento-melhor"]).toBe(1);
+    expect(r2.santuario.join(" ")).toMatch(/Acampamento/);
+    // repetir o mesmo herói não conta como outro herói
+    const r3 = evaluateRunEnd(C, r1.profile, { run, won: true });
+    expect(r3.profile.workshop["acampamento-melhor"] ?? 0).toBe(0);
+  });
+  it("o progresso dos marcos de vários heróis aparece como x/y heróis", () => {
+    const w = C.progression.workshop.find((x) => x.id === "acampamento-melhor")!;
+    expect(unlockProgress(createProfile(), w.unlocks![0]! as unknown as Parameters<typeof unlockProgress>[1], C)).toBe("0/2 heróis");
   });
   it("o que foi comprado antes continua: o marco só sobe o nível se passar do que já tem", () => {
     const p = { ...createProfile(), workshop: { "corpo-forte": 3 } };

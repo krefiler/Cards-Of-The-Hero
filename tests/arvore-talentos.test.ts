@@ -236,19 +236,19 @@ const cav = (uid: number) => ally(uid, "cavaleiro-ossudo");
 const novoAliado = (s: CombatState, antes: CombatState) => s.allies.find((a) => !antes.allies.some((b) => b.uid === a.uid))!;
 
 describe("talentos do Necromante: tronco", () => {
-  it("Pele Pálida: +3 de vida máxima por nível", () => {
+  it("Pele Pálida: +1 de vida máxima por nível", () => {
     const base = createRun(C, { seed: 1, character: NC }).maxHp;
     for (const n of [1, 2, 3]) {
       const p = nivel30();
       p.talents[NC] = { "pele-palida": n };
-      expect(createRun(C, { seed: 1, character: NC, modifiers: activeModifiers(C, p, NC) }).maxHp).toBe(base + 3 * n);
+      expect(createRun(C, { seed: 1, character: NC, modifiers: activeModifiers(C, p, NC) }).maxHp).toBe(base + n);
     }
   });
 
-  it("Herança Sombria: 3 cartas incomuns para escolher no início", () => {
+  it("Herança Sombria: 3 cartas comuns para escolher no início", () => {
     const run = createRun(C, { seed: 1, character: NC, modifiers: mods("heranca-sombria") });
     expect(run.heritage).toHaveLength(3);
-    for (const id of run.heritage!) expect(C.cards[id]!.rarity).toBe("uncommon");
+    for (const id of run.heritage!) expect(C.cards[id]!.rarity).toBe("common");
   });
 });
 

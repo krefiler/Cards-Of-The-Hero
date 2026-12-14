@@ -126,7 +126,7 @@ describe("relíquias bloqueadas por Ascensão e herói", () => {
     for (const h of ["guerreiro", "mago"]) p = venceu(p, h, 3).profile;
     expect(heroesWonAt(p, 3)).toBe(2);
     expect(p.unlocked).not.toContain("reliquia-coroa-de-ferro");
-    expect(unlockProgress(p, content.unlocks.find((u) => u.id === "reliquia-coroa-de-ferro")!)).toBe("2/3");
+    expect(unlockProgress(p, content.unlocks.find((u) => u.id === "reliquia-coroa-de-ferro")!)).toBe("2/3 heróis");
     p = venceu(p, "guerreiro", 4).profile; // o mesmo herói não conta duas vezes
     expect(p.unlocked).not.toContain("reliquia-coroa-de-ferro");
     const r = venceu(p, "guardiao", 3);

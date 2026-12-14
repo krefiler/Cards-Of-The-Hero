@@ -44,7 +44,7 @@
       "id": "gu-pele-grossa",
       "character": "guerreiro",
       "name": "Pele Grossa",
-      "description": "+3 de vida máxima por nível (3 níveis).",
+      "description": "+1 de vida máxima por nível (3 níveis).",
       "costs": [
         1,
         1,
@@ -53,7 +53,7 @@
       "effects": [
         {
           "type": "maxHp",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "tronco",
@@ -64,14 +64,14 @@
       "id": "gu-heranca-de-guerra",
       "character": "guerreiro",
       "name": "Herança de Guerra",
-      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
+      "description": "Escolhe 1 entre 3 cartas comuns no início da run.",
       "costs": [
         1
       ],
       "effects": [
         {
           "type": "heritage",
-          "rarity": "uncommon",
+          "rarity": "common",
           "choices": 3
         }
       ],
@@ -779,7 +779,7 @@
       "id": "pele-curtida",
       "character": "alquimista",
       "name": "Pele Curtida",
-      "description": "+3 de vida máxima por nível (3 níveis).",
+      "description": "+1 de vida máxima por nível (3 níveis).",
       "costs": [
         1,
         1,
@@ -788,7 +788,7 @@
       "effects": [
         {
           "type": "maxHp",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "tronco",
@@ -799,14 +799,14 @@
       "id": "heranca-alquimica",
       "character": "alquimista",
       "name": "Herança Alquímica",
-      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
+      "description": "Escolhe 1 entre 3 cartas comuns no início da run.",
       "costs": [
         1
       ],
       "effects": [
         {
           "type": "heritage",
-          "rarity": "uncommon",
+          "rarity": "common",
           "choices": 3
         }
       ],
@@ -1512,7 +1512,7 @@
       "id": "pele-de-aco",
       "character": "espadachim",
       "name": "Pele de Aço",
-      "description": "+3 de vida máxima por nível (3 níveis).",
+      "description": "+1 de vida máxima por nível (3 níveis).",
       "costs": [
         1,
         1,
@@ -1521,7 +1521,7 @@
       "effects": [
         {
           "type": "maxHp",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "tronco",
@@ -1532,14 +1532,14 @@
       "id": "heranca-da-lamina",
       "character": "espadachim",
       "name": "Herança da Lâmina",
-      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
+      "description": "Escolhe 1 entre 3 cartas comuns no início da run.",
       "costs": [
         1
       ],
       "effects": [
         {
           "type": "heritage",
-          "rarity": "uncommon",
+          "rarity": "common",
           "choices": 3
         }
       ],
@@ -2251,7 +2251,7 @@
       "id": "pele-estelar",
       "character": "bruxa_astral",
       "name": "Pele Estelar",
-      "description": "+3 de vida máxima por nível (3 níveis).",
+      "description": "+1 de vida máxima por nível (3 níveis).",
       "costs": [
         1,
         1,
@@ -2260,7 +2260,7 @@
       "effects": [
         {
           "type": "maxHp",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "tronco",
@@ -2271,14 +2271,14 @@
       "id": "heranca-cosmica",
       "character": "bruxa_astral",
       "name": "Herança Cósmica",
-      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
+      "description": "Escolhe 1 entre 3 cartas comuns no início da run.",
       "costs": [
         1
       ],
       "effects": [
         {
           "type": "heritage",
-          "rarity": "uncommon",
+          "rarity": "common",
           "choices": 3
         }
       ],
@@ -2981,7 +2981,7 @@
       "id": "pele-palida",
       "character": "necromante",
       "name": "Pele Pálida",
-      "description": "+3 de vida máxima por nível (3 níveis).",
+      "description": "+1 de vida máxima por nível (3 níveis).",
       "costs": [
         1,
         1,
@@ -2990,7 +2990,7 @@
       "effects": [
         {
           "type": "maxHp",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "tronco",
@@ -3001,14 +3001,14 @@
       "id": "heranca-sombria",
       "character": "necromante",
       "name": "Herança Sombria",
-      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
+      "description": "Escolhe 1 entre 3 cartas comuns no início da run.",
       "costs": [
         1
       ],
       "effects": [
         {
           "type": "heritage",
-          "rarity": "uncommon",
+          "rarity": "common",
           "choices": 3
         }
       ],
@@ -3736,7 +3736,7 @@
       "id": "pele-de-casca",
       "character": "guardiao",
       "name": "Pele de Casca",
-      "description": "+3 de vida máxima por nível (3 níveis).",
+      "description": "+1 de vida máxima por nível (3 níveis).",
       "costs": [
         1,
         1,
@@ -3745,7 +3745,7 @@
       "effects": [
         {
           "type": "maxHp",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "tronco",
@@ -3756,14 +3756,14 @@
       "id": "heranca-silvestre",
       "character": "guardiao",
       "name": "Herança Silvestre",
-      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
+      "description": "Escolhe 1 entre 3 cartas comuns no início da run.",
       "costs": [
         1
       ],
       "effects": [
         {
           "type": "heritage",
-          "rarity": "uncommon",
+          "rarity": "common",
           "choices": 3
         }
       ],
@@ -4476,7 +4476,7 @@
       "id": "as-pele-agil",
       "character": "assassino",
       "name": "Pele Ágil",
-      "description": "+3 de vida máxima por nível (3 níveis).",
+      "description": "+1 de vida máxima por nível (3 níveis).",
       "costs": [
         1,
         1,
@@ -4485,7 +4485,7 @@
       "effects": [
         {
           "type": "maxHp",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "tronco",
@@ -4496,14 +4496,14 @@
       "id": "as-heranca-das-sombras",
       "character": "assassino",
       "name": "Herança das Sombras",
-      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
+      "description": "Escolhe 1 entre 3 cartas comuns no início da run.",
       "costs": [
         1
       ],
       "effects": [
         {
           "type": "heritage",
-          "rarity": "uncommon",
+          "rarity": "common",
           "choices": 3
         }
       ],
@@ -5218,7 +5218,7 @@
       "id": "el-pele-de-floresta",
       "character": "elfa",
       "name": "Pele de Floresta",
-      "description": "+3 de vida máxima por nível (3 níveis).",
+      "description": "+1 de vida máxima por nível (3 níveis).",
       "costs": [
         1,
         1,
@@ -5227,7 +5227,7 @@
       "effects": [
         {
           "type": "maxHp",
-          "amount": 3
+          "amount": 1
         }
       ],
       "branch": "tronco",
@@ -5238,14 +5238,14 @@
       "id": "el-heranca-da-cacada",
       "character": "elfa",
       "name": "Herança da Caça",
-      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
+      "description": "Escolhe 1 entre 3 cartas comuns no início da run.",
       "costs": [
         1
       ],
       "effects": [
         {
           "type": "heritage",
-          "rarity": "uncommon",
+          "rarity": "common",
           "choices": 3
         }
       ],
@@ -5956,7 +5956,7 @@
       "id": "mg-pele-arcana",
       "character": "mago",
       "name": "Pele Arcana",
-      "description": "+2 de vida máxima por nível.",
+      "description": "+1 de vida máxima por nível (3 níveis).",
       "costs": [
         1,
         1,
@@ -5965,7 +5965,7 @@
       "effects": [
         {
           "type": "maxHp",
-          "amount": 2
+          "amount": 1
         }
       ],
       "branch": "tronco",
@@ -5976,14 +5976,14 @@
       "id": "mg-heranca-arcana",
       "character": "mago",
       "name": "Herança Arcana",
-      "description": "Escolhe 1 entre 3 cartas incomuns no início da run.",
+      "description": "Escolhe 1 entre 3 cartas comuns no início da run.",
       "costs": [
         1
       ],
       "effects": [
         {
           "type": "heritage",
-          "rarity": "uncommon",
+          "rarity": "common",
           "choices": 3
         }
       ],
@@ -6268,7 +6268,7 @@
       "id": "mg-muro-espesso",
       "character": "mago",
       "name": "Muro Espesso",
-      "description": "Muro de Gelo dá +6 de bloqueio.",
+      "description": "Muro de Gelo dá +4 de bloqueio.",
       "costs": [
         2
       ],
@@ -6276,7 +6276,7 @@
         {
           "type": "cardBlock",
           "card": "muro-de-gelo",
-          "amount": 6
+          "amount": 4
         }
       ],
       "branch": "criomante",
@@ -6722,11 +6722,11 @@
         },
         {
           "condition": {
-            "type": "runWon",
+            "type": "runWonByHeroes",
+            "min": 3,
             "minAscension": 4
           },
-          "description": "Vencer em A4 com o Mago",
-          "character": "mago"
+          "description": "Vencer em A4 com 3 heróis diferentes"
         },
         {
           "condition": {
@@ -6756,27 +6756,26 @@
       "unlocks": [
         {
           "condition": {
-            "type": "runWon",
-            "minAscension": 4
-          },
-          "description": "Vencer em A4 com o Guerreiro",
-          "character": "guerreiro"
-        },
-        {
-          "condition": {
             "type": "heroLevel",
-            "min": 20,
-            "hero": "bruxa_astral"
+            "min": 20
           },
-          "description": "Chegar ao nível 20 com a Bruxa Astral"
+          "description": "Chegar ao nível 20 com qualquer herói"
         },
         {
           "condition": {
-            "type": "runWon",
+            "type": "runWonByHeroes",
+            "min": 3,
+            "minAscension": 5
+          },
+          "description": "Vencer em A5 com 3 heróis diferentes"
+        },
+        {
+          "condition": {
+            "type": "runWonByHeroes",
+            "min": 6,
             "minAscension": 7
           },
-          "description": "Vencer em A7 com o Espadachim",
-          "character": "espadachim"
+          "description": "Vencer em A7 com 6 heróis diferentes"
         }
       ]
     },
@@ -6796,11 +6795,11 @@
       "unlocks": [
         {
           "condition": {
-            "type": "runWon",
+            "type": "runWonByHeroes",
+            "min": 4,
             "minAscension": 6
           },
-          "description": "Vencer em A6 com a Alquimista",
-          "character": "alquimista"
+          "description": "Vencer em A6 com 4 heróis diferentes"
         }
       ]
     },
@@ -6821,19 +6820,19 @@
       "unlocks": [
         {
           "condition": {
-            "type": "heroLevel",
-            "min": 12,
-            "hero": "assassino"
+            "type": "runWonByHeroes",
+            "min": 2,
+            "minAscension": 4
           },
-          "description": "Chegar ao nível 12 com o Assassino"
+          "description": "Vencer em A4 com 2 heróis diferentes"
         },
         {
           "condition": {
-            "type": "runWon",
-            "minAscension": 5
+            "type": "runWonByHeroes",
+            "min": 5,
+            "minAscension": 6
           },
-          "character": "elfa",
-          "description": "Vencer em A5 com a Elfa"
+          "description": "Vencer em A6 com 5 heróis diferentes"
         }
       ]
     },
@@ -6864,18 +6863,18 @@
         {
           "condition": {
             "type": "runWonByHeroes",
-            "min": 4,
+            "min": 3,
             "minAscension": 4
           },
-          "description": "Vencer em A4 com 4 heróis diferentes"
+          "description": "Vencer em A4 com 3 heróis diferentes"
         },
         {
           "condition": {
-            "type": "runWon",
-            "minAscension": 5
+            "type": "runWonByHeroes",
+            "min": 6,
+            "minAscension": 6
           },
-          "description": "Vencer em A5 com o Guardião",
-          "character": "guardiao"
+          "description": "Vencer em A6 com 6 heróis diferentes"
         }
       ]
     },
@@ -6905,10 +6904,10 @@
         {
           "condition": {
             "type": "runWon",
-            "minAscension": 4
+            "minAscension": 5
           },
-          "description": "Vencer em A4 com o Necromante",
-          "character": "necromante"
+          "character": "necromante",
+          "description": "Vencer em A5 com o Necromante"
         }
       ]
     },
@@ -6929,10 +6928,10 @@
         {
           "condition": {
             "type": "runWonByHeroes",
-            "min": 2,
+            "min": 3,
             "minAscension": 8
           },
-          "description": "Vencer em A8 com 2 heróis diferentes"
+          "description": "Vencer em A8 com 3 heróis diferentes"
         }
       ]
     }

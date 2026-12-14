@@ -245,7 +245,7 @@ export function unlockProgress(profile: Profile, u: UnlockDef, content?: Content
   if (profile.unlocked.includes(u.id)) return null;
   if (u.condition.type === "heroLevel" && content) return `nível ${Math.min(maiorNivel(content, profile, u.condition.hero), u.condition.min)}/${u.condition.min}`;
   if (u.condition.type === "runsCompleted") return `${Math.min(profile.runs, u.condition.min)}/${u.condition.min}`;
-  if (u.condition.type === "runWonByHeroes") return `${Math.min(heroesWonAt(profile, u.condition.minAscension), u.condition.min)}/${u.condition.min}`;
+  if (u.condition.type === "runWonByHeroes") return `${Math.min(heroesWonAt(profile, u.condition.minAscension), u.condition.min)}/${u.condition.min} heróis`;
   return null;
 }
 

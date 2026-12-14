@@ -305,7 +305,7 @@ describe("limite de vida extra (20% da vida inicial)", () => {
     const run = createRun(C, { seed: 1, character: "guerreiro", ascension: 8, modifiers: [{ type: "maxHp", amount: 100 }] });
     const semBonus = createRun(C, { seed: 1, character: "guerreiro", ascension: 8 }).maxHp;
     const bonusA0 = createRun(C, { seed: 1, character: "guerreiro", modifiers: [{ type: "maxHp", amount: 100 }] }).maxHp - C.characters["guerreiro"]!.maxHp;
-    expect(semBonus).toBe(Math.floor(C.characters["guerreiro"]!.maxHp * 0.75 + 1e-9));
+    expect(semBonus).toBe(Math.floor(C.characters["guerreiro"]!.maxHp * 0.8 + 1e-9));
     expect(run.maxHp).toBe(semBonus + bonusA0);
   });
 });
@@ -498,7 +498,7 @@ describe("Herança: escolher 1 entre 3 cartas incomuns no início da run", () =>
 
   it("cada personagem vê só as incomuns dele, e as bloqueadas não entram", () => {
     for (const ch of ["mago", "elfa"]) {
-      const m: Modifier[] = [{ type: "heritage", rarity: "uncommon", choices: 3 }];
+      const m: Modifier[] = [{ type: "heritage", rarity: "common", choices: 3 }];
       const locked = lockedIds(C, createProfile());
       for (let seed = 1; seed <= 12; seed++) {
         const run = createRun(C, { seed, character: ch, modifiers: m, locked: locked.filter((id) => id !== ch) });
@@ -936,15 +936,15 @@ describe("talentos do Espadachim Arcano e da Bruxa Astral", () => {
     expect(talentsOf(C, "bruxa_astral").map((t) => t.id)).toEqual(expect.arrayContaining(["pele-estelar", "foco-estelar", "veu-reforcado", "astrolabio-polido", "orbita-inicial", "heranca-cosmica"]));
     expect(talent("pele-de-aco").costs).toEqual([1, 1, 1]);
     expect(talent("pele-estelar").costs).toEqual([1, 1, 1]);
-    expect(talent("heranca-da-lamina").effects).toEqual([{ type: "heritage", rarity: "uncommon", choices: 3 }]);
-    expect(talent("heranca-cosmica").effects).toEqual([{ type: "heritage", rarity: "uncommon", choices: 3 }]);
+    expect(talent("heranca-da-lamina").effects).toEqual([{ type: "heritage", rarity: "common", choices: 3 }]);
+    expect(talent("heranca-cosmica").effects).toEqual([{ type: "heritage", rarity: "common", choices: 3 }]);
   });
 
-  it("Pele de Aço e Pele Estelar: +3 de vida máxima por nível", () => {
+  it("Pele de Aço e Pele Estelar: +1 de vida máxima por nível", () => {
     for (const [ch, id] of [["espadachim", "pele-de-aco"], ["bruxa_astral", "pele-estelar"]] as const) {
       const base = mk(ch).maxHp;
       const run = mk(ch, { modifiers: activeModifiers(C, profile({ talents: { [ch]: { [id]: 2 } } }), ch) });
-      expect(run.maxHp).toBe(base + 6);
+      expect(run.maxHp).toBe(base + 2);
     }
   });
 
