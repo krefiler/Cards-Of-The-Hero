@@ -643,6 +643,8 @@ export const OPCOES_LINHAS = 5;
 
 /** Botão "Voltar" no canto de cima (escolha de personagem e desbloqueios). */
 export const BACK_BUTTON: Rect = { x: 392, y: 4, w: 84, h: 14 };
+/** Botão de voltar do Santuário, mais largo para "Voltar (Esc)" caber inteiro. */
+export const SANTUARIO_BACK_BUTTON: Rect = { x: 380, y: 4, w: 96, h: 14 };
 /** Ascensão na escolha: caixa "Ascensão - 0 +" no pé da seleção. */
 export const ASC_BOX: Rect = { x: 200, y: 245, w: 130, h: 18 };
 export const ASC_MINUS: Rect = { x: 266, y: 247, w: 14, h: 14 };

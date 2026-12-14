@@ -6912,7 +6912,7 @@
     {
       "id": "segunda-chance",
       "name": "Segunda Chance",
-      "description": "Uma vez por run, ao chegar a 0 de vida, volta com 10%.",
+      "description": "Uma vez por run, ao chegar a 0 de vida, volta com 10% da vida máxima.",
       "costs": [
         600
       ],

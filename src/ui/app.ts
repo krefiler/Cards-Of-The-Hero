@@ -19,7 +19,7 @@ import { ControladorDeConta, type TelaDeConta } from "./conta";
 import type { RepositorioDeSaves, ServicoDeConta } from "../nuvem/tipos";
 import {
   CAMP_REST, CAMP_UPGRADE, UPGRADE_CANCEL, UPGRADE_CONFIRM, EVENT_CONTINUE, MAP_POTION, MAP_RELIC, REWARD_POTION, REWARD_RELIC, REWARD_RELIC_TAKE, TREASURE_TAKE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
-  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, DECK_CLOSE, REWARD_DECK, RESET_BUTTON, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, SELECT_PLAY_BUTTON, SELECT_BACK, SELECT_DECK, MENU_HEROI, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, SELECT_RELIC, SELECT_MECANICA, listRowIndexAt, talentChipAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
+  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, DECK_CLOSE, REWARD_DECK, RESET_BUTTON, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, SELECT_PLAY_BUTTON, SELECT_BACK, SELECT_DECK, MENU_HEROI, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, SELECT_RELIC, SELECT_MECANICA, listRowIndexAt, talentChipAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
   inside, type Rect, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
 import { carregarOpcoes, guardarOpcoes, type Opcoes } from "./opcoes";
@@ -542,7 +542,7 @@ export class App {
     this.notice = "";
   }
 
-  /** Abre o Santuário (melhorias com Essência); o Salão dos Heróis o abre pela aba "Santuário". */
+  /** Abre o Santuário (melhorias liberadas por marcos); o Salão dos Heróis o abre pela aba "Santuário". */
   abrirSantuario(volta: "title" | "select" = "title"): void {
     this.mode = "workshop";
     this.santuarioVolta = volta;
@@ -1034,6 +1034,7 @@ export class App {
       this.hoverBack = inside(BACK_BUTTON, x, y);
       this.hoverAction = inside(RESET_BUTTON, x, y) ? 1 : -1;
       if (this.mode === "workshop") {
+        this.hoverBack = inside(SANTUARIO_BACK_BUTTON, x, y);
         this.hoverRow = listRowIndexAt(this.content.progression.workshop.length, x, y, this.listScroll);
         return;
       }
@@ -1274,7 +1275,7 @@ export class App {
       return;
     }
     if (button === 0 && this.mode === "workshop") {
-      if (inside(BACK_BUTTON, x, y)) this.sairDoSantuario();
+      if (inside(SANTUARIO_BACK_BUTTON, x, y)) this.sairDoSantuario();
       else if (inside(RESET_BUTTON, x, y)) this.pressReset();
       else this.buyWorkshopAt(listRowIndexAt(this.content.progression.workshop.length, x, y, this.listScroll));
       return;
@@ -1875,7 +1876,7 @@ export class App {
       new: "Escolha o herói, a Ascensão e (se quiser) a semente",
       abandon: "Encerra a run e a registra como derrota",
       characters: "Os heróis: baralho inicial, talentos e feitos de cada um",
-      workshop: "Melhorias compartilhadas, compradas com Essência",
+      workshop: "Melhorias compartilhadas, liberadas por marcos",
       diario: "Frases e epílogos dos heróis, e os monstros que você já derrotou",
       unlocks: "Marcos que liberam personagens, cartas, relíquias, eventos e Ascensão",
       export: "Entrega o JSON do save, para guardar ou levar a outro navegador",
@@ -1924,10 +1925,7 @@ export class App {
   private workshopInfo(): string[] {
     if (this.notice) return [this.notice];
     const w = this.content.progression.workshop[this.hoverRow];
-    if (!w) return [`Essência: ${this.profile.essence}`, "Clique numa melhoria (ou tecla 1-7) para comprar o próximo nível; R reseta"];
-    const cost = workshopCost(this.profile, w);
-    return [`${w.name} (nível ${workshopLevel(this.profile, w.id)}/${w.costs.length})`,
-      cost === null ? `${w.description} (nível máximo)` : `${w.description} Custa ${cost} de Essência`];
+    return ["Passe o mouse sobre uma melhoria para ver os níveis e o marco que libera o próximo", ""];
   }
 
   private selectInfo(): string[] {

@@ -7,7 +7,7 @@
 import { personagemLiberado } from "./liberacao";
 import { CORES_DA_LUA, LUA_PX, destacarFases, dicaDaLua, faseBate, faseDaLinha, partirMarcas, pixelsDaLua, trechosDaLinha, volatilAtivo } from "./lua";
 import {
-  STATUSES, nomeDoHeroi, type TalentDef, availableRooms, levelFromXp, levelProgress, talentLevel, talentPoints, talentsOf, treeOf, talentState, workshopCost, workshopLevel, potionSlotsOf,  unlockProgress, campfireHealAmount, cardCostFor, currentRoom, relicPending, eventOptionBlocked, removalPrice, shopRemovalsLeft, upgradedId,
+  STATUSES, nomeDoHeroi, type TalentDef, availableRooms, levelFromXp, levelProgress, talentLevel, talentPoints, talentsOf, treeOf, talentState, workshopLevel, potionSlotsOf,  unlockProgress, campfireHealAmount, cardCostFor, currentRoom, relicPending, eventOptionBlocked, removalPrice, shopRemovalsLeft, upgradedId,
   type CardDef, type CardInstance, type CharacterDef, type MapNode, type PotionDef, type RelicDef, type RoomType,
 } from "../engine";
 import { ROOM_NAMES, type App } from "./app";
@@ -16,9 +16,10 @@ import {
   CARD_H, CARD_W, HAND_ESCALA, HAND_CARD_W, HAND_CARD_H, CAMP_REST, CAMP_UPGRADE, UPGRADE_CANCEL, UPGRADE_CONFIRM, UPGRADE_SCALE, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EVENT_CONTINUE, EXHAUST_PILE, GRID,
   H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, RESET_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
-  ASC_MINUS, ASC_PLUS, BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, TALENT_ROW_H, talentChipRect, TREE_ROW_H, TREE_NODE_H, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
+  ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, TALENT_ROW_H, talentChipRect, TREE_ROW_H, TREE_NODE_H, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
   shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, INTENCAO_H, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
 } from "./layout";
+import { linhaDoSantuario, painelDoSantuario } from "./santuario";
 import { SpriteStore } from "./sprites";
 import { tipoDeJogada } from "../render/animacao";
 import { corDaFita, corDoTipo, desenharAnelDeExaurir, tingirFaixaDoNome, trocarPaletaDoOrbe } from "../render/tipos-de-carta";
@@ -3944,29 +3945,40 @@ export class Renderer {
     const { content, profile } = app;
     rect(ctx, 0, 0, W, H, C.sky1);
     text(ctx, "SANTUÁRIO DO HERÓI", 16, 6, { size: 12, bold: true, color: C.gold });
-    const porMarcos = content.progression.workshop.some((w) => w.unlocks);
-    if (porMarcos) text(ctx, "Liberado por marcos", 280, 8, { color: C.mist, align: "right" });
-    else {
-      text(ctx, `Essência: ${profile.essence}`, 280, 8, { color: C.gold, align: "right" });
-      this.button(RESET_BUTTON, app.confirmReset ? "Confirmar? (R)" : "Resetar (R)", app.confirmReset ? "active" : app.hoverAction === 1 ? "hover" : "normal");
-    }
-    this.button(BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
+    text(ctx, "Liberado por marcos", SANTUARIO_BACK_BUTTON.x - 8, 8, { color: C.mist, align: "right" });
+    this.button(SANTUARIO_BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
     this.rolavel(LIST_VIEW, content.progression.workshop.length * LIST_ROW_H, app.listScroll, () => content.progression.workshop.forEach((w, i) => {
       const r = unlockRowRect(i, app.listScroll);
       const lv = workshopLevel(profile, w.id);
-      const cost = workshopCost(profile, w);
       outlined(ctx, r.x, r.y, r.w, r.h, lv > 0 ? C.night : C.ink);
       if (app.hoverRow === i) strokeRect(ctx, r.x, r.y, r.w, r.h, C.gold);
       text(ctx, `${i + 1}. ${w.name}`, r.x + 6, r.y + 3, { color: lv > 0 ? C.gold : C.snow, maxW: 250 });
       text(ctx, `${lv}/${w.costs.length}`, r.x + 300, r.y + 3, { color: C.mist });
-      const proximo = w.unlocks?.[lv];
-      if (w.unlocks) text(ctx, proximo ? "BLOQUEADO" : "MÁXIMO", r.x + r.w - 6, r.y + 3, { align: "right", color: proximo ? C.rose : C.lime });
-      else text(ctx, cost === null ? "MÁXIMO" : `${cost} essência`, r.x + r.w - 6, r.y + 3, {
-        align: "right", color: cost === null ? C.lime : profile.essence >= cost ? C.lime : C.rose,
-      });
-      text(ctx, proximo ? `${w.description} Próximo nível: ${proximo.description}.` : w.description, r.x + 6, r.y + 14, { color: C.mist, maxW: r.w - 12 });
+      const proximo = lv < w.costs.length;
+      text(ctx, proximo ? "BLOQUEADO" : "MÁXIMO", r.x + r.w - 6, r.y + 3, { align: "right", color: proximo ? C.rose : C.lime });
+      text(ctx, linhaDoSantuario(w), r.x + 6, r.y + 14, { color: C.mist, maxW: r.w - 12 });
     }));
-    this.infoAt(244, W / 2);
+    this.painelDoSantuario();
+  }
+
+  /**
+   * Painel de baixo do Santuário: nome e nível, o efeito do nível atual e o do próximo nível em blocos separados por um traço,
+   * e, no pé, em amarelo, o marco que libera o próximo nível. Sem item sob o mouse, mostra a dica.
+   */
+  private painelDoSantuario(): void {
+    const { ctx, app } = this;
+    const w = app.content.progression.workshop[app.hoverRow];
+    if (app.notice || !w) {
+      text(ctx, app.notice || "Passe o mouse sobre uma melhoria para ver os níveis e o marco que libera o próximo", W / 2, 244, { align: "center", color: C.gold, maxW: W - 12 });
+      return;
+    }
+    const p = painelDoSantuario(app.content, app.profile, w);
+    // Cabeçalho e níveis um pouco mais juntos, para o marco ficar com folga até a borda de baixo.
+    text(ctx, p.titulo, W / 2, 214, { align: "center", color: C.gold, maxW: W - 12 });
+    if (p.atual) text(ctx, p.atual, W / 2, 224, { align: "center", color: C.snow, maxW: W - 12 });
+    if (p.atual && p.proximo) rect(ctx, 120, 234, W - 240, 0.5, C.slate);
+    if (p.proximo) text(ctx, p.proximo, W / 2, p.atual ? 236 : 224, { align: "center", color: C.mist, maxW: W - 12 });
+    text(ctx, p.criterio, W / 2, 248, { align: "center", color: C.gold, maxW: W - 12 });
   }
 
   /** Lista das cartas do baralho, aberta na hora de escolher uma carta (reward e Herança). */
