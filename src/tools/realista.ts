@@ -15,7 +15,7 @@ import { botStep, runBotCombat } from "./bot";
 import { botStepEspecialista, lutaEspecialista } from "./especialista";
 
 export type Robo = "generico" | "especialista";
-export type PerfilDeProgressao = "novo" | "medio" | "maximo";
+export type PerfilDeProgressao = "novo" | "medio" | "metade" | "maximo";
 
 /** O quanto cada tipo de talento vale para o robô (por ponto gasto): vida pesa mais, depois bloqueio/dano e o resto. */
 const VALOR_DO_TALENTO: Record<string, number> = { maxHp: 4, heritage: 3, combatBlock: 2.5, cardBlock: 2, cardDamage: 2, relicAmount: 1.8, startCard: 2, firstPotionPoison: 1.8, firstAllyGrowth: 1.8, firstSacrificeDraw: 1.8 };
@@ -24,18 +24,18 @@ const VALOR_DO_TALENTO: Record<string, number> = { maxHp: 4, heritage: 3, combat
  * Ramo principal de quem tem árvore nova: o especialista escolhe pelo arquétipo do herói (o mesmo que pesa nas cartas dele: o Necromante e o Guardião do
  * especialista jogam de aliados, então o Ossário e o Bosque); o genérico usa sempre o ramo do meio.
  */
-const RAMO_DO_ESPECIALISTA: Record<string, string> = { necromante: "ossario", guardiao: "bosque", assassino: "sangria", elfa: "cacadora" };
+const RAMO_DO_ESPECIALISTA: Record<string, string> = { necromante: "ossario", guardiao: "bosque", assassino: "sangria", elfa: "cacadora", alquimista: "boticario", espadachim: "guarda", bruxa_astral: "minguante" };
 
-function ramoPrincipal(content: Content, character: string, robo: Robo): string {
+function ramoPrincipal(content: Content, character: string, robo: Robo, ramo?: string): string {
   const ramos = treeOf(content, character)!.branches.map((b) => b.id);
-  const preferido = robo === "especialista" ? RAMO_DO_ESPECIALISTA[character] : undefined;
+  const preferido = ramo ?? (robo === "especialista" ? RAMO_DO_ESPECIALISTA[character] : undefined);
   return preferido && ramos.includes(preferido) ? preferido : ramos[Math.floor(ramos.length / 2)]!;
 }
 
 /** Compra, por ordem de prioridade, tudo o que as regras da árvore e os pontos permitem: tronco, ramo principal inteiro, depois os outros ramos. */
-function gastarNaArvore(content: Content, p: Profile, character: string, robo: Robo): Profile {
+function gastarNaArvore(content: Content, p: Profile, character: string, robo: Robo, ramo?: string): Profile {
   const arvore = treeOf(content, character)!;
-  const principal = ramoPrincipal(content, character, robo);
+  const principal = ramoPrincipal(content, character, robo, ramo);
   const ordemDeRamos = ["tronco", principal, ...arvore.branches.map((b) => b.id).filter((id) => id !== principal)];
   const prioridade = talentsOf(content, character).slice().sort((a, b) =>
     ordemDeRamos.indexOf(a.branch ?? "") - ordemDeRamos.indexOf(b.branch ?? "") || (a.floor ?? 0) - (b.floor ?? 0) || (a.slot ?? 0) - (b.slot ?? 0));
@@ -52,14 +52,15 @@ function gastarNaArvore(content: Content, p: Profile, character: string, robo: R
 }
 
 /** Monta o perfil: "novo" (nada), "médio" (nível 5, ou 12 com árvore nova; metade dos níveis do Santuário) ou "máximo" (nível máximo, 29 pontos gastos). */
-export function perfilDeProgressao(content: Content, character: string, perfil: PerfilDeProgressao, robo: Robo = "generico"): Profile {
+export function perfilDeProgressao(content: Content, character: string, perfil: PerfilDeProgressao, robo: Robo = "generico", ramo?: string): Profile {
   const p = createProfile();
   if (perfil === "novo") return p;
   const comArvore = treeOf(content, character) !== undefined;
-  const nivel = perfil === "medio" ? (comArvore ? 12 : 5) : content.progression.levelXp.length + 1;
+  // "metade": nível 16 (15 pontos, a árvore pela metade), para medir em torno de A4; "máximo": nível 30 (29 pontos), para A6+.
+  const nivel = perfil === "medio" ? (comArvore ? 12 : 5) : perfil === "metade" ? 16 : content.progression.levelXp.length + 1;
   p.xp[character] = content.progression.levelXp.slice(0, nivel - 1).reduce((a, b) => a + b, 0);
   let guardado = p;
-  if (comArvore) guardado = gastarNaArvore(content, p, character, robo);
+  if (comArvore) guardado = gastarNaArvore(content, p, character, robo, ramo);
   else for (;;) {
     // Sem árvore nova: do que mais rende por ponto ao que menos rende, até acabarem os pontos.
     const livres = talentPoints(content, guardado, character).free;
