@@ -297,8 +297,8 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
       const statuses = entity(view, ev.target).statuses;
       if (ev.total === 0) delete statuses[ev.status];
       else statuses[ev.status] = ev.total;
-      // Inimigo atordoado: o turno dele passa sem "enemyAction", mas o bloqueio dele some do mesmo jeito.
-      if (ev.status === "stunned" && ev.total === 0 && ev.target !== "player" && !keepsBlockAmong(statuses)) entity(view, ev.target).block = 0;
+      // Inimigo atordoado ou congelado: o turno dele passa sem "enemyAction", mas o bloqueio dele some do mesmo jeito.
+      if ((ev.status === "stunned" || ev.status === "frozen") && ev.total === 0 && ev.target !== "player" && !keepsBlockAmong(statuses)) entity(view, ev.target).block = 0;
       const name = STATUSES[ev.status]?.name ?? ev.status;
       const debuff = STATUSES[ev.status]?.debuff ?? false;
       const positive = ev.amount > 0;
