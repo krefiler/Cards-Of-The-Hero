@@ -28,6 +28,9 @@ const eliteCount = (run: RunState): number =>
 
 // ---------------------------------------------------------------- Salvar a run
 
+/** Valores do A6–A8 (redesenho das árvores: Ascensão alta mais dura). */
+const A6_OURO = 0.75, A6_VIDA = 0.8, A7_CHEFE = 1.2, A7_DANO_CHEFE = 1.1, A8_VIDA = 0.75;
+
 describe("salvar e restaurar a run", () => {
   it("o save tem o formato, a versão e o estado do gerador de números aleatórios", () => {
     const run = play(createRun(content, { seed: 11, character: "guerreiro" }), 6);
@@ -159,19 +162,19 @@ describe("Ascensão", () => {
       const m = ascensionMods(content, n);
       expect(m.extraElites).toBe(0); // o elite extra saiu: elite pagava relíquia e virava recompensa
       expect(m.enemyDamage.normal).toBeCloseTo(n >= 1 ? 1.09 : 1);
-      expect(m.enemyDamage.boss).toBeCloseTo(n >= 1 ? 1.09 : 1);
+      expect(m.enemyDamage.boss).toBeCloseTo((n >= 1 ? 1.09 : 1) * (n >= 7 ? A7_DANO_CHEFE : 1));
       expect(m.enemyDamage.elite).toBeCloseTo(n >= 2 ? 1.09 * 1.1 : n >= 1 ? 1.09 : 1);
       expect(m.enemyHp.normal).toBeCloseTo(n >= 2 ? 1.18 : 1);
       expect(m.enemyHp.elite).toBeCloseTo(n >= 2 ? 1.18 : 1);
-      expect(m.enemyHp.boss).toBeCloseTo(n >= 7 ? 1.05 * 1.05 : n >= 3 ? 1.05 : 1);
+      expect(m.enemyHp.boss).toBeCloseTo(n >= 7 ? 1.05 * A7_CHEFE : n >= 3 ? 1.05 : 1);
       expect(m.startCards).toEqual(n >= 4 ? ["fardo"] : []);
       expect(m.campfireHeal).toBeCloseTo(n >= 5 ? -0.05 : 0);
       expect(m.actHeal).toBeCloseTo(n >= 5 ? -0.15 : 0);
-      expect(m.goldMult).toBeCloseTo(n >= 6 ? 0.85 : 1);
+      expect(m.goldMult).toBeCloseTo(n >= 6 ? A6_OURO : 1);
       expect(m.removalsPerShop).toBe(n >= 6 ? 1 : Infinity);
-      expect(m.playerMaxHp).toBeCloseTo(n >= 8 ? 0.94 : 1);
+      expect(m.playerMaxHp).toBeCloseTo(n >= 8 ? A8_VIDA : 1);
       expect(m.potionSlots).toBe(0); // o espaço de poção a menos tirava pontos demais (prévia do PDF) e saiu
-      expect(m.startHp).toBeCloseTo(n >= 6 ? 0.9 : 1);
+      expect(m.startHp).toBeCloseTo(n >= 6 ? A6_VIDA : 1);
     }
   });
 
@@ -209,12 +212,12 @@ describe("Ascensão", () => {
     expect(hp(2, "rei-ogro", "boss")).toEqual(hp(0, "rei-ogro", "boss"));
   });
 
-  it("níveis 3 e 7: chefes com +5% de vida em cada passo (acumulam)", () => {
+  it("níveis 3 e 7: chefes com +5% de vida no A3 e mais +20% no A7 (acumulam)", () => {
     const boss = (n: number) => createCombat(content, { seed: 1, character: "guerreiro", encounter: "rei-ogro", kind: "boss", ascension: n }).state.enemies[0]!.maxHp;
     expect(boss(2)).toBe(boss(0));
     expect(boss(3)).toBe(Math.floor(boss(0) * 1.05 + 1e-9));
     expect(boss(6)).toBe(boss(3));
-    expect(boss(7)).toBe(Math.floor(boss(0) * 1.05 * 1.05 + 1e-9));
+    expect(boss(7)).toBe(Math.floor(boss(0) * 1.05 * A7_CHEFE + 1e-9));
   });
 
   it("nível 4: a run começa com a maldição Fardo no baralho", () => {
@@ -236,7 +239,7 @@ describe("Ascensão", () => {
     expect(rest(8)).toBe(Math.floor(createRun(content, { seed: 1, character: "guerreiro", ascension: 8 }).maxHp * 0.25));
   });
 
-  it("nível 6: 15% menos ouro nas recompensas (sem mudar o resto do sorteio) e a run começa com 90% da vida", () => {
+  it("nível 6: 25% menos ouro nas recompensas (sem mudar o resto do sorteio) e a run começa com 80% da vida", () => {
     const win = (n: number) => {
       const run = createRun(content, { seed: 9, character: "guerreiro", ascension: n });
       const inCombat = enterRoom(content, run, run.map.floors[0]!.findIndex((r) => r.type === "combat"));
@@ -245,20 +248,20 @@ describe("Ascensão", () => {
       return finishCombat(content, inCombat, combat);
     };
     const base = win(0), cut = win(6);
-    expect(cut.reward!.gold).toBe(Math.floor(base.reward!.gold * 0.85 + 1e-9));
+    expect(cut.reward!.gold).toBe(Math.floor(base.reward!.gold * A6_OURO + 1e-9));
     expect(cut.reward!.gold).toBeLessThan(base.reward!.gold);
     expect(win(5).reward!.gold).toBe(base.reward!.gold);
     const r6 = createRun(content, { seed: 1, character: "guerreiro", ascension: 6 });
-    expect(r6.hp).toBe(Math.floor(r6.maxHp * 0.9 + 1e-9));
+    expect(r6.hp).toBe(Math.floor(r6.maxHp * A6_VIDA + 1e-9));
     expect(createRun(content, { seed: 1, character: "guerreiro", ascension: 5 }).hp).toBe(HP_GUERREIRO);
   });
 
-  it("nível 8: vida máxima −6%", () => {
+  it("nível 8: vida máxima −25%", () => {
     for (const [character, maxHp] of [["guerreiro", HP_GUERREIRO], ["mago", content.characters["mago"]!.maxHp]] as const) {
       expect(createRun(content, { seed: 1, character, ascension: 7 }).maxHp).toBe(maxHp);
       const run = createRun(content, { seed: 1, character, ascension: 8 });
-      expect(run.maxHp).toBe(Math.floor(maxHp * 0.94 + 1e-9));
-      expect(run.hp).toBe(Math.floor(run.maxHp * 0.9 + 1e-9)); // o A6 já faz começar com 90%
+      expect(run.maxHp).toBe(Math.floor(maxHp * A8_VIDA + 1e-9));
+      expect(run.hp).toBe(Math.floor(run.maxHp * A6_VIDA + 1e-9)); // o A6 já faz começar com 80%
     }
   });
 
