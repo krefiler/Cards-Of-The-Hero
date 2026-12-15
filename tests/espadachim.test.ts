@@ -81,7 +81,7 @@ describe("o Espadachim Arcano (dados)", () => {
     expect(C.cards["combo-fluido"]).toMatchObject({ cost: 2, effects: [{ type: "damage", amount: 6, hits: 2 }] });
     expect(C.cards["sequencia-perfeita"]).toMatchObject({ cost: 2, effects: [{ type: "damage", amount: 4, hits: 4 }] });
     expect(C.cards["eclipse"]).toMatchObject({ cost: 3, keywords: ["exhaust"] });
-    expect(eff("eclipse")).toContain('"amount":30');
+    expect(eff("eclipse")).toContain('"amount":20');
     expect(C.cards["corte-dimensional"]!.costIf).toEqual({ if: { type: "hasStatus", who: "self", status: "arcaneCharge", min: 3 }, cost: 1 });
   });
 
@@ -304,10 +304,10 @@ describe("Carga Arcana", () => {
     expect(dmg(play(withStatus(hand(fresh(), ["descarga-arcana+"]), "player", "arcaneCharge", 3), 0, 0).events)[0]!.amount).toBe(10 + 4 * 3 + 3);
   });
 
-  it("Eclipse: 30 de dano mais 2 por Carga, perde toda a Carga e exaure", () => {
-    expect(dmg(play(hand(fresh(), ["eclipse"]), 0, 0).events)[0]!.amount).toBe(30);
+  it("Eclipse: 20 de dano mais 2 por Carga, perde toda a Carga e exaure", () => {
+    expect(dmg(play(hand(fresh(), ["eclipse"]), 0, 0).events)[0]!.amount).toBe(20);
     const r = play(withStatus(hand(fresh(), ["eclipse"]), "player", "arcaneCharge", 4), 0, 0);
-    expect(dmg(r.events)[0]!.amount).toBe(30 + 2 * 4 + 4);
+    expect(dmg(r.events)[0]!.amount).toBe(20 + 2 * 4 + 4);
     expect(charge(r.state)).toBe(0);
     expect(r.state.exhaustPile.map((c) => c.id)).toEqual(["eclipse"]);
   });

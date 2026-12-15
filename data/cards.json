@@ -3927,7 +3927,7 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 30,
+        "amount": 20,
         "scaleSelfStatus": {
           "status": "arcaneCharge",
           "mult": 2
@@ -3946,12 +3946,12 @@
       "exhaust"
     ],
     "character": "espadachim",
-    "description": "Cause 30 de dano, mais 2 por Carga Arcana. Perca toda a Carga. Exaurir.",
+    "description": "Cause 20 de dano, mais 2 por Carga Arcana. Perca toda a Carga. Exaurir.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
-          "amount": 36,
+          "amount": 24,
           "scaleSelfStatus": {
             "status": "arcaneCharge",
             "mult": 3
@@ -3965,7 +3965,7 @@
           "to": "self"
         }
       ],
-      "description": "Cause 36 de dano, mais 3 por Carga Arcana. Perca toda a Carga. Exaurir."
+      "description": "Cause 24 de dano, mais 3 por Carga Arcana. Perca toda a Carga. Exaurir."
     }
   },
   {

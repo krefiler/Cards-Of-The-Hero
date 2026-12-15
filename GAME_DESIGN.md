@@ -832,7 +832,7 @@ Legenda: C = comum, I = incomum, R = rara, P = poder. Custo entre parênteses. V
 | 24 | Aura Turquesa | Poder | I | 1 | No fim do turno, ganhe 1 de Carga Arcana. |
 | 25 | Corte Dimensional | Ataque | R | 2 | Cause 12 de dano a todos os inimigos. Custa 1 a menos com 3+ de Carga Arcana. |
 | 26 | Espada Viva | Poder | R | 2 | Sempre que jogar um ataque, ganhe 1 de Carga Arcana. |
-| 27 | Eclipse | Ataque | R | 3 | Cause 30 de dano, mais 2 por Carga Arcana. Perca toda a Carga. Exaurir. |
+| 27 | Eclipse | Ataque | R | 3 | Cause 20 de dano, mais 2 por Carga Arcana. Perca toda a Carga. Exaurir. (upgrade: 24, mais 3 por Carga) |
 | 28 | Concentração | Habilidade | C | 1 | Compre 2 cartas. Descarte 1. |
 | 29 | Contra-Ataque | Habilidade | I | 1 | Ganhe 8 de bloqueio. Quando for atacado neste turno, cause 4 de dano ao atacante. |
 | 30 | Foco de Batalha | Habilidade | I | 2 | Ganhe 14 de bloqueio. Combo 3+: ganhe 2 de Carga Arcana. |
@@ -854,7 +854,7 @@ Legenda: C = comum, I = incomum, R = rara, P = poder. Custo entre parênteses. V
 - Se o Combo sobe rápido demais com cartas de custo 0 (risco de loop de compra com Passo Lateral e Fôlego).
 - Se Sequência Perfeita e Tempestade de Aço quebram o equilíbrio do Ato 1.
 - Se a Carga Arcana compete bem com o Combo, ou se o jogador sempre escolhe um só arquétipo.
-- Custo e efeito de Eclipse (30+ de dano a 3 de energia).
+- Custo e efeito de Eclipse (20+ de dano a 3 de energia).
 - Retrato, ícone e arte das cartas: aguardando a entrega do ChatGPT.
 
 ## Rebalanceamento do Espadachim Arcano e da Bruxa Astral (4 de dezembro de 2026)
