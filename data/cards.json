@@ -5917,15 +5917,23 @@
       {
         "type": "applyStatus",
         "status": "slowToxin",
-        "amount": 3,
+        "amount": 1,
         "to": "self"
       }
     ],
     "character": "alquimista",
-    "description": "No fim do seu turno, aplique 3 Sublimação a todos os inimigos.",
+    "description": "No fim do seu turno, aplique 1 Sublimação a todos os inimigos.",
     "upgrade": {
       "cost": 0,
-      "description": "No fim do seu turno, aplique 3 Sublimação a todos os inimigos."
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "slowToxin",
+          "amount": 2,
+          "to": "self"
+        }
+      ],
+      "description": "No fim do seu turno, aplique 2 Sublimação a todos os inimigos."
     },
     "efeito": "aura_alquimica"
   },

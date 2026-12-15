@@ -1191,7 +1191,7 @@ Pesquisador itinerante que combina alquimia, poções, venenos e reações explo
 | 21 | Elixir de Ferro | Habilidade, incomum, 1 | Ganhe 10 de bloqueio. Poção. |
 | 22 | Transmutar | Habilidade, incomum, 0 | Adicione 1 Poção Ácida à mão. Ela custa 0 neste turno. Exaurir. |
 | 23 | Laboratório Ambulante | Poder, incomum, 1 | Sempre que Detonar, ganhe 8 de bloqueio. |
-| 24 | Toxina Lenta | Poder, incomum, 1 | No fim do seu turno, aplique 1 Veneno a todos os inimigos. |
+| 24 | Toxina Lenta | Poder, incomum, 1 | No fim do seu turno, aplique 1 Sublimação a todos os inimigos (upgrade: custo 0, aplica 2). |
 | 25 | Catalisador | Poder, rara, 3 | A primeira Poção de cada turno tem o efeito dobrado. |
 | 26 | Grande Explosão | Ataque, rara, 3 | Cause 20 de dano a todos. Gaste toda a Instabilidade: +4 de dano por ponto. Exaurir. |
 | 27 | Pedra Filosofal | Poder, rara, 2 | A Detonação acontece com 4 de Instabilidade e causa +5 de dano. |
