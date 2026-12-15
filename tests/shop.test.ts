@@ -514,7 +514,7 @@ describe("ouro persistente e poções entre combates", () => {
     const next = finishCombat(content, { ...run, position: pos, path: [pos], phase: "combat" }, { ...s, phase: "won", goldGained: 10 });
     expect(next.gold).toBe(99 + 10 + next.reward!.gold);
     expect(next.reward!.gold).toBeGreaterThanOrEqual(10);
-    expect(next.reward!.gold).toBeLessThanOrEqual(20);
+    expect(next.reward!.gold).toBeLessThanOrEqual(15);
   });
 
   it("derrota mantém o ouro ganho até ali, mas a run acaba", () => {

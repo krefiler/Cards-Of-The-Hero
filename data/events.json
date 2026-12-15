@@ -6,11 +6,11 @@
     "options": [
       {
         "text": "Pegar o ouro",
-        "description": "+80 de ouro e recebe Corrosão",
+        "description": "+60 de ouro e recebe Corrosão",
         "effects": [
           {
             "type": "gold",
-            "amount": 80
+            "amount": 60
           },
           {
             "type": "addCard",
@@ -205,7 +205,7 @@
       },
       {
         "text": "Roubar",
-        "description": "50% de chance de ganhar 70 de ouro, 50% de perder 12 de vida",
+        "description": "50% de chance de ganhar 60 de ouro, 50% de perder 12 de vida",
         "effects": [
           {
             "type": "chance",
@@ -213,7 +213,7 @@
             "then": [
               {
                 "type": "gold",
-                "amount": 70
+                "amount": 60
               }
             ],
             "else": [

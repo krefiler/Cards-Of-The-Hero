@@ -390,9 +390,9 @@ describe("dados dos atos 2 e 3", () => {
 
   it("recompensas de ouro por ato", () => {
     expect(C.acts.map((a) => a.gold)).toEqual([
-      { normal: [10, 20], elite: [25, 35], boss: [60, 80] },
-      { normal: [15, 25], elite: [30, 40], boss: [80, 100] },
-      { normal: [20, 30], elite: [35, 50], boss: [0, 0] },
+      { normal: [10, 15], elite: [22, 32], boss: [55, 75] },
+      { normal: [10, 16], elite: [25, 35], boss: [75, 95] },
+      { normal: [11, 17], elite: [25, 35], boss: [0, 0] },
     ]);
   });
 });
@@ -516,7 +516,7 @@ describe("passagem entre atos", () => {
 
   it("o ato 2 usa o ouro do ato 2 e o ato 3 o do ato 3 (combate e elite)", () => {
     const base = createRun(C, { seed: 4, character: "guerreiro" });
-    for (const [act, normal, elite] of [[2, [15, 25], [30, 40]], [3, [20, 30], [35, 50]]] as const) {
+    for (const [act, normal, elite] of [[2, [10, 16], [25, 35]], [3, [11, 17], [25, 35]]] as const) {
       const run = { ...base, act } as RunState;
       const seen = { normal: new Set<number>(), elite: new Set<number>() };
       for (let seed = 1; seed <= 60; seed++) {
@@ -539,12 +539,12 @@ describe("passagem entre atos", () => {
     }
   });
 
-  it("o chefe do ato 2 dá 80 a 100 de ouro, 3 cartas raras e leva ao ato 3 com mais 30% de cura", () => {
+  it("o chefe do ato 2 dá 75 a 95 de ouro, 3 cartas raras e leva ao ato 3 com mais 30% de cura", () => {
     let run = skipCard(winBoss(createRun(C, { seed: 5, character: "guerreiro" })));
     run = { ...run, hp: 30 };
     const done = winBoss(run, 30);
-    expect(done.reward!.gold).toBeGreaterThanOrEqual(80);
-    expect(done.reward!.gold).toBeLessThanOrEqual(100);
+    expect(done.reward!.gold).toBeGreaterThanOrEqual(75);
+    expect(done.reward!.gold).toBeLessThanOrEqual(95);
     expect(done.reward!.cards).toHaveLength(3);
     expect(done.reward!.cards.every((id) => C.cards[id]!.rarity === "rare")).toBe(true);
     expect(done.hp).toBe(30 + Math.floor(HP_GUERREIRO * 0.3));

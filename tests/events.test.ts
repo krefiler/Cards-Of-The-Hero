@@ -56,7 +56,7 @@ describe("os 8 eventos do documento", () => {
   const fx = (id: string, i: number) => content.events[id]!.options[i]!.effects;
 
   it("os efeitos de cada escolha seguem a tabela", () => {
-    expect(fx("estatua-dourada", 0)).toEqual([{ type: "gold", amount: 80 }, { type: "addCard", card: "corrosao" }]);
+    expect(fx("estatua-dourada", 0)).toEqual([{ type: "gold", amount: 60 }, { type: "addCard", card: "corrosao" }]);
     expect(fx("estatua-dourada", 1)).toEqual([]);
     expect(fx("fonte-misteriosa", 0)).toEqual([{ type: "heal", percent: 25 }, { type: "chance", p: 0.3, then: [{ type: "addCard", card: "pavor" }] }]);
     expect(fx("fonte-misteriosa", 1)).toEqual([{ type: "removeCard", count: 1 }]);
@@ -67,7 +67,7 @@ describe("os 8 eventos do documento", () => {
     expect(fx("forja-abandonada", 0)).toEqual([{ type: "loseHp", amount: 8 }, { type: "upgradeCard" }]);
     expect(fx("forja-abandonada", 1)).toEqual([{ type: "removeCard", count: 2 }, { type: "randomCard", rarity: "rare" }]);
     expect(fx("acampamento-de-goblins", 0)).toEqual([{ type: "fight", encounter: "dupla-de-goblins", gold: 40, extraCards: 1 }]);
-    expect(fx("acampamento-de-goblins", 1)).toEqual([{ type: "chance", p: 0.5, then: [{ type: "gold", amount: 70 }], else: [{ type: "loseHp", amount: 12 }] }]);
+    expect(fx("acampamento-de-goblins", 1)).toEqual([{ type: "chance", p: 0.5, then: [{ type: "gold", amount: 60 }], else: [{ type: "loseHp", amount: 12 }] }]);
     expect(fx("biblioteca-velha", 0)).toEqual([{ type: "addCard", card: "pavor" }, { type: "pickCard", count: 3 }]);
     expect(fx("biblioteca-velha", 1)).toEqual([{ type: "heal", percent: 20 }]);
     expect(fx("poco-dos-desejos", 0)).toEqual([{ type: "gold", amount: -30 }, { type: "potion" }]);
@@ -143,12 +143,12 @@ describe("sorteio dos eventos pela semente, sem repetir", () => {
 });
 
 describe("escolhas: Estátua Dourada, Fonte, Mercador", () => {
-  it("Estátua: pegar o ouro dá 80 de ouro e a maldição Corrosão", () => {
+  it("Estátua: pegar o ouro dá 60 de ouro e a maldição Corrosão", () => {
     const next = choose(atEvent("estatua-dourada"), 0);
-    expect(next.gold).toBe(99 + 80);
+    expect(next.gold).toBe(99 + 60);
     expect(names(next).filter((c) => c === "corrosao")).toHaveLength(1);
     expect(next.deck).toHaveLength(11);
-    expect(next.event!.log).toEqual(["Ganhou 80 de ouro.", "Recebeu Corrosão."]);
+    expect(next.event!.log).toEqual(["Ganhou 60 de ouro.", "Recebeu Corrosão."]);
     expect(next.event!.done).toBe(true);
   });
 
@@ -294,12 +294,12 @@ describe("escolhas: Altar, Forja, Goblins", () => {
     expect(finishCombat(content, run, { ...combat, phase: "lost" }).phase).toBe("dead");
   });
 
-  it("Goblins: roubar dá 70 de ouro ou custa 12 de vida (50% cada), sem nunca matar", () => {
+  it("Goblins: roubar dá 60 de ouro ou custa 12 de vida (50% cada), sem nunca matar", () => {
     let gold = 0, hurt = 0;
     for (let seed = 1; seed <= 200; seed++) {
       const next = choose(atEvent("acampamento-de-goblins", (r) => r, seed), 1);
       expect(next).toEqual(choose(atEvent("acampamento-de-goblins", (r) => r, seed), 1));
-      if (next.gold === 169) gold++;
+      if (next.gold === 159) gold++;
       else {
         expect(next.hp).toBe(HP_GUERREIRO - 12);
         hurt++;
@@ -442,7 +442,7 @@ describe("sala de tesouro", () => {
     expect(next.treasure).toEqual({ opened: false, gold: 0, relic: null });
   });
 
-  it("abrir: 80% de 40 a 60 de ouro, 20% de uma relíquia comum", () => {
+  it("abrir: 80% de 25 a 40 de ouro, 20% de uma relíquia comum", () => {
     let gold = 0, relic = 0;
     const N = 500;
     for (let seed = 1; seed <= N; seed++) {
@@ -460,8 +460,8 @@ describe("sala de tesouro", () => {
         expect(next.gold).toBe(99);
       } else {
         gold++;
-        expect(next.treasure!.gold).toBeGreaterThanOrEqual(40);
-        expect(next.treasure!.gold).toBeLessThanOrEqual(60);
+        expect(next.treasure!.gold).toBeGreaterThanOrEqual(25);
+        expect(next.treasure!.gold).toBeLessThanOrEqual(40);
         expect(next.gold).toBe(99 + next.treasure!.gold);
       }
     }
@@ -476,7 +476,7 @@ describe("sala de tesouro", () => {
     for (let seed = 1; seed <= 40; seed++) {
       const next = openChest(content, atChest(seed, (r) => ({ ...r, relics: [...r.relics, ...commons] })));
       expect(next.treasure!.relic).toBeNull();
-      expect(next.treasure!.gold).toBeGreaterThanOrEqual(40);
+      expect(next.treasure!.gold).toBeGreaterThanOrEqual(25);
     }
   });
 

@@ -56,7 +56,7 @@ describe("dados do Ato 1 conforme o documento", () => {
   });
 
   it("recompensas: ouro por tipo de sala e 30% de poção nas lutas comuns", () => {
-    expect(C.acts[0]!.gold).toEqual({ normal: [10, 20], elite: [25, 35], boss: [60, 80] });
+    expect(C.acts[0]!.gold).toEqual({ normal: [10, 15], elite: [22, 32], boss: [55, 75] });
     expect(C.run.potionChance).toEqual({ normal: 0.3, elite: 0.3, boss: 0 });
     expect(C.run.rarityWeights.boss).toEqual({ common: 0, uncommon: 0, rare: 100 });
     expect(C.run.rarityWeights.elite.rare).toBeGreaterThan(C.run.rarityWeights.normal.rare);

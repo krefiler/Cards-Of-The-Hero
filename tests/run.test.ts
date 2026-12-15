@@ -139,11 +139,11 @@ describe("recompensa por tipo de sala", () => {
   const rewardOf = (seed: number, type: MapNode["type"]) => won(inRoom(newRun(seed), type)).reward!;
   const seeds = Array.from({ length: 300 }, (_, i) => i + 1);
 
-  it("combate normal: 10 a 20 de ouro e 3 cartas distintas, nunca básicas, de estado ou melhoradas", () => {
+  it("combate normal: 10 a 15 de ouro e 3 cartas distintas, nunca básicas, de estado ou melhoradas", () => {
     for (const seed of seeds.slice(0, 100)) {
       const { gold, cards } = rewardOf(seed, "combat");
       expect(gold).toBeGreaterThanOrEqual(10);
-      expect(gold).toBeLessThanOrEqual(20);
+      expect(gold).toBeLessThanOrEqual(15);
       expect(cards).toHaveLength(3);
       expect(new Set(cards).size).toBe(3);
       for (const id of cards) {
@@ -155,23 +155,23 @@ describe("recompensa por tipo de sala", () => {
     }
   });
 
-  it("elite: 25 a 35 de ouro e mais chance de carta rara que o combate normal", () => {
+  it("elite: 22 a 32 de ouro e mais chance de carta rara que o combate normal", () => {
     let eliteRares = 0, normalRares = 0;
     for (const seed of seeds) {
       const e = rewardOf(seed, "elite");
-      expect(e.gold).toBeGreaterThanOrEqual(25);
-      expect(e.gold).toBeLessThanOrEqual(35);
+      expect(e.gold).toBeGreaterThanOrEqual(22);
+      expect(e.gold).toBeLessThanOrEqual(32);
       eliteRares += e.cards.filter((id) => content.cards[id]!.rarity === "rare").length;
       normalRares += rewardOf(seed, "combat").cards.filter((id) => content.cards[id]!.rarity === "rare").length;
     }
     expect(eliteRares).toBeGreaterThan(normalRares * 2);
   });
 
-  it("chefe: 60 a 80 de ouro, 3 cartas raras e nenhuma poção", () => {
+  it("chefe: 55 a 75 de ouro, 3 cartas raras e nenhuma poção", () => {
     for (const seed of seeds.slice(0, 100)) {
       const { gold, cards, potion } = rewardOf(seed, "boss");
-      expect(gold).toBeGreaterThanOrEqual(60);
-      expect(gold).toBeLessThanOrEqual(80);
+      expect(gold).toBeGreaterThanOrEqual(55);
+      expect(gold).toBeLessThanOrEqual(75);
       expect(cards).toHaveLength(3);
       expect(new Set(cards).size).toBe(3);
       expect(cards.every((id) => content.cards[id]!.rarity === "rare")).toBe(true);

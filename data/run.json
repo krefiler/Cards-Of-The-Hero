@@ -104,8 +104,8 @@
   "treasure": {
     "goldChance": 0.8,
     "gold": [
-      40,
-      60
+      25,
+      40
     ],
     "relicRarity": "common"
   }

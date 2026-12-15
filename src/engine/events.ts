@@ -324,7 +324,7 @@ export function leaveEvent(run: RunState): RunState {
 
 // ---------- Tesouro ----------
 
-/** Abre o baú: 60% ouro (40 a 60), 40% uma relíquia comum para pegar (ouro, se não sobrou nenhuma). */
+/** Abre o baú: 80% ouro (25 a 40), 20% uma relíquia comum para pegar (ouro, se não sobrou nenhuma). */
 export function openChest(content: Content, run: RunState): RunState {
   assertPhase(run, "treasure");
   if (run.treasure!.opened) throw new EngineError("O baú já foi aberto");

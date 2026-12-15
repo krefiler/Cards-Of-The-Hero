@@ -821,10 +821,10 @@ describe("tela de evento", () => {
     const app = newApp(4);
     toRoom(app, "event", "estatua-dourada");
     app.pointerDown(...at(eventOptionRect(0)));
-    expect(app.run.gold).toBe(99 + 80);
+    expect(app.run.gold).toBe(99 + 60);
     expect(app.run.deck.map((c) => c.id)).toContain("corrosao");
     expect(app.run.event!.done).toBe(true);
-    expect(app.run.event!.log).toEqual(["Ganhou 80 de ouro.", "Recebeu Corrosão."]);
+    expect(app.run.event!.log).toEqual(["Ganhou 60 de ouro.", "Recebeu Corrosão."]);
     app.pointerMove(...at(EVENT_CONTINUE));
     app.pointerDown(...at(EVENT_CONTINUE));
     expect(app.screen).toBe("map");
@@ -954,7 +954,7 @@ describe("tela de tesouro", () => {
     app.pointerDown(...at(TREASURE_CHEST));
     const t = app.run.treasure!;
     expect(t.opened).toBe(true);
-    expect(t.relic !== null || (t.gold >= 40 && t.gold <= 60)).toBe(true);
+    expect(t.relic !== null || (t.gold >= 25 && t.gold <= 40)).toBe(true);
     expect(app.run.gold).toBe(99 + t.gold);
     expect(app.infoLines()[0]).toContain("continuar");
     app.pointerDown(...at(TREASURE_BUTTON));

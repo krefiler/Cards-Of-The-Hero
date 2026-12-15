@@ -419,7 +419,7 @@ Proposta inicial para o primeiro ato, com inimigos originais. Vida e dano são p
 
 **Chefe: Rei Ogro (120 de vida).** Fase 1: ataca 14, ganha 8 de bloqueio, ataca 10 e aplica 1 Vulnerável, em ciclo. Fase 2, quando a vida cai abaixo de 50%: ganha 3 Força e passa a atacar 8 três vezes, depois 20 de dano forte a cada 3 turnos. A fase muda no meio do combate e o inimigo anuncia a nova intenção.
 
-**Recompensas.** Combate normal: 10 a 20 de ouro, 3 cartas, 30% de chance de poção. Elite: 25 a 35 de ouro, 3 cartas (com chance maior de rara) e a relíquia na etapa 6. Chefe: 60 a 80 de ouro, 3 cartas raras, e a run do ato termina.
+**Recompensas.** Combate normal: 10 a 15 de ouro, 3 cartas, 30% de chance de poção. Elite: 22 a 32 de ouro, 3 cartas (com chance maior de rara) e a relíquia na etapa 6. Chefe: 55 a 75 de ouro, 3 cartas raras, e a run do ato termina.
 
 **Status novos.** O motor precisa de Ritual (ganha Força por turno) e da carta de status Queimadura (injogável, causa 2 de dano se ficar na mão ao fim do turno).
 
@@ -474,7 +474,7 @@ O jogador começa a run com 99 de ouro. Os preços variam um pouco ao acaso, den
 
 Conteúdo original para a etapa 7. Os números são ponto de partida.
 
-**Salas novas no mapa.** Evento (?): a partir do andar 2, de 3 a 4 por mapa. Tesouro: a partir do andar 4, no máximo 1 por mapa. Quando o jogador abre um baú, 80% das vezes recebe de 40 a 60 de ouro e 20% das vezes uma relíquia comum.
+**Salas novas no mapa.** Evento (?): a partir do andar 2, de 3 a 4 por mapa. Tesouro: a partir do andar 4, no máximo 1 por mapa. Quando o jogador abre um baú, 80% das vezes recebe de 25 a 40 de ouro e 20% das vezes uma relíquia comum.
 
 **Cartas de maldição (3).** Entram no baralho pela vida e só saem removendo na loja ou por eventos.
 
@@ -488,12 +488,12 @@ Conteúdo original para a etapa 7. Os números são ponto de partida.
 
 | # | Evento | Escolhas |
 | --- | --- | --- |
-| 1 | Estátua Dourada | Pegar o ouro: +80 de ouro e recebe Corrosão. Deixar: nada acontece |
+| 1 | Estátua Dourada | Pegar o ouro: +60 de ouro e recebe Corrosão. Deixar: nada acontece |
 | 2 | Fonte Misteriosa | Beber: cura 25% da vida máxima, com 30% de chance de receber Pavor. Lavar o rosto: remove 1 carta à sua escolha. Ir embora |
 | 3 | Mercador Perdido | Comprar: perde 50 de ouro e ganha 1 carta incomum aleatória. Vender: remove 1 carta e ganha 40 de ouro. Recusar |
 | 4 | Altar Sombrio | Oferecer sangue: perde 10 de vida e ganha 1 relíquia comum. Oferecer uma carta: remove 1 carta e ganha 60 de ouro. Sair |
 | 5 | Forja Abandonada | Reforjar: perde 8 de vida e melhora 1 carta. Fundir: remove 2 cartas e ganha 1 carta rara aleatória. Sair |
-| 6 | Acampamento de Goblins | Lutar: combate da Dupla de Goblins, com 40 de ouro e 1 carta extra de recompensa. Roubar: 50% de chance de ganhar 70 de ouro, 50% de perder 12 de vida. Passar |
+| 6 | Acampamento de Goblins | Lutar: combate da Dupla de Goblins, com 40 de ouro e 1 carta extra de recompensa. Roubar: 50% de chance de ganhar 60 de ouro, 50% de perder 12 de vida. Passar |
 | 7 | Biblioteca Velha | Ler: escolhe 1 entre 3 cartas, mas recebe Pavor. Descansar: cura 20% da vida máxima. Sair |
 | 8 | Poço dos Desejos | Jogar 30 de ouro: ganha 1 poção. Jogar 70 de ouro: ganha 1 relíquia incomum. Sair |
 
@@ -534,7 +534,7 @@ Conteúdo original para a etapa 7. Os números são ponto de partida.
 
 **Chefe final: Dragão do Cume (300 de vida).** Fase 1: ataca 18, ganha 10 de bloqueio, sopra fogo e causa 10 de dano com 1 Queimadura na pilha, em ciclo. Fase 2, abaixo de 50%: ganha 4 Força e passa a atacar 12 três vezes, com um sopro de 25 de dano a cada 3 turnos. A fase 2 é anunciada antes de acontecer.
 
-**Recompensas por ato.** Ato 2: normal 15 a 25 de ouro, elite 30 a 40, chefe 80 a 100. Ato 3: normal 20 a 30, elite 35 a 50, chefe final sem ouro e com a tela de vitória.
+**Recompensas por ato.** Ato 2: normal 10 a 16 de ouro, elite 25 a 35, chefe 75 a 95. Ato 3: normal 11 a 17, elite 25 a 35, chefe final sem ouro e com a tela de vitória.
 
 **Para o motor.** Sala de evento com escolhas em dados (texto, custo, efeito), e as peças de efeito "perder vida", "remover carta", "ganhar carta aleatória por raridade", "ganhar relíquia" e "sorteio com chance". Cartas de maldição como tipo de carta. Invocação de inimigos durante o combate, para o Sacerdote da Cripta e o Senhor da Cripta. Cada ato é um conjunto de dados (inimigos, elites, chefe, eventos).
 
