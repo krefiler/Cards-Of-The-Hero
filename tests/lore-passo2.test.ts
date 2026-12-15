@@ -94,7 +94,7 @@ describe("perfis antigos mantêm o que já tinham", () => {
   });
   it("um perfil novo não ganha nada de graça", () => {
     const r = restoreProfile(makeProfileFile(createProfile()), content);
-    expect(PROFILE_VERSION).toBe(6);
+    expect(PROFILE_VERSION).toBe(7);
     expect(r.ok && r.profile.unlocked).toEqual([]);
     expect(lockedIds(content, createProfile())).toContain("guardiao");
   });

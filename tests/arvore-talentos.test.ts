@@ -27,15 +27,15 @@ describe("progressão: nível 25", () => {
     expect(talentPoints(C, nivel25(), NC)).toEqual({ earned: 25, spent: 0, free: 25 });
   });
 
-  it("a curva é crescente e lenta: uma vitória no A0 (~390 de XP) rende no máximo 2 níveis, e o total fecha em 6000", () => {
+  it("a curva é crescente e lenta: uma vitória no A0 (~390 de XP) rende no máximo 2 níveis, e o total fecha em 10500", () => {
     const xp = C.progression.levelXp;
     for (let i = 1; i < xp.length; i++) expect(xp[i]).toBeGreaterThanOrEqual(xp[i - 1]!);
     expect(xp[0]! + xp[1]! + xp[2]!).toBeGreaterThan(400);
-    expect(total).toBe(6000);
+    expect(total).toBe(10500);
   });
 
   it("o XP que passa do nível 25 vira Essência", () => {
-    const base = createRun(C, { seed: 1, character: NC });
+    const base = createRun(C, { seed: 1, character: NC, ascension: 7 });
     const run = { ...base, act: 2, path: Array.from({ length: 5 }, (_, i) => ({ floor: i + 1, index: 0 })), stats: { elites: 2, bosses: 1 } };
     const cheio = { ...createProfile(), xp: { [NC]: total } };
     const r = evaluateRunEnd(C, cheio, { run: { ...run, phase: "dead" }, won: false });

@@ -57,6 +57,19 @@ export function levelFromXp(content: Content, xp: number): number {
   return level;
 }
 
+/** Nível máximo que o XP leva o herói numa run da Ascensão dada (o nível máximo se não houver teto). */
+export function ascensionLevelCap(content: Content, ascension: number): number {
+  const lista = content.progression.ascensionLevelCap;
+  const max = maxLevel(content);
+  if (!lista || lista.length === 0) return max;
+  return Math.min(max, lista[Math.min(Math.max(0, ascension), lista.length - 1)]!);
+}
+
+/** XP total necessário para chegar ao início do nível dado. */
+export function xpToReachLevel(content: Content, level: number): number {
+  return content.progression.levelXp.slice(0, level).reduce((a, b) => a + b, 0);
+}
+
 export interface LevelProgress {
   level: number;
   /** XP já acumulado dentro do nível atual. */
@@ -325,6 +338,12 @@ export interface RunSummary {
   pointsGained: number;
   /** Essência a mais que a XP acima do nível máximo virou (0 antes de chegar lá). */
   essenceFromXp: number;
+  /** Nível máximo que o XP leva o herói nesta Ascensão; null quando não limita (o teto é o nível máximo). */
+  levelCap: number | null;
+  /** O teto da Ascensão foi atingido (ou já estava atingido) nesta run: o XP que passaria dele foi perdido. */
+  xpCapped: boolean;
+  /** XP que a run renderia e foi perdido por causa do teto. */
+  xpLost: number;
 }
 
 /**
@@ -336,10 +355,18 @@ export function settleRun(content: Content, profile: Profile, run: RunState, won
   const essence = run.balanced
     ? { floors: 0, elites: 0, bosses: 0, victory: 0, multiplier: 1, total: 0 }
     : essenceFor(content, run, won);
-  const xp = essence.total * content.progression.xpPerEssence;
-  const before = levelFromXp(content, characterXp(p, run.character));
+  const xpDaRun = essence.total * content.progression.xpPerEssence;
+  const xpAntes = characterXp(p, run.character);
+  const before = levelFromXp(content, xpAntes);
+  // Teto de nível da Ascensão jogada: o XP que passaria dele se perde (nada fica guardado) e quem já está no teto ou acima não ganha XP,
+  // mas nunca perde nível. Com o teto igual ao nível máximo não há corte (o excesso segue virando Essência, abaixo).
+  const teto = ascensionLevelCap(content, run.ascension);
+  const limitado = teto < maxLevel(content);
+  const xpNoTeto = xpToReachLevel(content, teto);
+  const xp = limitado ? Math.max(0, Math.min(xpDaRun, xpNoTeto - xpAntes)) : xpDaRun;
+  const xpCapped = limitado && !run.balanced && xpAntes + xpDaRun >= xpNoTeto;
   p.essence += essence.total;
-  p.xp[run.character] = characterXp(p, run.character) + xp;
+  p.xp[run.character] = xpAntes + xp;
   const after = levelFromXp(content, p.xp[run.character]!);
   // Depois do nível máximo a XP não rende mais pontos: a parte que passou do total do último nível vira Essência (na mesma proporção em que nasceu).
   const totalAteOMaximo = content.progression.levelXp.reduce((a, b) => a + b, 0);
@@ -351,6 +378,7 @@ export function settleRun(content: Content, profile: Profile, run: RunState, won
     summary: {
       character: run.character, won, balanced: run.balanced, ascension: run.ascension, floors: floorsCleared(content, run),
       elites: run.stats.elites, bosses: run.stats.bosses, essence, xp, levelBefore: before, levelAfter: after, pointsGained: after - before, essenceFromXp,
+      levelCap: limitado ? teto : null, xpCapped, xpLost: xpDaRun - xp,
     },
   };
 }

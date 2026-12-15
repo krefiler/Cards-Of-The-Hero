@@ -650,6 +650,11 @@ export interface ProgressionConfig {
   talentPointCap?: number;
   /** XP para ir do nível `n` ao `n+1` (índice 0 = do nível 1 ao 2). O nível máximo é o tamanho da lista + 1. */
   levelXp: number[];
+  /**
+   * Nível máximo que o XP leva o herói, por Ascensão da run jogada (índice = Ascensão; a última entrada vale para as seguintes).
+   * Sem a lista, não há teto. Um teto igual ao nível máximo não limita nada.
+   */
+  ascensionLevelCap?: number[];
   /** Os bônus de vida máxima somados não passam desta fração da vida inicial. */
   hpBonusCap: number;
   talents: TalentDef[];

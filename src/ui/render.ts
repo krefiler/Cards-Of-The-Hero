@@ -3837,6 +3837,7 @@ export class Renderer {
       text(ctx, "XP ganho", 72, 144, { color: C.snow });
       text(ctx, `${s.xp}`, 408, 144, { align: "right", color: C.lime });
     }
+    if (s.xpCapped) text(ctx, "O XP máximo para essa ascensão foi alcançado", W / 2, 154, { align: "center", color: C.gold, maxW: W - 24 });
     text(ctx, `Nível ${s.levelBefore} -> ${s.levelAfter}`, 72, 164, { color: s.levelAfter > s.levelBefore ? C.lime : C.mist });
     if (s.pointsGained > 0) {
       text(ctx, `+${s.pointsGained} Ponto${s.pointsGained > 1 ? "s" : ""} de Talento`, 408, 164, { align: "right", color: C.lime });

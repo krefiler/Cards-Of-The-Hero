@@ -1347,6 +1347,25 @@ Erudito das artes funerárias que domina a vida após a morte: evoca, comanda e 
 
 **Cartas melhoradas.** Regra provisória: +30% nos números (arredondando) e Poderes custando 1 a menos (mínimo 0). Cartas de Sangue melhoradas cobram 1 de vida a menos.
 
+### Níveis de 0 a 25, curva de XP e teto de nível por Ascensão
+
+Valem estas regras (elas substituem os números de nível e XP acima e na seção de progressão do herói; a curva e a tabela de tetos ficam em `data/progression.json`: `levelXp` e `ascensionLevelCap`).
+
+- **Níveis e pontos.** O herói vai do nível 0 ao 25 e cada nível dá 1 Ponto de Talento (25 no total). O perfil guarda o XP total do herói e o nível sai dele.
+- **Curva de XP.** O nível 1 custa 180 de XP e cada nível seguinte custa 20 a mais (180, 200, 220, … , 660 no nível 25): 10.500 de XP até o nível 25. A run rende XP = Essência × 2, e o multiplicador de Ascensão da Essência (1 + 0,1 × Ascensão) não mudou.
+- **Teto de nível por Ascensão.** O XP só leva o herói até um nível máximo que depende da Ascensão da run **jogada** (não da maior liberada). O jogador continua livre para escolher qualquer Ascensão liberada.
+
+| Ascensão | A0 | A1 | A2 | A3 | A4 | A5 | A6 | A7 | A8 |
+|---|---|---|---|---|---|---|---|---|---|
+| Nível máximo por XP | 3 | 6 | 9 | 13 | 16 | 19 | 22 | 25 | 25 |
+
+  - O XP que passaria do teto se perde, sem guardar nada: o herói fica exatamente no nível do teto, com 0 de XP dentro do nível. A Essência da run não é afetada.
+  - Herói que já está no teto ou acima (por exemplo, nível 20 jogando no A0) não ganha XP, mantém o nível e os talentos, e nunca perde nível.
+  - No A7 e no A8 o teto é o nível máximo (25); ali o XP além do nível 25 continua virando Essência, como antes.
+  - O Modo Equilibrado continua sem render XP nem aviso.
+- **Aviso.** No resumo da run aparece "O XP máximo para essa ascensão foi alcançado" quando o teto foi atingido ou já estava atingido naquela run (e o teto é menor que o nível máximo).
+- **Perfis antigos (versão 6 para 7).** A curva nova é mais cara, então o XP total guardado equivaleria a menos níveis. Ao carregar um perfil da versão 6 ou anterior, o XP de cada herói é convertido: ele mantém o nível que tinha na curva antiga (180 + 5 por nível, 6.000 no total) e a mesma fração já percorrida dentro do nível; no nível 25 fica em 10.500. Ninguém perde nível, ponto de talento ou Essência, e perfis acima do teto da Ascensão não são rebaixados.
+
 ### Necromante: como ficou no código
 
 - **Almas** (`state.almas`, só existe no Necromante; entra no save e no `estadoHash`): +1 quando um aliado morre ou é sacrificado (mais a Coleta de Almas), +2 quando um inimigo morre. "Almas X:" gasta X só se houver; sem Almas suficientes, a carta faz apenas o efeito base. "Gaste todas as Almas" zera o contador.

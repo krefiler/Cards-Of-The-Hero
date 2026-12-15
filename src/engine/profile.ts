@@ -7,7 +7,7 @@ import { adotarArvores, levelFromXp, settleRun, talentPoints, treeViolation, typ
 import type { RunState } from "./run";
 import type { CombatState, Content, UnlockCondition, UnlockDef } from "./types";
 
-export const PROFILE_VERSION = 6;
+export const PROFILE_VERSION = 7;
 /**
  * Marcos que passaram a bloquear heróis na versão 3. Quem tem um perfil mais antigo já podia jogar com todos eles,
  * então esses marcos entram como cumpridos ao carregar o perfil.
@@ -280,6 +280,7 @@ function migrateProfile(p: Record<string, unknown>, from: number, content?: Cont
   if (from < 4) base = migrarAscensaoPorHeroi(base, content);
   if (from < 5) base = migrarArvoresComRamo(base, content);
   if (from < 6) base = migrarNivelZeroA25(base, content);
+  if (from < 7) base = migrarCurvaDeXp(base, content);
   return base;
 }
 
@@ -304,9 +305,34 @@ function migrarNivelZeroA25(base: Record<string, unknown>, content?: Content): R
   for (const ch of Object.keys(talents)) {
     if (!isNumMap(talents[ch])) continue;
     const perfil = { xp: base["xp"] as Record<string, number>, talents } as unknown as Profile;
-    if (talentPoints(content, perfil, ch).free < 0) delete talents[ch];
+    // O XP deste perfil está na curva da versão 6 (a conversão para a curva atual vem depois, na versão 7).
+    const naCurvaV6 = { ...content, progression: { ...content.progression, levelXp: CURVA_DE_XP_V6 } };
+    if (talentPoints(naCurvaV6, perfil, ch).free < 0) delete talents[ch];
   }
   return { ...base, talents };
+}
+
+/** XP para ir de cada nível ao seguinte até a versão 6: 180 no primeiro, +5 por nível (25 níveis, 6.000 no total). */
+const CURVA_DE_XP_V6: number[] = Array.from({ length: 25 }, (_, i) => 180 + 5 * i);
+
+/**
+ * Versão 7: a curva de XP ficou mais íngreme (180 no primeiro nível, +20 por nível: 10.500 no total). O perfil guarda o XP total e o nível sai
+ * dele, então sem conversão todo herói perderia níveis. Cada herói mantém o nível que tinha na curva antiga e a mesma fração do nível já
+ * percorrida; no nível máximo fica exatamente no total da curva nova. Nunca reduz o nível nem mexe nos talentos (os pontos são o nível).
+ */
+function migrarCurvaDeXp(base: Record<string, unknown>, content?: Content): Record<string, unknown> {
+  if (!isNumMap(base["xp"]) || !content) return base;
+  const nova = content.progression.levelXp;
+  if (nova.length !== CURVA_DE_XP_V6.length) return base;
+  const xp: Record<string, number> = {};
+  for (const [ch, total] of Object.entries(base["xp"] as Record<string, number>)) {
+    let nivel = 0;
+    let resto = total;
+    while (nivel < CURVA_DE_XP_V6.length && resto >= CURVA_DE_XP_V6[nivel]!) resto -= CURVA_DE_XP_V6[nivel++]!;
+    const ate = nova.slice(0, nivel).reduce((a, b) => a + b, 0);
+    xp[ch] = nivel >= nova.length ? ate : ate + Math.floor((resto * nova[nivel]!) / CURVA_DE_XP_V6[nivel]!);
+  }
+  return { ...base, xp };
 }
 
 /**
@@ -348,7 +374,7 @@ export function restoreProfile(text: string, content?: Content): ProfileRestore 
   }
   const d = data as { format?: unknown; version?: unknown; profile?: unknown };
   if (typeof d !== "object" || d === null || d.format !== PROFILE_FORMAT) return { ok: false, reason: "invalid", message: "Isto não é um perfil do jogo" };
-  if (d.version !== PROFILE_VERSION && d.version !== 5 && d.version !== 4 && d.version !== 3 && d.version !== 2 && d.version !== 1) {
+  if (d.version !== PROFILE_VERSION && d.version !== 6 && d.version !== 5 && d.version !== 4 && d.version !== 3 && d.version !== 2 && d.version !== 1) {
     return { ok: false, reason: "version", message: `O perfil é da versão ${String(d.version)} e o jogo usa a ${PROFILE_VERSION}. Ele não foi alterado` };
   }
   if (!isObj(d.profile)) return { ok: false, reason: "invalid", message: "O perfil salvo está corrompido" };

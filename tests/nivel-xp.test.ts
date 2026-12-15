@@ -37,10 +37,10 @@ describe("níveis de 0 a 25", () => {
 
   it("o XP que passa do nível 25 vira Essência (só a parte que passou)", () => {
     const quase = { ...createProfile(), xp: { [H]: total - 100 } };
-    const r = settleRun(C, quase, vitoria(), true);
+    const r = settleRun(C, quase, vitoria(7), true);
     expect(r.summary.levelAfter).toBe(25);
     expect(r.summary.essenceFromXp).toBe(Math.floor((r.summary.xp - 100) / C.progression.xpPerEssence));
-    const cheio = settleRun(C, { ...createProfile(), xp: { [H]: total } }, vitoria(), true);
+    const cheio = settleRun(C, { ...createProfile(), xp: { [H]: total } }, vitoria(7), true);
     expect(cheio.summary.essenceFromXp).toBe(Math.floor(cheio.summary.xp / C.progression.xpPerEssence));
     expect(cheio.summary.pointsGained).toBe(0);
     expect(settleRun(C, createProfile(), vitoria(), true).summary.essenceFromXp).toBe(0);
