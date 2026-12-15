@@ -1,6 +1,7 @@
 // Modelo de visão: o que a tela mostra *agora*. Ele é atualizado evento por evento,
 // na velocidade da animação, e nunca decide nada: só espelha o que o motor já decidiu.
 import { volatilAtivo } from "./lua";
+import { statusNameEm } from "./text";
 import { SPRITES_INIMIGOS } from "../render/catalogo";
 import {
   NOMES_DAS_FASES, STATUSES, keepsBlockAmong, type CardInstance, type CombatEvent, type CombatState, type Content, type EntityRef, type FonteDeDano, type Statuses,
@@ -299,7 +300,7 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
       else statuses[ev.status] = ev.total;
       // Inimigo atordoado ou congelado: o turno dele passa sem "enemyAction", mas o bloqueio dele some do mesmo jeito.
       if ((ev.status === "stunned" || ev.status === "frozen") && ev.total === 0 && ev.target !== "player" && !keepsBlockAmong(statuses)) entity(view, ev.target).block = 0;
-      const name = STATUSES[ev.status]?.name ?? ev.status;
+      const name = statusNameEm(ev.status, ev.target !== "player");
       const debuff = STATUSES[ev.status]?.debuff ?? false;
       const positive = ev.amount > 0;
       return {

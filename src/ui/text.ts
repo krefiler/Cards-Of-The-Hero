@@ -50,7 +50,7 @@ export function cardSummary(def: CardDef): string[] {
     // (Efeito condicional: veja a descrição da carta.)
     if (e.type === "damage") {
       const hits = (e.hits ?? 1) > 1 ? `x${e.hits}` : "";
-      if (e.scaleTargetStatus) lines.push(`dano=${statusName(e.scaleTargetStatus.status)} x${e.scaleTargetStatus.mult}`);
+      if (e.scaleTargetStatus) lines.push(`dano=${statusNameEm(e.scaleTargetStatus.status, true)} x${e.scaleTargetStatus.mult}`);
       else if (e.perCombo) lines.push(`${e.perCombo} dano/Combo${hits ? ` ${hits}` : ""}`);
       else if (e.perCardPlayed) lines.push(`${e.perCardPlayed} dano/carta`);
       else if (e.perInstability) lines.push(`${e.amount}+${e.perInstability}/Instab. dano`);
@@ -79,9 +79,9 @@ export function cardSummary(def: CardDef): string[] {
     else if (e.type === "addCard") lines.push(`+${e.count} ${cardNameOf(e.card)}`);
     else if (e.type === "heal") lines.push(e.percent !== undefined ? `cura ${e.percent}%${mark}` : e.perSoul !== undefined ? `cura ${e.perSoul}/Alma` : `cura ${e.amount}${mark}`);
     else if (e.type === "gainGold") lines.push(`+${e.amount} ouro`);
-    else if (e.type === "applyStatus") lines.push(`${statusName(e.status)} ${e.amount}${e.to === "allEnemies" ? " em todos" : e.to === "otherEnemies" ? " nos outros" : e.to === "randomEnemy" ? " aleat." : ""}${mark}`);
+    else if (e.type === "applyStatus") lines.push(`${statusNameEm(e.status, e.to !== "self")} ${e.amount}${e.to === "allEnemies" ? " em todos" : e.to === "otherEnemies" ? " nos outros" : e.to === "randomEnemy" ? " aleat." : ""}${mark}`);
     else if (e.type === "removeStatus") lines.push(`limpa ${e.statuses.map(statusName).join("/")}`);
-    else if (e.type === "doubleStatus") lines.push(`dobra ${statusName(e.status)}`);
+    else if (e.type === "doubleStatus") lines.push(`dobra ${statusNameEm(e.status, true)}`);
     else if (e.type === "discard") lines.push(`descarte ${e.count}`);
     else if (e.type === "advancePhase") lines.push(e.times && e.times > 1 ? `Avança ${e.times} fases` : "Avança a fase");
     else if (e.type === "summonAlly") lines.push(`Invoca ${e.count && e.count > 1 ? `${e.count} ` : ""}${ALIADO_CURTO[e.ally] ?? e.ally}${e.hp ? ` +${e.hp} vida` : ""}`);
@@ -105,7 +105,7 @@ export function cardSummary(def: CardDef): string[] {
     if (faseCond) {
       // O que o efeito faz só nessa fase (soma ao valor base): "Ming: +4 bloq".
       const repetido = e.type === "applyStatus" && def.effects.some((x) => x !== e && x.type === "applyStatus" && x.status === e.status);
-      const novas = lines.splice(antes).map((l) => (e.type === "applyStatus" && repetido ? `${statusName(e.status)} +${e.amount}` : e.type !== "damage" && /^\d/.test(l) ? `+${l}` : l));
+      const novas = lines.splice(antes).map((l) => (e.type === "applyStatus" && repetido ? `${statusNameEm(e.status, e.to !== "self")} +${e.amount}` : e.type !== "damage" && /^\d/.test(l) ? `+${l}` : l));
       lines.push(...novas.map((l) => `${ROTULO_CURTO[faseCond]}: ${l}`));
     }
   }
@@ -120,7 +120,7 @@ const VEZES: Record<number, string> = { 2: "Duas vezes", 3: "Três vezes", 4: "Q
 function fraseDoEfeito(e: Effect): string {
   if (e.type === "damage" && !e.scaleTargetStatus && !e.perCombo && !e.perCardPlayed && !e.perInstability && !e.perAlly && !e.perSoul && !e.perAllyAttack && !e.perUltimoDano && !e.scaleSelfStatus && !e.scaleBlock) return `cause ${e.amount} de dano`;
   if (e.type === "block" && !e.per) return `ganhe ${e.amount} de bloqueio`;
-  if (e.type === "applyStatus" && !e.to) return `aplique ${e.amount} ${statusName(e.status)}`;
+  if (e.type === "applyStatus" && !e.to) return `aplique ${e.amount} ${statusNameEm(e.status, true)}`;
   return cardSummary({ effects: [e] } as CardDef).join(", ");
 }
 
