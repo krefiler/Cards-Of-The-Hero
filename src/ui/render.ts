@@ -646,6 +646,8 @@ export class Renderer {
     this.floats = [];
     this.shakes.clear();
     this.lunges.clear();
+    this.cartasPiscando.clear(); // o relógio do combate novo volta a zero: um tremor antigo tremeria a carta de mesmo uid
+    this.zoomT.clear();
     this.fantasmas = [];
     this.aliadoAnims.clear();
     this.aliadoPedidos.clear();
@@ -667,6 +669,7 @@ export class Renderer {
   private forgetCardsOutsideHand(): void {
     const inHand = new Set(this.game.view.hand.map((c) => c.uid));
     for (const uid of this.cardPos.keys()) if (!inHand.has(uid)) this.cardPos.delete(uid);
+    for (const uid of this.cartasPiscando.keys()) if (!inHand.has(uid)) this.cartasPiscando.delete(uid);
   }
 
   // ---------- Efeitos vindos dos eventos ----------
@@ -2614,8 +2617,10 @@ export class Renderer {
       const lado = i === foco || afasta === 0 ? 0 : Math.sign(i - foco) * afasta;
       // Carta que vai causar o efeito dela no fim do turno: treme por ~0,5 s antes de o dano entrar.
       const piscou = this.cartasPiscando.get(card.uid);
-      const tremor = piscou !== undefined && game.time - piscou < 520 ? Math.round(Math.sin((game.time - piscou) / 28) * 2) : 0;
-      if (piscou !== undefined && game.time - piscou >= 520) this.cartasPiscando.delete(card.uid);
+      // Início no futuro = marca de outro combate (o relógio voltou): vale como vencida.
+      const tremendo = piscou !== undefined && game.time >= piscou && game.time - piscou < 520;
+      const tremor = tremendo ? Math.round(Math.sin((game.time - piscou!) / 28) * 2) : 0;
+      if (piscou !== undefined && !tremendo) this.cartasPiscando.delete(card.uid);
       const base: Rect = { x: p.x + lado + tremor, y: p.y - (tremor !== 0 ? 2 : 0), w: HAND_CARD_W, h: HAND_CARD_H };
       if (t <= 0) {
         this.cartaNaMao(def, Math.round(base.x), Math.round(base.y), o);
