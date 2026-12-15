@@ -533,7 +533,7 @@ export interface Content {
   ascension: AscensionLevel[];
   /** Marcos de desbloqueio (condição + recompensa). */
   unlocks: UnlockDef[];
-  /** Essência, nível, talentos e Santuário do Herói (melhorias entre runs). */
+  /** XP, nível, talentos e Santuário do Herói (melhorias entre runs). */
   progression: ProgressionConfig;
 }
 
@@ -628,11 +628,9 @@ export interface WorkshopDef {
   id: string;
   name: string;
   description: string;
-  /** Essência por nível (o tamanho da lista é o nível máximo). Hoje só dá o nível máximo: os níveis saem dos marcos em `unlocks`. */
-  costs: number[];
   effects: Modifier[];
-  /** Marco que libera cada nível (na ordem; o nível vale quantos marcos do item já foram cumpridos). */
-  unlocks?: WorkshopUnlock[];
+  /** Marco que libera cada nível (na ordem; o nível vale quantos marcos do item já foram cumpridos). Um marco por nível: o tamanho da lista é o nível máximo. */
+  unlocks: WorkshopUnlock[];
 }
 
 /** Marco do Santuário: a condição (as mesmas dos desbloqueios) e, se houver, o herói que precisa cumpri-la. */
@@ -643,9 +641,8 @@ export interface WorkshopUnlock {
 }
 
 export interface ProgressionConfig {
-  essence: { perFloor: number; perElite: number; perBoss: number; victory: number; perAscension: number };
-  /** XP ganho por ponto de Essência. */
-  xpPerEssence: number;
+  /** XP de uma run: pontos por andar vencido, elite, chefe e pela vitória; `perAscension` é o acréscimo por nível de Ascensão (1 + perAscension × Ascensão); o total desce até um múltiplo de `round`. */
+  runXp: { perFloor: number; perElite: number; perBoss: number; victory: number; perAscension: number; round: number };
   /** Teto de Pontos de Talento das árvores (25: os pontos podem ir para 1, 2 ou 3 ramos), alcançado no nível máximo. */
   talentPointCap?: number;
   /** XP para ir do nível `n` ao `n+1` (índice 0 = do nível 1 ao 2). O nível máximo é o tamanho da lista + 1. */

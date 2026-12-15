@@ -8,7 +8,7 @@ import { spawn } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { content as realContent } from "../data";
 import {
-  activeModifiers, buyTalent, lockedIds, essenceFor, combatOptions, createProfile, createRun, finishCombat, levelFromXp, talentPoints, talentsOf, treeBlock, treeOf,
+  activeModifiers, buyTalent, lockedIds, runXpFor, combatOptions, createProfile, createRun, finishCombat, levelFromXp, talentPoints, talentsOf, treeBlock, treeOf,
   type Content, type UnlockCondition, type Profile, type RunState,
 } from "../engine";
 import { botStep, runBotCombat } from "./bot";
@@ -78,9 +78,7 @@ export function perfilDeProgressao(content: Content, character: string, perfil: 
   for (const w of content.progression.workshop) {
     // Santuário por marcos: o "máximo" (quem tenta o A8 pela 1ª vez) tem os marcos até A7; "tresQuartos" (antes do A6), até A5; a "metade" (antes do A4), até A3.
     // Marcos de nível valem se o nível do perfil chega lá; os sem Ascensão (runs, chefes) contam como cumpridos.
-    const niveis = w.unlocks
-      ? w.unlocks.filter((m) => marcoAte(m.condition, perfil === "maximo" ? 7 : perfil === "tresQuartos" ? 5 : perfil === "metade" ? 3 : 1, nivel)  /* "quarto" e "médio": marcos até A1 */).length
-      : perfil === "maximo" || perfil === "tresQuartos" ? w.costs.length : Math.floor(w.costs.length / 2);
+    const niveis = w.unlocks.filter((m) => marcoAte(m.condition, perfil === "maximo" ? 7 : perfil === "tresQuartos" ? 5 : perfil === "metade" ? 3 : 1, nivel)  /* "quarto" e "médio": marcos até A1 */).length;
     if (niveis > 0) guardado.workshop[w.id] = niveis;
   }
   return guardado;
@@ -106,8 +104,8 @@ export interface Contagens {
   travadas?: number; pocoesPegas: number; pocoesUsadas: Record<string, number>; pocoesSobraram: number;
   ouroGasto: number; melhoradas: number; baralho: number; reliquias: number;
   nivelMedioNoFim: number; ms: number;
-  /** Essência total das runs (a média por run sai daqui: ela calibra a curva de XP). */
-  essencia?: number;
+  /** XP total das runs (a média por run sai daqui: ela calibra a curva de XP). */
+  xpDasRuns?: number;
   /** Por ato (2 e 3): dano do herói nos inimigos do chefe, turnos e lutas contra o chefe. */
   chefe?: Record<string, { dano: number; turnos: number; lutas: number }>;
 }
@@ -174,7 +172,7 @@ export function simular(
       const k = ultimaLuta ? `${ultimaLuta.ato}:${ultimaLuta.tipo}` : "0:?";
       c.mortes[k] = (c.mortes[k] ?? 0) + 1;
     }
-    c.essencia = (c.essencia ?? 0) + essenceFor(content, run, run.phase === "won").total;
+    c.xpDasRuns = (c.xpDasRuns ?? 0) + runXpFor(content, run, run.phase === "won").total;
     c.pocoesSobraram += run.potions.length;
     c.melhoradas += run.deck.filter((x) => x.id.endsWith("+")).length;
     c.baralho += run.deck.length;
@@ -291,7 +289,7 @@ const grupoDe = (t: { effects: { type: string }[] }) => GRUPO_DO_TALENTO[t.effec
 
 function perfilDaPeca(content: Content, heroi: string, peca: Peca): Profile {
   const p = createProfile();
-  if (peca.tipo === "workshop") p.workshop[peca.id] = content.progression.workshop.find((w) => w.id === peca.id)!.costs.length;
+  if (peca.tipo === "workshop") p.workshop[peca.id] = content.progression.workshop.find((w) => w.id === peca.id)!.unlocks.length;
   if (peca.tipo === "grupo") {
     for (const t of talentsOf(content, heroi)) if (grupoDe(t) === peca.grupo) (p.talents[heroi] ??= {})[t.id] = t.costs.length;
   }

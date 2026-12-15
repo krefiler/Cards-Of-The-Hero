@@ -57,8 +57,7 @@ describe("XP com teto de nível por Ascensão", () => {
     expect(r.profile.xp[H]).toBe(xpAte(3)); // nada guardado além do teto
     expect(r.summary).toMatchObject({ levelAfter: 3, levelCap: 3, xpCapped: true });
     expect(r.summary.xpLost).toBeGreaterThan(0);
-    expect(r.summary.essenceFromXp).toBe(0); // o excedente se perde: não vira Essência
-    expect(r.profile.essence).toBe(r.summary.essence.total); // a Essência da run continua valendo
+    expect(r.summary.xpLost).toBe(r.summary.runXp.total - 100); // o excedente se perde: não vira nada
   });
 
   it("já no teto: não ganha XP, mantém o nível e avisa", () => {
@@ -66,8 +65,8 @@ describe("XP com teto de nível por Ascensão", () => {
     expect(r.summary.xp).toBe(0);
     expect(r.profile.xp[H]).toBe(xpAte(3));
     expect(r.summary).toMatchObject({ levelBefore: 3, levelAfter: 3, pointsGained: 0, xpCapped: true });
-    expect(r.summary.xpLost).toBeGreaterThan(0);
-    expect(r.profile.essence).toBe(r.summary.essence.total);
+    expect(r.summary.xpLost).toBe(r.summary.runXp.total);
+    expect(r.profile).not.toHaveProperty("essence");
   });
 
   it("acima do teto (herói nível 20 no A0): não ganha XP e nunca perde nível", () => {
@@ -98,14 +97,15 @@ describe("XP com teto de nível por Ascensão", () => {
     });
   });
 
-  it("A7 e A8 chegam ao nível 25; o excesso ali segue virando Essência (sem teto abaixo do máximo)", () => {
+  it("A7 e A8 chegam ao nível 25; o excesso ali também se perde, mas sem o aviso do teto (não há teto abaixo do máximo)", () => {
     for (const a of [7, 8]) {
       const r = settleRun(C, perfilCom(xpAte(25) - 100), vitoria(a), true);
       expect(r.summary.levelAfter).toBe(25);
       expect(r.summary.levelCap).toBeNull();
       expect(r.summary.xpCapped).toBe(false);
-      expect(r.summary.xpLost).toBe(0);
-      expect(r.summary.essenceFromXp).toBe(Math.floor((r.summary.xp - 100) / C.progression.xpPerEssence));
+      expect(r.summary.xp).toBe(100); // só cabe o que falta para o nível 25
+      expect(r.summary.xpLost).toBe(r.summary.runXp.total - 100);
+      expect(r.profile.xp[H]).toBe(xpAte(25));
     }
   });
 
@@ -172,9 +172,9 @@ describe("perfil da versão 6 (curva de XP antiga: 180 + 5 por nível)", () => {
     return JSON.stringify({ ...JSON.parse(makeProfileFile(p)), version: 6 });
   };
 
-  it("a versão do perfil subiu para 7", () => {
-    expect(PROFILE_VERSION).toBe(7);
-    expect(JSON.parse(makeProfileFile(createProfile())).version).toBe(7);
+  it("a versão do perfil é a atual (8, sem Essência)", () => {
+    expect(PROFILE_VERSION).toBe(8);
+    expect(JSON.parse(makeProfileFile(createProfile())).version).toBe(8);
   });
 
   it("ninguém perde nível: cada herói mantém o nível da curva antiga, em qualquer ponto do nível", () => {
@@ -198,12 +198,12 @@ describe("perfil da versão 6 (curva de XP antiga: 180 + 5 por nível)", () => {
     expect(r.profile.xp["c"]).toBe(0);
   });
 
-  it("a fração percorrida do nível é mantida, e talentos e Essência não mudam", () => {
+  it("a fração percorrida do nível é mantida, e os talentos não mudam (a Essência antiga é descartada)", () => {
     const meio = antiga(5) + 102; // 102 de 205 no nível 5 -> 6 da curva antiga
     const p = createProfile();
     p.xp["elfa"] = meio;
     p.talents["elfa"] = { "el-pele-de-floresta": 2 };
-    p.essence = 77;
+    (p as unknown as Record<string, unknown>)["essence"] = 77; // o campo antigo existia nos perfis até a versão 7
     p.arvores = ["elfa"];
     const r = restoreProfile(JSON.stringify({ ...JSON.parse(makeProfileFile(p)), version: 6 }), C);
     expect(r.ok).toBe(true);
@@ -211,11 +211,11 @@ describe("perfil da versão 6 (curva de XP antiga: 180 + 5 por nível)", () => {
     const dentro = r.profile.xp["elfa"]! - xpAte(5);
     expect(dentro).toBe(Math.floor((102 * C.progression.levelXp[5]!) / 205));
     expect(r.profile.talents["elfa"]).toEqual({ "el-pele-de-floresta": 2 });
-    expect(r.profile.essence).toBe(77);
+    expect(r.profile).not.toHaveProperty("essence");
     expect(implausibleProfile(C, r.profile)).toBeNull();
   });
 
-  it("um perfil já na versão 7 não é convertido de novo", () => {
+  it("um perfil já na versão atual não é convertido de novo", () => {
     const p = perfilCom(xpAte(10) + 40);
     const r = restoreProfile(makeProfileFile(p), C);
     expect(r.ok && r.profile.xp[H]).toBe(xpAte(10) + 40);

@@ -241,14 +241,14 @@ export interface RawContent {
   ascension?: AscensionLevel[];
   /** Marcos de desbloqueio (opcional: sem ele nada é bloqueado). */
   unlocks?: UnlockDef[];
-  /** Essência, nível, talentos e Santuário do Herói (opcional: sem ela não há melhorias entre runs). */
+  /** XP, nível, talentos e Santuário do Herói (opcional: sem ela não há melhorias entre runs). */
   progression?: ProgressionConfig;
 }
 
-/** Sem dados de progressão: nada rende Essência nem XP, e não há talentos nem Santuário do Herói. */
+/** Sem dados de progressão: nada rende XP, e não há talentos nem Santuário do Herói. */
 export const NO_PROGRESSION: ProgressionConfig = {
-  essence: { perFloor: 0, perElite: 0, perBoss: 0, victory: 0, perAscension: 0 },
-  xpPerEssence: 0, levelXp: [], hpBonusCap: 0.3, talents: [], workshop: [],
+  runXp: { perFloor: 0, perElite: 0, perBoss: 0, victory: 0, perAscension: 0, round: 1 },
+  levelXp: [], hpBonusCap: 0.3, talents: [], workshop: [],
 };
 
 /** Valida os dados e monta o índice por id. Falha cedo com mensagem clara. */
@@ -665,8 +665,7 @@ export const UNLOCK_HOOK_OF: Record<UnlockCondition["type"], UnlockDef["hook"]> 
 
 function validateWorkshopUnlocks(content: Content): void {
   for (const w of content.progression.workshop) {
-    if (!w.unlocks) continue;
-    check(w.unlocks.length === w.costs.length, `melhoria ${w.id}: precisa de 1 marco por nível (${w.costs.length})`);
+    check(Array.isArray(w.unlocks) && w.unlocks.length > 0, `melhoria ${w.id}: precisa de pelo menos 1 marco (1 por nível)`);
     for (const m of w.unlocks) {
       check(m.condition.type in UNLOCK_HOOK_OF, `melhoria ${w.id}: condição desconhecida ${m.condition.type}`);
       check(!m.character || !!content.characters[m.character], `melhoria ${w.id}: herói desconhecido ${m.character}`);
@@ -827,9 +826,8 @@ function validateTrees(content: Content): void {
 
 function validateProgression(content: Content): void {
   const p = content.progression;
-  const e = p.essence;
-  for (const [k, v] of Object.entries(e)) check(typeof v === "number" && v >= 0, `progressão: essence.${k} inválido`);
-  check(p.xpPerEssence >= 0, "progressão: xpPerEssence inválido");
+  for (const [k, v] of Object.entries(p.runXp)) check(typeof v === "number" && v >= 0, `progressão: runXp.${k} inválido`);
+  check(Number.isInteger(p.runXp.round) && p.runXp.round >= 1, "progressão: runXp.round deve ser um inteiro >= 1");
   check(p.hpBonusCap >= 0 && p.hpBonusCap <= 1, "progressão: hpBonusCap deve ficar entre 0 e 1");
   check(p.levelXp.every((n, i) => isInt(n) && n > 0 && (i === 0 || n >= p.levelXp[i - 1]!)), "progressão: levelXp deve ser inteiros > 0 e não decrescentes");
   check(
@@ -838,12 +836,12 @@ function validateProgression(content: Content): void {
   );
   check(p.talentPointCap === undefined || p.levelXp.length === p.talentPointCap, "progressão: levelXp deve ter uma entrada por nível até o teto de pontos (nível = pontos)");
   const ids = new Set<string>();
-  const entry = (kind: string, def: { id: string; name: string; description: string; costs: number[]; effects: Modifier[] }) => {
+  const entry = (kind: string, def: { id: string; name: string; description: string; costs?: number[]; effects: Modifier[] }) => {
     const where = `${kind} ${def.id}`;
     check(!ids.has(`${kind}:${def.id}`), `${kind} duplicado: ${def.id}`);
     ids.add(`${kind}:${def.id}`);
     check(def.name && def.description, `${where}: precisa de name e description`);
-    check(def.costs.length > 0 && def.costs.every((c) => isInt(c) && c > 0), `${where}: costs deve ter inteiros > 0`);
+    if (def.costs) check(def.costs.length > 0 && def.costs.every((c) => isInt(c) && c > 0), `${where}: costs deve ter inteiros > 0`);
     check(def.effects.length > 0, `${where}: sem efeitos`);
     for (const m of def.effects) validateModifier(content, m, where);
   };

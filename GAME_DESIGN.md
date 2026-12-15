@@ -694,21 +694,21 @@ A Elfa tem 72 de vida e a mecânica própria **Marca**: marcar o alvo faz os ata
 
 ## Melhorias entre runs (etapa 11)
 
-Objetivo: o jogador sente que evolui mesmo quando perde, sem tornar o jogo fácil demais. Três peças: **Essência** (moeda), **nível do personagem** e **Santuário do Herói** (melhorias compartilhadas). Os bônus são pequenos de propósito, e o jogo tem um **Modo Equilibrado** que ignora todos eles.
+Objetivo: o jogador sente que evolui mesmo quando perde, sem tornar o jogo fácil demais. Três peças: o **XP da run**, o **nível do personagem** e o **Santuário do Herói** (melhorias compartilhadas, liberadas por marcos). Não existe moeda: a antiga Essência foi removida. Os bônus são pequenos de propósito, e o jogo tem um **Modo Equilibrado** que ignora todos eles.
 
-**Essência (moeda).** Ganha ao fim de toda run, vencida ou não.
+**XP da run.** Ganho ao fim de toda run, vencida ou não, e calculado direto (os valores abaixo são os mesmos de quando existia a Essência, que valia metade do XP). Ficam em `data/progression.json`, em `runXp`.
 
-| Origem | Essência |
+| Origem | XP |
 | --- | --- |
-| Cada andar vencido | 2 |
-| Cada elite derrotado | 5 |
-| Cada chefe derrotado | 20 |
-| Vitória da run | +40 |
+| Cada andar vencido | 4 |
+| Cada elite derrotado | 10 |
+| Cada chefe derrotado | 40 |
+| Vitória da run | +80 |
 | Multiplicador de Ascensão | ×(1 + 0,1 × nível de Ascensão) |
 
-Derrota paga o mesmo, sem o bônus de vitória. Assim até uma run ruim rende progresso.
+O total arredonda para baixo até um número par (`runXp.round` = 2), e o XP da run é sempre par. Derrota paga o mesmo, sem o bônus de vitória. Assim até uma run ruim rende progresso.
 
-**Nível do personagem.** Cada personagem tem o seu nível, de 1 a 10, que sobe com XP. A run rende XP igual à Essência ganha × 2. XP necessário para o próximo nível: 100, 160, 220, 280, 340, 400, 460, 520, 580. Cada nível dá 1 **Ponto de Talento** para gastar na árvore do personagem.
+**Nível do personagem.** Cada personagem tem o seu nível, de 1 a 10, que sobe com XP. XP necessário para o próximo nível: 100, 160, 220, 280, 340, 400, 460, 520, 580. Cada nível dá 1 **Ponto de Talento** para gastar na árvore do personagem.
 
 **Árvore de talentos (por personagem).** 6 talentos, cada um com 1 a 2 níveis. Os bônus aplicam no início da run ou do combate.
 
@@ -745,25 +745,25 @@ Derrota paga o mesmo, sem o bônus de vitória. Assim até uma run ruim rende pr
 | Bruxa Astral | Órbita Inicial | A primeira vez em cada combate que uma carta avança a fase, compra 1 carta (o avanço do início do turno não conta) |
 | Bruxa Astral | Herança Cósmica | Escolhe 1 entre 3 cartas incomuns no início da run |
 
-**Santuário do Herói (compartilhada, comprada com Essência).** Vale para todos os personagens.
+**Santuário do Herói (compartilhada, liberada por marcos).** Vale para todos os personagens. Nada se compra e não há reset: cada nível é liberado por um marco e o nível máximo da melhoria é o número de marcos dela (`unlocks` em `data/progression.json`).
 
-| Melhoria | Níveis | Efeito por nível | Custo (Essência) |
+| Melhoria | Níveis | Efeito por nível | Marcos (um por nível, na ordem) |
 | --- | --- | --- | --- |
-| Bolsa de Viagem | 3 | +10 de ouro inicial | 40, 80, 120 |
-| Corpo Forte | 3 | +2 de vida máxima | 60, 120, 180 |
-| Bolso Extra | 1 | +1 espaço de poção | 250 |
-| Acampamento Melhor | 2 | A fogueira cura +5% | 100, 200 |
-| Mercador Amigo | 3 | Preços da loja −5% | 80, 160, 240 |
-| Olho para Raridades | 2 | +3% de chance de carta rara nas recompensas | 120, 240 |
-| Segunda Chance | 1 | Uma vez por run, ao chegar a 0 de vida, volta com 10% | 600 |
+| Bolsa de Viagem | 3 | +10 de ouro inicial | Nível 6 com qualquer herói; vencer em A4 com 3 heróis diferentes; vencer em A5 com 5 heróis diferentes |
+| Corpo Forte | 3 | +2 de vida máxima | Nível 16 com qualquer herói; vencer em A5 com 3 heróis diferentes; vencer em A7 com 6 heróis diferentes |
+| Bolso Extra | 1 | +1 espaço de poção | Vencer em A6 com 4 heróis diferentes |
+| Acampamento Melhor | 2 | A fogueira cura +5% | Vencer em A4 com 2 heróis diferentes; vencer em A6 com 5 heróis diferentes |
+| Mercador Amigo | 3 | Preços da loja −5% | Derrotar o chefe do ato 1 com 3 heróis diferentes; vencer em A4 com 3 heróis diferentes; vencer em A6 com 6 heróis diferentes |
+| Olho para Raridades | 2 | +3% de chance de carta rara nas recompensas | Vencer em A4 com 2 heróis diferentes; vencer em A5 com o Necromante |
+| Segunda Chance | 1 | Uma vez por run, ao chegar a 0 de vida, volta com 10% | Vencer em A8 com 3 heróis diferentes |
 
 **Limites para não quebrar o jogo.** A soma de todos os bônus de vida não passa de 20% da vida inicial. Não há melhoria que dê energia ou compra de cartas fixa para sempre. A Ascensão aumenta a dificuldade na mesma medida em que o jogador evolui.
 
-**Modo Equilibrado.** Opção na tela de nova run que ignora nível, talentos e Santuário do Herói e começa todo mundo igual. Runs desse modo não dão Essência nem XP, mas contam para os Feitos do Herói (desbloqueios de conteúdo). A tela de nova run mostra um aviso quando o modo está ligado.
+**Modo Equilibrado.** Opção na tela de nova run que ignora nível, talentos e Santuário do Herói e começa todo mundo igual. Runs desse modo não dão XP, mas contam para os Feitos do Herói (desbloqueios de conteúdo). A tela de nova run mostra um aviso quando o modo está ligado.
 
-**Telas novas.** Resumo da run (Essência e XP ganhos, subida de nível), árvore de talentos, Santuário do Herói e a tela de personagem, com nível, XP e talentos ativos.
+**Telas novas.** Resumo da run (XP da run por origem, XP ganho, subida de nível e o aviso do teto de Ascensão), árvore de talentos, Santuário do Herói e a tela de personagem, com nível, XP e talentos ativos.
 
-**Para o motor.** O perfil (etapa 9) guarda Essência, XP, nível e talentos por personagem e os níveis do Santuário do Herói. Cada melhoria é um dado (id, custo, efeito) aplicado como modificador na criação da run, pelo mesmo ponto de entrada da Ascensão. O Modo Equilibrado apenas não aplica essa lista.
+**Para o motor.** O perfil (etapa 9) guarda o XP, o nível e os talentos por personagem e os níveis do Santuário do Herói (sem moeda). Cada melhoria é um dado (id, marcos, efeito) aplicado como modificador na criação da run, pelo mesmo ponto de entrada da Ascensão. O Modo Equilibrado apenas não aplica essa lista.
 
 ## Espadachim Arcano (4ª classe, etapa 12)
 
@@ -1352,19 +1352,20 @@ Erudito das artes funerárias que domina a vida após a morte: evoca, comanda e 
 Valem estas regras (elas substituem os números de nível e XP acima e na seção de progressão do herói; a curva e a tabela de tetos ficam em `data/progression.json`: `levelXp` e `ascensionLevelCap`).
 
 - **Níveis e pontos.** O herói vai do nível 0 ao 25 e cada nível dá 1 Ponto de Talento (25 no total). O perfil guarda o XP total do herói e o nível sai dele.
-- **Curva de XP.** O nível 1 custa 180 de XP e cada nível seguinte custa 20 a mais (180, 200, 220, … , 660 no nível 25): 10.500 de XP até o nível 25. A run rende XP = Essência × 2, e o multiplicador de Ascensão da Essência (1 + 0,1 × Ascensão) não mudou.
+- **Curva de XP.** O nível 1 custa 180 de XP e cada nível seguinte custa 20 a mais (180, 200, 220, … , 660 no nível 25): 10.500 de XP até o nível 25. O XP da run (tabela acima) e o multiplicador de Ascensão (1 + 0,1 × Ascensão) não mudaram.
 - **Teto de nível por Ascensão.** O XP só leva o herói até um nível máximo que depende da Ascensão da run **jogada** (não da maior liberada). O jogador continua livre para escolher qualquer Ascensão liberada.
 
 | Ascensão | A0 | A1 | A2 | A3 | A4 | A5 | A6 | A7 | A8 |
 |---|---|---|---|---|---|---|---|---|---|
 | Nível máximo por XP | 3 | 6 | 9 | 13 | 16 | 19 | 22 | 25 | 25 |
 
-  - O XP que passaria do teto se perde, sem guardar nada: o herói fica exatamente no nível do teto, com 0 de XP dentro do nível. A Essência da run não é afetada.
+  - O XP que passaria do teto se perde, sem guardar nada: o herói fica exatamente no nível do teto, com 0 de XP dentro do nível.
   - Herói que já está no teto ou acima (por exemplo, nível 20 jogando no A0) não ganha XP, mantém o nível e os talentos, e nunca perde nível.
-  - No A7 e no A8 o teto é o nível máximo (25); ali o XP além do nível 25 continua virando Essência, como antes.
+  - No A7 e no A8 o teto é o nível máximo (25) e não há aviso; o XP além do nível 25 é descartado ali e em qualquer Ascensão (não vira moeda nenhuma: a Essência foi removida).
   - O Modo Equilibrado continua sem render XP nem aviso.
 - **Aviso.** No resumo da run aparece "O XP máximo para essa ascensão foi alcançado" quando o teto foi atingido ou já estava atingido naquela run (e o teto é menor que o nível máximo).
-- **Perfis antigos (versão 6 para 7).** A curva nova é mais cara, então o XP total guardado equivaleria a menos níveis. Ao carregar um perfil da versão 6 ou anterior, o XP de cada herói é convertido: ele mantém o nível que tinha na curva antiga (180 + 5 por nível, 6.000 no total) e a mesma fração já percorrida dentro do nível; no nível 25 fica em 10.500. Ninguém perde nível, ponto de talento ou Essência, e perfis acima do teto da Ascensão não são rebaixados.
+- **Perfis antigos (versão 6 para 7).** A curva nova é mais cara, então o XP total guardado equivaleria a menos níveis. Ao carregar um perfil da versão 6 ou anterior, o XP de cada herói é convertido: ele mantém o nível que tinha na curva antiga (180 + 5 por nível, 6.000 no total) e a mesma fração já percorrida dentro do nível; no nível 25 fica em 10.500. Ninguém perde nível ou ponto de talento, e perfis acima do teto da Ascensão não são rebaixados.
+- **Perfis antigos (versão 7 para 8).** O perfil deixa de guardar Essência: ao carregar um perfil da versão 7 ou anterior, o campo é descartado. XP, níveis, talentos e níveis do Santuário não mudam.
 
 ### Necromante: como ficou no código
 
@@ -1380,7 +1381,7 @@ Valem estas regras (elas substituem os números de nível e XP acima e na seçã
 
 ## Árvores de talentos (sistema novo)
 
-**Regras.** Nível máximo 30 (29 Pontos de Talento, 1 por nível acima do 1º). Curva de XP: primeiros níveis rápidos, nível 30 em cerca de 50 a 60 runs do personagem. Depois do 30 os pontos param e a XP extra vira Essência. Cada personagem tem um **tronco** e **3 ramos** de **7 andares**. Custos por andar: 1 a 3 custam 1 ponto, 4 a 6 custam 2, o andar 7 (talento final) custa 3; 12 por ramo. O andar 1 é fixo; do 2 ao 6 o jogador escolhe 1 entre 2 (pegar um bloqueia o outro); para comprar um andar é preciso ter o anterior do mesmo ramo. **Só 1 talento final pode ser comprado** entre os 3 ramos. A árvore inteira custa 40 pontos (tronco 4 + 3×12), então no nível 30 o jogador fecha 1 ramo, quase todo o segundo e a parte barata do terceiro. Refazer a árvore é grátis no Santuário. Números provisórios: os talentos devem ser mais escolhas e variações que força bruta; a força no nível 30 fica pouco acima da antiga no nível 10. Personagens ainda sem árvore nova mantêm os 6 talentos antigos até receberem a sua.
+**Regras.** Nível máximo 30 (29 Pontos de Talento, 1 por nível acima do 1º). Curva de XP: primeiros níveis rápidos, nível 30 em cerca de 50 a 60 runs do personagem. Depois do 30 os pontos param e a XP extra é descartada. Cada personagem tem um **tronco** e **3 ramos** de **7 andares**. Custos por andar: 1 a 3 custam 1 ponto, 4 a 6 custam 2, o andar 7 (talento final) custa 3; 12 por ramo. O andar 1 é fixo; do 2 ao 6 o jogador escolhe 1 entre 2 (pegar um bloqueia o outro); para comprar um andar é preciso ter o anterior do mesmo ramo. **Só 1 talento final pode ser comprado** entre os 3 ramos. A árvore inteira custa 40 pontos (tronco 4 + 3×12), então no nível 30 o jogador fecha 1 ramo, quase todo o segundo e a parte barata do terceiro. Refazer a árvore é grátis no Santuário. Números provisórios: os talentos devem ser mais escolhas e variações que força bruta; a força no nível 30 fica pouco acima da antiga no nível 10. Personagens ainda sem árvore nova mantêm os 6 talentos antigos até receberem a sua.
 
 ### Necromante
 

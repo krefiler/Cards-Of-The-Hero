@@ -1,12 +1,12 @@
 {
-  "essence": {
-    "perFloor": 2,
-    "perElite": 5,
-    "perBoss": 20,
-    "victory": 40,
-    "perAscension": 0.1
+  "runXp": {
+    "perFloor": 4,
+    "perElite": 10,
+    "perBoss": 40,
+    "victory": 80,
+    "perAscension": 0.1,
+    "round": 2
   },
-  "xpPerEssence": 2,
   "levelXp": [
     180,
     200,
@@ -6699,11 +6699,6 @@
       "id": "bolsa-de-viagem",
       "name": "Bolsa de Viagem",
       "description": "+10 de ouro inicial por nível.",
-      "costs": [
-        40,
-        80,
-        120
-      ],
       "effects": [
         {
           "type": "gold",
@@ -6740,11 +6735,6 @@
       "id": "corpo-forte",
       "name": "Corpo Forte",
       "description": "+2 de vida máxima por nível.",
-      "costs": [
-        60,
-        120,
-        180
-      ],
       "effects": [
         {
           "type": "maxHp",
@@ -6781,9 +6771,6 @@
       "id": "bolso-extra",
       "name": "Bolso Extra",
       "description": "+1 espaço de poção.",
-      "costs": [
-        250
-      ],
       "effects": [
         {
           "type": "potionSlots",
@@ -6805,10 +6792,6 @@
       "id": "acampamento-melhor",
       "name": "Acampamento Melhor",
       "description": "A fogueira cura +5% por nível.",
-      "costs": [
-        100,
-        200
-      ],
       "effects": [
         {
           "type": "campfireHeal",
@@ -6838,11 +6821,6 @@
       "id": "mercador-amigo",
       "name": "Mercador Amigo",
       "description": "Preços da loja −5% por nível.",
-      "costs": [
-        80,
-        160,
-        240
-      ],
       "effects": [
         {
           "type": "shopDiscount",
@@ -6880,10 +6858,6 @@
       "id": "olho-para-raridades",
       "name": "Olho para Raridades",
       "description": "+3% de chance de carta rara nas recompensas por nível.",
-      "costs": [
-        120,
-        240
-      ],
       "effects": [
         {
           "type": "rareChance",
@@ -6913,9 +6887,6 @@
       "id": "segunda-chance",
       "name": "Segunda Chance",
       "description": "Uma vez por run, ao chegar a 0 de vida, volta com 10% da vida máxima.",
-      "costs": [
-        600
-      ],
       "effects": [
         {
           "type": "revive",
@@ -7198,5 +7169,15 @@
     }
   ],
   "talentPointCap": 25,
-  "ascensionLevelCap": [3, 6, 9, 13, 16, 19, 22, 25, 25]
+  "ascensionLevelCap": [
+    3,
+    6,
+    9,
+    13,
+    16,
+    19,
+    22,
+    25,
+    25
+  ]
 }

@@ -3,11 +3,11 @@
 // `evaluateCombatEnd` (fim de cada combate) e `evaluateRunEnd` (fim da run). Não há condição de desbloqueio em nenhum outro lugar.
 import { UNLOCK_HOOK_OF } from "./content";
 import { sign, verify } from "./integrity";
-import { adotarArvores, levelFromXp, settleRun, talentPoints, treeViolation, type RunSummary } from "./progression";
+import { adotarArvores, levelFromXp, settleRun, talentPoints, treeViolation, workshopMaxLevel, type RunSummary } from "./progression";
 import type { RunState } from "./run";
 import type { CombatState, Content, UnlockCondition, UnlockDef } from "./types";
 
-export const PROFILE_VERSION = 7;
+export const PROFILE_VERSION = 8;
 /**
  * Marcos que passaram a bloquear heróis na versão 3. Quem tem um perfil mais antigo já podia jogar com todos eles,
  * então esses marcos entram como cumpridos ao carregar o perfil.
@@ -34,8 +34,6 @@ export interface Profile {
   unlocked: string[];
   /** Maior nível de Ascensão liberado por personagem (0 ou ausente: nenhum). */
   ascension: Record<string, number>;
-  /** Essência: a moeda do Santuário do Herói. */
-  essence: number;
   /** XP total por personagem (o nível sai daí). */
   xp: Record<string, number>;
   /** Níveis comprados na árvore de talentos, por personagem. */
@@ -81,7 +79,7 @@ export function comEncerrarTurnoAuto(profile: Profile, ligado: boolean): Profile
 }
 
 export function createProfile(): Profile {
-  return { runs: 0, wins: {}, best: {}, unlocked: [], ascension: {}, essence: 0, xp: {}, talents: {}, workshop: {} };
+  return { runs: 0, wins: {}, best: {}, unlocked: [], ascension: {}, xp: {}, talents: {}, workshop: {} };
 }
 
 /** Perfil com tudo liberado (marcos cumpridos e Ascensão máxima): para testes e para quem quer jogar sem bloqueios. */
@@ -136,7 +134,7 @@ export interface UnlockResult {
 }
 
 export interface RunEndResult extends UnlockResult {
-  /** Essência, XP e nível da run que acabou. */
+  /** XP e nível da run que acabou. */
   summary: RunSummary;
 }
 
@@ -193,7 +191,7 @@ function award(content: Content, profile: Profile, run: RunState, hook: UnlockDe
       p.ascension[run.character] = Math.max(p.ascension[run.character] ?? 0, u.reward.level);
     }
   }
-  // Santuário: cada nível de melhoria é liberado por um marco; o nível sobe para quantos marcos dela já foram cumpridos (o que foi comprado com Essência antes continua).
+  // Santuário: cada nível de melhoria é liberado por um marco; o nível sobe para quantos marcos dela já foram cumpridos (o que já estava liberado continua).
   const santuario: string[] = [];
   for (const w of content.progression.workshop) {
     (w.unlocks ?? []).forEach((m, i) => {
@@ -221,7 +219,7 @@ export function evaluateCombatEnd(content: Content, profile: Profile, info: Comb
  */
 export function evaluateRunEnd(content: Content, profile: Profile, info: RunEndInfo): RunEndResult {
   const { run, won } = info;
-  // Essência e XP primeiro (o Modo Equilibrado não rende nada), depois as estatísticas e os marcos.
+  // XP primeiro (o Modo Equilibrado não rende nada), depois as estatísticas e os marcos.
   const settled = settleRun(content, profile, run, won);
   const p: Profile = settled.profile;
   p.runs += 1;
@@ -269,7 +267,7 @@ const isNumMap = (v: unknown): v is Record<string, number> =>
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** Perfis da versão 1 (sem Essência, XP, talentos e Santuário do Herói) ganham esses campos vazios: nada do que já tinham se perde. */
+/** Perfis da versão 1 (sem XP, talentos e Santuário do Herói) ganham esses campos vazios: nada do que já tinham se perde. */
 function migrateProfile(p: Record<string, unknown>, from: number, content?: Content): Record<string, unknown> {
   let base = from === 1 ? { ...createProfile(), ...p } : p;
   if (from < 3) {
@@ -281,12 +279,13 @@ function migrateProfile(p: Record<string, unknown>, from: number, content?: Cont
   if (from < 5) base = migrarArvoresComRamo(base, content);
   if (from < 6) base = migrarNivelZeroA25(base, content);
   if (from < 7) base = migrarCurvaDeXp(base, content);
+  if (from < 8) base = migrarSemEssencia(base);
   return base;
 }
 
 /**
  * Versão 5: as árvores ficaram mais caras e só aceitam 1 ramo completo + 1 suporte, com teto menor. Todos os talentos dos heróis com
- * árvore são devolvidos (os pontos saem do nível, que não muda). O Santuário comprado com Essência continua do jogador.
+ * árvore são devolvidos (os pontos saem do nível, que não muda). O nível do Santuário que o jogador já tinha continua.
  */
 function migrarArvoresComRamo(base: Record<string, unknown>, content?: Content): Record<string, unknown> {
   if (!isObj(base["talents"]) || !content) return base;
@@ -336,6 +335,15 @@ function migrarCurvaDeXp(base: Record<string, unknown>, content?: Content): Reco
 }
 
 /**
+ * Versão 8: a Essência deixou de existir (o Santuário é liberado só por marcos e o XP da run é calculado direto). O campo `essence` do perfil
+ * antigo é descartado; XP, níveis, talentos e níveis do Santuário ficam exatamente como estavam.
+ */
+function migrarSemEssencia(base: Record<string, unknown>): Record<string, unknown> {
+  const { essence: _essencia, ...resto } = base;
+  return resto;
+}
+
+/**
  * Versão 4: a Ascensão passou a subir por herói (vencer no A0 libera o A1 daquele herói) e as relíquias fortes passaram a ser liberadas
  * por vitórias em Ascensão. O perfil antigo guarda o melhor resultado de cada herói, então o que ele já conquistou é recalculado daí:
  * cada herói que venceu no nível N fica com o N+1 liberado, e os marcos de vitória em Ascensão que esse histórico já cumpre entram como cumpridos.
@@ -374,11 +382,11 @@ export function restoreProfile(text: string, content?: Content): ProfileRestore 
   }
   const d = data as { format?: unknown; version?: unknown; profile?: unknown };
   if (typeof d !== "object" || d === null || d.format !== PROFILE_FORMAT) return { ok: false, reason: "invalid", message: "Isto não é um perfil do jogo" };
-  if (d.version !== PROFILE_VERSION && d.version !== 6 && d.version !== 5 && d.version !== 4 && d.version !== 3 && d.version !== 2 && d.version !== 1) {
+  if (d.version !== PROFILE_VERSION && d.version !== 7 && d.version !== 6 && d.version !== 5 && d.version !== 4 && d.version !== 3 && d.version !== 2 && d.version !== 1) {
     return { ok: false, reason: "version", message: `O perfil é da versão ${String(d.version)} e o jogo usa a ${PROFILE_VERSION}. Ele não foi alterado` };
   }
   if (!isObj(d.profile)) return { ok: false, reason: "invalid", message: "O perfil salvo está corrompido" };
-  // O perfil da versão 2 é assinado: editar a Essência, o XP ou os talentos à mão quebra a assinatura.
+  // O perfil da versão 2 é assinado: editar o XP ou os talentos à mão quebra a assinatura.
   if (typeof d.version === "number" && d.version >= 2 && !verify(JSON.stringify(d.profile), (d as { sig?: unknown }).sig)) {
     return { ok: false, reason: "tampered", message: "O perfil foi alterado fora do jogo e não pôde ser carregado" };
   }
@@ -386,7 +394,7 @@ export function restoreProfile(text: string, content?: Content): ProfileRestore 
   const talentsOk = isObj(p.talents) && Object.values(p.talents).every(isNumMap);
   if (!Number.isInteger(p.runs) || !isNumMap(p.wins) || !isNumMap(p.ascension) || !Array.isArray(p.unlocked)
     || !(p.unlocked as unknown[]).every((x) => typeof x === "string") || !isObj(p.best)
-    || !Number.isInteger(p.essence) || !isNumMap(p.xp) || !talentsOk || !isNumMap(p.workshop)
+    || !isNumMap(p.xp) || !talentsOk || !isNumMap(p.workshop)
     || (p.arvores !== undefined && !(Array.isArray(p.arvores) && (p.arvores as unknown[]).every((x) => typeof x === "string")))
     || (p.epilogosVistos !== undefined && !(isObj(p.epilogosVistos) && Object.values(p.epilogosVistos).every((v) => Array.isArray(v) && v.every((n) => Number.isInteger(n)))))
     || (p.eventosVistos !== undefined && !(Array.isArray(p.eventosVistos) && (p.eventosVistos as unknown[]).every((x) => typeof x === "string")))
@@ -406,11 +414,11 @@ export function restoreProfile(text: string, content?: Content): ProfileRestore 
 
 /** Confere o perfil com o que se alcança jogando: nada negativo, níveis dentro do máximo, pontos de talento que existem. */
 export function implausibleProfile(content: Content, p: Profile): string | null {
-  const nums = [p.runs, p.essence, ...Object.values(p.wins), ...Object.values(p.xp), ...Object.values(p.ascension), ...Object.values(p.workshop)];
+  const nums = [p.runs, ...Object.values(p.wins), ...Object.values(p.xp), ...Object.values(p.ascension), ...Object.values(p.workshop)];
   if (nums.some((n) => n < 0)) return "valor negativo";
   if (Object.values(p.ascension).some((n) => n > content.ascension.length)) return "Ascensão acima do último nível";
   if (p.unlocked.some((id) => !content.unlocks.some((u) => u.id === id))) return "marco que não existe";
-  for (const w of content.progression.workshop) if ((p.workshop[w.id] ?? 0) > w.costs.length) return `${w.name} acima do nível máximo`;
+  for (const w of content.progression.workshop) if ((p.workshop[w.id] ?? 0) > workshopMaxLevel(w)) return `${w.name} acima do nível máximo`;
   for (const id of Object.keys(p.workshop)) if (!content.progression.workshop.some((w) => w.id === id)) return "melhoria que não existe";
   for (const [ch, levels] of Object.entries(p.talents)) {
     if (!content.characters[ch]) return "personagem que não existe";

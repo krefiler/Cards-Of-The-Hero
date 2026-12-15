@@ -686,7 +686,7 @@ export const MENU_FRASE: Rect = { x: 142, y: 200, w: 190, h: 56 };
 export const TITULO_HEROI_X = 95, TITULO_HEROI_PES = 246;
 
 
-/** Botão de resetar, no alto das telas de talentos e do Santuário do Herói. */
+/** Botão de resetar, no alto da tela de talentos. */
 export const RESET_BUTTON: Rect = { x: 284, y: 4, w: 104, h: 14 };
 
 /** Linha `index` das listas de desbloqueios e do Santuário do Herói, com a rolagem `scroll` (em pixels) já descontada. */

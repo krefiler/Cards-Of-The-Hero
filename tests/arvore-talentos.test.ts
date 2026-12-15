@@ -34,18 +34,20 @@ describe("progressão: nível 25", () => {
     expect(total).toBe(10500);
   });
 
-  it("o XP que passa do nível 25 vira Essência", () => {
+  it("o XP que passa do nível 25 é descartado", () => {
     const base = createRun(C, { seed: 1, character: NC, ascension: 7 });
     const run = { ...base, act: 2, path: Array.from({ length: 5 }, (_, i) => ({ floor: i + 1, index: 0 })), stats: { elites: 2, bosses: 1 } };
     const cheio = { ...createProfile(), xp: { [NC]: total } };
     const r = evaluateRunEnd(C, cheio, { run: { ...run, phase: "dead" }, won: false });
-    expect(r.summary.essenceFromXp).toBe(Math.floor(r.summary.xp / C.progression.xpPerEssence));
-    expect(r.profile.essence).toBe(r.summary.essence.total + r.summary.essenceFromXp);
+    expect(r.summary.xp).toBe(0);
+    expect(r.profile.xp[NC]).toBe(total);
+    expect(r.profile).not.toHaveProperty("essence");
     const parcial = { ...createProfile(), xp: { [NC]: total - 10 } };
     const p = evaluateRunEnd(C, parcial, { run: { ...run, phase: "dead" }, won: false });
-    expect(p.summary.essenceFromXp).toBe(Math.floor((p.summary.xp - 10) / C.progression.xpPerEssence));
+    expect(p.summary.xp).toBe(10);
+    expect(p.profile.xp[NC]).toBe(total);
     const novo = evaluateRunEnd(C, createProfile(), { run: { ...run, phase: "dead" }, won: false });
-    expect(novo.summary.essenceFromXp).toBe(0);
+    expect(novo.summary.xp).toBe(novo.summary.runXp.total);
   });
 });
 
@@ -134,10 +136,9 @@ describe("árvore: regras", () => {
     let p = sobe(nivel25(), "ossario", 5);
     p = compra(p, "pele-palida", ramo("ossario", 6));
     expect(talentPoints(C, p, NC).spent).toBeGreaterThan(0);
-    const essencia = p.essence;
     p = resetTalents(C, p, NC);
     expect(talentPoints(C, p, NC)).toEqual({ earned: 25, spent: 0, free: 25 });
-    expect(p.essence).toBe(essencia); // não custa nada
+    expect(p).not.toHaveProperty("essence"); // não custa nada
     expect(() => compra(p, ramo("sangue", 1), ramo("sangue", 2))).not.toThrow();
     expect(treeViolation(C, compra(p, ramo("sangue", 1)), NC)).toBeNull();
   });

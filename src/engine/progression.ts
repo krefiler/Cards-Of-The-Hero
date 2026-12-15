@@ -1,4 +1,4 @@
-// Melhorias entre runs: Essência, XP, nível por personagem, Pontos de Talento, árvore de talentos e Santuário do Herói.
+// Melhorias entre runs: XP, nível por personagem, Pontos de Talento, árvore de talentos e Santuário do Herói.
 // Tudo é função pura sobre o perfil e os dados (`content.progression`); nenhum talento ou melhoria é citado no código.
 import { EngineError } from "./context";
 import { scaleModifier } from "./modifiers";
@@ -6,7 +6,7 @@ import type { Profile } from "./profile";
 import type { RunState } from "./run";
 import type { Content, Modifier, TalentDef, TalentTreeDef, WorkshopDef } from "./types";
 
-// ---------- Essência e XP de uma run ----------
+// ---------- XP de uma run ----------
 
 /** Andares vencidos até agora: os atos já concluídos mais as salas do ato atual (a sala em que se caiu em combate não conta). */
 export function floorsCleared(content: Content, run: RunState): number {
@@ -15,19 +15,23 @@ export function floorsCleared(content: Content, run: RunState): number {
   return before + Math.max(0, run.path.length - (inRoomFight ? 1 : 0));
 }
 
-export interface EssenceBreakdown {
+export interface RunXpBreakdown {
   floors: number;
   elites: number;
   bosses: number;
   victory: number;
   /** Multiplicador de Ascensão. */
   multiplier: number;
+  /** XP da run (antes do teto de nível). */
   total: number;
 }
 
-/** Essência da run: 2 por andar, 5 por elite, 20 por chefe, +40 na vitória, × (1 + 0,1 × Ascensão), arredondada para baixo. */
-export function essenceFor(content: Content, run: RunState, won: boolean): EssenceBreakdown {
-  const e = content.progression.essence;
+/**
+ * XP da run: 4 por andar, 10 por elite, 40 por chefe, +80 na vitória, × (1 + 0,1 × Ascensão), arredondado para baixo
+ * até um múltiplo de `round` (2: o mesmo arredondamento de quando o XP era 2 × a antiga moeda da run).
+ */
+export function runXpFor(content: Content, run: RunState, won: boolean): RunXpBreakdown {
+  const e = content.progression.runXp;
   const parts = {
     floors: floorsCleared(content, run) * e.perFloor,
     elites: run.stats.elites * e.perElite,
@@ -35,7 +39,8 @@ export function essenceFor(content: Content, run: RunState, won: boolean): Essen
     victory: won ? e.victory : 0,
   };
   const multiplier = 1 + e.perAscension * run.ascension;
-  const total = Math.floor((parts.floors + parts.elites + parts.bosses + parts.victory) * multiplier + 1e-9);
+  const round = e.round > 0 ? e.round : 1;
+  const total = Math.floor((parts.floors + parts.elites + parts.bosses + parts.victory) * multiplier / round + 1e-9) * round;
   return { ...parts, multiplier, total };
 }
 
@@ -261,40 +266,12 @@ export function workshopLevel(profile: Profile, id: string): number {
   return profile.workshop[id] ?? 0;
 }
 
-/** Custo em Essência do próximo nível (null se já está no máximo). */
-export function workshopCost(profile: Profile, def: WorkshopDef): number | null {
-  return def.costs[workshopLevel(profile, def.id)] ?? null;
+/** Nível máximo da melhoria: um nível por marco que a libera. */
+export function workshopMaxLevel(def: WorkshopDef): number {
+  return def.unlocks.length;
 }
 
-/** As melhorias do Santuário não se compram mais com Essência: cada nível é liberado por um marco (WorkshopDef.unlocks). */
-export function buyWorkshop(content: Content, profile: Profile, id: string): Profile {
-  const def = content.progression.workshop.find((w) => w.id === id);
-  if (!def) throw new EngineError(`Melhoria desconhecida: ${id}`);
-  if (def.unlocks) throw new EngineError(`${def.name}: os níveis do Santuário são liberados por marcos`);
-  const cost = workshopCost(profile, def);
-  if (cost === null) throw new EngineError(`${def.name} já está no nível máximo`);
-  if (profile.essence < cost) throw new EngineError(`Essência insuficiente (custa ${cost}, você tem ${profile.essence})`);
-  const p = JSON.parse(JSON.stringify(profile)) as Profile;
-  p.essence -= cost;
-  p.workshop[id] = workshopLevel(profile, id) + 1;
-  return p;
-}
-
-/** Essência gasta nas melhorias já compradas do Santuário do Herói. */
-export function workshopSpent(content: Content, profile: Profile): number {
-  return content.progression.workshop.reduce((sum, w) => sum + w.costs.slice(0, workshopLevel(profile, w.id)).reduce((a, b) => a + b, 0), 0);
-}
-
-/** Desfaz todas as compras do Santuário do Herói e devolve toda a Essência gasta. Falha se não há nenhuma compra. */
-export function resetWorkshop(content: Content, profile: Profile): Profile {
-  if (content.progression.workshop.some((w) => w.unlocks)) throw new EngineError("O Santuário agora é liberado por marcos: não há o que resetar");
-  const spent = workshopSpent(content, profile);
-  if (spent === 0) throw new EngineError("Não há melhorias do Santuário do Herói para resetar");
-  const p = JSON.parse(JSON.stringify(profile)) as Profile;
-  p.essence += spent;
-  p.workshop = {};
-  return p;
-}
+// Os níveis do Santuário não se compram nem se desfazem: cada um é liberado por um marco (`WorkshopDef.unlocks`, ver `profile.ts`).
 
 // ---------- Modificadores ativos ----------
 
@@ -316,7 +293,7 @@ export function activeModifiers(content: Content, profile: Profile, character: s
 export function possibleModifiers(content: Content, character: string): Modifier[] {
   return [
     ...talentsOf(content, character).flatMap((t) => t.effects.map((m) => scaleModifier(m, t.costs.length))),
-    ...content.progression.workshop.flatMap((w) => w.effects.map((m) => scaleModifier(m, w.costs.length))),
+    ...content.progression.workshop.flatMap((w) => w.effects.map((m) => scaleModifier(m, workshopMaxLevel(w)))),
   ];
 }
 
@@ -330,54 +307,48 @@ export interface RunSummary {
   floors: number;
   elites: number;
   bosses: number;
-  essence: EssenceBreakdown;
+  /** XP da run por origem, antes do teto de nível. */
+  runXp: RunXpBreakdown;
+  /** XP que entrou no perfil (o que passa do teto da Ascensão ou do nível máximo é descartado). */
   xp: number;
   levelBefore: number;
   levelAfter: number;
   /** Pontos de Talento novos (níveis subidos). */
   pointsGained: number;
-  /** Essência a mais que a XP acima do nível máximo virou (0 antes de chegar lá). */
-  essenceFromXp: number;
   /** Nível máximo que o XP leva o herói nesta Ascensão; null quando não limita (o teto é o nível máximo). */
   levelCap: number | null;
   /** O teto da Ascensão foi atingido (ou já estava atingido) nesta run: o XP que passaria dele foi perdido. */
   xpCapped: boolean;
-  /** XP que a run renderia e foi perdido por causa do teto. */
+  /** XP da run que foi descartado (teto da Ascensão ou nível máximo). */
   xpLost: number;
 }
 
 /**
- * Soma a Essência e o XP da run ao perfil. O Modo Equilibrado não rende nada (a run só conta para as demais estatísticas
+ * Soma o XP da run ao perfil. O Modo Equilibrado não rende nada (a run só conta para as demais estatísticas
  * e para os desbloqueios, tratados fora daqui).
  */
 export function settleRun(content: Content, profile: Profile, run: RunState, won: boolean): { profile: Profile; summary: RunSummary } {
   const p = JSON.parse(JSON.stringify(profile)) as Profile;
-  const essence = run.balanced
+  const runXp = run.balanced
     ? { floors: 0, elites: 0, bosses: 0, victory: 0, multiplier: 1, total: 0 }
-    : essenceFor(content, run, won);
-  const xpDaRun = essence.total * content.progression.xpPerEssence;
+    : runXpFor(content, run, won);
+  const xpDaRun = runXp.total;
   const xpAntes = characterXp(p, run.character);
   const before = levelFromXp(content, xpAntes);
   // Teto de nível da Ascensão jogada: o XP que passaria dele se perde (nada fica guardado) e quem já está no teto ou acima não ganha XP,
-  // mas nunca perde nível. Com o teto igual ao nível máximo não há corte (o excesso segue virando Essência, abaixo).
+  // mas nunca perde nível. Sem teto de Ascensão o limite é o total do nível máximo: o XP além dele também se descarta.
   const teto = ascensionLevelCap(content, run.ascension);
   const limitado = teto < maxLevel(content);
   const xpNoTeto = xpToReachLevel(content, teto);
-  const xp = limitado ? Math.max(0, Math.min(xpDaRun, xpNoTeto - xpAntes)) : xpDaRun;
+  const xp = Math.max(0, Math.min(xpDaRun, xpNoTeto - xpAntes));
   const xpCapped = limitado && !run.balanced && xpAntes + xpDaRun >= xpNoTeto;
-  p.essence += essence.total;
   p.xp[run.character] = xpAntes + xp;
   const after = levelFromXp(content, p.xp[run.character]!);
-  // Depois do nível máximo a XP não rende mais pontos: a parte que passou do total do último nível vira Essência (na mesma proporção em que nasceu).
-  const totalAteOMaximo = content.progression.levelXp.reduce((a, b) => a + b, 0);
-  const sobra = Math.max(0, p.xp[run.character]! - Math.max(characterXp(profile, run.character), totalAteOMaximo));
-  const essenceFromXp = content.progression.xpPerEssence > 0 ? Math.floor(sobra / content.progression.xpPerEssence) : 0;
-  p.essence += essenceFromXp;
   return {
     profile: p,
     summary: {
       character: run.character, won, balanced: run.balanced, ascension: run.ascension, floors: floorsCleared(content, run),
-      elites: run.stats.elites, bosses: run.stats.bosses, essence, xp, levelBefore: before, levelAfter: after, pointsGained: after - before, essenceFromXp,
+      elites: run.stats.elites, bosses: run.stats.bosses, runXp, xp, levelBefore: before, levelAfter: after, pointsGained: after - before,
       levelCap: limitado ? teto : null, xpCapped, xpLost: xpDaRun - xp,
     },
   };

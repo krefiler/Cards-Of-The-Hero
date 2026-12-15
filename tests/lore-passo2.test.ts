@@ -78,7 +78,7 @@ describe("ordem de liberação dos heróis", () => {
 
 describe("perfis antigos mantêm o que já tinham", () => {
   const antigo = (version: number) => {
-    const profile = { runs: 4, wins: { guerreiro: 1 }, best: {}, unlocked: ["chefe-do-ato-1"], ascension: { guerreiro: 1 }, essence: 10, xp: { guerreiro: 50 }, talents: {}, workshop: {} };
+    const profile = { runs: 4, wins: { guerreiro: 1 }, best: {}, unlocked: ["chefe-do-ato-1"], ascension: { guerreiro: 1 }, essence: 10, /* campo antigo */ xp: { guerreiro: 50 }, talents: {}, workshop: {} };
     return JSON.stringify({ format: "cards-of-the-hero/profile", version, profile, sig: version >= 2 ? sign(JSON.stringify(profile)) : undefined });
   };
   it("versões 1 e 2 entram com os heróis que antes eram livres (e nada do que tinham some)", () => {
@@ -89,12 +89,13 @@ describe("perfis antigos mantêm o que já tinham", () => {
       expect(r.profile.unlocked).toEqual(["chefe-do-ato-1", ...MARCOS_DOS_HEROIS_NOVOS]);
       for (const h of ["guardiao", "alquimista", "espadachim", "necromante", "assassino", "bruxa_astral", "mago"]) expect(isCharacterUnlocked(content, r.profile, h), h).toBe(true);
       expect(isCharacterUnlocked(content, r.profile, "elfa")).toBe(false); // a Elfa já era bloqueada
-      expect(r.profile.essence).toBe(10);
+      expect(r.profile).not.toHaveProperty("essence"); // descartada ao carregar
+      expect(r.profile.xp).toEqual({ guerreiro: 50 });
     }
   });
   it("um perfil novo não ganha nada de graça", () => {
     const r = restoreProfile(makeProfileFile(createProfile()), content);
-    expect(PROFILE_VERSION).toBe(7);
+    expect(PROFILE_VERSION).toBe(8);
     expect(r.ok && r.profile.unlocked).toEqual([]);
     expect(lockedIds(content, createProfile())).toContain("guardiao");
   });

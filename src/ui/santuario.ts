@@ -1,7 +1,7 @@
-// Textos do Santuário do Herói: cada nível é liberado por um marco (não se compra mais com Essência).
+// Textos do Santuário do Herói: cada nível é liberado por um marco (não se compra).
 // Monta o painel de baixo: efeito do nível atual, efeito do próximo nível e o marco que libera o próximo nível.
 import { levelFromXp } from "../engine/progression";
-import { workshopLevel } from "../engine/progression";
+import { workshopLevel, workshopMaxLevel } from "../engine/progression";
 import type { Profile } from "../engine/profile";
 import type { Content, Modifier, WorkshopDef, WorkshopUnlock } from "../engine/types";
 
@@ -57,8 +57,8 @@ export interface PainelSantuario {
 
 export function painelDoSantuario(content: Content, profile: Profile, w: WorkshopDef): PainelSantuario {
   const lv = workshopLevel(profile, w.id);
-  const max = w.costs.length;
-  const marco = w.unlocks?.[lv];
+  const max = workshopMaxLevel(w);
+  const marco = w.unlocks[lv];
   const progresso = marco ? progressoDoMarco(content, profile, marco) : null;
   return {
     titulo: `${w.name} (nível ${lv}/${max})`,

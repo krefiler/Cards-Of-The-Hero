@@ -93,7 +93,7 @@ describe("save editado à mão", () => {
   it("melhorias legítimas, no máximo possível, não são confundidas com trapaça", () => {
     const maxed: Profile = {
       ...createProfile(), xp: { mago: 1e6 },
-      workshop: Object.fromEntries(C.progression.workshop.map((w) => [w.id, w.costs.length])),
+      workshop: Object.fromEntries(C.progression.workshop.map((w) => [w.id, w.unlocks.length])),
       talents: { mago: Object.fromEntries(C.progression.talents.filter((t) => t.character === "mago").map((t) => [t.id, t.costs.length])) },
     };
     const mods = activeModifiers(C, maxed, "mago");
@@ -131,9 +131,9 @@ describe("save editado à mão", () => {
 });
 
 describe("perfil editado à mão", () => {
-  const good: Profile = { ...createProfile(), runs: 3, essence: 200, xp: { mago: 400 }, talents: { mago: { "mg-pele-arcana": 2 } }, arvores: ["mago"], workshop: { "corpo-forte": 1 } };
+  const good: Profile = { ...createProfile(), runs: 3, xp: { mago: 400 }, talents: { mago: { "mg-pele-arcana": 2 } }, arvores: ["mago"], workshop: { "corpo-forte": 1 } };
 
-  it("o perfil de verdade carrega; mudar a Essência, o XP ou os talentos no texto quebra a assinatura", () => {
+  it("o perfil de verdade carrega; mudar o XP ou os talentos no texto (ou acrescentar um campo) quebra a assinatura", () => {
     const text = serializeProfile(good);
     expect(restoreProfile(text, C)).toEqual({ ok: true, profile: good });
     const edit2 = (patch: (p: Record<string, unknown>) => void) => {
@@ -142,7 +142,7 @@ describe("perfil editado à mão", () => {
       return JSON.stringify(d);
     };
     for (const patch of [
-      (p: Record<string, unknown>) => { p["essence"] = 999999; },
+      (p: Record<string, unknown>) => { p["essence"] = 999999; }, // campo que não existe mais: a assinatura barra do mesmo jeito
       (p: Record<string, unknown>) => { p["xp"] = { mago: 999999 }; },
       (p: Record<string, unknown>) => { p["workshop"] = { "segunda-chance": 1 }; },
       (p: Record<string, unknown>) => { p["unlocked"] = ["chefe-do-ato-1"]; },
@@ -156,7 +156,7 @@ describe("perfil editado à mão", () => {
 
   it("quem refaz a assinatura esbarra em valores impossíveis", () => {
     const forged = (p: object) => restoreProfile(makeProfileFile({ ...good, ...p }), C);
-    expect(forged({ essence: -5 })).toMatchObject({ ok: false, reason: "tampered" });
+    expect(forged({ xp: { mago: -5 } })).toMatchObject({ ok: false, reason: "tampered" });
     expect(forged({ runs: -1 })).toMatchObject({ ok: false });
     expect(forged({ workshop: { "corpo-forte": 99 } })).toMatchObject({ ok: false });
     expect(forged({ workshop: { inventada: 1 } })).toMatchObject({ ok: false });
@@ -165,12 +165,12 @@ describe("perfil editado à mão", () => {
     expect(forged({ talents: { mago: { "mg-pele-arcana": 3, "mg-heranca-arcana": 1, "mg-chama-viva": 1 } }, xp: { mago: 100 } })).toMatchObject({ ok: false }); // mais talentos que pontos
     expect(forged({ ascension: { guerreiro: 99 } })).toMatchObject({ ok: false });
     expect(forged({ unlocked: ["marco-inventado"] })).toMatchObject({ ok: false });
-    expect(forged({ xp: { mago: 999999 } })).toMatchObject({ ok: true }); // XP e Essência altos não dá para provar: só a assinatura os guarda
+    expect(forged({ xp: { mago: 999999 } })).toMatchObject({ ok: true }); // XP alto não dá para provar: só a assinatura os guarda
   });
 
   it("o navegador descarta o perfil alterado, guarda uma cópia e recomeça limpo (e volta a gravar)", () => {
     const store = new MemoryStore();
-    const bad = JSON.stringify({ ...JSON.parse(serializeProfile(good)), profile: { ...good, essence: 999999 } });
+    const bad = JSON.stringify({ ...JSON.parse(serializeProfile(good)), profile: { ...good, xp: { mago: 999999 } } });
     store.setItem(PROFILE_KEY, bad);
     const app = new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: store }, () => 9);
     expect(app.profile).toEqual(createProfile());

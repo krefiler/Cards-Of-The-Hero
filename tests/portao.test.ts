@@ -153,7 +153,7 @@ describe("sair da conta e sessão que expira", () => {
 });
 
 describe("primeiro login com progresso só neste navegador", () => {
-  const comProgresso = (_s: SupabaseDeMentira, store: MemoryStore) => { store.setItem(PROFILE_KEY, serializeProfile({ ...fullProfile(C), essence: 77 })); };
+  const comProgresso = (_s: SupabaseDeMentira, store: MemoryStore) => { store.setItem(PROFILE_KEY, serializeProfile({ ...fullProfile(C), xp: { guerreiro: 77 } })); };
 
   it("pergunta antes de enviar; 'Agora não' não envia nem apaga", async () => {
     const { app, conta, supa, store } = await montar({ pre: async (s, st) => { comProgresso(s, st); await cadastrado(s); } });

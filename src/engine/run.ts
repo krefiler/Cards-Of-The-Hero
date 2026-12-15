@@ -113,7 +113,7 @@ export interface RunState {
   ascension: number;
   /** Ids (cartas, relíquias e eventos) que ainda estão bloqueados nesta run, fixados quando ela começa. */
   locked: string[];
-  /** Contadores da run lidos pelos marcos de desbloqueio e pela Essência. */
+  /** Contadores da run lidos pelos marcos de desbloqueio e pelo XP da run. */
   stats: RunStats;
   /** Preparado por um evento para o próximo combate (ausente: nada). */
   proximoCombate?: ProximoCombate;
@@ -121,7 +121,7 @@ export interface RunState {
   vidaDeEventos?: number;
   /** Melhorias entre runs que valem nesta run (talentos e Santuário do Herói, já multiplicados pelo nível). Vazio no Modo Equilibrado. */
   modifiers: Modifier[];
-  /** Modo Equilibrado: nenhuma melhoria vale e a run não rende Essência nem XP (mas conta para desbloqueios). */
+  /** Modo Equilibrado: nenhuma melhoria vale e a run não rende XP (mas conta para desbloqueios). */
   balanced: boolean;
   /** A segunda chance desta run já foi usada. */
   reviveUsed: boolean;
@@ -162,7 +162,7 @@ export interface RunOptions {
   locked?: string[];
   /** Melhorias entre runs (vêm do perfil, já expandidas por nível). Ignoradas no Modo Equilibrado. */
   modifiers?: Modifier[];
-  /** Modo Equilibrado: começa todo mundo igual, sem melhorias, Essência nem XP. */
+  /** Modo Equilibrado: começa todo mundo igual, sem melhorias nem XP. */
   balanced?: boolean;
 }
 

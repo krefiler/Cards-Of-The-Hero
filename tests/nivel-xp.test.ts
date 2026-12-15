@@ -35,15 +35,25 @@ describe("níveis de 0 a 25", () => {
     expect(r.summary.pointsGained).toBe(r.summary.levelAfter);
   });
 
-  it("o XP que passa do nível 25 vira Essência (só a parte que passou)", () => {
+  it("o XP que passa do nível 25 é descartado (nada vira moeda)", () => {
     const quase = { ...createProfile(), xp: { [H]: total - 100 } };
     const r = settleRun(C, quase, vitoria(7), true);
     expect(r.summary.levelAfter).toBe(25);
-    expect(r.summary.essenceFromXp).toBe(Math.floor((r.summary.xp - 100) / C.progression.xpPerEssence));
+    expect(r.summary.runXp.total).toBeGreaterThan(100);
+    expect(r.summary.xp).toBe(100);
+    expect(r.profile.xp[H]).toBe(total);
+    expect(r.profile).not.toHaveProperty("essence");
     const cheio = settleRun(C, { ...createProfile(), xp: { [H]: total } }, vitoria(7), true);
-    expect(cheio.summary.essenceFromXp).toBe(Math.floor(cheio.summary.xp / C.progression.xpPerEssence));
-    expect(cheio.summary.pointsGained).toBe(0);
-    expect(settleRun(C, createProfile(), vitoria(), true).summary.essenceFromXp).toBe(0);
+    expect(cheio.profile.xp[H]).toBe(total);
+    expect(cheio.summary).toMatchObject({ xp: 0, pointsGained: 0, levelAfter: 25 });
+    expect(cheio.profile).not.toHaveProperty("essence");
+  });
+
+  it("quem já guardava mais XP que o total do nível 25 não perde nada", () => {
+    const sobra = { ...createProfile(), xp: { [H]: total + 777 } };
+    const r = settleRun(C, sobra, vitoria(7), true);
+    expect(r.profile.xp[H]).toBe(total + 777);
+    expect(r.summary.xp).toBe(0);
   });
 });
 
@@ -80,7 +90,7 @@ describe("migração para a versão 6", () => {
     p.talents["elfa"] = { "el-pele-de-floresta": 3, "el-heranca-da-cacada": 1 }; // 4 pontos gastos no nível 3
     p.xp["mago"] = xpAte(25);
     p.talents["mago"] = { "mg-pele-arcana": 1 };
-    p.essence = 40;
+    (p as unknown as Record<string, unknown>)["essence"] = 40; // campo antigo (versão 5): é descartado ao carregar
     p.arvores = ["elfa", "mago"];
     const r = restoreProfile(arquivoV5(p), C);
     expect(r.ok).toBe(true);
@@ -89,7 +99,7 @@ describe("migração para a versão 6", () => {
     expect(r.profile.talents["elfa"]).toBeUndefined();
     expect(talentPoints(C, r.profile, "elfa")).toEqual({ earned: 3, spent: 0, free: 3 });
     expect(r.profile.talents["mago"]).toEqual({ "mg-pele-arcana": 1 }); // cabia nos pontos: fica
-    expect(r.profile.essence).toBe(40);
+    expect(r.profile).not.toHaveProperty("essence");
     expect(implausibleProfile(C, r.profile)).toBeNull();
   });
 

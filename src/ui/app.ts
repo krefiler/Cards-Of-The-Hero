@@ -5,8 +5,8 @@ import { loreData } from "../data";
 import {
   EngineError, availableRooms, potionSlotsOf, ascensionLevels, evaluateCombatEnd, evaluateRunEnd, fullProfile, 
   lockedIds, maxAscension, restoreRun, seedFromText, serializeRun, unlockProgress,
-  type CardDef, type Modifier, type Profile, type RunSummary, type UnlockDef, activeModifiers, buyTalent, buyWorkshop, resetTalents, resetWorkshop, workshopSpent, claimHeritage, levelProgress, talentPoints, talentsOf, talentLevel, treeOf, treeBlock, talentState,
-  workshopCost, workshopLevel, buyCard, buyPotion, buyRelic, buyRemoval, campfireHealAmount, campfireHealRate, chooseEventOption, claimCard,
+  type CardDef, type Modifier, type Profile, type RunSummary, type UnlockDef, activeModifiers, buyTalent, resetTalents, claimHeritage, levelProgress, talentPoints, talentsOf, talentLevel, treeOf, treeBlock, talentState,
+  workshopLevel, buyCard, buyPotion, buyRelic, buyRemoval, campfireHealAmount, campfireHealRate, chooseEventOption, claimCard,
   claimPotion, claimRelic, relicPending, createRun, discardPotion, enterRoom, eventOptionBlocked, eventPickCard, eventRemoveCard, eventUpgradeCard,
   finishCombat, leaveEvent, leaveShop, leaveTreasure, openChest, removalPrice, shopRemovalsLeft, restCampfire, skipCard, upgradeCard,
   upgradedId, combatOptions, currentRoom,
@@ -58,7 +58,7 @@ export class App {
   hoverPotion = -1;
   /** Sala do mapa sob o mouse. */
   hoverRoom: { floor: number; index: number } | null = null;
-  /** O primeiro clique em "Resetar" só pede confirmação (nas telas de talentos e do Santuário do Herói). */
+  /** O primeiro clique em "Resetar" só pede confirmação (na tela de talentos). */
   confirmReset = false;
   /** Na recompensa (ou na Herança): vendo a lista das cartas do baralho. */
   viewingDeck = false;
@@ -147,9 +147,9 @@ export class App {
   }
   /** O primeiro clique em "Abandonar run" só pede confirmação. */
   confirmAbandon = false;
-  /** Modo Equilibrado ligado para a próxima run (sem melhorias, Essência nem XP). */
+  /** Modo Equilibrado ligado para a próxima run (sem melhorias nem XP). */
   balancedMode = false;
-  /** Resumo da última run terminada (Essência, XP e nível). */
+  /** Resumo da última run terminada (XP e nível). */
   lastSummary: RunSummary | null = null;
   /** Personagem aberto nas telas de personagem e de talentos (índice entre TODOS os personagens, como na grade; os bloqueados mostram o requisito). */
   viewIndex = 0;
@@ -760,30 +760,17 @@ export class App {
     this.tryProfile(() => buyTalent(this.content, this.profile, this.viewed.id, talent.id));
   }
 
-  /** Compra o próximo nível da melhoria `index` do Santuário do Herói. */
-  buyWorkshopAt(index: number): void {
-    this.confirmReset = false;
-    const def = this.content.progression.workshop[index];
-    if (!def) return;
-    this.tryProfile(() => buyWorkshop(this.content, this.profile, def.id));
-  }
-
-  /** Resetar talentos do personagem aberto ou o Santuário do Herói: pede confirmação antes (a devolução é total, mas é um clique a mais). */
+  /** Resetar os talentos do personagem aberto: pede confirmação antes (a devolução é total, mas é um clique a mais). O Santuário do Herói não tem reset: seus níveis vêm de marcos. */
   pressReset(): void {
-    if (this.mode === "talents" && !this.viewedLiberado) return;
+    if (this.mode !== "talents" || !this.viewedLiberado) return;
     if (!this.confirmReset) {
       this.confirmReset = true;
-      this.notice = this.mode === "talents"
-        ? `Resetar os talentos de ${this.viewed.name} devolve todos os pontos. Clique de novo para confirmar`
-        : `Resetar o Santuário do Herói devolve ${workshopSpent(this.content, this.profile)} de Essência. Clique de novo para confirmar`;
+      this.notice = `Resetar os talentos de ${this.viewed.name} devolve todos os pontos. Clique de novo para confirmar`;
       return;
     }
     this.confirmReset = false;
-    const talents = this.mode === "talents";
-    const done = this.tryProfile(() => (talents
-      ? resetTalents(this.content, this.profile, this.viewed.id)
-      : resetWorkshop(this.content, this.profile)));
-    if (done) this.notice = talents ? `Talentos de ${this.viewed.name} resetados: pontos devolvidos` : "Santuário do Herói resetado: Essência devolvida";
+    const done = this.tryProfile(() => resetTalents(this.content, this.profile, this.viewed.id));
+    if (done) this.notice = `Talentos de ${this.viewed.name} resetados: pontos devolvidos`;
   }
 
   private tryProfile(fn: () => Profile): boolean {
@@ -1220,7 +1207,7 @@ export class App {
   pointerDown(x: number, y: number, button = 0): void {
     const from = this.mode;
     this.handlePointerDown(x, y, button);
-    // Sair de uma tela de menu leva o aviso dela embora (ex.: "Essência insuficiente").
+    // Sair de uma tela de menu leva o aviso dela embora (ex.: "Pontos de Talento insuficientes").
     if (from !== null && from !== "title" && this.mode !== from) this.notice = "";
     if (this.mode !== from) this.confirmReset = false;
   }
@@ -1277,8 +1264,6 @@ export class App {
     }
     if (button === 0 && this.mode === "workshop") {
       if (inside(SANTUARIO_BACK_BUTTON, x, y)) this.sairDoSantuario();
-      else if (inside(RESET_BUTTON, x, y)) this.pressReset();
-      else this.buyWorkshopAt(listRowIndexAt(this.content.progression.workshop.length, x, y, this.listScroll));
       return;
     }
     if (this.mode === "select") {
@@ -1484,8 +1469,6 @@ export class App {
     if (this.mode === "workshop") {
       if (key === "ArrowDown" || key === "PageDown") this.wheel(1);
       else if (key === "ArrowUp" || key === "PageUp") this.wheel(-1);
-      else if (/^[1-9]$/.test(key)) this.buyWorkshopAt(Number(key) - 1);
-      else if (key.toLowerCase() === "r") this.pressReset();
       else if (key === "Escape") this.sairDoSantuario();
       return;
     }
@@ -1938,11 +1921,11 @@ export class App {
       return [`${ch.name}: ${ch.maxHp} PV, ${ch.starterDeck.length} cartas. Ascensão liberada até ${maxAscension(this.content, this.profile, ch.id)}`,
         relic ? `${relic.name}: ${relic.description ?? ""}` : ""];
     }
-    if (this.balancedMode) return ["Modo Equilibrado: sem nível, talentos nem Santuário do Herói, e sem Essência nem XP", "Conta para os Feitos do Herói (tecla E liga e desliga)"];
+    if (this.balancedMode) return ["Modo Equilibrado: sem nível, talentos nem Santuário do Herói, e sem XP", "Conta para os Feitos do Herói (tecla E liga e desliga)"];
     const levels = ascensionLevels(this.content, this.ascensionChoice);
     const top = levels[levels.length - 1];
     if (top) return [`Ascensão ${top.level}: ${top.description}`, top.level > 1 ? `Inclui as regras dos níveis 1 a ${top.level - 1}` : ""];
-    if (this.balancedMode) return ["Modo Equilibrado: sem nível, talentos nem Santuário do Herói, e sem Essência nem XP", "Conta para os Feitos do Herói (tecla E liga e desliga)"];
+    if (this.balancedMode) return ["Modo Equilibrado: sem nível, talentos nem Santuário do Herói, e sem XP", "Conta para os Feitos do Herói (tecla E liga e desliga)"];
     return [`Escolha o seu herói (clique, teclas 1-${this.characters.length} ou setas; Enter joga)`, "Ascensão e semente são opcionais (teclas -/+ e S)"];
   }
 

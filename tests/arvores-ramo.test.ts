@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { content as C } from "../src/data";
 import {
-  buyTalent, buyWorkshop, createProfile, createRun, evaluateRunEnd, levelFromXp, restoreProfile, serializeProfile, talentPoints, talentsOf, treeBlock, treeOf, treeViolation,
+  buyTalent, workshopMaxLevel, createProfile, createRun, evaluateRunEnd, levelFromXp, restoreProfile, serializeProfile, talentPoints, talentsOf, treeBlock, treeOf, treeViolation,
   unlockProgress, type Profile,
 } from "../src/engine";
 import { restoreRun, serializeRun } from "../src/engine";
@@ -96,11 +96,11 @@ describe("sem limite de ramos: só os pontos limitam", () => {
 });
 
 describe("migração para a versão 5", () => {
-  it("devolve todos os talentos das árvores e mantém nível, Santuário e Essência", () => {
+  it("devolve todos os talentos das árvores e mantém nível e Santuário (e descarta a Essência antiga)", () => {
     const p = comNivel(nivelMax);
     p.talents[H] = { [tronco()[0]!.id]: 3 };
     p.workshop = { "corpo-forte": 2 };
-    p.essence = 77;
+    (p as unknown as Record<string, unknown>)["essence"] = 77; // campo antigo: descartado ao carregar
     const velho = JSON.parse(serializeProfile(p)) as { version: number; profile: Profile; sig: string };
     // um perfil salvo na versão 4 (assinado como a 4 assinava: a assinatura é do perfil)
     const r = restoreProfile(JSON.stringify({ ...velho, version: 4 }), C);
@@ -108,16 +108,17 @@ describe("migração para a versão 5", () => {
     if (!r.ok) return;
     expect(r.profile.talents[H]).toBeUndefined();
     expect(r.profile.workshop["corpo-forte"]).toBe(2);
-    expect(r.profile.essence).toBe(77);
+    expect(r.profile).not.toHaveProperty("essence");
     expect(levelFromXp(C, r.profile.xp[H]!)).toBe(nivelMax);
   });
 });
 
 describe("Santuário por marcos", () => {
-  it("cada melhoria tem 1 marco por nível e não se compra mais com Essência", () => {
-    for (const w of C.progression.workshop) expect(w.unlocks?.length).toBe(w.costs.length);
-    const p = { ...createProfile(), essence: 99999 };
-    expect(() => buyWorkshop(C, p, "corpo-forte")).toThrow(/marcos/);
+  it("cada melhoria tem 1 marco por nível e nenhum preço (o nível máximo é o número de marcos)", () => {
+    for (const w of C.progression.workshop) {
+      expect(w.unlocks.length).toBe(workshopMaxLevel(w));
+      expect(w).not.toHaveProperty("costs");
+    }
   });
   it("vencer em A4 com 2 heróis diferentes libera Acampamento Melhor 1 e avisa no fim da run (1 herói só não basta)", () => {
     const run = { ...createRun(C, { seed: 1, character: "guerreiro", ascension: 4 }), phase: "won" as const };

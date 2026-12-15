@@ -155,7 +155,7 @@ describe("menu principal", () => {
     liberacao.personagens = true;
   });
 
-  it("o Salão dos Heróis tem a aba Santuário (Essência e melhorias) e o Esc volta para a página", () => {
+  it("o Salão dos Heróis tem a aba Santuário (melhorias por marcos) e o Esc volta para a página", () => {
     const app = mk();
     app.pointerDown(...centro(titleButtonRect(id(app, "characters"))));
     app.pointerDown(...centro(selectTabRect(3)));

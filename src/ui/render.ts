@@ -7,7 +7,7 @@
 import { personagemLiberado } from "./liberacao";
 import { CORES_DA_LUA, LUA_PX, destacarFases, dicaDaLua, faseBate, faseDaLinha, partirMarcas, pixelsDaLua, trechosDaLinha, volatilAtivo } from "./lua";
 import {
-  STATUSES, nomeDoHeroi, type TalentDef, availableRooms, levelFromXp, levelProgress, talentLevel, talentPoints, talentsOf, treeOf, talentState, workshopLevel, potionSlotsOf,  unlockProgress, campfireHealAmount, cardCostFor, currentRoom, relicPending, eventOptionBlocked, removalPrice, shopRemovalsLeft, upgradedId,
+  STATUSES, nomeDoHeroi, type TalentDef, availableRooms, levelFromXp, levelProgress, talentLevel, talentPoints, talentsOf, treeOf, talentState, workshopLevel, workshopMaxLevel, potionSlotsOf,  unlockProgress, campfireHealAmount, cardCostFor, currentRoom, relicPending, eventOptionBlocked, removalPrice, shopRemovalsLeft, upgradedId,
   type CardDef, type CardInstance, type CharacterDef, type MapNode, type PotionDef, type RelicDef, type RoomType,
 } from "../engine";
 import { ROOM_NAMES, type App } from "./app";
@@ -3806,7 +3806,7 @@ export class Renderer {
     return ret.desenharIcone(this.ctx, tamanho, x, y, 1, UNIT).w;
   }
 
-  /** Resumo da run que acabou: o que rendeu em Essência e XP, e se o personagem subiu de nível. */
+  /** Resumo da run que acabou: o XP que rendeu (por origem), o que entrou no perfil, e se o personagem subiu de nível. */
   private summaryScreen(): void {
     const { ctx, app } = this;
     const s = app.lastSummary;
@@ -3819,9 +3819,9 @@ export class Renderer {
       size: 12, bold: true, align: "center", color: s.won ? C.lime : C.rose,
     });
     outlined(ctx, 60, 50, 360, 150, C.night);
-    const e = s.essence;
+    const e = s.runXp;
     const rows: [string, string][] = s.balanced
-      ? [["Modo Equilibrado", "sem Essência nem XP"], ["Andares vencidos", `${s.floors}`], ["Elites derrotados", `${s.elites}`], ["Chefes derrotados", `${s.bosses}`]]
+      ? [["Modo Equilibrado", "sem XP"], ["Andares vencidos", `${s.floors}`], ["Elites derrotados", `${s.elites}`], ["Chefes derrotados", `${s.bosses}`]]
       : [
         [`Andares vencidos (${s.floors})`, `+${e.floors}`], [`Elites derrotados (${s.elites})`, `+${e.elites}`],
         [`Chefes derrotados (${s.bosses})`, `+${e.bosses}`], ["Vitória da run", `+${e.victory}`],
@@ -3832,7 +3832,7 @@ export class Renderer {
       text(ctx, b, 408, 60 + i * 12, { align: "right", color: C.gold });
     });
     if (!s.balanced) {
-      text(ctx, "Essência ganha", 72, 126, { size: 12, bold: true, color: C.gold });
+      text(ctx, "XP da run", 72, 126, { size: 12, bold: true, color: C.gold });
       text(ctx, `${e.total}`, 408, 126, { size: 12, bold: true, align: "right", color: C.gold });
       text(ctx, "XP ganho", 72, 144, { color: C.snow });
       text(ctx, `${s.xp}`, 408, 144, { align: "right", color: C.lime });
@@ -3842,7 +3842,6 @@ export class Renderer {
     if (s.pointsGained > 0) {
       text(ctx, `+${s.pointsGained} Ponto${s.pointsGained > 1 ? "s" : ""} de Talento`, 408, 164, { align: "right", color: C.lime });
     }
-    text(ctx, `Essência total: ${app.profile.essence}`, 72, 182, { color: C.mist });
     const unlocked = app.lastUnlocked.map((u) => u.name);
     if (unlocked.length > 0) text(ctx, `Feito concluído: ${unlocked.join(", ")}`, W / 2, 208, { align: "center", color: C.gold, maxW: W - 24 });
     const novas = novasReliquias(app.content, app.lastUnlocked);
@@ -3968,8 +3967,8 @@ export class Renderer {
       outlined(ctx, r.x, r.y, r.w, r.h, lv > 0 ? C.night : C.ink);
       if (app.hoverRow === i) strokeRect(ctx, r.x, r.y, r.w, r.h, C.gold);
       text(ctx, `${i + 1}. ${w.name}`, r.x + 6, r.y + 3, { color: lv > 0 ? C.gold : C.snow, maxW: 250 });
-      text(ctx, `${lv}/${w.costs.length}`, r.x + 300, r.y + 3, { color: C.mist });
-      const proximo = lv < w.costs.length;
+      text(ctx, `${lv}/${workshopMaxLevel(w)}`, r.x + 300, r.y + 3, { color: C.mist });
+      const proximo = lv < workshopMaxLevel(w);
       text(ctx, proximo ? "BLOQUEADO" : "MÁXIMO", r.x + r.w - 6, r.y + 3, { align: "right", color: proximo ? C.rose : C.lime });
       text(ctx, linhaDoSantuario(w), r.x + 6, r.y + 14, { color: C.mist, maxW: r.w - 12 });
     }));

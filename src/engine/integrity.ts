@@ -1,6 +1,6 @@
 // Integridade dos saves e do perfil. O jogo roda no navegador do jogador, então nada aqui impede alguém decidido
 // (quem lê o código e recalcula a assinatura): serve para barrar a edição casual dos dados guardados no navegador ou de um arquivo
-// exportado (mudar a vida, o ouro, a Essência...) e para recusar estados impossíveis de alcançar jogando.
+// exportado (mudar a vida, o ouro, o XP...) e para recusar estados impossíveis de alcançar jogando.
 // Proteção de verdade contra trapaça exigiria um servidor validando as runs.
 
 /** Segredo misturado à assinatura (só dificulta; está no código do jogo). */

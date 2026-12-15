@@ -1,4 +1,4 @@
-// Santuário do Herói liberado por marcos: textos sem Essência e painel de baixo com nível atual, próximo nível e o marco embaixo.
+// Santuário do Herói liberado por marcos: textos e painel de baixo com nível atual, próximo nível e o marco embaixo.
 import { describe, expect, it } from "vitest";
 import { content as C } from "../src/data";
 import { createProfile } from "../src/engine";
@@ -46,8 +46,8 @@ describe("Santuário liberado por marcos", () => {
   it("nenhum texto do Santuário fala em Essência", () => {
     const textos: string[] = [];
     for (const w of C.progression.workshop) {
-      textos.push(w.name, w.description, ...(w.unlocks ?? []).map((m) => m.description));
-      for (let lv = 0; lv <= w.costs.length; lv++) {
+      textos.push(w.name, w.description, ...w.unlocks.map((m) => m.description));
+      for (let lv = 0; lv <= w.unlocks.length; lv++) {
         const p = painelDoSantuario(C, perfil({ [w.id]: lv }), w);
         textos.push(p.titulo, p.atual ?? "", p.proximo ?? "", p.criterio, linhaDoSantuario(w));
       }

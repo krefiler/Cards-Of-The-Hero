@@ -333,7 +333,7 @@ describe("Ascensão", () => {
 describe("perfil", () => {
   it("começa vazio e é separado da run", () => {
     const p = createProfile();
-    expect(p).toEqual({ runs: 0, wins: {}, best: {}, unlocked: [], ascension: {}, essence: 0, xp: {}, talents: {}, workshop: {} });
+    expect(p).toEqual({ runs: 0, wins: {}, best: {}, unlocked: [], ascension: {}, xp: {}, talents: {}, workshop: {} });
     expect(Object.keys(createRun(content, { seed: 1, character: "guerreiro" }))).not.toContain("unlocked");
   });
 
