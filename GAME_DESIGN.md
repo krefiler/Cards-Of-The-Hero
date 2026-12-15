@@ -1175,7 +1175,7 @@ Pesquisador itinerante que combina alquimia, poções, venenos e reações explo
 | 5 | Poção Ácida | Ataque, comum, 1 | Cause 6 de dano e aplique 2 Veneno. Poção. |
 | 6 | Frasco Gélido | Ataque, comum, 1 | Cause 5 de dano. Aplique 1 Fraco. Poção. |
 | 7 | Garrafa Incendiária | Ataque, comum, 2 | Cause 7 de dano a todos os inimigos. Poção. |
-| 8 | Névoa Tóxica | Habilidade, comum, 1 | Aplique 3 Veneno a todos os inimigos. Poção. |
+| 8 | Névoa Tóxica | Habilidade, comum, 1 | Aplique 4 Sublimação a todos os inimigos (upgrade: 6). Poção. |
 | 9 | Bancada Portátil | Habilidade, comum, 1 | Ganhe 7 de bloqueio. Volátil: compre 1 carta. |
 | 10 | Destilar | Habilidade, comum, 0 | Ganhe 1 de Instabilidade. Compre 1 carta. |
 | 11 | Pó de Faísca | Ataque, comum, 0 | Cause 3 de dano. Volátil: cause 3 a todos os inimigos. |

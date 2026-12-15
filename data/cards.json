@@ -5373,7 +5373,7 @@
       {
         "type": "applyStatus",
         "status": "poison",
-        "amount": 6,
+        "amount": 4,
         "to": "allEnemies"
       }
     ],
@@ -5381,17 +5381,17 @@
       "potion"
     ],
     "character": "alquimista",
-    "description": "Aplique 6 Sublimação a todos os inimigos. Poção.",
+    "description": "Aplique 4 Sublimação a todos os inimigos. Poção.",
     "upgrade": {
       "effects": [
         {
           "type": "applyStatus",
           "status": "poison",
-          "amount": 8,
+          "amount": 6,
           "to": "allEnemies"
         }
       ],
-      "description": "Aplique 8 Sublimação a todos os inimigos. Poção."
+      "description": "Aplique 6 Sublimação a todos os inimigos. Poção."
     },
     "efeito": "nuvem_toxica",
     "animacao": "habilidade"
