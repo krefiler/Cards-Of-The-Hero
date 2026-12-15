@@ -84,7 +84,7 @@ describe("o modelo de visão reconstrói o estado só com os eventos", () => {
     expectSame(view, c.state);
     expect(view.exhaustCount).toBe(2);
     expect(view.hand.some((card) => card.id === "ret")).toBe(true);
-    expect(view.enemies[0]!.hp).toBe(25);
+    expect(view.enemies[0]!.hp).toBe(30); // Sublimação não causa dano
   });
 });
 

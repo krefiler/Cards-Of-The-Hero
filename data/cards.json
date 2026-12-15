@@ -5139,22 +5139,22 @@
     "effects": [
       {
         "type": "damage",
-        "amount": 9
+        "amount": 7
       }
     ],
     "keywords": [
       "potion"
     ],
     "character": "alquimista",
-    "description": "Cause 9 de dano. Poção.",
+    "description": "Cause 7 de dano. Poção.",
     "upgrade": {
       "effects": [
         {
           "type": "damage",
-          "amount": 11
+          "amount": 9
         }
       ],
-      "description": "Cause 11 de dano. Poção."
+      "description": "Cause 9 de dano. Poção."
     },
     "efeito": "pocao_arremessada"
   },
@@ -5198,14 +5198,14 @@
       {
         "type": "applyStatus",
         "status": "poison",
-        "amount": 4
+        "amount": 10
       }
     ],
     "keywords": [
       "potion"
     ],
     "character": "alquimista",
-    "description": "Cause 3 de dano. Aplique 4 Veneno. Poção.",
+    "description": "Cause 3 de dano. Aplique 10 Sublimação. Poção.",
     "upgrade": {
       "effects": [
         {
@@ -5215,10 +5215,10 @@
         {
           "type": "applyStatus",
           "status": "poison",
-          "amount": 5
+          "amount": 12
         }
       ],
-      "description": "Cause 4 de dano. Aplique 5 Veneno. Poção."
+      "description": "Cause 4 de dano. Aplique 12 Sublimação. Poção."
     },
     "efeito": "pocao_arremessada"
   },
@@ -5270,14 +5270,14 @@
       {
         "type": "applyStatus",
         "status": "poison",
-        "amount": 2
+        "amount": 7
       }
     ],
     "keywords": [
       "potion"
     ],
     "character": "alquimista",
-    "description": "Cause 6 de dano e aplique 2 Veneno. Poção.",
+    "description": "Cause 6 de dano e aplique 7 Sublimação. Poção.",
     "upgrade": {
       "effects": [
         {
@@ -5287,10 +5287,10 @@
         {
           "type": "applyStatus",
           "status": "poison",
-          "amount": 3
+          "amount": 9
         }
       ],
-      "description": "Cause 8 de dano e aplique 3 Veneno. Poção."
+      "description": "Cause 8 de dano e aplique 9 Sublimação. Poção."
     },
     "efeito": "pocao_arremessada"
   },
@@ -5373,7 +5373,7 @@
       {
         "type": "applyStatus",
         "status": "poison",
-        "amount": 2,
+        "amount": 6,
         "to": "allEnemies"
       }
     ],
@@ -5381,17 +5381,17 @@
       "potion"
     ],
     "character": "alquimista",
-    "description": "Aplique 2 Veneno a todos os inimigos. Poção.",
+    "description": "Aplique 6 Sublimação a todos os inimigos. Poção.",
     "upgrade": {
       "effects": [
         {
           "type": "applyStatus",
           "status": "poison",
-          "amount": 3,
+          "amount": 8,
           "to": "allEnemies"
         }
       ],
-      "description": "Aplique 3 Veneno a todos os inimigos. Poção."
+      "description": "Aplique 8 Sublimação a todos os inimigos. Poção."
     },
     "efeito": "nuvem_toxica",
     "animacao": "habilidade"
@@ -5604,7 +5604,7 @@
       {
         "type": "applyStatus",
         "status": "poison",
-        "amount": 3,
+        "amount": 7,
         "if": {
           "type": "hasStatus",
           "who": "target",
@@ -5613,7 +5613,7 @@
       }
     ],
     "character": "alquimista",
-    "description": "Cause 5 de dano. Se o alvo tiver Veneno, aplique +3 Veneno.",
+    "description": "Cause 5 de dano. Se o alvo tiver Sublimação, aplique +7 Sublimação.",
     "upgrade": {
       "effects": [
         {
@@ -5623,7 +5623,7 @@
         {
           "type": "applyStatus",
           "status": "poison",
-          "amount": 4,
+          "amount": 9,
           "if": {
             "type": "hasStatus",
             "who": "target",
@@ -5631,7 +5631,7 @@
           }
         }
       ],
-      "description": "Cause 7 de dano. Se o alvo tiver Veneno, aplique +4 Veneno."
+      "description": "Cause 7 de dano. Se o alvo tiver Sublimação, aplique +9 Sublimação."
     },
     "efeito": "pocao_arremessada"
   },
@@ -5767,7 +5767,7 @@
   },
   {
     "id": "veneno-concentrado",
-    "name": "Veneno Concentrado",
+    "name": "Vapor Concentrado",
     "type": "skill",
     "rarity": "uncommon",
     "cost": 1,
@@ -5782,10 +5782,10 @@
       "exhaust"
     ],
     "character": "alquimista",
-    "description": "Dobre o Veneno de um inimigo. Exaurir.",
+    "description": "Dobre a Sublimação de um inimigo. Exaurir.",
     "upgrade": {
       "cost": 0,
-      "description": "Dobre o Veneno de um inimigo. Exaurir."
+      "description": "Dobre a Sublimação de um inimigo. Exaurir."
     },
     "efeito": "nuvem_toxica",
     "animacao": "habilidade"
@@ -5917,15 +5917,15 @@
       {
         "type": "applyStatus",
         "status": "slowToxin",
-        "amount": 1,
+        "amount": 3,
         "to": "self"
       }
     ],
     "character": "alquimista",
-    "description": "No fim do seu turno, aplique 1 Veneno a todos os inimigos.",
+    "description": "No fim do seu turno, aplique 3 Sublimação a todos os inimigos.",
     "upgrade": {
       "cost": 0,
-      "description": "No fim do seu turno, aplique 1 Veneno a todos os inimigos."
+      "description": "No fim do seu turno, aplique 3 Sublimação a todos os inimigos."
     },
     "efeito": "aura_alquimica"
   },
@@ -6023,7 +6023,7 @@
       {
         "type": "applyStatus",
         "status": "poison",
-        "amount": 6,
+        "amount": 13,
         "to": "allEnemies"
       }
     ],
@@ -6031,17 +6031,17 @@
       "exhaust"
     ],
     "character": "alquimista",
-    "description": "Aplique 6 Veneno a todos os inimigos. Exaurir.",
+    "description": "Aplique 13 Sublimação a todos os inimigos. Exaurir.",
     "upgrade": {
       "effects": [
         {
           "type": "applyStatus",
           "status": "poison",
-          "amount": 8,
+          "amount": 18,
           "to": "allEnemies"
         }
       ],
-      "description": "Aplique 8 Veneno a todos os inimigos. Exaurir."
+      "description": "Aplique 18 Sublimação a todos os inimigos. Exaurir."
     },
     "efeito": "nuvem_toxica",
     "animacao": "habilidade"
@@ -6090,10 +6090,10 @@
       }
     ],
     "character": "alquimista",
-    "description": "Sempre que aplicar Veneno, aplique +1.",
+    "description": "Sempre que aplicar Sublimação, aplique +1.",
     "upgrade": {
       "cost": 1,
-      "description": "Sempre que aplicar Veneno, aplique +1."
+      "description": "Sempre que aplicar Sublimação, aplique +1."
     },
     "efeito": "aura_alquimica"
   },

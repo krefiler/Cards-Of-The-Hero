@@ -32,7 +32,7 @@ import { SPRITES_ALIADOS, SPRITES_INIMIGOS, caminhosDoSprite, type SpriteDeInimi
 import { TEXTO_DE_PRIVACIDADE } from "./conta";
 import { carregarRetratos, expressaoAgora, type Retratos } from "../render/retratos";
 import { QUADRO_EFEITO, QUADRO_IMPACTO, QUADRO_LANCAMENTO, TREMOR_DANO_PX, carregarSprite, type SpriteAnimado } from "../render/sprites";
-import { KEYWORD_NAMES, avisoDeFimDeTurno, cardSummary, intentInfo, novasReliquias, semMarcas, statusName, textoDaMelhoria, unlockRewardText } from "./text";
+import { KEYWORD_NAMES, avisoDeFimDeTurno, cardSummary, intentInfo, novasReliquias, statusNameEm, statusDescEm, semMarcas, statusName, textoDaMelhoria, unlockRewardText } from "./text";
 import {
   CHIP_H, CHIP_ICON, GLYPHS, PLAY_FLIGHT_MS, TooltipTimer, destinationOf, layoutChips, powerCounter, powerIcons, statusStyle, iconeDaFonte,
   type CardDestination, type StatusStyle,
@@ -2093,7 +2093,7 @@ export class Renderer {
       const ultimo = chips[chips.length - 1]!.rect;
       const w = Math.ceil(medir(`+${escondidos.length}`)) + 2, r = { x: ultimo.x + ultimo.w + 2, y: ultimo.y, w, h: CHIP_H };
       text(ctx, `+${escondidos.length}`, r.x + 1, r.y + 2, { color: C.mist });
-      this.hotspots.push({ key: `s:${o.owner}:mais`, rect: r, title: "Mais status", body: escondidos.map((c) => `${statusName(c.id)} ${c.n}`).join(", "), color: C.mist });
+      this.hotspots.push({ key: `s:${o.owner}:mais`, rect: r, title: "Mais status", body: escondidos.map((c) => `${statusNameEm(c.id, o.owner !== "p")} ${c.n}`).join(", "), color: C.mist });
     }
   }
 
@@ -2139,7 +2139,7 @@ export class Renderer {
     text(ctx, `${n}`, r.x + CHIP_ICON + 2, r.y + 2, { color: C.snow });
     const def = STATUSES[id];
     this.hotspots.push({
-      key: `s:${owner}:${id}`, rect: r, title: `${statusName(id)} ${n}`, body: def?.description ?? "", color: style.color,
+      key: `s:${owner}:${id}`, rect: r, title: `${statusNameEm(id, owner !== "p")} ${n}`, body: statusDescEm(id, owner !== "p"), color: style.color,
     });
   }
 

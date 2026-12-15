@@ -9,6 +9,16 @@ export function statusName(id: string): string {
   return STATUSES[id]?.name ?? id;
 }
 
+/** Nome do status conforme quem o tem: nos inimigos o Veneno é a Sublimação do Alquimista. */
+export function statusNameEm(id: string, noInimigo: boolean): string {
+  return (noInimigo ? STATUSES[id]?.nomeNoInimigo : undefined) ?? statusName(id);
+}
+
+/** Texto do status conforme quem o tem. */
+export function statusDescEm(id: string, noInimigo: boolean): string {
+  return (noInimigo ? STATUSES[id]?.descricaoNoInimigo : undefined) ?? STATUSES[id]?.description ?? "";
+}
+
 export function statusAbbr(id: string): string {
   return statusName(id).slice(0, 3).toUpperCase();
 }

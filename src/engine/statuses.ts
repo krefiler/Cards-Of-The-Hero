@@ -17,6 +17,9 @@ export interface HookBase {
 export interface StatusDef {
   id: string;
   name: string;
+  /** Nome e texto quando o status está num inimigo e ali funciona diferente (Veneno vira Sublimação). */
+  nomeNoInimigo?: string;
+  descricaoNoInimigo?: string;
   description: string;
   debuff: boolean;
   /** Cai 1 no fim do turno do dono. */
@@ -98,10 +101,19 @@ registerStatus({
 registerStatus({
   id: "poison", name: "Veneno", debuff: true,
   description: "Perde vida no início do próprio turno (ignora bloqueio); o contador cai 1.",
-  onTurnStart: ({ owner, stacks }) => [
+  nomeNoInimigo: "Sublimação",
+  descricaoNoInimigo: "Não causa dano nem diminui. No fim do turno do inimigo, se a vida dele for menor ou igual à Sublimação, ele morre (ignora bloqueio).",
+  // No herói continua Veneno (inimigos como a Aranha o aplicam). Nos inimigos é a Sublimação do Alquimista: ver onTurnEnd.
+  onTurnStart: ({ owner, stacks }) => owner !== "player" ? [] : [
     { type: "loseHp", target: owner, amount: stacks },
     { type: "applyStatus", target: owner, status: "poison", amount: -1 },
   ],
+  // Sublimação: não causa dano nem cai; no fim do turno do inimigo, se a vida dele for menor ou igual à Sublimação, ele sublima (morre, ignorando bloqueio).
+  onTurnEnd: ({ state, owner, stacks }) => {
+    if (owner === "player") return [];
+    const e = state.enemies[owner];
+    return e && e.hp > 0 && e.hp <= stacks ? [{ type: "loseHp", target: owner, amount: e.hp }] : [];
+  },
 });
 
 registerStatus({
@@ -390,7 +402,7 @@ registerStatus({
 
 registerStatus({
   id: "slowToxin", name: "Toxina Lenta", debuff: false,
-  description: "No fim do seu turno, aplica 1 Veneno a todos os inimigos.",
+  description: "No fim do seu turno, aplica Sublimação igual ao contador a todos os inimigos.",
   onTurnEnd: ({ state, owner, stacks }) =>
     state.enemies.flatMap((e, i): GameAction[] =>
       e.hp > 0 ? [{ type: "applyStatus", target: i, status: "poison", amount: stacks, source: owner }] : []),
@@ -408,7 +420,7 @@ registerStatus({
 
 registerStatus({
   id: "forbiddenAlchemy", name: "Alquimia Proibida", debuff: false,
-  description: "Sempre que aplicar Veneno, aplica 1 a mais.",
+  description: "Sempre que aplicar Sublimação, aplica 1 a mais.",
   appliedBonus: ({ status, stacks }) => (status === "poison" ? stacks : 0),
 });
 

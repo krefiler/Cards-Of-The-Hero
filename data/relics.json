@@ -1425,7 +1425,7 @@
     "name": "Alambique Portátil",
     "rarity": "rare",
     "character": "alquimista",
-    "description": "No início do combate, ganha Toxina Lenta (no fim de cada turno, aplica 1 Veneno a todos os inimigos).",
+    "description": "No início do combate, ganha Toxina Lenta (no fim de cada turno, aplica 1 Sublimação a todos os inimigos).",
     "triggers": [
       {
         "on": "combatStart",

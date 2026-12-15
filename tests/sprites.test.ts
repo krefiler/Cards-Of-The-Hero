@@ -1012,7 +1012,7 @@ describe("os efeitos do Alquimista Errante", () => {
     expect(c.efeitos()).not.toContain("pocao_arremessada");
   });
 
-  it("Névoa Tóxica e Praga: a nuvem tóxica em loop sobre cada inimigo, que acaba sozinha; Veneno Concentrado: só no alvo", async () => {
+  it("Névoa Tóxica e Praga: a nuvem tóxica em loop sobre cada inimigo, que acaba sozinha; Vapor Concentrado: só no alvo", async () => {
     for (const id of ["nevoa-toxica", "praga"]) {
       const c = await combateAlq();
       jogar(c, id);

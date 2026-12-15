@@ -1186,7 +1186,7 @@ Pesquisador itinerante que combina alquimia, poções, venenos e reações explo
 | 16 | Reação Instável | Ataque, incomum, 2 | Cause 12 de dano a todos os inimigos. Ganhe 2 de Instabilidade. |
 | 17 | Mistura Curativa | Habilidade, incomum, 2 | Cure 8 de vida. Remova 1 efeito negativo. Exaurir. |
 | 18 | Detonador | Habilidade, incomum, 1 | Detone agora: cause 3 de dano a todos por ponto de Instabilidade. |
-| 19 | Veneno Concentrado | Habilidade, incomum, 1 | Dobre o Veneno de um inimigo. Exaurir. |
+| 19 | Vapor Concentrado | Habilidade, incomum, 1 | Dobre a Sublimação de um inimigo. Exaurir. |
 | 20 | Frasco Explosivo | Ataque, incomum, 1 | Cause 8 de dano. Ganhe +1 de Instabilidade extra. Poção. |
 | 21 | Elixir de Ferro | Habilidade, incomum, 1 | Ganhe 10 de bloqueio. Poção. |
 | 22 | Transmutar | Habilidade, incomum, 0 | Adicione 1 Poção Ácida à mão. Ela custa 0 neste turno. Exaurir. |
@@ -1212,7 +1212,7 @@ Pesquisador itinerante que combina alquimia, poções, venenos e reações explo
 - **Veneno** reaproveita o status `poison` existente (ícone e dica já existiam). Alquimia Proibida soma +1 a cada Veneno aplicado; Toxina Lenta aplica 1 a todos no fim do turno; Catalisador dobra a primeira Poção do turno; Reação em Cadeia usa `onKillOthers`.
 - **Combate não é salvo** (só a run), então "salvar a Instabilidade" = campo no estado + `estadoHash`; saves antigos assumem o padrão.
 - **HUD**: 5 frascos no lugar das luas (só no Alquimista), aviso "Detonação!", linhas "Volátil:" em destaque quando ativas. Sem sprite nem ilustração (visual provisório).
-- **Melhorias (regra provisória)**: números ×1,3 arredondados; Poderes custam 1 a menos; Destilar+ compra 2; Detonador+ 4 por ponto; Resíduo+ 9 de bloqueio; Veneno Concentrado+ custa 0; Transmutar+ perde Exaurir.
+- **Melhorias (regra provisória)**: números ×1,3 arredondados; Poderes custam 1 a menos; Destilar+ compra 2; Detonador+ 4 por ponto; Resíduo+ 9 de bloqueio; Vapor Concentrado+ custa 0; Transmutar+ perde Exaurir.
 
 ### Tela de escolha de personagem (9 heróis)
 

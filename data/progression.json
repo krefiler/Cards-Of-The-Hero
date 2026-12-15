@@ -814,7 +814,7 @@
       "id": "aq-gota-densa",
       "character": "alquimista",
       "name": "Gota Densa",
-      "description": "Gota Ácida aplica +1 Veneno.",
+      "description": "Gota Ácida aplica +1 Sublimação.",
       "costs": [
         1
       ],
@@ -834,7 +834,7 @@
       "id": "primeira-mistura",
       "character": "alquimista",
       "name": "Primeira Mistura",
-      "description": "A primeira Poção de cada combate aplica +1 Veneno.",
+      "description": "A primeira Poção de cada combate aplica +1 Sublimação.",
       "costs": [
         2
       ],
@@ -852,7 +852,7 @@
       "id": "aq-nevoa-densa",
       "character": "alquimista",
       "name": "Névoa Densa",
-      "description": "Névoa Tóxica aplica +1 Veneno.",
+      "description": "Névoa Tóxica aplica +1 Sublimação.",
       "costs": [
         2
       ],
@@ -872,7 +872,7 @@
       "id": "aq-acido-forte",
       "character": "alquimista",
       "name": "Ácido Forte",
-      "description": "Poção Ácida aplica +1 Veneno.",
+      "description": "Poção Ácida aplica +1 Sublimação.",
       "costs": [
         2
       ],
@@ -911,7 +911,7 @@
       "id": "aq-antidoto",
       "character": "alquimista",
       "name": "Antídoto",
-      "description": "No fim do turno, ganha 1 de bloqueio se algum inimigo tiver Veneno.",
+      "description": "No fim do turno, ganha 1 de bloqueio se algum inimigo tiver Sublimação.",
       "costs": [
         3
       ],
@@ -949,7 +949,7 @@
       "id": "aq-febre",
       "character": "alquimista",
       "name": "Febre",
-      "description": "Inimigos com 5 ou mais de Veneno causam 1 de dano a menos por golpe.",
+      "description": "Inimigos com 5 ou mais de Sublimação causam 1 de dano a menos por golpe.",
       "costs": [
         3
       ],
@@ -987,7 +987,7 @@
       "id": "aq-contagio-toxico",
       "character": "alquimista",
       "name": "Contágio Tóxico",
-      "description": "Ao morrer com Veneno, o inimigo passa metade dele a outro inimigo (até 10).",
+      "description": "Ao morrer com Sublimação, o inimigo passa metade dela a outro inimigo (até 10).",
       "costs": [
         3
       ],
@@ -1006,7 +1006,7 @@
       "id": "aq-ferida-quimica",
       "character": "alquimista",
       "name": "Ferida Química",
-      "description": "Ataques contra inimigo com Veneno causam +1 de dano.",
+      "description": "Ataques contra inimigo com Sublimação causam +1 de dano.",
       "costs": [
         3
       ],
@@ -1025,7 +1025,7 @@
       "id": "aq-miasma",
       "character": "alquimista",
       "name": "Miasma",
-      "description": "A 1ª carta que aplica Veneno em cada turno aplica +1 Veneno.",
+      "description": "A 1ª carta que aplica Sublimação em cada turno aplica +1 Sublimação.",
       "costs": [
         4
       ],
@@ -7124,7 +7124,7 @@
         {
           "id": "toxicologia",
           "name": "Toxicologia",
-          "description": "Veneno: aplique Veneno com constância e se proteja enquanto ele trabalha. Nada que dobre Veneno."
+          "description": "Sublimação: aplique Sublimação com constância e se proteja enquanto ela trabalha. Nada que dobre Sublimação."
         },
         {
           "id": "laboratorio",

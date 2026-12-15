@@ -98,7 +98,7 @@
     ],
     "startingRelic": "cinto-de-frascos",
     "instabilidade": true,
-    "description": "Instabilidade: cada Poção enche os frascos; ao chegar a 5, Detona em todos. Veneno e controle.",
+    "description": "Instabilidade: cada Poção enche os frascos; ao chegar a 5, Detona em todos. Sublimação e controle.",
     "funcao": "Controle e dano em área",
     "dificuldade": 2,
     "cor": "#a7f070"

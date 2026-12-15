@@ -406,14 +406,17 @@ describe("Rei Ogro: chefe em duas fases", () => {
     expect(r.events.some((e) => e.type === "phase")).toBe(false);
   });
 
-  it("perder vida por veneno também muda a fase, e a nova ação já é a executada no turno", () => {
+  it("a Sublimação não tira vida, então não muda a fase; com vida menor ou igual a ela, o chefe sublima no fim do turno", () => {
     const s = boss();
     s.enemies[0]!.hp = 70;
     s.enemies[0]!.statuses["poison"] = 20;
     const { events, state } = turns(s, 1);
-    expect(events.some((e) => e.type === "phase")).toBe(true);
-    expect(acts(events)).toEqual(["furia"]);
-    expect(state.enemies[0]!.nextAction).toBe("rajada");
+    expect(events.some((e) => e.type === "phase")).toBe(false);
+    expect(state.enemies[0]!.hp).toBe(70);
+    const s2 = boss();
+    s2.enemies[0]!.hp = 70;
+    s2.enemies[0]!.statuses["poison"] = 70;
+    expect(turns(s2, 1).state.phase).toBe("won");
   });
 
   it("depois do Rei Ogro cair, o combate termina em vitória", () => {

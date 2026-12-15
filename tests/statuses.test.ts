@@ -114,33 +114,47 @@ describe("Veneno", () => {
     expect(playCard(C, a, 0, 0).state.enemies[0]!.statuses).toEqual({ poison: 10 });
   });
 
-  it("o inimigo perde vida no início do turno dele e o contador cai 1", () => {
+  it("Sublimação: o inimigo não perde vida e o contador não cai enquanto a vida for maior que a Sublimação", () => {
     const a = playCard(C, hand(["poison"]), 0, 0).state;
     const { state, events } = endTurn(C, a);
-    expect(state.enemies[0]!.hp).toBe(25);
-    expect(state.enemies[0]!.statuses).toEqual({ poison: 4 });
-    expect(events).toContainEqual({ type: "hpLoss", target: 0, amount: 5, hp: 25, fonte: { nome: "Veneno", tipo: "status", id: "poison" } });
+    expect(state.enemies[0]!.hp).toBe(30);
+    expect(state.enemies[0]!.statuses).toEqual({ poison: 5 });
+    expect(events.some((e) => e.type === "hpLoss" && e.target === 0)).toBe(false);
+    const b = endTurn(C, state).state;
+    expect(b.enemies[0]!.statuses).toEqual({ poison: 5 });
   });
 
-  it("o veneno age antes da ação do inimigo", () => {
-    const a = playCard(C, hand(["poison"]), 0, 0).state;
-    const types = endTurn(C, a).events.map((e) => e.type);
-    expect(types.indexOf("hpLoss")).toBeLessThan(types.indexOf("enemyAction"));
+  it("Sublimação: no fim do turno do inimigo, se a vida dele for menor ou igual à Sublimação, ele morre", () => {
+    let s = withStatus(start().state, 0, "poison", 12);
+    s = JSON.parse(JSON.stringify(s));
+    s.enemies[0]!.hp = 12;
+    const { state } = endTurn(C, s);
+    expect(state.phase).toBe("won");
+    expect(state.enemies[0]!.hp).toBe(0);
   });
 
-  it("ignora Vulnerável (não é ataque)", () => {
-    const s = withStatus(withStatus(hand(["poison"]), 0, "vulnerable", 3), 0, "poison", 0);
-    expect(endTurn(C, playCard(C, s, 0, 0).state).state.enemies[0]!.hp).toBe(25);
+  it("Sublimação: ignora bloqueio e Vulnerável não muda nada", () => {
+    let s = withStatus(withStatus(start().state, 0, "vulnerable", 3), 0, "poison", 10);
+    s = JSON.parse(JSON.stringify(s));
+    s.enemies[0]!.hp = 10;
+    s.enemies[0]!.block = 50;
+    expect(endTurn(C, s).state.phase).toBe("won");
+    const acima = withStatus(start().state, 0, "poison", 9);
+    acima.enemies[0]!.hp = 10;
+    const r = endTurn(C, acima).state;
+    expect(r.enemies[0]!.hp).toBe(10);
+    expect(r.enemies[0]!.statuses).toEqual({ poison: 9 });
   });
 
-  it("mata o inimigo antes de ele agir", () => {
+  it("Sublimação: o inimigo age antes de sublimar, no fim do turno dele", () => {
     let s = withStatus(start().state, 0, "poison", 5);
     s = JSON.parse(JSON.stringify(s));
     s.enemies[0]!.hp = 3;
     const { state, events } = endTurn(C, s);
     expect(state.phase).toBe("won");
-    expect(events.some((e) => e.type === "enemyAction")).toBe(false);
-    expect(state.player.hp).toBe(50);
+    const types = events.map((e) => e.type);
+    expect(types.indexOf("enemyAction")).toBeGreaterThanOrEqual(0);
+    expect(types.indexOf("enemyAction")).toBeLessThan(types.lastIndexOf("hpLoss"));
   });
 
   it("no jogador: causa dano no início do turno dele, depois do ataque do inimigo", () => {
@@ -159,9 +173,9 @@ describe("Veneno", () => {
     expect(events.at(-1)).toEqual({ type: "combatEnd", result: "lost" });
   });
 
-  it("o status some quando o contador chega a 0", () => {
+  it("no inimigo, o status não diminui e não some sozinho", () => {
     const s = withStatus(start().state, 0, "poison", 1);
-    expect(endTurn(C, s).state.enemies[0]!.statuses).toEqual({});
+    expect(endTurn(C, s).state.enemies[0]!.statuses).toEqual({ poison: 1 });
   });
 });
 

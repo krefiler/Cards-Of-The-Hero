@@ -9,7 +9,7 @@ import {
   potionSlotAt, relicCombatRect, relicIndexAt, type Rect,
 } from "./layout";
 import { caminhosDoSprite } from "../render/catalogo";
-import { KEYWORD_NAMES, intentInfo, semMarcas, statusName, textoDaCartaComMarcas } from "./text";
+import { KEYWORD_NAMES, intentInfo, semMarcas, statusName, statusNameEm, statusDescEm, textoDaCartaComMarcas } from "./text";
 import {
   applyEvent, finishBatch, initialView, snapView, type Fx, type Temporizacao, type View,
 } from "./view";
@@ -614,7 +614,7 @@ export class Game {
     if (this.hoverEnemy >= 0) {
       const e = state.enemies[this.hoverEnemy]!;
       const intent = intentInfo(content, state, this.hoverEnemy);
-      return [`${e.name} ${e.hp}/${e.maxHp} PV — ${intent.description}`, ...this.statusLines(e.statuses)];
+      return [`${e.name} ${e.hp}/${e.maxHp} PV — ${intent.description}`, ...this.statusLines(e.statuses, true)];
     }
     if (this.hoverHero) {
       return [`${this.heroName} ${state.player.hp}/${state.player.maxHp} PV`,
@@ -628,9 +628,9 @@ export class Game {
     return [];
   }
 
-  private statusLines(statuses: Record<string, number>): string[] {
+  private statusLines(statuses: Record<string, number>, noInimigo = false): string[] {
     const parts = Object.entries(statuses).map(
-      ([id, n]) => `${statusName(id)} ${n}: ${STATUSES[id]?.description ?? ""}`,
+      ([id, n]) => `${statusNameEm(id, noInimigo)} ${n}: ${statusDescEm(id, noInimigo)}`,
     );
     return parts.length > 0 ? [parts.join("  ")] : [];
   }

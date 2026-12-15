@@ -105,27 +105,28 @@ describe("Volátil", () => {
 });
 
 describe("Veneno e poderes", () => {
-  it("Gota Ácida aplica Veneno; Ácido Corrosivo dá +3 se o alvo já tem Veneno", () => {
+  it("Gota Ácida aplica Sublimação; Ácido Corrosivo dá +7 se o alvo já tem Sublimação", () => {
     const a = play(hand(fresh(), ["gota-acida"]), 0, 0);
     expect(a.state.enemies[0]!.statuses["poison"]).toBe(amt("gota-acida", 1));
     const b = play(withStatus(hand(fresh(), ["acido-corrosivo"]), 0, "poison", 2), 0, 0);
-    expect(b.state.enemies[0]!.statuses["poison"]).toBe(5);
+    expect(b.state.enemies[0]!.statuses["poison"]).toBe(2 + amt("acido-corrosivo", 1));
   });
 
-  it("Veneno Concentrado dobra", () => {
+  it("Vapor Concentrado dobra", () => {
     const r = play(withStatus(hand(fresh(), ["veneno-concentrado"]), 0, "poison", 4), 0, 0);
     expect(r.state.enemies[0]!.statuses["poison"]).toBe(8);
   });
 
-  it("Alquimia Proibida soma +1 a cada Veneno aplicado", () => {
+  it("Alquimia Proibida soma +1 a cada Sublimação aplicada", () => {
     const s = withStatus(hand(fresh(), ["gota-acida"]), "player", "forbiddenAlchemy", 1);
     expect(play(s, 0, 0).state.enemies[0]!.statuses["poison"]).toBe(amt("gota-acida", 1) + 1);
   });
 
-  it("Toxina Lenta aplica 1 Veneno a todos no fim do turno", () => {
-    const s = withStatus(fresh(), "player", "slowToxin", 1);
+  it("Toxina Lenta aplica Sublimação a todos no fim do turno, sem causar dano", () => {
+    const s = withStatus(fresh(), "player", "slowToxin", 3);
     const r = endTurn(C, s).state;
-    expect(r.enemies.every((e) => e.hp < 999)).toBe(true); // o Veneno já aplicou 1 de dano
+    expect(r.enemies.every((e) => e.statuses["poison"] === 3)).toBe(true);
+    expect(r.enemies.every((e) => e.hp === 999)).toBe(true);
   });
 
   it("Catalisador dobra só a primeira Poção do turno", () => {
