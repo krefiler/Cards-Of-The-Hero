@@ -5604,7 +5604,7 @@
       {
         "type": "applyStatus",
         "status": "poison",
-        "amount": 7,
+        "amount": 5,
         "if": {
           "type": "hasStatus",
           "who": "target",
@@ -5613,7 +5613,7 @@
       }
     ],
     "character": "alquimista",
-    "description": "Cause 5 de dano. Se o alvo tiver Sublimação, aplique +7 Sublimação.",
+    "description": "Cause 5 de dano. Se o alvo tiver Sublimação, aplique +5 Sublimação.",
     "upgrade": {
       "effects": [
         {
@@ -5623,7 +5623,7 @@
         {
           "type": "applyStatus",
           "status": "poison",
-          "amount": 9,
+          "amount": 7,
           "if": {
             "type": "hasStatus",
             "who": "target",
@@ -5631,7 +5631,7 @@
           }
         }
       ],
-      "description": "Cause 7 de dano. Se o alvo tiver Sublimação, aplique +9 Sublimação."
+      "description": "Cause 7 de dano. Se o alvo tiver Sublimação, aplique +7 Sublimação."
     },
     "efeito": "pocao_arremessada"
   },
@@ -6031,7 +6031,7 @@
       {
         "type": "applyStatus",
         "status": "poison",
-        "amount": 13,
+        "amount": 8,
         "to": "allEnemies"
       }
     ],
@@ -6039,17 +6039,17 @@
       "exhaust"
     ],
     "character": "alquimista",
-    "description": "Aplique 13 Sublimação a todos os inimigos. Exaurir.",
+    "description": "Aplique 8 Sublimação a todos os inimigos. Exaurir.",
     "upgrade": {
       "effects": [
         {
           "type": "applyStatus",
           "status": "poison",
-          "amount": 18,
+          "amount": 10,
           "to": "allEnemies"
         }
       ],
-      "description": "Aplique 18 Sublimação a todos os inimigos. Exaurir."
+      "description": "Aplique 10 Sublimação a todos os inimigos. Exaurir."
     },
     "efeito": "nuvem_toxica",
     "animacao": "habilidade"

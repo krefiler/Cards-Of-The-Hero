@@ -1181,7 +1181,7 @@ Pesquisador itinerante que combina alquimia, poções, venenos e reações explo
 | 11 | Pó de Faísca | Ataque, comum, 0 | Cause 3 de dano. Volátil: cause 3 a todos os inimigos. |
 | 12 | Frasco de Fumaça | Habilidade, comum, 1 | Ganhe 6 de bloqueio. Aplique 1 Fraco a todos. Poção. |
 | 13 | Folhear o Livro | Habilidade, comum, 1 | Compre 2 cartas. Descarte 1. |
-| 14 | Ácido Corrosivo | Ataque, comum, 1 | Cause 5 de dano. Se o alvo tiver Veneno, aplique +3 Veneno. |
+| 14 | Ácido Corrosivo | Ataque, comum, 1 | Cause 5 de dano. Se o alvo tiver Sublimação, aplique +5 Sublimação (upgrade: 7 de dano, +7). |
 | 15 | Resíduo | Habilidade, comum, 1 | Ganhe 7 de bloqueio. Ganhe 1 de Instabilidade. |
 | 16 | Reação Instável | Ataque, incomum, 2 | Cause 12 de dano a todos os inimigos. Ganhe 2 de Instabilidade. |
 | 17 | Mistura Curativa | Habilidade, incomum, 2 | Cure 8 de vida. Remova 1 efeito negativo. Exaurir. |
@@ -1195,7 +1195,7 @@ Pesquisador itinerante que combina alquimia, poções, venenos e reações explo
 | 25 | Catalisador | Poder, rara, 3 | A primeira Poção de cada turno tem o efeito dobrado. |
 | 26 | Grande Explosão | Ataque, rara, 3 | Cause 20 de dano a todos. Gaste toda a Instabilidade: +4 de dano por ponto. Exaurir. |
 | 27 | Pedra Filosofal | Poder, rara, 2 | A Detonação acontece com 4 de Instabilidade e causa +5 de dano. |
-| 28 | Praga | Habilidade, rara, 2 | Aplique 6 Veneno a todos os inimigos. Exaurir. |
+| 28 | Praga | Habilidade, rara, 2 | Aplique 8 Sublimação a todos os inimigos (upgrade: 10). Exaurir. |
 | 29 | Reação em Cadeia | Ataque, rara, 2 | Cause 10 de dano. Se o alvo morrer, cause 10 a todos os outros. |
 | 30 | Alquimia Proibida | Poder, rara, 2 | Sempre que aplicar Veneno, aplique +1. |
 
