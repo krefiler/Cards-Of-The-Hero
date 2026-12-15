@@ -1170,7 +1170,7 @@ Pesquisador itinerante que combina alquimia, poções, venenos e reações explo
 | --- | --- | --- | --- |
 | 1 | Frasco Arremessado | Ataque, inicial, 1 | Cause 6 de dano. Poção. |
 | 2 | Capa de Viajante | Habilidade, inicial, 1 | Ganhe 5 de bloqueio. |
-| 3 | Gota Ácida | Ataque, inicial, 1 | Cause 3 de dano. Aplique 2 Veneno. Poção. |
+| 3 | Gota Ácida | Ataque, inicial, 1 | Cause 3 de dano. Aplique 6 Sublimação (upgrade: 4 de dano, 9 Sublimação). Poção. |
 | 4 | Estabilizar | Habilidade, inicial, 1 | Gaste toda a Instabilidade: ganhe 3 de bloqueio por ponto. |
 | 5 | Poção Ácida | Ataque, comum, 1 | Cause 6 de dano e aplique 2 Veneno. Poção. |
 | 6 | Frasco Gélido | Ataque, comum, 1 | Cause 5 de dano. Aplique 1 Fraco. Poção. |

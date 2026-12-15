@@ -5198,14 +5198,14 @@
       {
         "type": "applyStatus",
         "status": "poison",
-        "amount": 10
+        "amount": 6
       }
     ],
     "keywords": [
       "potion"
     ],
     "character": "alquimista",
-    "description": "Cause 3 de dano. Aplique 10 Sublimação. Poção.",
+    "description": "Cause 3 de dano. Aplique 6 Sublimação. Poção.",
     "upgrade": {
       "effects": [
         {
@@ -5215,10 +5215,10 @@
         {
           "type": "applyStatus",
           "status": "poison",
-          "amount": 12
+          "amount": 9
         }
       ],
-      "description": "Cause 4 de dano. Aplique 12 Sublimação. Poção."
+      "description": "Cause 4 de dano. Aplique 9 Sublimação. Poção."
     },
     "efeito": "pocao_arremessada"
   },
