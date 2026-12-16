@@ -103,10 +103,10 @@ describe("perfil sem Essência (versão 8)", () => {
   };
 
   it("a versão é 8 e o perfil novo não tem Essência", () => {
-    expect(PROFILE_VERSION).toBe(8);
+    expect(PROFILE_VERSION).toBe(9);
     expect(createProfile()).not.toHaveProperty("essence");
     const salvo = JSON.parse(makeProfileFile(createProfile()));
-    expect(salvo.version).toBe(8);
+    expect(salvo.version).toBe(9);
     expect(salvo.profile).not.toHaveProperty("essence");
   });
 
@@ -128,7 +128,7 @@ describe("perfil sem Essência (versão 8)", () => {
     if (!r.ok) return;
     expect(r.profile).not.toHaveProperty("essence");
     const salvo = JSON.parse(makeProfileFile(r.profile));
-    expect(salvo.version).toBe(8);
+    expect(salvo.version).toBe(9);
     expect(restoreProfile(JSON.stringify(salvo), C)).toEqual({ ok: true, profile: r.profile });
   });
 

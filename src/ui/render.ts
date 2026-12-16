@@ -7,7 +7,7 @@
 import { personagemLiberado } from "./liberacao";
 import { CORES_DA_LUA, LUA_PX, destacarFases, dicaDaLua, faseBate, faseDaLinha, partirMarcas, pixelsDaLua, trechosDaLinha, volatilAtivo } from "./lua";
 import {
-  STATUSES, nomeDoHeroi, type TalentDef, availableRooms, levelFromXp, levelProgress, talentLevel, talentPoints, talentsOf, treeBlock, treeOf, talentState, workshopLevel, workshopMaxLevel, potionSlotsOf,  unlockProgress, campfireHealAmount, cardCostFor, currentRoom, relicPending, eventOptionBlocked, removalPrice, shopRemovalsLeft, upgradedId,
+  STATUSES, nomeDoHeroi, type TalentDef, availableRooms, levelFromXp, levelProgress, talentLevel, talentPoints, talentsOf, treeBlock, treeOf, talentState, workshopLevel, workshopMaxLevel, workshopDesligado, potionSlotsOf,  unlockProgress, campfireHealAmount, cardCostFor, currentRoom, relicPending, eventOptionBlocked, removalPrice, shopRemovalsLeft, upgradedId,
   type CardDef, type CardInstance, type CharacterDef, type WorkshopDef, type MapNode, type PotionDef, type RelicDef, type RoomType,
 } from "../engine";
 import { ROOM_NAMES, type App } from "./app";
@@ -17,7 +17,7 @@ import {
   H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, APRENDER_BUTTON, REFAZER_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
   ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, ARVORE_VIEW, ARVORE_PAINEL, ARV_UTIL, ARV_MOLDURA, ARV_VOLTAR, ARV_PAINEL_PAD, ARV_FAIXA_NOMES_H, ARV_ROW_H, ARV_COL_W, ARV_NUMEROS_X, arvCentroY, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
-  SANT_ALTAR, SANT_BOCA_Y, SANT_CENTRO_X, SANT_ESCALA, SANT_PAINEL, SANT_PEDESTAL, SANT_VOLTAR, santEmblemaCentro,
+  SANT_ALTAR, SANT_BOCA_Y, SANT_CENTRO_X, SANT_ALTERNAR, SANT_ESCALA, SANT_PAINEL, SANT_PEDESTAL, SANT_VOLTAR, santEmblemaCentro,
   shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, INTENCAO_H, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
 } from "./layout";
 import { emblemaDe, escalaDoFogo, estadoDoEmblema, marcosDoSantuario, totalDoSantuario, type EstadoDoEmblema } from "./santuario";
@@ -4328,9 +4328,10 @@ export class Renderer {
     if (!this.arteCentrada(`${ARTE_SANT}/santuario_fundo.png`, W / 2, H / 2, W, H)) this.arteCentrada(`${ARTE_ARVORE}/arvore_fundo.png`, W / 2, H / 2, W, H);
     // Cabeçalho na grade: título e subtítulo na margem esquerda; Voltar à direita, partindo do mesmo topo.
     tituloEmFonte(ctx, "Santuário do Herói", ARV_UTIL.x, ARV_UTIL.y, { size: 12, color: C.gold, maxW: 260 });
-    text(ctx, "Melhorias permanentes, liberadas por marcos.", ARV_UTIL.x, ARV_UTIL.y + 15, { color: C.mist, shadow: false });
+    if (!app.notice) text(ctx, "Clique de novo ou Enter: liga/desliga", ARV_UTIL.x, ARV_UTIL.y + 15, { color: C.mist, shadow: false, maxW: SANT_VOLTAR.x - ARV_UTIL.x - 6 });
     this.button(SANT_VOLTAR, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
     const tot = totalDoSantuario(content, profile);
+    if (app.notice) text(ctx, app.notice, ARV_UTIL.x, ARV_UTIL.y + 15, { color: C.gold, shadow: false, maxW: SANT_VOLTAR.x - ARV_UTIL.x - 6 });
     this.altarComFogo(escalaDoFogo(tot.liberados, tot.total));
     lista.forEach((w, i) => this.emblemaNoArco(w, i, lista.length));
     this.painelDoEmblema(lista[app.santuarioFoco], tot);
@@ -4461,10 +4462,17 @@ export class Renderer {
     }
     const total = max * 4 + (max - 1) * 3;
     const y = c.y + SANT_PEDESTAL / 2 + 4;
+    const desligada = workshopDesligado(app.profile, w.id);
     for (let d = 0; d < max; d++) {
       const x = Math.round(c.x - total / 2 + d * 7);
       rect(ctx, x - 1, y - 1, 6, 6, "#0c0e1c");
-      rect(ctx, x, y, 4, 4, d < lv ? (estado === "completo" ? C.gold : cor) : "#2a2f4a");
+      rect(ctx, x, y, 4, 4, d < lv ? (desligada ? C.slate : estado === "completo" ? C.gold : cor) : "#2a2f4a");
+    }
+    // Número (atalho) e, na melhoria liberada, se ela está ligada ou desligada.
+    text(ctx, String(i + 1), c.x, c.y - SANT_PEDESTAL / 2 - 10, { align: "center", color: C.mist, shadow: false });
+    if (lv > 0) {
+      const rot = desligada ? "DESLIGADA" : "LIGADA";
+      text(ctx, rot, c.x, y + 7, { align: "center", color: desligada ? C.rose : C.lime, shadow: true });
     }
   }
 
@@ -4486,6 +4494,7 @@ export class Renderer {
     const lv = workshopLevel(profile, w.id), max = workshopMaxLevel(w);
     const estado = estadoDoEmblema(lv, max);
     const em = emblemaDe(w.id);
+    const desligada = workshopDesligado(profile, w.id);
     const L = 28; // o aro do emblema grande (a arte a 0,5)
     this.emblemaComAro(w, X0 + L / 2, Y0 + L / 2, 0.5, estado);
     const TX = X0 + L + 6, TW = LARG - L - 6;
@@ -4496,8 +4505,9 @@ export class Renderer {
     rect(ctx, X0, y, LARG, 1, corComAlfa(em.cor, 0.45));
     y += 5;
     const efeito = wrapLines(plain, w.description, LARG, 4);
-    efeito.forEach((l, k) => text(ctx, l, X0, y + k * 13, { color: C.snow, shadow: false }));
-    y += efeito.length * 13 + 4;
+    efeito.forEach((l, k) => text(ctx, l, X0, y + k * 13, { color: desligada ? C.slate : C.snow, shadow: false }));
+    y += efeito.length * 13;
+    y += 4;
     // Rodapé: "Total liberado: X de N níveis" e a barra, encostados na base do painel.
     const frase = `Total liberado: ${tot.liberados} de ${tot.total} níveis`;
     const frases = plain(frase) <= LARG ? [frase] : ["Total liberado:", `${tot.liberados} de ${tot.total} níveis`];
@@ -4505,7 +4515,19 @@ export class Renderer {
     rect(ctx, X0, barraY, LARG, 5, "#0c0e1c");
     rect(ctx, X0 + 1, barraY + 1, Math.round((LARG - 2) * (tot.total > 0 ? tot.liberados / tot.total : 0)), 3, C.gold);
     frases.forEach((l, k) => text(ctx, l, X0, barraY - 3 - (frases.length - k) * 13, { color: C.mist, shadow: false }));
-    const limite = barraY - 3 - frases.length * 13 - 6;
+    let limite = barraY - 3 - frases.length * 13 - 6;
+    // Liga/Desliga: botão acima do total na melhoria liberada; a bloqueada mostra que ainda não dá para mexer.
+    {
+      const B = SANT_ALTERNAR;
+      if (lv > 0) {
+        outlined(ctx, B.x, B.y, B.w, B.h, desligada ? "#3a1f2a" : "#1d3a26");
+        strokeRect(ctx, B.x, B.y, B.w, B.h, app.hoverToggle ? C.gold : desligada ? C.rose : C.lime);
+        text(ctx, desligada ? "DESLIGADA" : "LIGADA", B.x + B.w / 2, B.y + 3, { align: "center", color: desligada ? C.rose : C.lime, shadow: false, maxW: B.w - 4 });
+      } else {
+        text(ctx, "BLOQUEADA", B.x + B.w / 2, B.y + 3, { align: "center", color: C.slate, shadow: false, maxW: B.w });
+      }
+      limite = Math.min(limite, B.y - 4);
+    }
     rect(ctx, X0, limite + 1, LARG, 1, corComAlfa(em.cor, 0.3));
     // Os marcos, nesta ordem; se não couberem, somem primeiro os bloqueados do fim e depois os concluídos viram uma linha só.
     type Bloco = { h: number; desenhar: (yy: number) => void };
@@ -4514,10 +4536,10 @@ export class Renderer {
     const feitos = marcos.filter((m) => m.estado === "concluido");
     const proximo = marcos.find((m) => m.estado === "proximo");
     let bloqueados = marcos.filter((m) => m.estado === "bloqueado");
-    const blocoProximo = (heroiLinhas: number, prefixo: boolean): Bloco | null => {
+    const blocoProximo = (heroiLinhas: number, prefixo: boolean, semBarra = false): Bloco | null => {
       if (!proximo) return null;
       const desc = wrapLines(plain, prefixo ? `Nível ${proximo.nivel}: ${proximo.descricao}` : proximo.descricao, LARG, 4);
-      const medido = proximo.alvo !== undefined;
+      const medido = proximo.alvo !== undefined && !semBarra;
       const quem = medido ? wrapLines(plain, `${proximo.atual}/${proximo.alvo}${proximo.herois && proximo.herois.length > 0 ? `: ${proximo.herois.join(", ")}` : ""}`, LARG, heroiLinhas) : [];
       return {
         h: desc.length * 13 + (medido ? 9 + quem.length * 13 : 0) + 3,
@@ -4531,11 +4553,11 @@ export class Renderer {
         },
       };
     };
-    const montar = (heroiLinhas: number, agrupar: boolean, prefixo = true): Bloco[] => {
+    const montar = (heroiLinhas: number, agrupar: boolean, prefixo = true, semBarra = false): Bloco[] => {
       const out: Bloco[] = [];
       if (agrupar && feitos.length > 1) out.push(concluido(`Níveis 1 a ${feitos.length} liberados`));
       else feitos.forEach((m) => out.push(concluido(`Nível ${m.nivel} liberado`)));
-      const p = blocoProximo(heroiLinhas, prefixo);
+      const p = blocoProximo(heroiLinhas, prefixo, semBarra);
       if (p) out.push(p);
       bloqueados.forEach((m) => out.push({ h: 16, desenhar: (yy) => text(ctx, `Nível ${m.nivel}: ${m.descricao}`, X0, yy, { color: C.slate, shadow: false, maxW: LARG }) }));
       return out;
@@ -4546,6 +4568,7 @@ export class Renderer {
     if (altura(blocos) > limite - y) blocos = montar(2, true);
     if (altura(blocos) > limite - y) blocos = montar(1, true);
     if (altura(blocos) > limite - y) blocos = montar(1, true, false);
+    if (altura(blocos) > limite - y) blocos = montar(1, true, false, true); // sem a barra de progresso do próximo marco
     for (const b of blocos) { b.desenhar(y); y += b.h; }
     if (!proximo && lv >= max && blocos.length === 0) text(ctx, "Tudo liberado", X0, y, { color: C.lime, shadow: false });
   }

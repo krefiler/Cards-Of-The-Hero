@@ -7,7 +7,7 @@ import {
   EngineError, availableRooms, potionSlotsOf, ascensionLevels, evaluateCombatEnd, evaluateRunEnd, fullProfile, 
   lockedIds, maxAscension, restoreRun, seedFromText, serializeRun, unlockProgress,
   type CardDef, type Modifier, type Profile, type RunSummary, type UnlockDef, activeModifiers, buyTalent, resetTalents, claimHeritage, levelProgress, talentPoints, talentsOf, talentLevel, treeOf, treeBlock, talentState,
-  workshopLevel, buyCard, buyPotion, buyRelic, buyRemoval, campfireHealAmount, campfireHealRate, chooseEventOption, claimCard,
+  workshopLevel, alternarSantuario, buyCard, buyPotion, buyRelic, buyRemoval, campfireHealAmount, campfireHealRate, chooseEventOption, claimCard,
   claimPotion, claimRelic, relicPending, createRun, discardPotion, enterRoom, eventOptionBlocked, eventPickCard, eventRemoveCard, eventUpgradeCard,
   finishCombat, leaveEvent, leaveShop, leaveTreasure, openChest, removalPrice, shopRemovalsLeft, restCampfire, skipCard, upgradeCard,
   upgradedId, combatOptions, currentRoom,
@@ -20,7 +20,7 @@ import { ControladorDeConta, type TelaDeConta } from "./conta";
 import type { RepositorioDeSaves, ServicoDeConta } from "../nuvem/tipos";
 import {
   CAMP_REST, CAMP_UPGRADE, UPGRADE_CANCEL, UPGRADE_CONFIRM, EVENT_CONTINUE, MAP_POTION, MAP_RELIC, REWARD_POTION, REWARD_RELIC, REWARD_RELIC_TAKE, TREASURE_TAKE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
-  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANT_VOLTAR, santEmblemaAt, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, DECK_CLOSE, REWARD_DECK, APRENDER_BUTTON, REFAZER_BUTTON, ARV_VOLTAR, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, SELECT_PLAY_BUTTON, SELECT_BACK, SELECT_DECK, MENU_HEROI, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, SELECT_RELIC, SELECT_MECANICA, listRowIndexAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
+  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANT_VOLTAR, SANT_ALTERNAR, santEmblemaAt, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, DECK_CLOSE, REWARD_DECK, APRENDER_BUTTON, REFAZER_BUTTON, ARV_VOLTAR, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, SELECT_PLAY_BUTTON, SELECT_BACK, SELECT_DECK, MENU_HEROI, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, SELECT_RELIC, SELECT_MECANICA, listRowIndexAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
   inside, type Rect, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
 import { carregarOpcoes, guardarOpcoes, type Opcoes } from "./opcoes";
@@ -163,6 +163,7 @@ export class App {
   depurarLayout = false;
   /** Linha sob o mouse nas telas de talentos e do Santuário do Herói, ou -1. */
   hoverRow = -1;
+  hoverToggle = false;
   /** Santuário: o emblema selecionado (o primeiro com nível incompleto ao abrir). */
   santuarioFoco = 0;
   /** Botão sob o mouse nas telas de personagem (0 = talentos, 1 = voltar), ou -1. */
@@ -555,6 +556,20 @@ export class App {
     this.listScroll = 0;
     this.confirmReset = false;
     this.santuarioFoco = primeiroIncompleto(this.content, this.profile);
+  }
+
+  private alternarSantuarioFoco(): void {
+    this.alternarMelhoriaDoSantuario(this.santuarioFoco);
+  }
+
+  /** Liga ou desliga a melhoria do Santuário (só se já estiver liberada por marco) e guarda a escolha no perfil. */
+  private alternarMelhoriaDoSantuario(i: number): void {
+    const w = this.content.progression.workshop[i];
+    if (!w) return;
+    if (workshopLevel(this.profile, w.id) <= 0) { this.notice = w.name + ": bloqueada, libera por marco"; return; }
+    this.notice = "";
+    this.profile = alternarSantuario(this.profile, w.id);
+    this.savePlayerProfile();
   }
 
   /** Sai da lista completa de Feitos para a aba "Feitos" do herói (ou o menu). */
@@ -1044,6 +1059,7 @@ export class App {
       if (this.mode === "workshop") {
         this.hoverBack = inside(SANT_VOLTAR, x, y);
         this.hoverRow = santEmblemaAt(this.content.progression.workshop.length, x, y);
+        this.hoverToggle = inside(SANT_ALTERNAR, x, y);
         return;
       }
       this.hoverCharacter = -1;
@@ -1280,8 +1296,13 @@ export class App {
     }
     if (button === 0 && this.mode === "workshop") {
       if (inside(SANT_VOLTAR, x, y)) { this.sairDoSantuario(); return; }
+      if (inside(SANT_ALTERNAR, x, y)) { this.alternarSantuarioFoco(); return; }
       const e = santEmblemaAt(this.content.progression.workshop.length, x, y);
-      if (e >= 0) this.santuarioFoco = e; // clique/toque seleciona
+      if (e >= 0) {
+        // Clique/toque seleciona; clicar de novo no emblema liberado já selecionado liga ou desliga.
+        if (e === this.santuarioFoco) this.alternarMelhoriaDoSantuario(e);
+        else this.santuarioFoco = e;
+      }
       return;
     }
     if (this.mode === "select") {
@@ -1489,7 +1510,12 @@ export class App {
       const n = this.content.progression.workshop.length;
       if (key === "ArrowRight" || key === "ArrowDown") this.santuarioFoco = Math.min(n - 1, this.santuarioFoco + 1);
       else if (key === "ArrowLeft" || key === "ArrowUp") this.santuarioFoco = Math.max(0, this.santuarioFoco - 1);
-      else if (/^[1-9]$/.test(key) && Number(key) <= n) this.santuarioFoco = Number(key) - 1;
+      else if (/^[1-9]$/.test(key) && Number(key) <= n) {
+        // Número seleciona; o mesmo número de novo na melhoria liberada já selecionada liga ou desliga.
+        const i = Number(key) - 1;
+        if (i === this.santuarioFoco) this.alternarMelhoriaDoSantuario(i);
+        else this.santuarioFoco = i;
+      } else if (key === "Enter" || key === " ") this.alternarSantuarioFoco();
       else if (key === "Escape") this.sairDoSantuario();
       return;
     }

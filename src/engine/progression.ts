@@ -273,9 +273,35 @@ export function workshopMaxLevel(def: WorkshopDef): number {
 
 // Os níveis do Santuário não se compram nem se desfazem: cada um é liberado por um marco (`WorkshopDef.unlocks`, ver `profile.ts`).
 
+/** A melhoria está liberada mas foi desligada pelo jogador. */
+export function workshopDesligado(profile: Profile, id: string): boolean {
+  return workshopLevel(profile, id) > 0 && (profile.santuarioDesligado ?? []).includes(id);
+}
+
+/** A melhoria está valendo na run: tem algum nível liberado e não foi desligada. */
+export function workshopLigado(profile: Profile, id: string): boolean {
+  return workshopLevel(profile, id) > 0 && !workshopDesligado(profile, id);
+}
+
+/** Nível que a melhoria aplica na run: o nível liberado se estiver ligada, 0 se estiver desligada ou bloqueada. */
+export function workshopNivelEfetivo(profile: Profile, id: string): number {
+  return workshopDesligado(profile, id) ? 0 : workshopLevel(profile, id);
+}
+
+/**
+ * Liga ou desliga uma melhoria liberada (não altera o original). Melhoria ainda bloqueada (nível 0) não pode ser alternada: volta o mesmo perfil.
+ * Depois de liberada (pelo menos 1 nível), a melhoria pode ser desligada e ligada de novo, para testar builds: desligada, ela vale nível 0.
+ */
+export function alternarSantuario(profile: Profile, id: string): Profile {
+  if (workshopLevel(profile, id) <= 0) return profile;
+  const antes = profile.santuarioDesligado ?? [];
+  const depois = antes.includes(id) ? antes.filter((x) => x !== id) : [...antes, id];
+  return { ...profile, santuarioDesligado: depois };
+}
+
 // ---------- Modificadores ativos ----------
 
-/** Os modificadores que o personagem leva para uma run: talentos dele e Santuário do Herói, já multiplicados pelo nível comprado. */
+/** Os modificadores que o personagem leva para uma run: talentos dele e Santuário do Herói, já multiplicados pelo nível liberado (melhoria desligada não entra). */
 export function activeModifiers(content: Content, profile: Profile, character: string): Modifier[] {
   const out: Modifier[] = [];
   for (const t of talentsOf(content, character)) {
@@ -283,7 +309,7 @@ export function activeModifiers(content: Content, profile: Profile, character: s
     if (level > 0) out.push(...t.effects.map((m) => scaleModifier(m, level)));
   }
   for (const w of content.progression.workshop) {
-    const level = workshopLevel(profile, w.id);
+    const level = workshopNivelEfetivo(profile, w.id);
     if (level > 0) out.push(...w.effects.map((m) => scaleModifier(m, level)));
   }
   return out;

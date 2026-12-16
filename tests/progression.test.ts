@@ -582,8 +582,8 @@ describe("save e perfil restauram igual", () => {
   it("perfil de versão 1 (sem melhorias) é migrado sem perder nada; outras versões só avisam", () => {
     const old = { runs: 3, wins: { guerreiro: 1 }, best: {}, unlocked: ["chefe-do-ato-1"], ascension: { guerreiro: 1 } };
     const r = restoreProfile(JSON.stringify({ format: "cards-of-the-hero/profile", version: 1, profile: old }));
-    expect(r).toEqual({ ok: true, profile: { ...createProfile(), ...old, unlocked: [...old.unlocked, ...MARCOS_DOS_HEROIS_NOVOS] } }); // quem já jogava tinha todos os heróis
-    expect(restoreProfile(JSON.stringify({ format: "cards-of-the-hero/profile", version: 9, profile: old }))).toMatchObject({ ok: false, reason: "version" });
+    expect(r).toEqual({ ok: true, profile: { ...createProfile(), ...old, santuarioDesligado: [], unlocked: [...old.unlocked, ...MARCOS_DOS_HEROIS_NOVOS] } }); // quem já jogava tinha todos os heróis
+    expect(restoreProfile(JSON.stringify({ format: "cards-of-the-hero/profile", version: 10, profile: old }))).toMatchObject({ ok: false, reason: "version" });
     expect(restoreProfile(JSON.stringify({ format: "cards-of-the-hero/profile", version: 2, profile: { ...full, talents: { guerreiro: { a: "x" } } } }))).toMatchObject({ ok: false });
   });
 

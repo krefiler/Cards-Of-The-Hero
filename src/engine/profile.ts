@@ -7,7 +7,7 @@ import { adotarArvores, levelFromXp, settleRun, talentPoints, treeViolation, wor
 import type { RunState } from "./run";
 import type { CombatState, Content, UnlockCondition, UnlockDef } from "./types";
 
-export const PROFILE_VERSION = 8;
+export const PROFILE_VERSION = 9;
 /**
  * Marcos que passaram a bloquear heróis na versão 3. Quem tem um perfil mais antigo já podia jogar com todos eles,
  * então esses marcos entram como cumpridos ao carregar o perfil.
@@ -44,6 +44,8 @@ export interface Profile {
   arvores?: string[];
   /** Marcos do Santuário já cumpridos ("melhoria:nível"); o nível da melhoria vale quantos marcos dela foram cumpridos. */
   santuario?: string[];
+  /** Melhorias do Santuário liberadas que o jogador desligou (ids). Ausente ou vazia: todas ligadas. */
+  santuarioDesligado?: string[];
   /** Preferências da interface (Opções). Perfis antigos não têm: valem os padrões. */
   preferencias?: Preferencias;
   /** Epílogos já vistos: id do herói → capítulos (Diário). */
@@ -280,6 +282,7 @@ function migrateProfile(p: Record<string, unknown>, from: number, content?: Cont
   if (from < 6) base = migrarNivelZeroA25(base, content);
   if (from < 7) base = migrarCurvaDeXp(base, content);
   if (from < 8) base = migrarSemEssencia(base);
+  if (from < 9) base = migrarSantuarioLigavel(base);
   return base;
 }
 
@@ -344,6 +347,15 @@ function migrarSemEssencia(base: Record<string, unknown>): Record<string, unknow
 }
 
 /**
+ * Versão 9: as melhorias do Santuário liberadas por marcos podem ser desligadas e ligadas. O perfil antigo não tinha essa escolha, então
+ * a lista de melhorias desligadas começa vazia (tudo ligado, como antes). O resto do perfil fica exatamente como estava.
+ */
+function migrarSantuarioLigavel(base: Record<string, unknown>): Record<string, unknown> {
+  if (Array.isArray(base["santuarioDesligado"])) return base;
+  return { ...base, santuarioDesligado: [] };
+}
+
+/**
  * Versão 4: a Ascensão passou a subir por herói (vencer no A0 libera o A1 daquele herói) e as relíquias fortes passaram a ser liberadas
  * por vitórias em Ascensão. O perfil antigo guarda o melhor resultado de cada herói, então o que ele já conquistou é recalculado daí:
  * cada herói que venceu no nível N fica com o N+1 liberado, e os marcos de vitória em Ascensão que esse histórico já cumpre entram como cumpridos.
@@ -382,7 +394,7 @@ export function restoreProfile(text: string, content?: Content): ProfileRestore 
   }
   const d = data as { format?: unknown; version?: unknown; profile?: unknown };
   if (typeof d !== "object" || d === null || d.format !== PROFILE_FORMAT) return { ok: false, reason: "invalid", message: "Isto não é um perfil do jogo" };
-  if (d.version !== PROFILE_VERSION && d.version !== 7 && d.version !== 6 && d.version !== 5 && d.version !== 4 && d.version !== 3 && d.version !== 2 && d.version !== 1) {
+  if (d.version !== PROFILE_VERSION && d.version !== 8 && d.version !== 7 && d.version !== 6 && d.version !== 5 && d.version !== 4 && d.version !== 3 && d.version !== 2 && d.version !== 1) {
     return { ok: false, reason: "version", message: `O perfil é da versão ${String(d.version)} e o jogo usa a ${PROFILE_VERSION}. Ele não foi alterado` };
   }
   if (!isObj(d.profile)) return { ok: false, reason: "invalid", message: "O perfil salvo está corrompido" };
@@ -395,6 +407,7 @@ export function restoreProfile(text: string, content?: Content): ProfileRestore 
   if (!Number.isInteger(p.runs) || !isNumMap(p.wins) || !isNumMap(p.ascension) || !Array.isArray(p.unlocked)
     || !(p.unlocked as unknown[]).every((x) => typeof x === "string") || !isObj(p.best)
     || !isNumMap(p.xp) || !talentsOk || !isNumMap(p.workshop)
+    || (p.santuarioDesligado !== undefined && !(Array.isArray(p.santuarioDesligado) && (p.santuarioDesligado as unknown[]).every((x) => typeof x === "string")))
     || (p.arvores !== undefined && !(Array.isArray(p.arvores) && (p.arvores as unknown[]).every((x) => typeof x === "string")))
     || (p.epilogosVistos !== undefined && !(isObj(p.epilogosVistos) && Object.values(p.epilogosVistos).every((v) => Array.isArray(v) && v.every((n) => Number.isInteger(n)))))
     || (p.eventosVistos !== undefined && !(Array.isArray(p.eventosVistos) && (p.eventosVistos as unknown[]).every((x) => typeof x === "string")))

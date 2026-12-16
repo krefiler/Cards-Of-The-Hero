@@ -747,6 +747,8 @@ O total arredonda para baixo até um número par (`runXp.round` = 2), e o XP da 
 
 **Santuário do Herói (compartilhada, liberada por marcos).** Vale para todos os personagens. Nada se compra e não há reset: cada nível é liberado por um marco e o nível máximo da melhoria é o número de marcos dela (`unlocks` em `data/progression.json`).
 
+**Ligar e desligar.** Depois de liberada por um marco (pelo menos 1 nível), cada melhoria pode ser desligada e ligada de novo, para o jogador testar builds por diversão. O padrão é ligada. Desligada, a melhoria vale nível 0 na run (todos os níveis dela ficam sem efeito); o nível liberado não se perde, e ligar de novo devolve o efeito. Melhoria ainda bloqueada não pode ser alternada. Na tela, cada melhoria liberada mostra LIGADA ou DESLIGADA, e o painel tem o botão Liga/Desliga (a bloqueada mostra BLOQUEADA). Para alternar: clicar de novo no emblema já selecionado, clicar no botão do painel, Enter ou Espaço, ou apertar de novo a tecla de número (1 a 7) da melhoria já selecionada. A escolha fica guardada no perfil.
+
 | Melhoria | Níveis | Efeito por nível | Marcos (um por nível, na ordem) |
 | --- | --- | --- | --- |
 | Bolsa de Viagem | 3 | +10 de ouro inicial | Nível 6 com qualquer herói; vencer em A4 com 3 heróis diferentes; vencer em A5 com 5 heróis diferentes |
@@ -1366,6 +1368,7 @@ Valem estas regras (elas substituem os números de nível e XP acima e na seçã
 - **Aviso.** No resumo da run aparece "O XP máximo para essa ascensão foi alcançado" quando o teto foi atingido ou já estava atingido naquela run (e o teto é menor que o nível máximo).
 - **Perfis antigos (versão 6 para 7).** A curva nova é mais cara, então o XP total guardado equivaleria a menos níveis. Ao carregar um perfil da versão 6 ou anterior, o XP de cada herói é convertido: ele mantém o nível que tinha na curva antiga (180 + 5 por nível, 6.000 no total) e a mesma fração já percorrida dentro do nível; no nível 25 fica em 10.500. Ninguém perde nível ou ponto de talento, e perfis acima do teto da Ascensão não são rebaixados.
 - **Perfis antigos (versão 7 para 8).** O perfil deixa de guardar Essência: ao carregar um perfil da versão 7 ou anterior, o campo é descartado. XP, níveis, talentos e níveis do Santuário não mudam.
+- **Perfis antigos (versão 8 para 9).** As melhorias do Santuário passam a poder ser desligadas: o perfil guarda a lista de melhorias desligadas, que começa vazia (tudo ligado, como antes). O resto do perfil não muda.
 
 ### Necromante: como ficou no código
 

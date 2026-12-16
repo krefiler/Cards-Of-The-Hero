@@ -173,8 +173,8 @@ describe("perfil da versão 6 (curva de XP antiga: 180 + 5 por nível)", () => {
   };
 
   it("a versão do perfil é a atual (8, sem Essência)", () => {
-    expect(PROFILE_VERSION).toBe(8);
-    expect(JSON.parse(makeProfileFile(createProfile())).version).toBe(8);
+    expect(PROFILE_VERSION).toBe(9);
+    expect(JSON.parse(makeProfileFile(createProfile())).version).toBe(9);
   });
 
   it("ninguém perde nível: cada herói mantém o nível da curva antiga, em qualquer ponto do nível", () => {

@@ -790,6 +790,8 @@ export const SANT_VOLTAR: Rect = ARV_VOLTAR;
 /** Área da cena (altar e emblemas) e painel de detalhe (300 px, como o da árvore). */
 export const SANT_CENA: Rect = ARVORE_VIEW;
 export const SANT_PAINEL: Rect = ARVORE_PAINEL;
+/** Botão Liga/Desliga da melhoria selecionada, no pé do painel, acima do total liberado (só para melhoria liberada). */
+export const SANT_ALTERNAR: Rect = { x: SANT_PAINEL.x + ARV_PAINEL_PAD, y: SANT_PAINEL.y + SANT_PAINEL.h - ARV_PAINEL_PAD - 5 - 3 - 26 - 6 - 17, w: SANT_PAINEL.w - 2 * ARV_PAINEL_PAD, h: 14 };
 /** Escala da arte (2 px por unidade) aplicada ao pedestal e ao emblema: o aro de 112 px vira 42 unidades. */
 export const SANT_ESCALA = 0.75;
 export const SANT_PEDESTAL = 56 * SANT_ESCALA;
