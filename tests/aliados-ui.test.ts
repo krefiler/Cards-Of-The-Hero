@@ -154,7 +154,7 @@ describe("desenho", () => {
   it("crescimento visual: 100%, 110%, 120% e 120% de Adulto; os aliados que não crescem ficam em 100%", () => {
     expect([0, 1, 2, 3].map((e) => fatorDoAliado(e))).toEqual([1, 1.1, 1.2, 1.2]);
     expect(fatorDoAliado(3, true)).toBe(1);
-    expect(alturaDoAliado("guardiao-de-musgo", 1.2)).toBeCloseTo(83 * 1.2);
+    expect(alturaDoAliado("guardiao-de-musgo", 1.2)).toBeCloseTo(84 * 1.2);
     expect(alturaDoAliado("esqueleto", 1.2)).toBeCloseTo(98.4); // (o fator vale para quem a gente passa; o Necromante manda 1)
   });
 

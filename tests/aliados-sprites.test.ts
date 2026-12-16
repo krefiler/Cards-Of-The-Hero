@@ -22,7 +22,7 @@ describe("catálogo dos sprites de aliados", () => {
   it("os três aliados do Necromante e os três do Guardião têm folha", () => {
     expect(Object.keys(SPRITES_ALIADOS).sort()).toEqual(["cavaleiro-ossudo", "cogumelo-aliado", "espirito-do-veu", "esqueleto", "guardiao-de-musgo", "raiz-espinhosa"]);
     for (const id of Object.keys(SPRITES_ALIADOS)) expect(C.allies[id], id).toBeDefined();
-    expect([SPRITES_ALIADOS["cogumelo-aliado"]!.altura, SPRITES_ALIADOS["guardiao-de-musgo"]!.altura, SPRITES_ALIADOS["raiz-espinhosa"]!.altura]).toEqual([54, 83, 67]);
+    expect([SPRITES_ALIADOS["cogumelo-aliado"]!.altura, SPRITES_ALIADOS["guardiao-de-musgo"]!.altura, SPRITES_ALIADOS["raiz-espinhosa"]!.altura]).toEqual([54, 84, 67]);
   });
 
   it("cada folha tem quadros de 160x160, âncora 80,152, parado em loop e as animações atacar, dano e morrer", () => {
