@@ -39,7 +39,8 @@ import {
   type CardDestination, type StatusStyle,
 } from "./statusicons";
 import { construirTrelica, comprimento, pontoEm, type Pt as Ponto, type Trelica, type EstadoLigacao } from "./trelica";
-import { GLIFOS_FINOS, FONTE_DAS_CARTAS, FONTE_DOS_DIGITOS, TAMANHO_BASE_DAS_CARTAS, baseDoTexto, ellipsize, fitLine, partirDigitos, snapPos, snapSize, tamanhoDosDigitos, wrapLines, type Measure } from "./typography";
+import { desenharTitulo, larguraDoTitulo, tamanhoDeTitulo, TAMANHOS_TITULO, type EstiloTitulo, type TamanhoTitulo } from "./titulo";
+import { FONTE_DAS_CARTAS, TAMANHO_BASE_DAS_CARTAS, baseDoTexto, ellipsize, fitLine, snapPos, snapSize, wrapLines, type Measure } from "./typography";
 import type { FxColor, FxTarget, ViewAlly, ViewEnemy, ViewEntity } from "./view";
 
 // Paleta de 22 cores; o contorno é um azul quase preto, não preto puro.
@@ -181,8 +182,8 @@ function calcularSilhuetas(img: { moldura: HTMLImageElement; sobre: HTMLImageEle
   return { dourado: pintar(borda, C.gold), cinza: pintar(borda, C.slate), sombra: pintar(dentro, "#0a0b16"), selecao: pintar(selecao, "#ffd24a") };
 }
 
-/** Tamanho (px da carta) dos dígitos, na fonte do jogo: 16 = 2x a grade de 8 dela, nítido. */
-const TAMANHO_DOS_DIGITOS = 16;
+/** Tamanho (px da carta) do número de custo no orbe: 22 = 2x a grade de 11 da fonte, nítido. */
+const TAMANHO_DO_CUSTO = 22;
 
 const ENEMY_COLORS = [C.red, C.green, C.coral, C.plum, C.teal];
 const FX_COLOR: Record<FxColor, string> = {
@@ -367,7 +368,7 @@ export class Renderer {
   /** Desenhos que vão por cima de todos os corpos do campo (barras de vida e intenções): guardados durante `entities` e rodados no fim. */
   private sobre: (() => void)[] = [];
   private tip = new TooltipTimer();
-  private floats: { x: number; y: number; text: string; color: string; t0: number; icone?: StatusStyle }[] = [];
+  private floats: { x: number; y: number; text: string; color: string; tipo: FxColor; t0: number; icone?: StatusStyle }[] = [];
   /** Cartas da mão que tremem porque vão causar o efeito delas no fim do turno (uid → início). */
   private cartasPiscando = new Map<number, number>();
   private shakes = new Map<string, number>();
@@ -631,7 +632,7 @@ export class Renderer {
     if (game.discardPending === 0 || game.busy) return;
     const n = game.discardPending;
     rect(ctx, 0, 40, W, 18, "rgba(26,28,44,0.75)");
-    text(ctx, `Descarte ${n} carta${n > 1 ? "s" : ""}`, W / 2, 44, { size: 12, bold: true, align: "center", color: C.gold });
+    tituloEmFonte(ctx, `Descarte ${n} carta${n > 1 ? "s" : ""}`, W / 2, 44, { size: 12, align: "center", color: C.gold });
   }
 
   private reset(): void {
@@ -728,7 +729,7 @@ export class Renderer {
         case "float": {
           const r = this.rectDoAlvo(fx.target);
           const n = this.floats.filter((f) => g.time - f.t0 < 700 && Math.abs(f.x - (r.x + r.w / 2)) < 4).length;
-          this.floats.push({ x: r.x + r.w / 2, y: r.y - 22 - n * 10, text: fx.text, color: FX_COLOR[fx.color], t0: entry.t, ...(fx.fonte ? { icone: iconeDaFonte(fx.fonte) } : {}) });
+          this.floats.push({ x: r.x + r.w / 2, y: r.y - 22 - n * 10, text: fx.text, color: FX_COLOR[fx.color], tipo: fx.color, t0: entry.t, ...(fx.fonte ? { icone: iconeDaFonte(fx.fonte) } : {}) });
           break;
         }
         case "cartaPisca": this.cartasPiscando.set(fx.uid, g.time); break;
@@ -2070,9 +2071,10 @@ export class Renderer {
     rect(ctx, bx, y, cheio, BARRA_H, o.inimigo ? C.red : C.green);
     if (cheio > 0) this.hud.desenhar(ctx, "barra_brilho", bx, y, cheio, BARRA_H); // a faixa de brilho por cima do preenchimento
     if (comMoldura) this.hud.desenhar(ctx, "barra_moldura", bx - 1, y - 1, o.bw + 2, BARRA_H + 2);
-    // Números grandes (o Dragão: 300/300) não cabem em dígitos de 24 px: caem para os compactos (Silkscreen de 16 px).
-    const vida = `${o.hp}/${o.maxHp}`;
-    text(ctx, vida, cx, y + 1, { align: "center", color: C.snow, maxW: o.bw - 2, compacto: larguraMista(ctx, vida, 8, false) > o.bw - 2 });
+    // Números grandes (o Dragão: 300/300) que não cabem na barra: só a vida atual.
+    const vidaInteira = `${o.hp}/${o.maxHp}`;
+    const vida = larguraMista(ctx, vidaInteira, 8, true) > o.bw - 2 ? `${o.hp}` : vidaInteira;
+    text(ctx, vida, cx, y + 1, { align: "center", bold: true, color: C.snow, maxW: o.bw - 2 });
     this.hotspots.push({ key: `vida:${o.owner}`, rect: { x: bx, y, w: o.bw, h: BARRA_H }, title: `Vida ${o.hp}/${o.maxHp}`, body: o.block > 0 ? `Bloqueio ${o.block}.` : "", color: o.inimigo ? C.red : C.green });
     // Bloqueio e Armadura: ícone + número.
     const medir = measurer(ctx, 8, false);
@@ -2242,9 +2244,13 @@ export class Renderer {
       // Com o rosto no canto, o texto flutuante não passa por cima dele: encosta à direita da moldura.
       let x = f.x;
       if (this.temRosto() && y < ROSTO_Y + ROSTO_LADO + 2 * ROSTO_BORDA) x = Math.max(x, ROSTO_X + ROSTO_LADO + 2 * ROSTO_BORDA + 2 + measurer(ctx, 8, true)(f.text) / 2);
-      text(ctx, f.text, x, y, { bold: true, align: "center", color: f.color });
+      // Dano (vermelho) e cura/veneno (verde): números na fonte de títulos; os outros avisos ficam no texto comum.
+      const numero = f.tipo === "damage" || f.tipo === "heal" || f.tipo === "poison";
+      if (numero) tituloEmFonte(ctx, f.text, x, y - 4, { size: 16, align: "center", color: f.tipo === "damage" ? C.rose : C.lime });
+      else text(ctx, f.text, x, y, { bold: true, align: "center", color: f.color });
       // Dano que não vem de um ataque: o ícone da origem à esquerda do texto.
-      if (f.icone) this.glyph(f.icone.glyph, Math.round(x - measurer(ctx, 8, true)(f.text) / 2 - 9), y, f.icone.color);
+      const largura = numero ? larguraDoTitulo(ctx, f.text, 19.5) : measurer(ctx, 8, true)(f.text);
+      if (f.icone) this.glyph(f.icone.glyph, Math.round(x - largura / 2 - 9), y, f.icone.color);
     }
     ctx.globalAlpha = 1;
   }
@@ -2283,7 +2289,7 @@ export class Renderer {
       disc(ctx, cx, cy, r - 3, C.coral);
     }
     // Sobre a esfera da arte (laranja ou cinza), o número claro com sombra lê melhor que o escuro.
-    text(ctx, `${game.view.energy}/${game.view.maxEnergy}`, cx, cy - 4, { bold: true, align: "center", color: comArte ? C.snow : C.ink, shadow: comArte, compacto: true });
+    text(ctx, `${game.view.energy}/${game.view.maxEnergy}`, cx, cy - 4, { bold: true, align: "center", color: comArte ? C.snow : C.ink, shadow: comArte });
     // Ouro: moedinha e número, logo acima da energia.
     const o = OURO_POS;
     if (!this.hud.desenhar(ctx, "icone_ouro", o.x, o.y, 8, 8)) {
@@ -2291,7 +2297,7 @@ export class Renderer {
       disc(ctx, o.x + 4, o.y + 4, 3, C.gold);
       rect(ctx, o.x + 3, o.y + 2, 1, 4, C.ink);
     }
-    text(ctx, `${this.app.run.gold}`, o.x + 11, o.y, { bold: true, color: C.gold });
+    tituloEmFonte(ctx, `${this.app.run.gold}`, o.x + 11, o.y - 1, { size: 12, color: C.gold });
     this.hotspots.push({ key: "ouro", rect: { x: o.x - 1, y: o.y - 1, w: 40, h: 11 }, title: "Ouro", body: `${this.app.run.gold} de ouro. Baralho: ${this.app.run.deck.length} cartas.`, color: C.gold });
   }
 
@@ -2559,7 +2565,7 @@ export class Renderer {
   private opcoesScreen(): void {
     const { ctx, app } = this;
     rect(ctx, 0, 0, W, H, C.sky1);
-    text(ctx, "OPÇÕES", 16, 6, { size: 12, bold: true, color: C.gold });
+    tituloEmFonte(ctx, "OPÇÕES", 16, 6, { size: 12, color: C.gold });
     this.button(BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
     const linhas: { nome: string; ligado: boolean; ajuda: string; acao?: string }[] = [
       { nome: "Encerrar turno automaticamente", ligado: app.encerrarTurnoAuto, ajuda: "Sem carta jogável, termina o turno em ~0,5 s (clique no botão cancela)" },
@@ -2903,11 +2909,11 @@ export class Renderer {
     const camadas = camadasDoTipo(def, img);
     ctx.drawImage(camadas.moldura, 0, 0);
     ctx.drawImage(camadas.sobre, 0, 0);
-    // Custo, no orbe (fonte do jogo, branco com sombra)
+    // Custo, no orbe (fonte do jogo em negrito, branco com sombra)
     const custo = `${o.cost ?? def.cost}`;
     ctx.textBaseline = "alphabetic";
     ctx.textAlign = "left";
-    ctx.font = fontePx(16);
+    ctx.font = fonteDaCarta(TAMANHO_DO_CUSTO, true);
     // Centro da tinta do número no centro do orbe (medido pelo contorno real das letras)
     const mt = ctx.measureText(custo);
     const esq = mt.actualBoundingBoxLeft ?? 0, dir = mt.actualBoundingBoxRight ?? mt.width;
@@ -2917,22 +2923,17 @@ export class Renderer {
     ctx.fillText(custo, cx + 1, cy + 1);
     ctx.fillStyle = o.custoVerde ? C.lime : C.snow;
     ctx.fillText(custo, cx, cy);
-    // Nome e descrição: Pixelify Sans, com a base das letras num pixel inteiro (baseline alfabética)
+    // Nome (700) e descrição (400): Heroi Texto, com a base das letras num pixel inteiro (baseline alfabética)
     ctx.textBaseline = "alphabetic";
     const T = TAMANHO_BASE_DAS_CARTAS;
-    // Letras em Pixelify Sans; dígitos na fonte do jogo (5, 6, 8 e 9 ficam inconfundíveis; na Pixelify o 5 parece um S)
-    const medirMisto = (negrito: boolean) => (t: string) => partirDigitos(t).reduce((w, p) => {
-      ctx.font = p.digitos ? fontePx(TAMANHO_DOS_DIGITOS) : fonteDaCarta(T, negrito);
-      return w + ctx.measureText(p.texto).width;
-    }, 0);
+    const medirMisto = (negrito: boolean) => (t: string) => {
+      ctx.font = fonteDaCarta(T, negrito);
+      return ctx.measureText(t).width;
+    };
     const escreverMisto = (t: string, x0: number, base: number, negrito: boolean, cor: string) => {
-      let px = x0;
-      for (const p of partirDigitos(t)) {
-        ctx.font = p.digitos ? fontePx(TAMANHO_DOS_DIGITOS) : fonteDaCarta(T, negrito);
-        ctx.fillStyle = cor;
-        ctx.fillText(p.texto, Math.round(px), base);
-        px += ctx.measureText(p.texto).width;
-      }
+      ctx.font = fonteDaCarta(T, negrito);
+      ctx.fillStyle = cor;
+      ctx.fillText(t, Math.round(x0), base);
     };
     const medirNome = medirMisto(true);
     const medirTexto = medirMisto(false);
@@ -2971,7 +2972,7 @@ export class Renderer {
     }
     if (o.index !== undefined && o.index < 9) {
       ctx.textAlign = "right";
-      ctx.font = fontePx(8);
+      ctx.font = fonteDaCarta(TAMANHO_BASE_DAS_CARTAS, true);
       ctx.fillStyle = C.ink;
       ctx.fillText(`${o.index + 1}`, M.w - 5, M.h - 9);
       ctx.fillStyle = C.mist;
@@ -3062,7 +3063,7 @@ export class Renderer {
     if (!comArte) outlined(this.ctx, r.x, r.y, r.w, r.h, fill);
     const escuro = state === "active" && !comArte; // o dourado do desenho antigo pede texto escuro; a arte "pressionado" é escura
     text(this.ctx, label, r.x + r.w / 2, r.y + Math.floor((r.h - 8) / 2), {
-      align: "center", color: escuro ? C.ink : C.snow, maxW: r.w - 4, shadow: !escuro,
+      align: "center", bold: true, color: escuro ? C.ink : C.snow, maxW: r.w - 4, shadow: !escuro,
     });
   }
 
@@ -3186,9 +3187,9 @@ export class Renderer {
     // No portão (login obrigatório) a tela de login leva o nome do jogo; as outras telas de conta mantêm o título delas.
     const portao = c.bloqueado && (c.tela === "entrar" || c.tela === "criar" || c.tela === "esqueci");
     if (portao) {
-      text(ctx, "CARDS OF THE HERO", W / 2, 3, { size: 16, bold: true, align: "center", color: C.gold });
+      tituloEmFonte(ctx, "CARDS OF THE HERO", W / 2, 3, { size: 16, align: "center", color: C.gold });
       if (c.tela !== "criar") text(ctx, titulos[c.tela]!, W / 2, 21, { align: "center", color: C.mist });
-    } else text(ctx, titulos[c.tela]!, W / 2, 8, { size: 16, bold: true, align: "center", color: C.gold });
+    } else tituloEmFonte(ctx, titulos[c.tela]!, W / 2, 8, { size: 16, align: "center", color: C.gold });
     if (c.tela === "carregando") {
       text(ctx, "Verificando sua sessão...", W / 2, 120, { align: "center", color: C.mist });
       return;
@@ -3270,7 +3271,7 @@ export class Renderer {
     const { ctx, app } = this;
     const { content, profile } = app;
     rect(ctx, 0, 0, W, H, C.sky1);
-    text(ctx, "FEITOS DO HERÓI", 16, 6, { size: 12, bold: true, color: C.gold });
+    tituloEmFonte(ctx, "FEITOS DO HERÓI", 16, 6, { size: 12, color: C.gold });
     if (app.feitosDeOndeVeio === "select") this.seletorDeFeitos([feitosSeletorTelaRect(0), feitosSeletorTelaRect(1)], 1);
     this.button(BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
     this.rolavel(LIST_VIEW, content.unlocks.length * LIST_ROW_H, app.listScroll, () => content.unlocks.forEach((u, i) => {
@@ -3377,8 +3378,8 @@ export class Renderer {
     } else {
       const id = app.run.character;
       this.rostoNoQuadro(id, W / 2 - 28, 28, 56);
-      text(ctx, "EPÍLOGO", W / 2, 10, { size: 12, bold: true, align: "center", color: C.mist });
-      text(ctx, p.titulo, W / 2, 92, { size: 12, bold: true, align: "center", color: C.gold, maxW: 400 });
+      tituloEmFonte(ctx, "EPÍLOGO", W / 2, 10, { size: 12, align: "center", color: C.mist });
+      tituloEmFonte(ctx, p.titulo, W / 2, 92, { size: 12, align: "center", color: C.gold, maxW: 400 });
       wrapLines(measurer(ctx, 8, false), p.texto, 340, 7).forEach((l, k) => text(ctx, l, W / 2, 116 + k * 12, { align: "center", color: C.snow }));
     }
     text(ctx, "Clique ou Enter para continuar", W / 2, 248, { align: "center", color: C.slate });
@@ -3388,7 +3389,7 @@ export class Renderer {
   private diarioScreen(): void {
     const { ctx, app } = this;
     rect(ctx, 0, 0, W, H, C.sky1);
-    text(ctx, "DIÁRIO", 16, 6, { size: 12, bold: true, color: C.gold });
+    tituloEmFonte(ctx, "DIÁRIO", 16, 6, { size: 12, color: C.gold });
     this.button(BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
     ["Heróis", "Bestiário"].forEach((nome, i) => this.button(DIARIO_ABAS[i]!, nome, app.diarioAba === i ? "active" : "normal"));
     const V = DIARIO_VIEW;
@@ -3613,7 +3614,7 @@ export class Renderer {
     const faixa = { x: P.x + 6, y: P.y + 4, w: larguraNome, h: 17 };
     rect(ctx, faixa.x, faixa.y, faixa.w, faixa.h, locked ? C.dusk : "#5b1f2c");
     strokeRect(ctx, faixa.x, faixa.y, faixa.w, faixa.h, locked ? C.slate : C.gold);
-    text(ctx, nome, faixa.x + faixa.w / 2, faixa.y + 0.5, { size: 12, bold: true, align: "center", color: locked ? C.mist : C.gold, maxW: faixa.w - 6 });
+    tituloEmFonte(ctx, nome, faixa.x + faixa.w / 2, faixa.y + 0.5, { size: 12, align: "center", color: locked ? C.mist : C.gold, maxW: faixa.w - 6 });
     const lore = locked ? "" : nomeDoHeroi(app.lore, ch.id);
     if (lore) text(ctx, lore, P.x + 8, P.y + 23, { bold: true, color: C.snow, maxW: P.w - 16 });
     if (locked) {
@@ -3666,7 +3667,7 @@ export class Renderer {
     const { ctx, app } = this;
     const P = SELECT_DETAIL;
     const D = SELECT_DECK;
-    text(ctx, "BLOQUEADO", P.x + 8, P.y + 32, { size: 12, bold: true, color: C.mist });
+    tituloEmFonte(ctx, "BLOQUEADO", P.x + 8, P.y + 32, { size: 12, color: C.mist });
     const why = app.content.unlocks.find((u) => u.reward.type !== "ascension" && u.reward.ids.includes(ch.id));
     wrapLines(measurer(ctx, 8, false), why?.description ?? "", P.w - 16, 6).forEach((l, k) => text(ctx, l, P.x + 8, P.y + 52 + k * 11, { color: C.mist }));
     rect(ctx, D.x, D.y + 24, D.w, D.h - 24, C.ink);
@@ -3704,7 +3705,7 @@ export class Renderer {
     // Orbe de custo.
     disc(ctx, r.x + 8, r.y + 8, 6, C.ink);
     disc(ctx, r.x + 8, r.y + 8, 5, C.blue);
-    text(ctx, `${def.cost}`, r.x + 8, r.y + 4.5, { align: "center", color: C.snow, compacto: true, shadow: false });
+    text(ctx, `${def.cost}`, r.x + 8, r.y + 4, { align: "center", bold: true, color: C.snow, shadow: false });
     // Fita com o nome (até duas linhas).
     const fy = ay + ah;
     rect(ctx, ax, fy, aw, 22, "#d9a05b");
@@ -3839,7 +3840,7 @@ export class Renderer {
     rect(ctx, 0, 0, W, H, C.sky1);
     if (!s) return;
     const ch = app.content.characters[s.character]!;
-    text(ctx, "RESUMO DA RUN", W / 2, 8, { size: 16, bold: true, align: "center", color: C.gold });
+    tituloEmFonte(ctx, "RESUMO DA RUN", W / 2, 8, { size: 16, align: "center", color: C.gold });
     this.iconeDe(s.character, "48", 22, 4); // ícone do herói (48 px = 24 unidades)
     text(ctx, `${s.won ? "VITÓRIA" : "DERROTA"} — ${ch.name}${s.ascension ? `, Ascensão ${s.ascension}` : ""}`, W / 2, 30, {
       size: 12, bold: true, align: "center", color: s.won ? C.lime : C.rose,
@@ -3880,8 +3881,8 @@ export class Renderer {
   private painelBloqueado(ch: CharacterDef): void {
     const { ctx, app } = this;
     const P = SELECT_DETAIL;
-    text(ctx, ch.name, P.x + 8, P.y + 6, { size: 12, bold: true, color: C.slate });
-    text(ctx, "BLOQUEADO", P.x + 8, P.y + 24, { size: 12, bold: true, color: C.mist });
+    tituloEmFonte(ctx, ch.name, P.x + 8, P.y + 6, { size: 12, color: C.slate });
+    tituloEmFonte(ctx, "BLOQUEADO", P.x + 8, P.y + 24, { size: 12, color: C.mist });
     const why = app.content.unlocks.find((u) => u.reward.type !== "ascension" && u.reward.ids.includes(ch.id));
     wrapLines(measurer(ctx, 8, false), why?.description ?? "", P.w - 16, 8).forEach((l, k) => text(ctx, l, P.x + 8, P.y + 44 + k * 10, { color: C.mist }));
   }
@@ -3913,7 +3914,7 @@ export class Renderer {
     this.arteCentrada(`${ARTE_ARVORE}/arvore_fundo.png`, W / 2, H / 2, W, H);
     this.button(ARV_VOLTAR, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
     if (!app.viewedLiberado) {
-      text(ctx, "TALENTOS", 8, 6, { size: 12, bold: true, color: C.gold });
+      tituloEmFonte(ctx, "TALENTOS", 8, 6, { size: 12, color: C.gold });
       this.painelBloqueado(ch);
       this.infoAt(246, W / 2);
       return;
@@ -3921,7 +3922,7 @@ export class Renderer {
     const p = levelProgress(content, profile.xp[ch.id] ?? 0);
     const pts = talentPoints(content, profile, ch.id);
     // Cabeçalho na grade: nome e nível na margem esquerda; "Pontos" e Voltar na direita, partindo do mesmo topo (mesma linha de base) do nome.
-    text(ctx, ch.name, ARV_UTIL.x, ARV_UTIL.y, { size: 12, bold: true, color: C.gold, maxW: 200 });
+    tituloEmFonte(ctx, ch.name, ARV_UTIL.x, ARV_UTIL.y, { size: 12, color: C.gold, maxW: 200 });
     text(ctx, `Nível ${p.level}${p.needed === null ? " (máximo)" : `  ${p.into}/${p.needed} XP`}`, ARV_UTIL.x, ARV_UTIL.y + 15, { color: C.mist, shadow: false });
     text(ctx, `Pontos: ${pts.free} de ${pts.earned}`, ARV_VOLTAR.x - 8, ARV_UTIL.y, { size: 12, bold: true, align: "right", color: pts.free > 0 ? C.lime : C.mist });
     const arvore = treeOf(content, ch.id);
@@ -4294,7 +4295,7 @@ export class Renderer {
     const { ctx, app } = this;
     const { content, profile } = app;
     rect(ctx, 0, 0, W, H, C.sky1);
-    text(ctx, "SANTUÁRIO DO HERÓI", 16, 6, { size: 12, bold: true, color: C.gold });
+    tituloEmFonte(ctx, "SANTUÁRIO DO HERÓI", 16, 6, { size: 12, color: C.gold });
     text(ctx, "Liberado por marcos", SANTUARIO_BACK_BUTTON.x - 8, 8, { color: C.mist, align: "right" });
     this.button(SANTUARIO_BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
     this.rolavel(LIST_VIEW, content.progression.workshop.length * LIST_ROW_H, app.listScroll, () => content.progression.workshop.forEach((w, i) => {
@@ -4336,7 +4337,7 @@ export class Renderer {
     const { ctx, app } = this;
     const run = app.run;
     this.plainBackground();
-    text(ctx, `SEU BARALHO (${run.deck.length} cartas)`, 6, 22, { size: 12, bold: true, color: C.gold });
+    tituloEmFonte(ctx, `SEU BARALHO (${run.deck.length} cartas)`, 6, 22, { size: 12, color: C.gold });
     this.button(DECK_CLOSE, "Fechar (D)", app.hoverButton === "skip" ? "hover" : "normal");
     const visible = GRID.cols * GRID.rows;
     for (let slot = 0; slot < visible; slot++) {
@@ -4365,7 +4366,7 @@ export class Renderer {
     const { ctx, app } = this;
     const cards = app.run.heritage!;
     this.plainBackground();
-    text(ctx, "HERANÇA", W / 2, 20, { size: 16, bold: true, align: "center", color: C.gold });
+    tituloEmFonte(ctx, "HERANÇA", W / 2, 20, { size: 16, align: "center", color: C.gold });
     text(ctx, "Escolha 1 carta para começar a run", W / 2, 44, { align: "center", color: C.mist });
     cards.forEach((id, i) => {
       const r = rewardCardRect(i, cards.length);
@@ -4383,7 +4384,7 @@ export class Renderer {
     const reward = app.run.reward!;
     const boss = currentRoom(app.run)?.type === "boss";
     this.plainBackground();
-    text(ctx, boss ? "CHEFE DERROTADO!" : "VITÓRIA!", W / 2, 20, { size: 16, bold: true, align: "center", color: C.gold });
+    tituloEmFonte(ctx, boss ? "CHEFE DERROTADO!" : "VITÓRIA!", W / 2, 20, { size: 16, align: "center", color: C.gold });
     text(ctx, `+${reward.gold} de ouro`, W / 2, 40, { align: "center", color: C.gold });
     text(ctx, "Escolha uma carta", W / 2, 50, { align: "center", color: C.mist });
     reward.cards.forEach((id, i) => {
@@ -4500,7 +4501,7 @@ export class Renderer {
     const { ctx, app } = this;
     const run = app.run;
     this.plainBackground("fogueira");
-    text(ctx, "FOGUEIRA", 6, 25, { size: 12, bold: true, color: C.gold });
+    tituloEmFonte(ctx, "FOGUEIRA", 6, 25, { size: 12, color: C.gold });
     const heal = campfireHealAmount(app.content, run);
     this.button(CAMP_REST, `Descansar +${heal} PV (R)`, app.hoverButton === "rest" ? "hover" : "normal");
     this.button(CAMP_UPGRADE, "Melhorar (U)", app.upgrading ? "active" : app.hoverButton === "upgrade" ? "hover" : "normal");
@@ -4538,7 +4539,7 @@ export class Renderer {
     const { run, content } = app;
     const shop = run.shop!;
     this.plainBackground("loja");
-    text(ctx, "LOJA", 6, 20, { size: 12, bold: true, color: C.gold });
+    tituloEmFonte(ctx, "LOJA", 6, 20, { size: 12, color: C.gold });
     text(ctx, `Ouro ${run.gold}`, 70, 24, { color: C.gold });
 
     const price = (r: Rect, n: number, value: number, sold: boolean, where: "below" | "row") => {
@@ -4617,7 +4618,7 @@ export class Renderer {
   private deckPicker(title: string, pickable: (id: string) => boolean): void {
     const { ctx, app } = this;
     rect(ctx, 0, 16, W, H - 16, C.sky1);
-    text(ctx, title, 6, 24, { size: 12, bold: true, color: C.gold });
+    tituloEmFonte(ctx, title, 6, 24, { size: 12, color: C.gold });
     const visible = GRID.cols * GRID.rows;
     for (let slot = 0; slot < visible; slot++) {
       const index = app.scroll * GRID.cols + slot;
@@ -4643,7 +4644,7 @@ export class Renderer {
     const ev = run.event!;
     const def = content.events[ev.id]!;
     this.plainBackground("evento");
-    text(ctx, def.name, W / 2, 22, { size: 12, bold: true, align: "center", color: C.gold });
+    tituloEmFonte(ctx, def.name, W / 2, 22, { size: 12, align: "center", color: C.gold });
     const prompt = ev.prompt;
 
     if (ev.chosen === null) {
@@ -4681,7 +4682,7 @@ export class Renderer {
     const { run, content } = app;
     const t = run.treasure!;
     this.plainBackground();
-    text(ctx, "TESOURO", W / 2, 22, { size: 12, bold: true, align: "center", color: C.gold });
+    tituloEmFonte(ctx, "TESOURO", W / 2, 22, { size: 12, align: "center", color: C.gold });
     const c = TREASURE_CHEST;
     // Baú em pixels: corpo, tampa (levantada se aberto), faixa e fecho
     rect(ctx, c.x, c.y + 20, c.w, c.h - 20, C.ink);
@@ -4712,7 +4713,7 @@ export class Renderer {
     const { ctx, app } = this;
     const run = app.run;
     rect(ctx, 0, 0, W, H, "rgba(26,28,44,0.85)");
-    text(ctx, "VITÓRIA!", W / 2, 80, { size: 24, bold: true, align: "center", color: C.gold });
+    tituloEmFonte(ctx, "VITÓRIA!", W / 2, 80, { size: 24, align: "center", color: C.gold });
     text(ctx, "O Dragão do Cume caiu e a run terminou.", W / 2, 120, { align: "center", color: C.snow });
     text(ctx, `${run.fights} combates, ${run.gold} de ouro, baralho de ${run.deck.length} cartas, ${run.hp}/${run.maxHp} PV`, W / 2, 136, { align: "center", color: C.mist, maxW: W - 12 });
     text(ctx, "Clique ou aperte Enter para uma nova run", W / 2, 160, { align: "center", color: C.gold });
@@ -4726,7 +4727,7 @@ export class Renderer {
     const t = (game.time - this.banner.t0) / 1000;
     if (t >= 1) { this.banner = null; return; }
     ctx.globalAlpha = t < 0.15 ? t / 0.15 : t > 0.65 ? 1 - (t - 0.65) / 0.35 : 1;
-    text(ctx, this.banner.text, W / 2, 96, { size: 16, bold: true, align: "center", color: C.gold });
+    tituloEmFonte(ctx, this.banner.text, W / 2, 96, { size: 16, align: "center", color: C.gold });
     ctx.globalAlpha = 1;
   }
 
@@ -4735,7 +4736,7 @@ export class Renderer {
     if (!game.result || game.busy) return;
     rect(ctx, 0, 0, W, H, "rgba(26,28,44,0.8)");
     const won = game.result === "won";
-    text(ctx, won ? "VITÓRIA!" : "DERROTA", W / 2, 80, { size: 24, bold: true, align: "center", color: won ? C.gold : C.rose });
+    tituloEmFonte(ctx, won ? "VITÓRIA!" : "DERROTA", W / 2, 80, { size: 24, align: "center", color: won ? C.gold : C.rose });
     text(ctx, `${game.state.player.hp}/${game.state.player.maxHp} PV, ${game.state.turn} turnos`, W / 2, 124, { align: "center", color: C.snow });
     text(ctx, `${this.app.resultHint} (ou Enter)`, W / 2, 144, { align: "center", color: C.gold, maxW: W - 12 });
   }
@@ -4781,12 +4782,8 @@ function disc(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, 
 
 /** Fonte do jogo em pixels da carta montada (8 e 16 px ficam nítidos: a fonte é desenhada numa grade de 8). */
 /** Fonte do texto das cartas (nome em negrito). */
-const fonteDaCarta = (px: number, negrito: boolean) => `${negrito ? "bold " : ""}${px}px ${FONTE_DAS_CARTAS}`;
-/** Fonte dos dígitos (Silkscreen) num tamanho em px. */
-const fontePx = (px: number) => `${px}px ${FONTE_DOS_DIGITOS}`;
-
-const fontFor = (size: number, bold: boolean) => `${bold ? "bold " : ""}${snapSize(size)}px ${FONTE_DAS_CARTAS}`;
-const fonteDosDigitos = (size: number, bold: boolean) => `${bold ? "bold " : ""}${tamanhoDosDigitos(snapSize(size))}px ${FONTE_DOS_DIGITOS}`;
+const fonteDaCarta = (px: number, negrito: boolean) => `${negrito ? "700 " : "400 "}${px}px ${FONTE_DAS_CARTAS}`;
+const fontFor = (size: number, bold: boolean) => `${bold ? "700 " : "400 "}${snapSize(size)}px ${FONTE_DAS_CARTAS}`;
 
 /** Medidor de largura de texto no tamanho e peso dados. */
 /** Leva uma medida em unidades de tela ao pixel interno inteiro mais próximo (1 unidade = UNIT pixels internos). */
@@ -4804,7 +4801,7 @@ export const DESCRICAO_TALENTO_LINHAS = 2;
 /**
  * Avanço de cada caractere, em unidades de tela, arredondado ao pixel da fonte (1/11 do corpo nas letras, 1/8 nos
  * dígitos). Assim cada letra cai numa posição inteira da grade, sem os meios-pixels do espaçamento original e sem
- * kerning nem ligaduras ("fi" vira um "A" na Pixelify): o texto é desenhado caractere a caractere.
+ * kerning nem ligaduras (ligaduras como "fi" mudam a largura): o texto é desenhado caractere a caractere.
  */
 const AVANCOS = new WeakMap<object, Map<string, number>>();
 function avanco(ctx: CanvasRenderingContext2D, ch: string, fonte: string, pixel: number): number {
@@ -4820,23 +4817,17 @@ function avanco(ctx: CanvasRenderingContext2D, ch: string, fonte: string, pixel:
   return v;
 }
 
-/** Fonte e pixel (em unidades) do trecho: letras na Pixelify Sans, dígitos na Silkscreen. */
-function fonteDoTrecho(size: number, bold: boolean, digitos: boolean, compacto = false): { fonte: string; pixel: number } {
-  // Compacto (só números, como o "3/3" do orbe): tudo em Silkscreen de 8 unidades (16 px internos, pixel de 1 unidade).
-  if (compacto) return { fonte: `${bold ? "bold " : ""}8px ${FONTE_DOS_DIGITOS}`, pixel: 1 };
-  const t = snapSize(size);
-  return digitos ? { fonte: fonteDosDigitos(size, bold), pixel: tamanhoDosDigitos(t) / 8 } : { fonte: fontFor(size, bold), pixel: t / 11 };
-}
-
-/** Largura do texto: letras em Pixelify Sans e dígitos em Silkscreen (cada trecho na sua fonte). */
-function larguraMista(ctx: CanvasRenderingContext2D, s: string, size: number, bold: boolean, compacto = false): number {
+/** Largura do texto (cada caractere avança um número inteiro de pixels da fonte). */
+function larguraMista(ctx: CanvasRenderingContext2D, s: string, size: number, bold: boolean): number {
+  const fonte = fontFor(size, bold), pixel = snapSize(size) / 11;
   let w = 0;
-  for (const p of partirDigitos(s)) {
-    const { fonte, pixel } = fonteDoTrecho(size, bold, p.digitos, compacto);
-    for (const ch of p.texto) w += avanco(ctx, ch, fonte, pixel);
-  }
+  for (const ch of substituir(s)) w += avanco(ctx, ch, fonte, pixel);
   return w;
 }
+
+/** Caracteres que a Heroi Texto não tem e o jogo usa: trocados pelo mais parecido (º e ª viram ° e a). */
+const SUBSTITUTOS: Readonly<Record<string, string>> = { "º": "°", "ª": "a" };
+const substituir = (s: string): string => s.replace(/[ºª]/g, (c) => SUBSTITUTOS[c]!);
 
 function measurer(ctx: CanvasRenderingContext2D, size: number, bold: boolean): Measure {
   return (s) => larguraMista(ctx, s, size, bold);
@@ -4890,51 +4881,57 @@ function desenharTrelica(g: CanvasRenderingContext2D, t: Trelica): void {
   g.globalCompositeOperation = antes;
 }
 
-/** Desenha um glifo de GLIFOS_FINOS em retângulos (meio pixel da fonte por amostra), unindo as amostras vizinhas de cada linha. */
-function desenhaGlifo(ctx: CanvasRenderingContext2D, g: { x: number; y: number; rows: readonly string[] }, cx: number, base: number, pixel: number): void {
-  const a = pixel / 2;
-  g.rows.forEach((row, r) => {
-    for (let i = 0; i < row.length; i++) {
-      if (row[i] !== "#") continue;
-      let j = i;
-      while (j + 1 < row.length && row[j + 1] === "#") j++;
-      ctx.fillRect(cx + (g.x + i) * a, base + (g.y + r) * a, (j - i + 1) * a, a);
-      i = j;
-    }
-  });
+/** O estilo do título pela cor pedida (ouro, vermelho, verde ou branco). */
+function estiloDaCor(cor: string | undefined): EstiloTitulo {
+  if (cor === C.rose || cor === C.red || cor === C.coral) return "vermelho";
+  if (cor === C.lime || cor === C.green) return "verde";
+  if (cor === C.gold || cor === undefined) return "ouro";
+  return "branco";
+}
+
+/**
+ * Título na fonte de títulos (13, 19,5, 26 ou 32,5 unidades): o tamanho pedido na escala antiga (12 vira 13, 16 vira 19,5, 24 vira 26)
+ * encolhe para o maior que caiba em `maxW`; se nem o menor couber, cai no texto comum em 700.
+ */
+function tituloEmFonte(
+  ctx: CanvasRenderingContext2D, s: string, x: number, y: number,
+  o: { size?: number; color?: string; align?: "left" | "center" | "right"; maxW?: number },
+): void {
+  const pedido = o.size === undefined || o.size <= 12 ? 13 : o.size <= 16 ? 19.5 : o.size <= 24 ? 26 : 32.5;
+  let t: TamanhoTitulo = tamanhoDeTitulo(pedido);
+  if (o.maxW !== undefined) {
+    const i = TAMANHOS_TITULO.indexOf(t);
+    let j = i;
+    while (j > 0 && larguraDoTitulo(ctx, s, TAMANHOS_TITULO[j]!) > o.maxW) j--;
+    t = TAMANHOS_TITULO[j]!;
+    if (larguraDoTitulo(ctx, s, t) > o.maxW) { text(ctx, s, x, y, { size: 12, bold: true, ...(o.align ? { align: o.align } : {}), ...(o.color ? { color: o.color } : {}), maxW: o.maxW }); return; }
+  }
+  desenharTitulo(ctx, s, x, y, t, estiloDaCor(o.color), o.align ?? "left");
 }
 
 function text(
   ctx: CanvasRenderingContext2D, s: string, x: number, y: number,
-  o: { size?: number; color?: string; align?: CanvasTextAlign; bold?: boolean; shadow?: boolean; maxW?: number; compacto?: boolean },
+  o: { size?: number; color?: string; align?: CanvasTextAlign; bold?: boolean; shadow?: boolean; maxW?: number },
 ): void {
   if (!s) return;
   const size = o.size ?? 8;
-  const bold = o.bold ?? false;
-  const str = o.maxW !== undefined ? ellipsize((t) => larguraMista(ctx, t, size, bold, o.compacto), s, o.maxW) : s;
-  const total = larguraMista(ctx, str, size, bold, o.compacto);
+  const bold = o.bold ?? snapSize(size) > 11; // títulos e subtítulos em 700; o texto corrido em 400, salvo pedido
+  const str = substituir(o.maxW !== undefined ? ellipsize((t) => larguraMista(ctx, t, size, bold), s, o.maxW) : s);
+  const total = larguraMista(ctx, str, size, bold);
   const px = snapPos(x), py = snapPos(y);
   const x0 = o.align === "center" ? px - total / 2 : o.align === "right" || o.align === "end" ? px - total : px;
   // Linha de base num pixel interno inteiro: o topo pedido mais um pixel de respiro e as maiúsculas da fonte.
-  const base = py + (o.compacto ? 6.5 : baseDoTexto(snapSize(size) * UNIT) / UNIT);
+  const base = py + baseDoTexto(snapSize(size) * UNIT) / UNIT;
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   const passe = (dx: number, cor: string) => {
     ctx.fillStyle = cor;
     let cx = x0 + dx;
-    for (const p of partirDigitos(str)) {
-      const { fonte, pixel } = fonteDoTrecho(size, bold, p.digitos, o.compacto);
-      ctx.font = fonte;
-      for (const ch of p.texto) {
-        const glifo = !p.digitos && !o.compacto ? GLIFOS_FINOS[ch] : undefined;
-        if (glifo) {
-          desenhaGlifo(ctx, glifo, cx, base + dx, pixel);
-          // O caractere também é "escrito" (invisível), para o texto da tela continuar inteiro para os testes e para quem lê o canvas.
-          const alfa = ctx.globalAlpha; ctx.globalAlpha = 0; ctx.fillText(ch, cx, base + dx); ctx.globalAlpha = alfa;
-        } else ctx.fillText(ch, cx, base + dx);
-        cx += avanco(ctx, ch, fonte, pixel);
-        ctx.font = fonte;
-      }
+    const fonte = fontFor(size, bold), pixel = snapSize(size) / 11;
+    ctx.font = fonte;
+    for (const ch of str) {
+      ctx.fillText(ch, cx, base + dx);
+      cx += avanco(ctx, ch, fonte, pixel);
     }
   };
   if (o.shadow !== false) passe(0.5, C.ink);

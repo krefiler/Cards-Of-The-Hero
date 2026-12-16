@@ -1,34 +1,18 @@
 // Regras de texto da tela. Puro, sem DOM: a medição de largura vem de fora (do canvas, ou de uma função falsa nos testes).
 //
-// A fonte é pixelada (Pixelify Sans), desenhada numa grade de 11 pixels. Para sair nítida, o tamanho tem que ser múltiplo
+// A fonte é a Heroi Texto (a fonte própria do jogo, pixelada), desenhada numa grade de 11 pixels (maiúsculas 7, altura-x 5, 2 de acento, 2 de descendente). Para sair nítida, o tamanho tem que ser múltiplo
 // de 11 pixels *internos* (22, 33, 44), que são 11, 16,5 e 22 unidades de tela (1 unidade = 2 pixels internos).
 // Por isso só existem três tamanhos, e o menor (22 px internos) é o mínimo legível.
 
 /**
- * Fonte de toda a interface: Pixelify Sans, em maiúsculas e minúsculas. O "pixel" dela mede 1/11 do tamanho, então só
- * 11, 22, 33, 44... px ficam nítidos. Na tela (1 unidade = 2 px internos) isso dá 11, 16,5 e 22 unidades de tamanho.
+ * Fonte de toda a interface (letras E números): a Heroi Texto, nos pesos 400 (texto corrido) e 700 (nomes, títulos, rótulos, botões,
+ * contadores). O "pixel" dela mede 1/11 do tamanho, então só 11, 22, 33, 44... px ficam nítidos. Na tela (1 unidade = 2 px internos)
+ * isso dá 11, 16,5 e 22 unidades de tamanho.
  */
-export const FONTE_DAS_CARTAS = '"Pixelify Sans", "Courier New", monospace';
+export const FONTE_DAS_CARTAS = '"Heroi Texto", monospace';
 export const FONT_FAMILY = FONTE_DAS_CARTAS;
 /** Tamanho (px da carta) em que o pixel da fonte das cartas vira 1 pixel da tela. */
 export const TAMANHO_BASE_DAS_CARTAS = 11;
-
-/**
- * Fonte dos dígitos (0 a 9): a Silkscreen, que desenha o 5 sem confundir com S (na Pixelify o 5 parece um S). Ela é feita
- * numa grade de 8 pixels e os algarismos têm 5 de altura; para ficarem da altura das maiúsculas da Pixelify (7 de 11),
- * o pixel dos dígitos é ~1,4x o das letras: letras 22 px -> dígitos 24 px, 33 -> 32, 44 -> 48 (pixels inteiros: 3, 4 e 6).
- */
-export const FONTE_DOS_DIGITOS = '"Silkscreen", "Courier New", monospace';
-const DIGITOS_UNID: Record<number, number> = { 11: 12, 16.5: 16, 22: 24 };
-/** Corpo dos dígitos (em unidades de tela, como o das letras) para um corpo de letras dado em unidades. */
-export function tamanhoDosDigitos(tamanhoDasLetras: number): number {
-  return DIGITOS_UNID[tamanhoDasLetras] ?? Math.round((tamanhoDasLetras * 14) / 11 / 4) * 4;
-}
-
-/** Separa o texto em trechos de letras e de dígitos (cada trecho com a sua fonte). */
-export function partirDigitos(t: string): { texto: string; digitos: boolean }[] {
-  return t.split(/(\d+)/).filter(Boolean).map((texto) => ({ texto, digitos: /^\d+$/.test(texto) }));
-}
 
 /**
  * Tamanhos permitidos, em unidades de tela: texto (22 px internos), subtítulo (33) e título (44). Os pedidos antigos de 8
@@ -124,15 +108,3 @@ export function wrapLines(measure: Measure, text: string, maxW: number, maxLines
   }
   return lines;
 }
-
-/**
- * Glifos do C, c, Ç e ç da Pixelify Sans desenhados à mão (um "pixel" aqui é meio pixel da fonte, 1/22 do corpo). No tamanho
- * pequeno a fonte perde a abertura do C (meio pixel da fonte, aqui reforçada para 1 pixel inteiro) e ele vira O, e a cedilha some. `x` e `y` são em amostras, a
- * partir da origem do caractere e da linha de base; `rows` é o bitmap ("#" = preenchido).
- */
-export const GLIFOS_FINOS: Readonly<Record<string, { x: number; y: number; rows: readonly string[] }>> = {
-  "C": { x: 1, y: -15, rows: ["..#######..","..#######..","###########","###.....###","###.....###","###.....###","###........","###........","###.....###","###.....###","###.....###","###.....###","###########","..#######..","..#######.."] },
-  "c": { x: 1, y: -11, rows: ["..#######..","..#######..","###########","###.....###","###........","###........","###.....###","###.....###","###########","..#######..","..#######.."] },
-  "Ç": { x: 1, y: -15, rows: ["..#######..","..#######..","###########","###.....###","###.....###","###.....###","###........","###........","###.....###","###.....###","###.....###","###.....###","###########","..#######..","..#######..","....###....","..######...","..######...","...####...."] },
-  "ç": { x: 1, y: -11, rows: ["..#######..","..#######..","###########","###.....###","###........","###........","###.....###","###.....###","###########","..#######..","..#######..","....###....","..######...","..######...","...####...."] },
-};

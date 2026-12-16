@@ -67,21 +67,6 @@ describe("apresentação da árvore", () => {
   });
 });
 
-import { GLIFOS_FINOS } from "../src/ui/typography";
-describe("glifos do C e do ç", () => {
-  it("o C e o c têm a abertura do lado direito e o Ç e o ç, a cedilha; todas as linhas têm a mesma largura", () => {
-    for (const [ch, g] of Object.entries(GLIFOS_FINOS)) {
-      expect(new Set(g.rows.map((r) => r.length)).size, ch).toBe(1);
-      expect(g.rows.some((r) => r.startsWith("###") && r.endsWith("..."), ch)).toBe(true); // linha aberta à direita
-    }
-    expect(GLIFOS_FINOS["Ç"]!.rows.length).toBeGreaterThan(GLIFOS_FINOS["C"]!.rows.length);
-    expect(GLIFOS_FINOS["ç"]!.rows.length).toBeGreaterThan(GLIFOS_FINOS["c"]!.rows.length);
-  });
-  it("os nomes dos ramos só usam letras que a fonte desenha (C/Ç/ç tratados à parte)", () => {
-    for (const id of herois) for (const b of treeOf(content, id)!.branches) expect(b.name).toMatch(/^[A-Za-zÀ-ÿ ]+$/);
-  });
-});
-
 import { APRENDER_BUTTON, ARVORE_PAINEL, ARVORE_VIEW, ARV_PAINEL_PAD, ARV_UTIL, ARV_VOLTAR, REFAZER_BUTTON, W, H, arvCentroY, arvEixoX } from "../src/ui/layout";
 describe("grade única da tela de talentos", () => {
   it("a área útil fica 24 px (12 unidades) para dentro da moldura, nos 4 lados", () => {

@@ -1,7 +1,3 @@
-import "@fontsource/silkscreen/latin-400.css";
-import "@fontsource/silkscreen/latin-700.css";
-import "@fontsource/pixelify-sans/latin-400.css";
-import "@fontsource/pixelify-sans/latin-700.css";
 import { content } from "../data";
 import { App } from "./app";
 import { clienteCompartilhado } from "../nuvem/cliente";
@@ -316,10 +312,9 @@ void app.iniciarNuvem();
 
 // Com 8 UI de texto no mínimo, a fonte precisa estar pronta antes do primeiro quadro (senão aparece a reserva por um instante).
 void Promise.all([
-  document.fonts.load('16px "Silkscreen"'),
-  document.fonts.load('bold 16px "Silkscreen"'),
-  document.fonts.load('11px "Pixelify Sans"'),
-  document.fonts.load('bold 11px "Pixelify Sans"'),
+  document.fonts.load('400 11px "Heroi Texto"'),
+  document.fonts.load('700 11px "Heroi Texto"'),
+  document.fonts.load('700 13px "Heroi Titulo"'),
 ]).catch(() => undefined).then(() => {
   let last = performance.now();
   function loop(now: number): void {

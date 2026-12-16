@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { FONTE_DOS_DIGITOS, FONT_FAMILY, MIN_TEXT_PX, SIZES, baseDoTexto, ellipsize, fitLine, partirDigitos, snapPos, snapSize, tamanhoDosDigitos, wrapLines } from "../src/ui/typography";
+import { FONT_FAMILY, MIN_TEXT_PX, SIZES, baseDoTexto, ellipsize, fitLine, snapPos, snapSize, wrapLines } from "../src/ui/typography";
 import { UNIT } from "../src/ui/layout";
 
 /** Fonte falsa: cada caractere ocupa 5 unidades. */
 const measure = (s: string) => s.length * 5;
 
 describe("tamanhos de texto", () => {
-  it("só há tamanhos múltiplos de 11 pixels internos (a grade da Pixelify Sans): 22, 33 e 44", () => {
+  it("só há tamanhos múltiplos de 11 pixels internos (a grade de 11 da Heroi Texto): 22, 33 e 44", () => {
     expect(SIZES.map((size) => size * UNIT)).toEqual([22, 33, 44]);
     for (const size of SIZES) expect((size * UNIT) % 11).toBe(0);
     expect(Math.min(...SIZES) * UNIT).toBe(MIN_TEXT_PX);
@@ -23,25 +23,17 @@ describe("tamanhos de texto", () => {
     }
   });
 
-  it("a fonte é a Pixelify Sans, com reserva monoespaçada; os dígitos vêm da Silkscreen", () => {
-    expect(FONT_FAMILY.startsWith('"Pixelify Sans"')).toBe(true);
+  it("a fonte é a Heroi Texto (letras e números), com reserva monoespaçada", () => {
+    expect(FONT_FAMILY.startsWith('"Heroi Texto"')).toBe(true);
     expect(FONT_FAMILY).toContain("monospace");
-    expect(FONTE_DOS_DIGITOS.startsWith('"Silkscreen"')).toBe(true);
   });
 
-  it("os dígitos têm um corpo de pixel inteiro (24, 32 e 48 px internos) e a linha de base cai em pixel inteiro", () => {
-    expect(SIZES.map((s) => tamanhoDosDigitos(s) * UNIT)).toEqual([24, 32, 48]);
+  it("a linha de base cai em pixel interno inteiro, no pixel 8 da grade de 11", () => {
     for (const s of SIZES) {
-      expect((tamanhoDosDigitos(s) * UNIT) % 8).toBe(0);
       expect(Number.isInteger(baseDoTexto(s * UNIT))).toBe(true);
+      expect(baseDoTexto(s * UNIT)).toBe(Math.round((s * UNIT * 8) / 11));
     }
-  });
-
-  it("separa o texto em trechos de letras e de dígitos", () => {
-    expect(partirDigitos("PV 72/84")).toEqual([
-      { texto: "PV ", digitos: false }, { texto: "72", digitos: true }, { texto: "/", digitos: false }, { texto: "84", digitos: true },
-    ]);
-    expect(partirDigitos("Ouro")).toEqual([{ texto: "Ouro", digitos: false }]);
+    expect(baseDoTexto(22)).toBe(16);
   });
 });
 
