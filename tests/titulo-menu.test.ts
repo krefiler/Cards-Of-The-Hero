@@ -5,7 +5,7 @@ import { createProfile, fullProfile } from "../src/engine";
 import { content as C } from "../src/data";
 import { App } from "../src/ui/app";
 import { liberacao } from "../src/ui/liberacao";
-import { BACK_BUTTON, feitosSeletorRect, MENU_HEROI, OPCOES_LINHAS, OPCOES_TITLE_BUTTON, titleButtonAt, selectTabRect, titleButtonRect, unlockRowRect } from "../src/ui/layout";
+import { SANT_VOLTAR, BACK_BUTTON, feitosSeletorRect, MENU_HEROI, OPCOES_LINHAS, OPCOES_TITLE_BUTTON, titleButtonAt, selectTabRect, titleButtonRect, unlockRowRect } from "../src/ui/layout";
 import { Renderer } from "../src/ui/render";
 import { MemoryStore } from "../src/ui/storage";
 
@@ -160,12 +160,12 @@ describe("menu principal", () => {
     app.pointerDown(...centro(titleButtonRect(id(app, "characters"))));
     app.pointerDown(...centro(selectTabRect(3)));
     expect(app.screen).toBe("workshop");
-    expect(desenhar(app).join(" ")).toContain("SANTUÁRIO");
+    expect(desenhar(app).join(" ")).toContain("Santuário do Herói");
     app.keyDown("Escape");
     expect(app.screen).toBe("select");
     app.keyDown("a");
     expect(app.screen).toBe("workshop");
-    app.pointerDown(...centro(BACK_BUTTON));
+    app.pointerDown(...centro(SANT_VOLTAR));
     expect(app.screen).toBe("select");
   });
 

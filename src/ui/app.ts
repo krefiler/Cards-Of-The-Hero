@@ -1,5 +1,6 @@
 // Fluxo da run na tela: mapa → sala (luta ou fogueira) → recompensa → mapa → ... → chefe.
 // Cada decisão vira uma chamada às funções puras de `run.ts`; a tela só guarda a seleção.
+import { primeiroIncompleto } from "./santuario";
 import { personagemLiberado } from "./liberacao";
 import { loreData } from "../data";
 import {
@@ -19,7 +20,7 @@ import { ControladorDeConta, type TelaDeConta } from "./conta";
 import type { RepositorioDeSaves, ServicoDeConta } from "../nuvem/tipos";
 import {
   CAMP_REST, CAMP_UPGRADE, UPGRADE_CANCEL, UPGRADE_CONFIRM, EVENT_CONTINUE, MAP_POTION, MAP_RELIC, REWARD_POTION, REWARD_RELIC, REWARD_RELIC_TAKE, TREASURE_TAKE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
-  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, DECK_CLOSE, REWARD_DECK, APRENDER_BUTTON, REFAZER_BUTTON, ARV_VOLTAR, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, SELECT_PLAY_BUTTON, SELECT_BACK, SELECT_DECK, MENU_HEROI, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, SELECT_RELIC, SELECT_MECANICA, listRowIndexAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
+  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANT_VOLTAR, santEmblemaAt, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, DECK_CLOSE, REWARD_DECK, APRENDER_BUTTON, REFAZER_BUTTON, ARV_VOLTAR, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, SELECT_PLAY_BUTTON, SELECT_BACK, SELECT_DECK, MENU_HEROI, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, SELECT_RELIC, SELECT_MECANICA, listRowIndexAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
   inside, type Rect, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
 import { carregarOpcoes, guardarOpcoes, type Opcoes } from "./opcoes";
@@ -162,6 +163,8 @@ export class App {
   depurarLayout = false;
   /** Linha sob o mouse nas telas de talentos e do Santuário do Herói, ou -1. */
   hoverRow = -1;
+  /** Santuário: o emblema selecionado (o primeiro com nível incompleto ao abrir). */
+  santuarioFoco = 0;
   /** Botão sob o mouse nas telas de personagem (0 = talentos, 1 = voltar), ou -1. */
   hoverAction = -1;
 
@@ -551,6 +554,7 @@ export class App {
     this.santuarioVolta = volta;
     this.listScroll = 0;
     this.confirmReset = false;
+    this.santuarioFoco = primeiroIncompleto(this.content, this.profile);
   }
 
   /** Sai da lista completa de Feitos para a aba "Feitos" do herói (ou o menu). */
@@ -1038,8 +1042,8 @@ export class App {
       // Árvore: 1 = Refazer, 2 = Aprender (só quando dá para aprender o talento selecionado).
       this.hoverAction = inside(REFAZER_BUTTON, x, y) ? 1 : this.podeAprender(this.talentFocus) && inside(APRENDER_BUTTON, x, y) ? 2 : -1;
       if (this.mode === "workshop") {
-        this.hoverBack = inside(SANTUARIO_BACK_BUTTON, x, y);
-        this.hoverRow = listRowIndexAt(this.content.progression.workshop.length, x, y, this.listScroll);
+        this.hoverBack = inside(SANT_VOLTAR, x, y);
+        this.hoverRow = santEmblemaAt(this.content.progression.workshop.length, x, y);
         return;
       }
       this.hoverCharacter = -1;
@@ -1275,7 +1279,9 @@ export class App {
       return;
     }
     if (button === 0 && this.mode === "workshop") {
-      if (inside(SANTUARIO_BACK_BUTTON, x, y)) this.sairDoSantuario();
+      if (inside(SANT_VOLTAR, x, y)) { this.sairDoSantuario(); return; }
+      const e = santEmblemaAt(this.content.progression.workshop.length, x, y);
+      if (e >= 0) this.santuarioFoco = e; // clique/toque seleciona
       return;
     }
     if (this.mode === "select") {
@@ -1480,8 +1486,10 @@ export class App {
       return;
     }
     if (this.mode === "workshop") {
-      if (key === "ArrowDown" || key === "PageDown") this.wheel(1);
-      else if (key === "ArrowUp" || key === "PageUp") this.wheel(-1);
+      const n = this.content.progression.workshop.length;
+      if (key === "ArrowRight" || key === "ArrowDown") this.santuarioFoco = Math.min(n - 1, this.santuarioFoco + 1);
+      else if (key === "ArrowLeft" || key === "ArrowUp") this.santuarioFoco = Math.max(0, this.santuarioFoco - 1);
+      else if (/^[1-9]$/.test(key) && Number(key) <= n) this.santuarioFoco = Number(key) - 1;
       else if (key === "Escape") this.sairDoSantuario();
       return;
     }

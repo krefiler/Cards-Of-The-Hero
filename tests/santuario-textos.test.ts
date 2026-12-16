@@ -55,16 +55,17 @@ describe("Santuário liberado por marcos", () => {
     for (const workshop of [{} as Record<string, number>, { "bolsa-de-viagem": 1, "segunda-chance": 1 }]) {
       const app = abrir(workshop);
       textos.push(...desenhar(app), ...app.infoLines());
-      for (let i = 0; i < C.progression.workshop.length; i++) { app.hoverRow = i; textos.push(...desenhar(app), ...app.infoLines()); }
+      for (let i = 0; i < C.progression.workshop.length; i++) { app.santuarioFoco = i; textos.push(...desenhar(app), ...app.infoLines()); }
     }
     expect(textos.filter((s) => /ess[eê]ncia/i.test(s))).toEqual([]);
   });
-  it("a tela desenha o nível atual, o próximo e o marco do item sob o mouse", () => {
+  it("a tela desenha o efeito por nível, o marco liberado e o próximo marco do emblema selecionado", () => {
     const app = abrir({ "bolsa-de-viagem": 1 });
-    app.hoverRow = C.progression.workshop.findIndex((w) => w.id === "bolsa-de-viagem");
-    const t = desenhar(app).join(" | ");
-    expect(t).toContain("Nível atual: +10 de ouro inicial");
-    expect(t).toContain("Próximo nível: +20 de ouro inicial");
-    expect(t).toContain("Desbloqueio: Vencer em A4 com 3 heróis diferentes");
+    app.santuarioFoco = C.progression.workshop.findIndex((w) => w.id === "bolsa-de-viagem");
+    const t = desenhar(app).join(" ");
+    expect(t).toContain("+10 de ouro inicial por nível.");
+    expect(t).toContain("Nível 1 liberado");
+    expect(t).toContain("Vencer em A4 com 3 heróis diferentes");
+    expect(t).toContain("Total liberado: 1 de 15 níveis");
   });
 });

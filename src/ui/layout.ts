@@ -783,6 +783,37 @@ const ARV_BOTAO_W = Math.floor((ARV_PAINEL_W - 2 * ARV_PAINEL_PAD - 6) / 2);
 export const APRENDER_BUTTON: Rect = { x: ARVORE_PAINEL.x + ARV_PAINEL_PAD, y: ARVORE_PAINEL.y + ARVORE_PAINEL.h - ARV_PAINEL_PAD - 15, w: ARV_BOTAO_W, h: 15 };
 export const REFAZER_BUTTON: Rect = { x: ARVORE_PAINEL.x + ARVORE_PAINEL.w - ARV_PAINEL_PAD - ARV_BOTAO_W, y: APRENDER_BUTTON.y, w: ARV_BOTAO_W, h: 15 };
 
+// ---------- Santuário do Herói (mesma moldura, grade e painel da árvore de talentos) ----------
+
+/** O botão Voltar do Santuário é o mesmo da árvore (canto direito do cabeçalho). */
+export const SANT_VOLTAR: Rect = ARV_VOLTAR;
+/** Área da cena (altar e emblemas) e painel de detalhe (300 px, como o da árvore). */
+export const SANT_CENA: Rect = ARVORE_VIEW;
+export const SANT_PAINEL: Rect = ARVORE_PAINEL;
+/** Escala da arte (2 px por unidade) aplicada ao pedestal e ao emblema: o aro de 112 px vira 42 unidades. */
+export const SANT_ESCALA = 0.75;
+export const SANT_PEDESTAL = 56 * SANT_ESCALA;
+export const SANT_EMBLEMA = 64 * SANT_ESCALA;
+/** O altar (arte de 200x240 px) em 0,8: assenta na base da cena, ao centro do arco; a boca do braseiro fica a 8 unidades do topo. */
+export const SANT_ALTAR_ESCALA = 0.8;
+export const SANT_CENTRO_X = 152;
+export const SANT_ALTAR: Rect = { x: SANT_CENTRO_X - (100 * SANT_ALTAR_ESCALA) / 2, y: SANT_CENA.y + SANT_CENA.h - 120 * SANT_ALTAR_ESCALA, w: 100 * SANT_ALTAR_ESCALA, h: 120 * SANT_ALTAR_ESCALA };
+export const SANT_BOCA_Y = SANT_ALTAR.y + 8;
+/** Centro do emblema `i` de `n` no arco: de baixo à esquerda, subindo até o alto e descendo até baixo à direita. */
+export function santEmblemaCentro(i: number, n: number): { x: number; y: number } {
+  const a = ((185 - (n <= 1 ? 95 : (i * 190) / (n - 1))) * Math.PI) / 180;
+  return { x: SANT_CENTRO_X + 110 * Math.cos(a), y: 200 - 126 * Math.sin(a) };
+}
+/** Caixa de clique do emblema: o aro, o pedestal e os pontinhos de nível embaixo. */
+export function santEmblemaRect(i: number, n: number): Rect {
+  const c = santEmblemaCentro(i, n), m = SANT_PEDESTAL / 2;
+  return { x: c.x - m, y: c.y - m, w: SANT_PEDESTAL, h: SANT_PEDESTAL + 10 };
+}
+export function santEmblemaAt(n: number, x: number, y: number): number {
+  for (let i = 0; i < n; i++) if (inside(santEmblemaRect(i, n), x, y)) return i;
+  return -1;
+}
+
 /**
  * Posição de cada talento (na ordem dada). Com `branches` (ids dos 3 ramos) é a árvore: um eixo por ramo, o andar 1 e o 7 no eixo,
  * os andares 2 a 6 com as duas opções lado a lado e o tronco embaixo, ao centro. Sem `branches` é uma lista simples de linhas.

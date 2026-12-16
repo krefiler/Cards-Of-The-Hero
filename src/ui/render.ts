@@ -8,7 +8,7 @@ import { personagemLiberado } from "./liberacao";
 import { CORES_DA_LUA, LUA_PX, destacarFases, dicaDaLua, faseBate, faseDaLinha, partirMarcas, pixelsDaLua, trechosDaLinha, volatilAtivo } from "./lua";
 import {
   STATUSES, nomeDoHeroi, type TalentDef, availableRooms, levelFromXp, levelProgress, talentLevel, talentPoints, talentsOf, treeBlock, treeOf, talentState, workshopLevel, workshopMaxLevel, potionSlotsOf,  unlockProgress, campfireHealAmount, cardCostFor, currentRoom, relicPending, eventOptionBlocked, removalPrice, shopRemovalsLeft, upgradedId,
-  type CardDef, type CardInstance, type CharacterDef, type MapNode, type PotionDef, type RelicDef, type RoomType,
+  type CardDef, type CardInstance, type CharacterDef, type WorkshopDef, type MapNode, type PotionDef, type RelicDef, type RoomType,
 } from "../engine";
 import { ROOM_NAMES, type App } from "./app";
 import { POTION_KEYS, type Game } from "./game";
@@ -17,9 +17,10 @@ import {
   H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, APRENDER_BUTTON, REFAZER_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
   ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, ARVORE_VIEW, ARVORE_PAINEL, ARV_UTIL, ARV_MOLDURA, ARV_VOLTAR, ARV_PAINEL_PAD, ARV_FAIXA_NOMES_H, ARV_ROW_H, ARV_COL_W, ARV_NUMEROS_X, arvCentroY, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
+  SANT_ALTAR, SANT_BOCA_Y, SANT_CENTRO_X, SANT_ESCALA, SANT_PAINEL, SANT_PEDESTAL, SANT_VOLTAR, santEmblemaCentro,
   shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, INTENCAO_H, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
 } from "./layout";
-import { linhaDoSantuario, painelDoSantuario } from "./santuario";
+import { emblemaDe, escalaDoFogo, estadoDoEmblema, marcosDoSantuario, totalDoSantuario, type EstadoDoEmblema } from "./santuario";
 import { SpriteStore } from "./sprites";
 import { tipoDeJogada } from "../render/animacao";
 import { corDaFita, corDoTipo, desenharAnelDeExaurir, tingirFaixaDoNome, trocarPaletaDoOrbe } from "../render/tipos-de-carta";
@@ -328,6 +329,9 @@ const ALTURA_VISIVEL_HEROI: Record<string, number> = {
 const SUBLIMAR_MS = 650;
 /** Pixel art da árvore de talentos: cadeado (bloqueado), X (alternativa descartada) e o selo de suporte. */
 const ARTE_ARVORE = "/assets/hud/arvore";
+const ARTE_SANT = "/assets/hud/santuario";
+const CHECK = ["......#", ".....##", "#...##.", ".#.##..", "..###..", "...#..."];
+const app_pulso = (app: { opcoes: { reduzirMovimento: boolean }; time: number }): number => (app.opcoes.reduzirMovimento ? 0.6 : 0.6 + 0.2 * Math.sin(app.time / 400));
 const CADEADO = [".#####.", ".#...#.", ".#...#.", "#######", "###.###", "###.###", "#######"] as const;
 const XIS = ["#.....#", ".#...#.", "..#.#..", "...#...", "..#.#..", ".#...#.", "#.....#"] as const;
 const SELO = ["..#..", ".###.", "#####", ".###.", "..#.."] as const;
@@ -4292,47 +4296,238 @@ export class Renderer {
   }
 
 
-  /** Santuário do Herói: melhorias compartilhadas, liberadas por marcos (cada nível tem o seu). */
+  /**
+   * Santuário do Herói (960x540, a moldura e o painel da árvore de talentos): à esquerda o altar com o fogo e os 7 emblemas em arco,
+   * cada um no pedestal e com os níveis em pontinhos; à direita o painel do emblema selecionado.
+   */
   private workshopScreen(): void {
     const { ctx, app } = this;
     const { content, profile } = app;
+    const lista = content.progression.workshop;
     rect(ctx, 0, 0, W, H, C.sky1);
-    tituloEmFonte(ctx, "SANTUÁRIO DO HERÓI", 16, 6, { size: 12, color: C.gold });
-    text(ctx, "Liberado por marcos", SANTUARIO_BACK_BUTTON.x - 8, 8, { color: C.mist, align: "right" });
-    this.button(SANTUARIO_BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
-    this.rolavel(LIST_VIEW, content.progression.workshop.length * LIST_ROW_H, app.listScroll, () => content.progression.workshop.forEach((w, i) => {
-      const r = unlockRowRect(i, app.listScroll);
-      const lv = workshopLevel(profile, w.id);
-      outlined(ctx, r.x, r.y, r.w, r.h, lv > 0 ? C.night : C.ink);
-      if (app.hoverRow === i) strokeRect(ctx, r.x, r.y, r.w, r.h, C.gold);
-      text(ctx, `${i + 1}. ${w.name}`, r.x + 6, r.y + 3, { color: lv > 0 ? C.gold : C.snow, maxW: 250 });
-      text(ctx, `${lv}/${workshopMaxLevel(w)}`, r.x + 300, r.y + 3, { color: C.mist });
-      const proximo = lv < workshopMaxLevel(w);
-      text(ctx, proximo ? "BLOQUEADO" : "MÁXIMO", r.x + r.w - 6, r.y + 3, { align: "right", color: proximo ? C.rose : C.lime });
-      text(ctx, linhaDoSantuario(w), r.x + 6, r.y + 14, { color: C.mist, maxW: r.w - 12 });
-    }));
-    this.painelDoSantuario();
+    if (!this.arteCentrada(`${ARTE_SANT}/santuario_fundo.png`, W / 2, H / 2, W, H)) this.arteCentrada(`${ARTE_ARVORE}/arvore_fundo.png`, W / 2, H / 2, W, H);
+    // Cabeçalho na grade: título e subtítulo na margem esquerda; Voltar à direita, partindo do mesmo topo.
+    tituloEmFonte(ctx, "Santuário do Herói", ARV_UTIL.x, ARV_UTIL.y, { size: 12, color: C.gold, maxW: 260 });
+    text(ctx, "Melhorias permanentes, liberadas por marcos.", ARV_UTIL.x, ARV_UTIL.y + 15, { color: C.mist, shadow: false });
+    this.button(SANT_VOLTAR, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
+    const tot = totalDoSantuario(content, profile);
+    this.altarComFogo(escalaDoFogo(tot.liberados, tot.total));
+    lista.forEach((w, i) => this.emblemaNoArco(w, i, lista.length));
+    this.painelDoEmblema(lista[app.santuarioFoco], tot);
+  }
+
+  /** O braseiro e, por cima, o fogo (8 quadros em loop): cresce com os níveis liberados e tem a base na boca do braseiro. */
+  private altarComFogo(escala: number): void {
+    const { ctx, app } = this;
+    const A = SANT_ALTAR;
+    const altar = this.sprites.get(`${ARTE_SANT}/santuario_altar.png`);
+    ctx.imageSmoothingEnabled = false;
+    if (altar) ctx.drawImage(altar, A.x, A.y, A.w, A.h);
+    else { rect(ctx, A.x + 8, A.y + 30, A.w - 16, A.h - 30, "#3a3f5c"); rect(ctx, A.x, A.y + 8, A.w, 22, "#8a6a2a"); }
+    const fogo = this.sprites.get(`${ARTE_SANT}/santuario_fogo.png`);
+    const k = escala * 0.9; // 0,7 a 1,2 do tamanho de referência (a chama mais alta ainda cabe sob o emblema do alto)
+    const fw = 64 * k, fh = 80 * k, cx = SANT_CENTRO_X, base = SANT_BOCA_Y;
+    const topo = base - fh * (137 / 160); // a base da chama fica a ~137 px do alto do quadro de 160
+    const g = ctx.createRadialGradient?.(cx, base - fh * 0.3, 2, cx, base - fh * 0.3, 46 * k);
+    if (g) {
+      g.addColorStop(0, "rgba(255,170,60,0.32)");
+      g.addColorStop(1, "rgba(255,120,20,0)");
+      const op = ctx.globalCompositeOperation;
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = g;
+      ctx.fillRect(cx - 50 * k, base - fh * 0.3 - 50 * k, 100 * k, 100 * k);
+      ctx.globalCompositeOperation = op;
+    }
+    if (!fogo) return;
+    const quadros = Math.max(1, Math.floor(fogo.width / 128));
+    const q = app.opcoes.reduzirMovimento ? 0 : Math.floor(app.time / 100) % quadros; // 10 quadros por segundo
+    ctx.drawImage(fogo, q * 128, 0, 128, fogo.height, cx - fw / 2, topo, fw, fh);
+  }
+
+  /** O emblema (por baixo) e o aro do pedestal (por cima), com `escala` em relação à arte de 2 px por unidade. */
+  private emblemaComAro(w: WorkshopDef, cx: number, cy: number, escala: number, estado: EstadoDoEmblema): void {
+    const { ctx } = this;
+    const em = emblemaDe(w.id);
+    const lado = 64 * escala, aro = 56 * escala;
+    const img = this.sprites.get(`${ARTE_SANT}/${em.arquivo}.png`);
+    const px = Math.max(1, Math.round(lado * UNIT * this.scale));
+    ctx.imageSmoothingEnabled = false;
+    if (img) {
+      const fonte = estado === "vazio" ? this.dessaturada(img, `dessat|${em.arquivo}|${px}`, px) : null;
+      ctx.drawImage(fonte ?? img, cx - lado / 2, cy - lado / 2, lado, lado);
+    } else {
+      disc(ctx, cx, cy, aro * 0.36, estado === "vazio" ? "#3a3f55" : misturar("#14172a", em.cor, 0.6));
+      text(ctx, w.name.charAt(0), cx, cy - 4, { bold: true, align: "center", color: estado === "vazio" ? C.slate : em.cor, shadow: false });
+    }
+    const ped = this.sprites.get(`${ARTE_SANT}/santuario_pedestal.png`);
+    if (ped) {
+      if (estado === "completo") this.brilhoDeImagem("brilho|santuario_pedestal", ped, aro, "#ffd24a", app_pulso(this.app), cx, cy);
+      ctx.drawImage(ped, cx - aro / 2, cy - aro / 2, aro, aro);
+    } else {
+      ctx.strokeStyle = estado === "completo" ? C.gold : "#a9791f";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, aro / 2 - 1, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+
+  /** Cópia do emblema com a cor a 40% (e um pouco mais escura): o do herói que ainda não liberou nenhum nível. */
+  private dessaturada(img: HTMLImageElement, chave: string, px: number): HTMLCanvasElement | null {
+    if (typeof document === "undefined") return null;
+    let c = this.simbolosTingidos.get(chave);
+    if (!c) {
+      c = document.createElement("canvas");
+      c.width = px; c.height = px;
+      const g = c.getContext("2d");
+      if (!g) return null;
+      g.imageSmoothingEnabled = false;
+      g.drawImage(img, 0, 0, px, px);
+      const d = g.getImageData(0, 0, px, px);
+      for (let i = 0; i < d.data.length; i += 4) {
+        const r = d.data[i]!, gg = d.data[i + 1]!, b = d.data[i + 2]!;
+        const l = 0.3 * r + 0.59 * gg + 0.11 * b;
+        d.data[i] = (l + (r - l) * 0.4) * 0.85;
+        d.data[i + 1] = (l + (gg - l) * 0.4) * 0.85;
+        d.data[i + 2] = (l + (b - l) * 0.4) * 0.85;
+      }
+      g.putImageData(d, 0, 0);
+      this.simbolosTingidos.set(chave, c);
+    }
+    return c;
+  }
+
+  /** Brilho no formato da peça: o alfa dela dilatado, pintado e somado por cima (mesma técnica do brilho dos aros da árvore). */
+  private brilhoDeImagem(chave: string, img: HTMLImageElement, lado: number, cor: string, alfa: number, cx: number, cy: number): void {
+    if (typeof document === "undefined") return;
+    const k = UNIT * this.scale;
+    const px = Math.max(1, Math.round(lado * k));
+    const dil = Math.max(2, Math.round(2.5 * this.scale));
+    const tam = px + dil * 2;
+    const id = `${chave}|${cor}|${px}`;
+    let c = this.simbolosTingidos.get(id);
+    if (!c) {
+      c = document.createElement("canvas");
+      c.width = tam; c.height = tam;
+      const g = c.getContext("2d");
+      if (!g) return;
+      g.imageSmoothingEnabled = false;
+      for (let dy = -dil; dy <= dil; dy++) for (let dx = -dil; dx <= dil; dx++) if (dx * dx + dy * dy <= dil * dil) g.drawImage(img, dil + dx, dil + dy, px, px);
+      g.globalCompositeOperation = "source-in";
+      g.fillStyle = cor;
+      g.fillRect(0, 0, tam, tam);
+      this.simbolosTingidos.set(id, c);
+    }
+    const { ctx } = this;
+    const antes = ctx.globalAlpha, op = ctx.globalCompositeOperation;
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = antes * Math.min(1, alfa);
+    ctx.drawImage(c, cx - tam / 2 / k, cy - tam / 2 / k, tam / k, tam / k);
+    ctx.globalAlpha = antes;
+    ctx.globalCompositeOperation = op;
+  }
+
+  /** Um emblema do arco: no pedestal, com os níveis em pontinhos embaixo (cheio = liberado) e o aro de seleção. */
+  private emblemaNoArco(w: WorkshopDef, i: number, n: number): void {
+    const { ctx, app } = this;
+    const c = santEmblemaCentro(i, n);
+    const lv = workshopLevel(app.profile, w.id), max = workshopMaxLevel(w);
+    const estado = estadoDoEmblema(lv, max);
+    const cor = emblemaDe(w.id).cor;
+    this.emblemaComAro(w, c.x, c.y, SANT_ESCALA, estado);
+    const sel = app.santuarioFoco === i, hover = app.hoverRow === i;
+    if (sel || hover) {
+      ctx.strokeStyle = sel ? C.gold : "rgba(255,255,255,0.55)";
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(c.x, c.y, SANT_PEDESTAL / 2 + 2, 0, Math.PI * 2); ctx.stroke();
+    }
+    const total = max * 4 + (max - 1) * 3;
+    const y = c.y + SANT_PEDESTAL / 2 + 4;
+    for (let d = 0; d < max; d++) {
+      const x = Math.round(c.x - total / 2 + d * 7);
+      rect(ctx, x - 1, y - 1, 6, 6, "#0c0e1c");
+      rect(ctx, x, y, 4, 4, d < lv ? (estado === "completo" ? C.gold : cor) : "#2a2f4a");
+    }
   }
 
   /**
-   * Painel de baixo do Santuário: nome e nível, o efeito do nível atual e o do próximo nível em blocos separados por um traço,
-   * e, no pé, em amarelo, o marco que libera o próximo nível. Sem item sob o mouse, mostra a dica.
+   * Painel do emblema selecionado: emblema grande, nome, "Nível X de Y", o efeito por nível, a lista dos marcos (o concluído com a marca
+   * verde, o próximo com barra e os heróis que já contam, os seguintes apagados) e, embaixo, o total liberado com barra.
    */
-  private painelDoSantuario(): void {
+  private painelDoEmblema(w: WorkshopDef | undefined, tot: { liberados: number; total: number }): void {
     const { ctx, app } = this;
-    const w = app.content.progression.workshop[app.hoverRow];
-    if (app.notice || !w) {
-      const aviso = app.notice || "Passe o mouse sobre uma melhoria para ver os níveis e o marco que libera o próximo";
-      wrapLines(measurer(ctx, 8, false), aviso, W - 24, 2).forEach((l, k) => text(ctx, l, W / 2, 240 + k * 13, { align: "center", color: C.gold }));
-      return;
+    const { content, profile } = app;
+    const P = SANT_PAINEL;
+    if (!this.noveFatias(`${ARTE_ARVORE}/arvore_painel.png`, P, 7)) {
+      outlined(ctx, P.x, P.y, P.w, P.h, "#10132a");
+      strokeRect(ctx, P.x, P.y, P.w, P.h, C.gold);
     }
-    const p = painelDoSantuario(app.content, app.profile, w);
-    // Cabeçalho e níveis um pouco mais juntos, para o marco ficar com folga até a borda de baixo.
-    text(ctx, p.titulo, W / 2, 214, { align: "center", color: C.gold, maxW: W - 12 });
-    if (p.atual) text(ctx, p.atual, W / 2, 225, { align: "center", color: C.snow, maxW: W - 12 });
-    if (p.atual && p.proximo) rect(ctx, 120, 234, W - 240, 0.5, C.slate);
-    if (p.proximo) text(ctx, p.proximo, W / 2, p.atual ? 236 : 224, { align: "center", color: C.mist, maxW: W - 12 });
-    wrapLines(measurer(ctx, 8, false), p.criterio, W - 24, 2).forEach((l, k) => text(ctx, l, W / 2, 247 + k * 12, { align: "center", color: C.gold }));
+    if (!w) return;
+    const plain = measurer(ctx, 8, false), bold = measurer(ctx, 8, true);
+    const X0 = P.x + ARV_PAINEL_PAD, Y0 = P.y + ARV_PAINEL_PAD, LARG = P.w - 2 * ARV_PAINEL_PAD, FIM = P.y + P.h - ARV_PAINEL_PAD;
+    const lv = workshopLevel(profile, w.id), max = workshopMaxLevel(w);
+    const estado = estadoDoEmblema(lv, max);
+    const em = emblemaDe(w.id);
+    const L = 28; // o aro do emblema grande (a arte a 0,5)
+    this.emblemaComAro(w, X0 + L / 2, Y0 + L / 2, 0.5, estado);
+    const TX = X0 + L + 6, TW = LARG - L - 6;
+    const nome = wrapLines(bold, w.name, TW, 2);
+    nome.forEach((l, k) => text(ctx, l, TX, Y0 + k * 13, { bold: true, color: C.snow }));
+    text(ctx, `Nível ${lv} de ${max}`, TX, Y0 + nome.length * 13, { color: C.gold, shadow: false });
+    let y = Y0 + Math.max(L, (nome.length + 1) * 13) + 3;
+    rect(ctx, X0, y, LARG, 1, corComAlfa(em.cor, 0.45));
+    y += 5;
+    const efeito = wrapLines(plain, w.description, LARG, 4);
+    efeito.forEach((l, k) => text(ctx, l, X0, y + k * 13, { color: C.snow, shadow: false }));
+    y += efeito.length * 13 + 4;
+    // Rodapé: "Total liberado: X de N níveis" e a barra, encostados na base do painel.
+    const frase = `Total liberado: ${tot.liberados} de ${tot.total} níveis`;
+    const frases = plain(frase) <= LARG ? [frase] : ["Total liberado:", `${tot.liberados} de ${tot.total} níveis`];
+    const barraY = FIM - 5;
+    rect(ctx, X0, barraY, LARG, 5, "#0c0e1c");
+    rect(ctx, X0 + 1, barraY + 1, Math.round((LARG - 2) * (tot.total > 0 ? tot.liberados / tot.total : 0)), 3, C.gold);
+    frases.forEach((l, k) => text(ctx, l, X0, barraY - 3 - (frases.length - k) * 13, { color: C.mist, shadow: false }));
+    const limite = barraY - 3 - frases.length * 13 - 6;
+    rect(ctx, X0, limite + 1, LARG, 1, corComAlfa(em.cor, 0.3));
+    // Os marcos, nesta ordem; se não couberem, somem primeiro os bloqueados do fim e depois os concluídos viram uma linha só.
+    type Bloco = { h: number; desenhar: (yy: number) => void };
+    const marcos = marcosDoSantuario(content, profile, w);
+    const concluido = (rotulo: string): Bloco => ({ h: 16, desenhar: (yy) => { this.pixelArt(CHECK, X0, yy + 3, 1, C.lime); text(ctx, rotulo, X0 + 10, yy, { color: C.lime, shadow: false, maxW: LARG - 10 }); } });
+    const feitos = marcos.filter((m) => m.estado === "concluido");
+    const proximo = marcos.find((m) => m.estado === "proximo");
+    let bloqueados = marcos.filter((m) => m.estado === "bloqueado");
+    const blocoProximo = (heroiLinhas: number, prefixo: boolean): Bloco | null => {
+      if (!proximo) return null;
+      const desc = wrapLines(plain, prefixo ? `Nível ${proximo.nivel}: ${proximo.descricao}` : proximo.descricao, LARG, 4);
+      const medido = proximo.alvo !== undefined;
+      const quem = medido ? wrapLines(plain, `${proximo.atual}/${proximo.alvo}${proximo.herois && proximo.herois.length > 0 ? `: ${proximo.herois.join(", ")}` : ""}`, LARG, heroiLinhas) : [];
+      return {
+        h: desc.length * 13 + (medido ? 9 + quem.length * 13 : 0) + 3,
+        desenhar: (yy) => {
+          desc.forEach((l, k) => text(ctx, l, X0, yy + k * 13, { color: C.gold, shadow: false }));
+          if (!medido) return;
+          const by = yy + desc.length * 13 + 1;
+          rect(ctx, X0, by, LARG, 5, "#0c0e1c");
+          rect(ctx, X0 + 1, by + 1, Math.round((LARG - 2) * Math.min(1, proximo.alvo! > 0 ? proximo.atual! / proximo.alvo! : 0)), 3, em.cor);
+          quem.forEach((l, k) => text(ctx, l, X0, by + 8 + k * 13, { color: C.mist, shadow: false }));
+        },
+      };
+    };
+    const montar = (heroiLinhas: number, agrupar: boolean, prefixo = true): Bloco[] => {
+      const out: Bloco[] = [];
+      if (agrupar && feitos.length > 1) out.push(concluido(`Níveis 1 a ${feitos.length} liberados`));
+      else feitos.forEach((m) => out.push(concluido(`Nível ${m.nivel} liberado`)));
+      const p = blocoProximo(heroiLinhas, prefixo);
+      if (p) out.push(p);
+      bloqueados.forEach((m) => out.push({ h: 16, desenhar: (yy) => text(ctx, `Nível ${m.nivel}: ${m.descricao}`, X0, yy, { color: C.slate, shadow: false, maxW: LARG }) }));
+      return out;
+    };
+    const altura = (bs: Bloco[]) => bs.reduce((t, b) => t + b.h, 0);
+    let blocos = montar(2, false);
+    while (altura(blocos) > limite - y && bloqueados.length > 0) { bloqueados = bloqueados.slice(0, -1); blocos = montar(2, false); }
+    if (altura(blocos) > limite - y) blocos = montar(2, true);
+    if (altura(blocos) > limite - y) blocos = montar(1, true);
+    if (altura(blocos) > limite - y) blocos = montar(1, true, false);
+    for (const b of blocos) { b.desenhar(y); y += b.h; }
+    if (!proximo && lv >= max && blocos.length === 0) text(ctx, "Tudo liberado", X0, y, { color: C.lime, shadow: false });
   }
 
   /** Lista das cartas do baralho, aberta na hora de escolher uma carta (reward e Herança). */

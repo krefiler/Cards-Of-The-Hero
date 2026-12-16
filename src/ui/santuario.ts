@@ -70,3 +70,92 @@ export function painelDoSantuario(content: Content, profile: Profile, w: Worksho
 
 /** Linha de cada item na lista: só o que a melhoria faz (o marco do próximo nível fica no painel de baixo). */
 export const linhaDoSantuario = (w: WorkshopDef): string => w.description;
+
+// ---------- Tela nova: emblemas, marcos e totais ----------
+
+/** Arquivo do emblema (em /assets/hud/santuario/) e cor de cada melhoria; as desconhecidas usam o brasão genérico. */
+export const EMBLEMAS: Record<string, { arquivo: string; cor: string; simbolo: string }> = {
+  "bolsa-de-viagem": { arquivo: "santuario_bolsa", cor: "#e8c040", simbolo: "simb_estrela" },
+  "corpo-forte": { arquivo: "santuario_corpo", cor: "#e0607a", simbolo: "simb_coracao" },
+  "bolso-extra": { arquivo: "santuario_bolso", cor: "#4fb8c8", simbolo: "simb_frasco" },
+  "acampamento-melhor": { arquivo: "santuario_acampamento", cor: "#f08a3a", simbolo: "simb_brasa" },
+  "mercador-amigo": { arquivo: "santuario_mercador", cor: "#8ccf5a", simbolo: "simb_mao" },
+  "olho-para-raridades": { arquivo: "santuario_olho", cor: "#b07ae0", simbolo: "simb_mira" },
+  "segunda-chance": { arquivo: "santuario_segunda_chance", cor: "#e8f0ff", simbolo: "simb_cura" },
+};
+export const emblemaDe = (id: string): { arquivo: string; cor: string; simbolo: string } => EMBLEMAS[id] ?? { arquivo: "", cor: "#b8bcd8", simbolo: "simb_estrela" };
+
+export type EstadoDoEmblema = "vazio" | "parcial" | "completo";
+/** Nenhum nível: apagado; algum: colorido; todos: colorido com brilho dourado. */
+export function estadoDoEmblema(nivel: number, max: number): EstadoDoEmblema {
+  return nivel <= 0 ? "vazio" : nivel >= max ? "completo" : "parcial";
+}
+
+export interface MarcoDoSantuario {
+  nivel: number;
+  estado: "concluido" | "proximo" | "bloqueado";
+  descricao: string;
+  /** Progresso numérico do marco (só no próximo): quanto já vale e quanto falta chegar. */
+  atual?: number;
+  alvo?: number;
+  /** Os heróis que já contam para o marco (nomes), quando o marco é por heróis. */
+  herois?: string[];
+}
+
+/** O progresso medido do marco: valor atual, alvo e os heróis que já contam. */
+export function progressoDoMarcoNumerico(content: Content, profile: Profile, m: WorkshopUnlock): { atual: number; alvo: number; herois: string[] } | null {
+  const c = m.condition;
+  const nome = (id: string): string => content.characters[id]?.name ?? id;
+  if (c.type === "heroLevel") {
+    const xps = c.hero ? [profile.xp[c.hero] ?? 0] : [0, ...Object.values(profile.xp)];
+    return { atual: Math.min(Math.max(...xps.map((xp) => levelFromXp(content, xp))), c.min), alvo: c.min, herois: [] };
+  }
+  if (c.type === "runWonByHeroes") {
+    const ids = Object.entries(profile.best).filter(([, b]) => b.won && b.ascension >= c.minAscension).map(([id]) => id);
+    return { atual: Math.min(ids.length, c.min), alvo: c.min, herois: ids.map(nome) };
+  }
+  if (c.type === "bossDefeatedByHeroes") {
+    const ids = profile.chefesDerrotados?.[String(c.act)] ?? [];
+    return { atual: Math.min(ids.length, c.min), alvo: c.min, herois: ids.map(nome) };
+  }
+  if (c.type === "runWon") {
+    const b = m.character ? profile.best[m.character] : undefined;
+    const feito = m.character ? !!b && b.won && b.ascension >= (c.minAscension ?? 0) : false;
+    return { atual: feito ? 1 : 0, alvo: 1, herois: [] };
+  }
+  return null;
+}
+
+/** Os marcos de uma melhoria, em ordem: o nível N é liberado pelo marco N. */
+export function marcosDoSantuario(content: Content, profile: Profile, w: WorkshopDef): MarcoDoSantuario[] {
+  const lv = workshopLevel(profile, w.id);
+  return w.unlocks.map((m, i): MarcoDoSantuario => {
+    const base = { nivel: i + 1, descricao: m.description };
+    if (i < lv) return { ...base, estado: "concluido" };
+    if (i > lv) return { ...base, estado: "bloqueado" };
+    const p = progressoDoMarcoNumerico(content, profile, m);
+    return { ...base, estado: "proximo", ...(p ? { atual: p.atual, alvo: p.alvo, herois: p.herois } : {}) };
+  });
+}
+
+/** Níveis liberados no total (e quantos existem). */
+export function totalDoSantuario(content: Content, profile: Profile): { liberados: number; total: number } {
+  let liberados = 0, total = 0;
+  for (const w of content.progression.workshop) {
+    const max = workshopMaxLevel(w);
+    total += max;
+    liberados += Math.min(workshopLevel(profile, w.id), max);
+  }
+  return { liberados, total };
+}
+
+/** O primeiro emblema com nível incompleto (o que vem selecionado); 0 se estiver tudo liberado. */
+export function primeiroIncompleto(content: Content, profile: Profile): number {
+  const i = content.progression.workshop.findIndex((w) => workshopLevel(profile, w.id) < workshopMaxLevel(w));
+  return i < 0 ? 0 : i;
+}
+
+/** Escala do fogo do altar: 0,7 sem nada liberado, 1,2 com tudo. */
+export function escalaDoFogo(liberados: number, total: number): number {
+  return 0.7 + 0.5 * (total > 0 ? Math.min(1, liberados / total) : 0);
+}
