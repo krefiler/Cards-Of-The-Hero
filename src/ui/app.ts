@@ -19,7 +19,7 @@ import { ControladorDeConta, type TelaDeConta } from "./conta";
 import type { RepositorioDeSaves, ServicoDeConta } from "../nuvem/tipos";
 import {
   CAMP_REST, CAMP_UPGRADE, UPGRADE_CANCEL, UPGRADE_CONFIRM, EVENT_CONTINUE, MAP_POTION, MAP_RELIC, REWARD_POTION, REWARD_RELIC, REWARD_RELIC_TAKE, TREASURE_TAKE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
-  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, DECK_CLOSE, REWARD_DECK, RESET_BUTTON, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, SELECT_PLAY_BUTTON, SELECT_BACK, SELECT_DECK, MENU_HEROI, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, SELECT_RELIC, SELECT_MECANICA, listRowIndexAt, talentChipAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
+  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, DECK_CLOSE, REWARD_DECK, APRENDER_BUTTON, REFAZER_BUTTON, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, SELECT_PLAY_BUTTON, SELECT_BACK, SELECT_DECK, MENU_HEROI, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, SELECT_RELIC, SELECT_MECANICA, listRowIndexAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
   inside, type Rect, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
 import { carregarOpcoes, guardarOpcoes, type Opcoes } from "./opcoes";
@@ -748,6 +748,19 @@ export class App {
     return maxScrollPx(n, LIST_ROW_H, LIST_VIEW.h);
   }
 
+  /** O talento `index` do herói aberto pode ser aprendido agora (regras da árvore, pontos e herói liberado)? */
+  podeAprender(index: number): boolean {
+    const t = talentsOf(this.content, this.viewed.id)[index];
+    if (!t || !this.viewedLiberado) return false;
+    const proximo = t.costs[talentLevel(this.profile, this.viewed.id, t.id)];
+    return proximo !== undefined && talentState(this.content, this.profile, this.viewed.id, t) === "available" && talentPoints(this.content, this.profile, this.viewed.id).free >= proximo;
+  }
+
+  /** Aprende o talento selecionado (botão Aprender ou Enter). */
+  aprender(): void {
+    this.buyTalentAt(this.talentFocus);
+  }
+
   /** Compra o talento `index` do personagem aberto (a árvore dele, na ordem dos dados). */
   buyTalentAt(index: number): void {
     this.confirmReset = false;
@@ -1020,15 +1033,15 @@ export class App {
     }
     if (this.mode === "talents" || this.mode === "workshop") {
       this.hoverBack = inside(BACK_BUTTON, x, y);
-      this.hoverAction = inside(RESET_BUTTON, x, y) ? 1 : -1;
+      // Árvore: 1 = Refazer, 2 = Aprender (só quando dá para aprender o talento selecionado).
+      this.hoverAction = inside(REFAZER_BUTTON, x, y) ? 1 : this.podeAprender(this.talentFocus) && inside(APRENDER_BUTTON, x, y) ? 2 : -1;
       if (this.mode === "workshop") {
         this.hoverBack = inside(SANTUARIO_BACK_BUTTON, x, y);
         this.hoverRow = listRowIndexAt(this.content.progression.workshop.length, x, y, this.listScroll);
         return;
       }
-      this.hoverCharacter = talentChipAt(Math.min(this.characters.length, 9), x, y);
-      this.hoverRow = this.talentAt(x, y);
-      if (this.hoverRow >= 0) this.talentFocus = this.hoverRow;
+      this.hoverCharacter = -1;
+      this.hoverRow = this.talentAt(x, y); // o clique seleciona; o mouse só destaca
       return;
     }
     if (this.mode === "summary") return;
@@ -1251,14 +1264,11 @@ export class App {
     }
     if (button === 0 && this.mode === "talents") {
       if (inside(BACK_BUTTON, x, y)) this.sairDosTalentos();
-      else if (inside(RESET_BUTTON, x, y)) this.pressReset();
+      else if (inside(REFAZER_BUTTON, x, y)) this.pressReset();
+      else if (inside(APRENDER_BUTTON, x, y) && this.podeAprender(this.talentFocus)) this.aprender();
       else {
-        const chip = talentChipAt(Math.min(this.characters.length, 9), x, y);
-        if (chip >= 0) this.verPersonagem(chip);
-        else {
-          const node = this.talentAt(x, y);
-          if (node >= 0) { this.talentFocus = node; this.buyTalentAt(node); }
-        }
+        const node = this.talentAt(x, y);
+        if (node >= 0) { this.talentFocus = node; this.confirmReset = false; this.notice = ""; } // clique/toque seleciona; "Aprender" compra
       }
       return;
     }

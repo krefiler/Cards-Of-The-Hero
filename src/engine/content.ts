@@ -811,7 +811,13 @@ function validateTrees(content: Content): void {
       check(isInt(t.floor) && t.floor! >= 1 && t.floor! <= 7, `${where}: talento "${t.id}" com andar inválido`);
       check(t.costs.length === 1 && t.costs[0] === tree.floorCosts[t.floor! - 1], `${where}: talento "${t.id}" deve custar ${tree.floorCosts[t.floor! - 1]} (o custo do andar ${t.floor})`);
     }
+    for (const t of mine) {
+      if (t.icon === undefined) continue;
+      const esperado = t.floor === 7 ? `final_${t.branch}` : undefined;
+      check(esperado !== undefined ? t.icon === esperado : /^simb_[a-z]+$/.test(t.icon), `${where}: ícone "${t.icon}" do talento "${t.id}" inválido${esperado ? ` (o andar 7 usa ${esperado})` : ""}`);
+    }
     for (const b of tree.branches) {
+      check(b.color === undefined || /^#[0-9a-f]{6}$/i.test(b.color), `${where}: a cor do ramo "${b.id}" deve ser hex (#rrggbb)`);
       for (let floor = 1; floor <= 7; floor++) {
         const nodes = mine.filter((t) => t.branch === b.id && t.floor === floor);
         const want = floor === 1 || floor === 7 ? 1 : 2;

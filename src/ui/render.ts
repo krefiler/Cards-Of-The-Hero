@@ -7,16 +7,16 @@
 import { personagemLiberado } from "./liberacao";
 import { CORES_DA_LUA, LUA_PX, destacarFases, dicaDaLua, faseBate, faseDaLinha, partirMarcas, pixelsDaLua, trechosDaLinha, volatilAtivo } from "./lua";
 import {
-  STATUSES, nomeDoHeroi, type TalentDef, availableRooms, levelFromXp, levelProgress, talentLevel, talentPoints, talentsOf, treeOf, talentState, workshopLevel, workshopMaxLevel, potionSlotsOf,  unlockProgress, campfireHealAmount, cardCostFor, currentRoom, relicPending, eventOptionBlocked, removalPrice, shopRemovalsLeft, upgradedId,
+  STATUSES, nomeDoHeroi, type TalentDef, availableRooms, levelFromXp, levelProgress, talentLevel, talentPoints, talentsOf, treeBlock, treeOf, talentState, workshopLevel, workshopMaxLevel, potionSlotsOf,  unlockProgress, campfireHealAmount, cardCostFor, currentRoom, relicPending, eventOptionBlocked, removalPrice, shopRemovalsLeft, upgradedId,
   type CardDef, type CardInstance, type CharacterDef, type MapNode, type PotionDef, type RelicDef, type RoomType,
 } from "../engine";
 import { ROOM_NAMES, type App } from "./app";
 import { POTION_KEYS, type Game } from "./game";
 import {
   CARD_H, CARD_W, HAND_ESCALA, HAND_CARD_W, HAND_CARD_H, CAMP_REST, CAMP_UPGRADE, UPGRADE_CANCEL, UPGRADE_CONFIRM, UPGRADE_SCALE, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EVENT_CONTINUE, EXHAUST_PILE, GRID,
-  H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, RESET_BUTTON, REWARD_DECK,
+  H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, APRENDER_BUTTON, REFAZER_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
-  ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, TALENT_ROW_H, talentChipRect, TREE_ROW_H, TREE_NODE_H, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
+  ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, ARVORE_VIEW, ARVORE_PAINEL, ARV_BARRA_Y, ARV_COL_W, ARV_LADO, ARV_NUMEROS_X, arvCentroY, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
   shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, INTENCAO_H, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
 } from "./layout";
 import { linhaDoSantuario, painelDoSantuario } from "./santuario";
@@ -32,6 +32,7 @@ import { SPRITES_ALIADOS, SPRITES_INIMIGOS, caminhosDoSprite, type SpriteDeInimi
 import { TEXTO_DE_PRIVACIDADE } from "./conta";
 import { carregarRetratos, expressaoAgora, type Retratos } from "../render/retratos";
 import { QUADRO_EFEITO, QUADRO_IMPACTO, QUADRO_LANCAMENTO, TREMOR_DANO_PX, carregarSprite, type SpriteAnimado } from "../render/sprites";
+import { COR_DO_TRONCO, alternativasDe, caminhoDoSimbolo, corComAlfa, corDoRamo, ehSuporte, estadoVisual, letraDoSimbolo, misturar, simboloDe } from "./arvore";
 import { KEYWORD_NAMES, avisoDeFimDeTurno, cardSummary, intentInfo, novasReliquias, statusNameEm, statusDescEm, semMarcas, statusName, textoDaMelhoria, unlockRewardText } from "./text";
 import {
   CHIP_H, CHIP_ICON, GLYPHS, PLAY_FLIGHT_MS, TooltipTimer, destinationOf, layoutChips, powerCounter, powerIcons, statusStyle, iconeDaFonte,
@@ -323,6 +324,11 @@ const ALTURA_VISIVEL_HEROI: Record<string, number> = {
 };
 /** Quanto o inimigo sublimado leva para evaporar (ms): o tempo do efeito "sublimar" do Alquimista (8 quadros a 12 fps). */
 const SUBLIMAR_MS = 650;
+/** Pixel art da árvore de talentos: cadeado (bloqueado), X (alternativa descartada) e o selo de suporte. */
+const ARTE_ARVORE = "/assets/hud/arvore";
+const CADEADO = [".#####.", ".#...#.", ".#...#.", "#######", "###.###", "###.###", "#######"] as const;
+const XIS = ["#.....#", ".#...#.", "..#.#..", "...#...", "..#.#..", ".#...#.", "#.....#"] as const;
+const SELO = ["..#..", ".###.", "#####", ".###.", "..#.."] as const;
 /** Altura alvo de todo herói nas telas de título, menu e página (unidades). */
 const ALTURA_HEROI_TELA = 148;
 
@@ -376,6 +382,8 @@ export class Renderer {
   /** Inimigos com arte: o sprite de cada um (por uid, com o relógio próprio), os pedidos de carga e quem já está tocando o "morrer" (uid → quando acabou). */
   private inimigoAnims = new Map<number, SpriteAnimado>();
   private inimigoPedidos = new Set<number>();
+  /** Símbolos da árvore de talentos já pintados com a cor do ramo (arte tingida em cache). */
+  private simbolosTingidos = new Map<string, HTMLCanvasElement>();
   private inimigoMorrendo = new Map<number, { fimT?: number }>();
   /** Inimigos que morreram pela Sublimação (uid → quando): ficam parados e evaporam em `SUBLIMAR_MS`. */
   private sublimados = new Map<number, number>();
@@ -3891,83 +3899,288 @@ export class Renderer {
     rect(ctx, barra.polegar.x, barra.polegar.y, barra.polegar.w, barra.polegar.h, C.gold);
   }
 
-  /** Tela de talentos: faixa com todos os personagens no alto, o cabeçalho do escolhido e a árvore (ou a lista) numa área que rola. */
+  /**
+   * Tela de talentos (960x540): o nome do herói, o nível e os pontos no alto; a árvore à esquerda (3 colunas, uma por ramo) e o painel
+   * do talento selecionado à direita. Tudo cabe sem rolagem. Quem não tem árvore nova (conteúdo antigo) vê a lista simples.
+   */
   private talentsScreen(): void {
     const { ctx, app } = this;
     const { content, profile } = app;
     const ch = app.viewed;
     rect(ctx, 0, 0, W, H, C.sky1);
-    text(ctx, "TALENTOS", 16, 6, { size: 12, bold: true, color: C.gold });
-    if (app.viewedLiberado) this.button(RESET_BUTTON, app.confirmReset ? "Confirmar? (R)" : "Resetar (R)", app.confirmReset ? "active" : app.hoverAction === 1 ? "hover" : "normal");
+    this.arteCentrada(`${ARTE_ARVORE}/arvore_fundo.png`, W / 2, H / 2, W, H);
     this.button(BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
-    const chars = app.characters.slice(0, 9);
-    chars.forEach((c, i) => {
-      const r = talentChipRect(i, chars.length);
-      const livre = personagemLiberado(content, profile, c.id);
-      const sel = i === app.viewIndex;
-      outlined(ctx, r.x, r.y, r.w, r.h, sel ? C.night : C.ink);
-      if (sel) strokeRect(ctx, r.x, r.y, r.w, r.h, C.gold);
-      else if (app.hoverCharacter === i) strokeRect(ctx, r.x, r.y, r.w, r.h, C.mist);
-      const livres = livre ? talentPoints(content, profile, c.id).free : 0;
-      text(ctx, `${i + 1} ${c.name}`, r.x + 3, r.y + 0.5, { color: !livre ? C.slate : sel ? C.gold : C.snow, maxW: r.w - 6, shadow: false });
-      if (livre) text(ctx, `Nv ${levelProgress(content, profile.xp[c.id] ?? 0).level}${livres > 0 ? ` +${livres}` : ""}`, r.x + 3, r.y + 9, { color: livres > 0 ? C.lime : C.mist, maxW: r.w - 6, shadow: false });
-    });
     if (!app.viewedLiberado) {
+      text(ctx, "TALENTOS", 8, 6, { size: 12, bold: true, color: C.gold });
       this.painelBloqueado(ch);
       this.infoAt(246, W / 2);
       return;
     }
     const p = levelProgress(content, profile.xp[ch.id] ?? 0);
     const pts = talentPoints(content, profile, ch.id);
-    text(ctx, `${ch.name} — NÍVEL ${p.level}`, 8, 40, { color: C.gold, bold: true });
-    text(ctx, p.needed === null ? "Nível máximo" : `${p.into}/${p.needed} XP`, 150, 40, { color: C.snow });
-    text(ctx, `Pontos de Talento: ${pts.free} livres (${pts.spent}/${pts.earned} gastos)`, W - 8, 40, { align: "right", color: pts.free > 0 ? C.lime : C.mist });
-    const talentos = talentsOf(content, ch.id);
-    const layout = app.talentLayout;
+    text(ctx, ch.name, 16, 8, { size: 12, bold: true, color: C.gold, maxW: 220 });
+    text(ctx, `Nível ${p.level}${p.needed === null ? " (máximo)" : `  ${p.into}/${p.needed} XP`}`, 16, 22, { color: C.mist, shadow: false });
+    text(ctx, `Pontos: ${pts.free} de ${pts.earned}`, BACK_BUTTON.x - 8, 8, { size: 12, bold: true, align: "right", color: pts.free > 0 ? C.lime : C.mist });
     const arvore = treeOf(content, ch.id);
-    if (arvore) arvore.branches.forEach((b, c) => text(ctx, b.name, layout.columns[c]!, 49, { align: "center", color: C.gold, shadow: false }));
-    const medida = measurer(ctx, 8, false);
+    if (!arvore) { this.talentosEmLista(ch.id, pts.free); return; }
+    this.arvoreDeTalentos(ch.id, arvore.branches);
+    this.painelDoTalento(ch.id, pts.free);
+  }
+
+  /** Relógio dos contornos que pulsam (ms). */
+  private pulsoDaArvore(): number {
+    return 0.5 + 0.5 * Math.sin((Date.now() / 900) * Math.PI * 2);
+  }
+
+  /** A árvore: nomes dos ramos, eixos e ligações (apagados/tracejados ou acesos com brilho) e os nós. */
+  private arvoreDeTalentos(character: string, ramos: readonly { id: string; name: string; color?: string }[]): void {
+    const { ctx, app } = this;
+    const { content, profile } = app;
+    const talentos = talentsOf(content, character);
+    const layout = app.talentLayout;
+    const cor = (b: string | undefined) => corDoRamo(content, character, b);
+    const dono = (t: TalentDef) => talentLevel(profile, character, t.id) > 0;
+    const topo = arvCentroY(7), base = ARV_BARRA_Y;
+    const APAGADO = "#2c3150";
+    const traco = (x0: number, y0: number, x1: number, y1: number, c: string) => { // linha tracejada (3 acesos, 2 apagados)
+      const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+      for (let i = 0; i <= n; i++) if (i % 5 < 3) rect(ctx, x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n, 1, 1, c);
+    };
+    const aceso = (x0: number, y0: number, x1: number, y1: number, c: string) => { // linha acesa: brilho largo e translúcido por baixo
+      const gx = Math.min(x0, x1) - 1, gy = Math.min(y0, y1) - 1;
+      rect(ctx, gx, gy, Math.abs(x1 - x0) + 3, Math.abs(y1 - y0) + 3, corComAlfa(c, 0.22));
+      rect(ctx, Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0) + 1, Math.abs(y1 - y0) + 1, c);
+    };
+    // Números dos andares, discretos, na lateral.
+    for (let f = 0; f <= 7; f++) text(ctx, f === 0 ? "T" : `${f}`, ARV_NUMEROS_X, arvCentroY(f) - 4, { color: "#4a5073", shadow: false });
+    const meio = ARVORE_VIEW.x + 6 + Math.floor((ARV_COL_W * 3) / 2);
+    const tronco = talentos.map((t, i) => ({ t, i })).filter(({ t }) => t.branch === "tronco");
+    // Barra do tronco aos três eixos.
+    traco(layout.columns[0]!, base, layout.columns[layout.columns.length - 1]!, base, APAGADO);
+    for (const { t, i } of tronco) {
+      const r = layout.nodes[i]!;
+      const cx = r.x + r.w / 2;
+      traco(cx, base, cx, r.y, APAGADO);
+      if (dono(t)) { aceso(cx, base, cx, r.y, COR_DO_TRONCO); aceso(Math.min(cx, meio), base, Math.max(cx, meio), base, COR_DO_TRONCO); }
+    }
+    ramos.forEach((b, c) => {
+      const x = layout.columns[c]!;
+      const k = cor(b.id);
+      // Eixo (apagado até o andar 7) e o trecho aceso até onde o caminho foi aprendido (andares seguidos a partir do 1).
+      traco(x, base, x, topo, APAGADO);
+      let ate = 0;
+      for (let f = 1; f <= 7 && talentos.some((t) => t.branch === b.id && t.floor === f && dono(t)); f++) ate = f;
+      if (ate > 0) {
+        aceso(x, arvCentroY(ate), x, base, k);
+        aceso(Math.min(x, meio), base, Math.max(x, meio), base, k);
+      }
+      // Ligações do eixo às duas opções dos andares 2 a 6.
+      for (let f = 2; f <= 6; f++) {
+        const y = arvCentroY(f);
+        for (const lado of [-1, 1]) {
+          const t = talentos.find((q) => q.branch === b.id && q.floor === f && q.slot === (lado < 0 ? 0 : 1));
+          traco(x, y, x + lado * ARV_LADO, y, APAGADO);
+          if (t && dono(t)) aceso(Math.min(x, x + lado * ARV_LADO), y, Math.max(x, x + lado * ARV_LADO), y, k);
+        }
+      }
+      text(ctx, b.name, x, ARVORE_VIEW.y + 1, { bold: true, align: "center", color: k, maxW: ARV_COL_W - 4 });
+      rect(ctx, x - 20, ARVORE_VIEW.y + 11, 40, 1, corComAlfa(k, 0.5));
+    });
+    const pulso = this.pulsoDaArvore();
+    talentos.forEach((t, i) => {
+      this.noDaArvore(t, layout.nodes[i]!, cor(t.branch), pulso, app.talentFocus === i, app.hoverRow === i);
+    });
+  }
+
+  /** Um nó: aro, ícone (placeholder com a inicial do símbolo até a arte chegar) e o estado dele. */
+  private noDaArvore(t: TalentDef, r: Rect, cor: string, pulso: number, selecionado: boolean, sobre: boolean): void {
+    const { ctx, app } = this;
+    const { content, profile } = app;
+    const ch = app.viewed.id;
+    const estado = estadoVisual(content, profile, ch, t);
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2, raio = Math.floor(r.w / 2);
+    const final = t.floor === 7, tronco = t.branch === "tronco";
+    const apagado = estado === "bloqueado" || estado === "descartado" || estado === "finalBloqueado";
+    const corIcone = estado === "aprendido" ? cor : estado === "disponivel" ? corComAlfa(cor, 0.6) : "#3a3f5c";
+    // Seleção (branco) e mouse (cinza-claro): um disco maior por baixo de tudo.
+    const extra = final ? 4 : tronco ? 3 : 3;
+    if (selecionado) disc(ctx, cx, cy, raio + extra + 1, C.snow);
+    else if (sobre) disc(ctx, cx, cy, raio + extra + 1, C.mist);
+    // Brilho do aprendido.
+    if (estado === "aprendido") disc(ctx, cx, cy, raio + extra, corComAlfa(cor, 0.25));
+    // Corpo (fundo escuro) e halo na cor do ramo: disponível pulsa; aprendido acende cheio; o resto fica apagado.
+    const halo = estado === "aprendido" ? cor : estado === "disponivel" ? corComAlfa(cor, 0.35 + 0.55 * pulso) : null;
+    const lado = Math.round(raio * 1.5);
+    const icone = simboloDe(t);
+    const corpo = estado === "aprendido" ? misturar("#14172a", cor, 0.3) : estado === "disponivel" ? "#232846" : "#14172a";
+    const caminhoAro = final ? "arvore_aro_final" : tronco ? "arvore_aro_tronco" : "arvore_aro_no";
+    const ladoAro = (raio + (final ? 4 : 3)) * 2;
+    if (halo) disc(ctx, cx, cy, raio + 1, halo);
+    disc(ctx, cx, cy, raio - 1, corpo);
+    if (final) {
+      // O final traz a arte colorida (já recortada em círculo) sob o aro; sem ela, o símbolo tingido ou o placeholder.
+      const desenhou = this.arteCentrada(`${ARTE_ARVORE}/finais/${icone}.png`, cx, cy, (raio - 1) * 2, (raio - 1) * 2, apagado ? 0.4 : estado === "aprendido" ? 1 : 0.75);
+      if (!desenhou) this.simboloOuLetra(icone, cx, cy, raio, lado, corIcone, apagado);
+    } else this.simboloOuLetra(icone, cx, cy, raio, lado, corIcone, apagado);
+    // O aro de arte por cima (sem ele, o contorno de discos de antes).
+    if (!this.arteCentrada(`${ARTE_ARVORE}/${caminhoAro}.png`, cx, cy, ladoAro, ladoAro, apagado ? 0.6 : 1)) {
+      disc(ctx, cx, cy, raio + 1, C.ink);
+      disc(ctx, cx, cy, raio, estado === "aprendido" ? cor : estado === "disponivel" ? corComAlfa(cor, 0.45 + 0.55 * pulso) : "#2c3150");
+      disc(ctx, cx, cy, raio - 1, corpo);
+      this.simboloOuLetra(icone, cx, cy, raio, lado, corIcone, apagado);
+    }
+    // Cadeado (bloqueado e final exclusivo) e X (alternativa descartada).
+    const lc = final ? 14 : 12;
+    if (estado === "bloqueado" || estado === "finalBloqueado") {
+      if (!this.arteCentrada(`${ARTE_ARVORE}/arvore_cadeado.png`, cx, cy, lc)) this.pixelArt(CADEADO, Math.round(cx - 3.5), Math.round(cy - 3.5), 1, "#8a90b0");
+    } else if (estado === "descartado") this.pixelArt(XIS, Math.round(cx - 3.5), Math.round(cy - 3.5), 1, "#c4506a");
+    // Selo de suporte (talento de outro ramo): no canto superior direito.
+    if (ehSuporte(content, profile, ch, t) && !this.arteCentrada(`${ARTE_ARVORE}/arvore_selo_suporte.png`, cx + raio - 1, cy - raio + 1, 10)) this.pixelArt(SELO, Math.round(cx + raio - 4), Math.round(cy - raio - 1), 1, C.gold);
+    // Níveis do tronco (1/3).
+    if (tronco && t.costs.length > 1) text(ctx, `${talentLevel(profile, ch, t.id)}/${t.costs.length}`, cx, r.y + r.h + 3, { align: "center", color: C.mist, shadow: false });
+  }
+
+  /** O símbolo tingido do talento ou, sem a arte, o placeholder (círculo com a inicial). */
+  private simboloOuLetra(icone: string, cx: number, cy: number, raio: number, lado: number, cor: string, apagado: boolean): void {
+    const { ctx } = this;
+    const arte = this.simboloTingido(icone, cor, lado);
+    if (arte) ctx.drawImage(arte, Math.round(cx - lado / 2), Math.round(cy - lado / 2), lado, lado);
+    else {
+      disc(ctx, cx, cy, Math.round(raio * 0.62), apagado ? "#1c2038" : misturar("#14172a", cor, 0.4));
+      text(ctx, letraDoSimbolo(icone), cx, cy - 4, { bold: true, align: "center", color: cor, shadow: false });
+    }
+  }
+
+  /** Desenha uma imagem (se já carregada) centrada em (cx, cy) com o tamanho dado, em unidades. Devolve se desenhou. */
+  private arteCentrada(caminho: string, cx: number, cy: number, w: number, h = w, alfa = 1): boolean {
+    const img = this.sprites.get(caminho);
+    if (!img) return false;
+    const { ctx } = this;
+    const antes = ctx.globalAlpha;
+    ctx.globalAlpha = antes * alfa;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h);
+    ctx.globalAlpha = antes;
+    return true;
+  }
+
+  /** Símbolo branco com contorno escuro, pintado com `cor` (multiplicado, para o contorno escuro continuar escuro). Null sem arte ou sem DOM. */
+  private simboloTingido(icone: string, cor: string, lado: number): HTMLCanvasElement | null {
+    const img = this.sprites.get(caminhoDoSimbolo(icone));
+    if (!img || typeof document === "undefined") return null;
+    const px = Math.max(1, Math.round(lado * UNIT * this.scale));
+    const chave = `${icone}|${cor}|${px}`;
+    let c = this.simbolosTingidos.get(chave);
+    if (!c) {
+      c = document.createElement("canvas");
+      c.width = px; c.height = px;
+      const g = c.getContext("2d")!;
+      g.imageSmoothingEnabled = false;
+      g.drawImage(img, 0, 0, px, px);
+      g.globalCompositeOperation = "multiply";
+      g.fillStyle = cor;
+      g.fillRect(0, 0, px, px);
+      g.globalCompositeOperation = "destination-in";
+      g.drawImage(img, 0, 0, px, px);
+      this.simbolosTingidos.set(chave, c);
+    }
+    return c;
+  }
+
+  /** O painel de detalhe do talento selecionado: ícone grande, nome, ramo, andar e custo, descrição, a alternativa do andar, o motivo e os botões. */
+  private painelDoTalento(character: string, livres: number): void {
+    const { ctx, app } = this;
+    const { content, profile } = app;
+    const P = ARVORE_PAINEL;
+    const t = talentsOf(content, character)[app.talentFocus];
+    const cor = corDoRamo(content, character, t?.branch);
+    if (!this.arteCentrada(`${ARTE_ARVORE}/arvore_painel.png`, P.x + P.w / 2, P.y + P.h / 2, P.w, P.h)) {
+      outlined(ctx, P.x, P.y, P.w, P.h, "#10132a");
+      strokeRect(ctx, P.x, P.y, P.w, P.h, corComAlfa(cor, 0.7));
+    }
+    if (!t) return;
+    const plain = measurer(ctx, 8, false), bold = measurer(ctx, 8, true);
+    const estado = estadoVisual(content, profile, character, t);
+    const lv = talentLevel(profile, character, t.id);
+    const proximo = t.costs[lv];
+    // Ícone grande (o placeholder, até a arte chegar) e o nome ao lado.
+    const icone = simboloDe(t);
+    const ix = P.x + 24, iy = P.y + 25;
+    disc(ctx, ix, iy, 19, C.ink);
+    disc(ctx, ix, iy, 18, estado === "aprendido" ? cor : corComAlfa(cor, 0.5));
+    disc(ctx, ix, iy, 16, estado === "aprendido" ? misturar("#14172a", cor, 0.3) : "#14172a");
+    const arte = this.simboloTingido(icone, estado === "aprendido" ? cor : corComAlfa(cor, 0.6), 24);
+    if (arte) ctx.drawImage(arte, ix - 12, iy - 12, 24, 24);
+    else text(ctx, letraDoSimbolo(icone), ix, iy - 8, { size: 16, bold: true, align: "center", color: estado === "aprendido" ? cor : corComAlfa(cor, 0.7), shadow: false });
+    const nome = wrapLines(bold, t.name, P.w - 52, 2);
+    nome.forEach((l, k) => text(ctx, l, P.x + 47, P.y + 6 + k * 9, { bold: true, color: C.snow }));
+    let y = P.y + 6 + nome.length * 9 + 1;
+    const ramo = t.branch === "tronco" ? "Tronco" : treeOf(content, character)?.branches.find((b) => b.id === t.branch)?.name ?? "";
+    text(ctx, t.branch === "tronco" ? "Tronco" : `${ramo} · andar ${t.floor}`, P.x + 47, y, { color: cor, maxW: P.w - 52, shadow: false });
+    y += 9;
+    const niveis = t.costs.length > 1 ? `Nv ${lv}/${t.costs.length} · ` : "";
+    text(ctx, estado === "aprendido" ? `${niveis}aprendido` : (t.costs.length > 1 ? `${niveis}${proximo} pt` : `custa ${proximo} ponto${proximo! > 1 ? "s" : ""}`), P.x + 47, y, { color: C.gold, maxW: P.w - 52, shadow: false });
+    rect(ctx, P.x + 6, P.y + 51, P.w - 12, 1, corComAlfa(cor, 0.4));
+    // Descrição.
+    const desc = wrapLines(plain, t.description, P.w - 12, 8);
+    desc.forEach((l, k) => text(ctx, l, P.x + 6, P.y + 56 + k * 9, { color: C.snow, shadow: false }));
+    // A alternativa do mesmo andar: nome e uma linha; nos finais, os outros finais.
+    const alts = alternativasDe(content, character, t);
+    let ay = P.y + 56 + desc.length * 9 + 5;
+    if (alts.length > 0) {
+      if (t.floor === 7) {
+        text(ctx, "Outros finais", P.x + 6, ay, { color: C.gold, shadow: false });
+        text(ctx, alts.map((a) => a.name).join(" · "), P.x + 6, ay + 9, { color: C.mist, maxW: P.w - 12, shadow: false });
+      } else {
+        text(ctx, `Alternativa: ${alts[0]!.name}`, P.x + 6, ay, { color: C.gold, maxW: P.w - 12, shadow: false });
+        text(ctx, alts[0]!.description, P.x + 6, ay + 9, { color: C.mist, maxW: P.w - 12, shadow: false });
+      }
+      ay += 20;
+    }
+    // O motivo (ou o aviso do último clique) logo acima dos botões.
+    const motivo = app.notice
+      || (estado === "aprendido" ? "" : estado === "disponivel" ? (proximo !== undefined && livres < proximo ? `Faltam ${proximo - livres} ponto${proximo - livres > 1 ? "s" : ""}` : "") : treeBlock(content, profile, character, t) ?? "");
+    const corMotivo = estado === "aprendido" ? C.lime : estado === "disponivel" ? C.coral : C.rose;
+    wrapLines(plain, estado === "aprendido" && !app.notice ? "Aprendido" : motivo, P.w - 12, 3).forEach((l, k, todas) =>
+      text(ctx, l, P.x + 6, APRENDER_BUTTON.y - 5 - (todas.length - k) * 9, { color: app.notice ? C.gold : corMotivo, shadow: false }));
+    this.botoesDosTalentos();
+  }
+
+  /** Aprender (só quando dá) e Refazer (reseta; o primeiro clique pede confirmação). */
+  private botoesDosTalentos(): void {
+    const { app } = this;
+    if (app.podeAprender(app.talentFocus)) this.button(APRENDER_BUTTON, "Aprender", app.hoverAction === 2 ? "hover" : "normal");
+    this.button(REFAZER_BUTTON, app.confirmReset ? "Confirmar?" : "Refazer", app.confirmReset ? "active" : app.hoverAction === 1 ? "hover" : "normal");
+  }
+
+  /** A lista simples de talentos (personagem sem árvore nova), numa área que rola. */
+  private talentosEmLista(character: string, livres: number): void {
+    const { ctx, app } = this;
+    const { content, profile } = app;
+    const talentos = talentsOf(content, character);
+    const layout = app.talentLayout;
     const dy = -app.talentScroll;
     this.rolavel(TALENT_VIEW, layout.height, app.talentScroll, () => {
-      if (arvore) this.ligacoesDaArvore(arvore.branches.map((b) => b.id), talentos, layout.columns, dy);
       talentos.forEach((t, i) => {
         const r = { ...layout.nodes[i]!, y: layout.nodes[i]!.y + dy };
         if (r.y + r.h < TALENT_VIEW.y || r.y > TALENT_VIEW.y + TALENT_VIEW.h) return;
-        const lv = talentLevel(profile, ch.id, t.id);
+        const lv = talentLevel(profile, character, t.id);
         const next = t.costs[lv];
-        const estado = talentState(content, profile, ch.id, t);
-        const afford = next !== undefined && pts.free >= next;
-        const corNome = estado === "owned" ? C.gold : estado === "available" ? C.snow : C.slate;
+        const estado = talentState(content, profile, character, t);
+        const afford = next !== undefined && livres >= next;
         outlined(ctx, r.x, r.y, r.w, r.h, estado === "owned" ? C.night : estado === "available" ? C.dusk : C.ink);
         if (estado === "available" && afford) strokeRect(ctx, r.x, r.y, r.w, r.h, C.lime);
         else if (estado === "owned") strokeRect(ctx, r.x, r.y, r.w, r.h, C.gold);
-        if (app.talentFocus === i) { strokeRect(ctx, r.x - 1, r.y - 1, r.w + 2, r.h + 2, C.snow); }
-        text(ctx, t.name, r.x + 3, r.y + 2, { color: corNome, maxW: r.w - 6, shadow: false });
-        const niveis = t.costs.length > 1 ? `${lv}/${t.costs.length} ` : "";
-        const rodape = estado === "owned" ? "COMPRADO" : estado === "rejected" ? "descartado" : estado === "locked" ? `${niveis}trancado · ${next}` : `${niveis}${next} ponto${next! > 1 ? "s" : ""}`;
-        const corRodape = estado === "owned" ? C.lime : estado === "rejected" ? C.rose : estado === "available" ? (afford ? C.lime : C.mist) : C.slate;
-        text(ctx, rodape, r.x + 3, r.y + 11, { color: corRodape, maxW: r.w - 6, shadow: false });
-        if (!arvore) wrapLines(medida, t.description, r.w - 140, 2).forEach((l, k) => text(ctx, l, r.x + 134, r.y + 3 + k * 8, { color: C.mist, maxW: r.w - 138, shadow: false }));
+        if (app.talentFocus === i) strokeRect(ctx, r.x - 1, r.y - 1, r.w + 2, r.h + 2, C.snow);
+        text(ctx, t.name, r.x + 3, r.y + 2, { color: estado === "owned" ? C.gold : estado === "available" ? C.snow : C.slate, maxW: 130, shadow: false });
+        text(ctx, estado === "owned" ? "COMPRADO" : `${next ?? ""} ponto${(next ?? 0) > 1 ? "s" : ""}`, r.x + 3, r.y + 11, { color: estado === "owned" ? C.lime : C.mist, maxW: 130, shadow: false });
+        wrapLines(measurer(ctx, 8, false), t.description, r.w - 140, 2).forEach((l, k) => text(ctx, l, r.x + 134, r.y + 3 + k * 8, { color: C.mist, maxW: r.w - 138, shadow: false }));
       });
     });
-    this.infoAt(246, W / 2);
+    this.botoesDosTalentos();
+    if (app.notice) text(ctx, app.notice, 8, 250, { color: C.gold, maxW: 390, shadow: false });
   }
 
-  /** Linhas entre os andares: um traço vertical por ramo (dourado até onde já há talento comprado) e a ligação do tronco aos andares 1. */
-  private ligacoesDaArvore(ramos: string[], talentos: readonly TalentDef[], colunas: number[], dy: number): void {
-    const { ctx, app } = this;
-    const y0 = TALENT_VIEW.y + dy;
-    const centro = (floor: number) => y0 + (7 - floor) * TREE_ROW_H + TREE_NODE_H / 2;
-    const tem = (ramo: string, floor: number) => talentos.some((t) => t.branch === ramo && t.floor === floor && talentLevel(app.profile, app.viewed.id, t.id) > 0);
-    const troncoComprado = talentos.some((t) => t.branch === "tronco" && talentLevel(app.profile, app.viewed.id, t.id) > 0);
-    ramos.forEach((ramo, c) => {
-      const x = colunas[c]! - 1;
-      rect(ctx, x, centro(7), 2, centro(0) - centro(7), C.slate);
-      let ate = troncoComprado ? 0 : -1;
-      for (let f = 1; f <= 7 && tem(ramo, f); f++) ate = f;
-      if (ate >= 0) rect(ctx, x, centro(ate), 2, centro(0) - centro(ate), C.gold);
-    });
-  }
 
   /** Santuário do Herói: melhorias compartilhadas, liberadas por marcos (cada nível tem o seu). */
   private workshopScreen(): void {

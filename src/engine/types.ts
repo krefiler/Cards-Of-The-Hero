@@ -614,6 +614,8 @@ export interface TalentDef {
   branch?: string;
   floor?: number;
   slot?: number;
+  /** Símbolo do nó na árvore: `simb_*` (andares 0 a 6) ou `final_<ramo>` (andar 7). A arte vem de `public/assets/hud/arvore/`. */
+  icon?: string;
 }
 
 /** Uma árvore de talentos nova (tronco + ramos de 7 andares) de um personagem; os talentos dela estão em `ProgressionConfig.talents` com `branch`. */
@@ -621,7 +623,7 @@ export interface TalentTreeDef {
   character: string;
   /** Custo de cada andar de um ramo (o 7º é o talento final: só 1 entre os ramos). */
   floorCosts: number[];
-  branches: { id: string; name: string; description: string }[];
+  branches: { id: string; name: string; description: string; /** Cor do ramo na tela (hex). */ color?: string }[];
 }
 
 export interface WorkshopDef {

@@ -788,7 +788,7 @@ function atShop(seed: number, modifiers: Modifier[]): RunState {
 // ---------------------------------------------------------------- Resetar talentos e Santuário do Herói
 
 import { resetTalents } from "../src/engine";
-import { RESET_BUTTON } from "../src/ui/layout";
+import { REFAZER_BUTTON as RESET_BUTTON } from "../src/ui/layout";
 
 describe("resetar talentos (o Santuário do Herói não tem reset: os níveis vêm de marcos)", () => {
   const spent = profile({
