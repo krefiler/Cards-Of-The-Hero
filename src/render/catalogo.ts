@@ -71,8 +71,8 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
     rostoCombate: `${PASTA_ASSASSINO}retratos/assassino_rosto_expressoes_pixel_48.png`,
   },
   guardiao_silvestre: {
-    folha: `${PASTA_GUARDIAO}guardiao_silvestre_160_v2.json`,
-    escalaEfeitos: 0.9,
+    folha: `${PASTA_GUARDIAO}guardiao_silvestre_160_v3_80.json`,
+    escalaEfeitos: 0.8,
     efeitos: `${PASTA_GUARDIAO}efeitos/guardiao_efeitos.json`,
     retratos: `${PASTA_GUARDIAO}retratos/guardiao_silvestre_retratos.json`,
     rostoCombate: `${PASTA_GUARDIAO}retratos/guardiao_silvestre_rosto_expressoes_pixel_48.png`,

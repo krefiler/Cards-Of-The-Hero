@@ -24,11 +24,11 @@ beforeEach(() => { limparCacheDeEfeitos(); limparCacheDeSprites(); });
 describe("arquivos e catálogo", () => {
   it("o catálogo aponta a folha, os efeitos e os retratos do Guardião", () => {
     expect(SPRITES["guardiao_silvestre"]).toEqual({
-      folha: "/assets/sprites/herois/guardiao_silvestre/guardiao_silvestre_160_v2.json",
+      folha: "/assets/sprites/herois/guardiao_silvestre/guardiao_silvestre_160_v3_80.json",
       efeitos: "/assets/sprites/herois/guardiao_silvestre/efeitos/guardiao_efeitos.json",
       retratos: "/assets/sprites/herois/guardiao_silvestre/retratos/guardiao_silvestre_retratos.json",
       rostoCombate: "/assets/sprites/herois/guardiao_silvestre/retratos/guardiao_silvestre_rosto_expressoes_pixel_48.png",
-      escalaEfeitos: 0.9,
+      escalaEfeitos: 0.8,
     });
   });
 
@@ -62,7 +62,7 @@ async function combate() {
   g.state.enemies.forEach((e) => { e.hp = e.maxHp = 999; });
   g.view.enemies.forEach((e) => { e.hp = 999; });
   const sprite: DepsDeCarregamento = {
-    json: async () => lerJson("guardiao_silvestre_160_v2.json"),
+    json: async () => lerJson("guardiao_silvestre_160_v3_80.json"),
     imagem: async () => ({ width: 60 * 160, height: 160 } as unknown as Fonte),
     criarCanvas: (w, h) => ({ width: w, height: h, getContext: () => fakeCtx() }) as never,
   };
