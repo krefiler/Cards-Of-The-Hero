@@ -103,7 +103,7 @@ export const SPRITES_ALIADOS: Record<string, SpriteDeAliado> = {
   "espirito-do-veu": { folha: `${PASTA_ALIADOS}espirito_do_veu/aliado_espirito_do_veu_160_v1.json`, altura: 104, largura: 53 },
   // Aliados do Guardião (altura e largura do corpo parado, em pixels do sprite).
   "cogumelo-aliado": { folha: `${PASTA_ALIADOS}cogumelo_aliado/aliado_cogumelo_aliado_160_v1.json`, altura: 54, largura: 47 },
-  "guardiao-de-musgo": { folha: `${PASTA_ALIADOS}guardiao_de_musgo/aliado_guardiao_de_musgo_160_v1.json`, altura: 83, largura: 62 },
+  "guardiao-de-musgo": { folha: `${PASTA_ALIADOS}guardiao_de_musgo/aliado_guardiao_de_musgo_160_v2.json`, altura: 84, largura: 63 },
   "raiz-espinhosa": { folha: `${PASTA_ALIADOS}raiz_espinhosa/aliado_raiz_espinhosa_160_v1.json`, altura: 67, largura: 67 },
 };
 
