@@ -10,16 +10,15 @@ export interface MomentoDoJogo {
 
 const TELAS_DE_VIAGEM: ReadonlySet<string> = new Set(["map", "shop", "campfire", "reward", "event", "treasure"]);
 
-/** A faixa do momento: menu, viagem, combate (normal, elite, chefe, chefe na fase 2) ou a vinheta do fim da luta. */
-export function faixaDoMomento(m: MomentoDoJogo): string {
+/** A faixa do momento: menu, viagem, combate (normal, elite, chefe, chefe na fase 2) ou nenhuma (silêncio) no fim da luta. */
+export function faixaDoMomento(m: MomentoDoJogo): string | null {
   if (m.tela === "combat" && m.combate) {
     const c = m.combate;
-    if (c.resultado === "won") return "vitoria";
-    if (c.resultado === "lost") return "derrota";
+    if (c.resultado !== null) return null; // vitória e derrota: sem música (a faixa pára com fade curto e tocam só os efeitos)
     if (c.tipo === "boss") return c.fase2 ? "chefe_fase2" : "chefe";
     return c.tipo === "elite" ? "elite" : "combate";
   }
-  if (m.tela === "won") return "vitoria";
+  if (m.tela === "won") return null;
   if (TELAS_DE_VIAGEM.has(m.tela)) return "viagem";
   return "menu";
 }

@@ -421,6 +421,7 @@ export class App {
 
   /** Começa uma run nova com o personagem, a Ascensão e a semente escolhidos; o que está bloqueado fica de fora dela. */
   private startRun(character: string): void {
+    this.musica.precarregar("combate"); // o primeiro combate toca sem espera
     const typed = seedFromText(this.seedText);
     const seed = typed ?? this.opts.seed;
     this.opts = { ...this.opts, character, seed: this.nextSeed() };

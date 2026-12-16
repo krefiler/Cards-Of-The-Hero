@@ -21,13 +21,31 @@ export interface FaixaDeMusica {
   /** Duração do crossfade (s); padrão 1. */
   fade?: number;
   vozes: VozDeMusica[];
-  /** Faixa em arquivo (.ogg) no lugar das vozes (ainda não usado). */
+  /** Faixa gravada: caminho sem extensão ("/assets/musica/combate"); o motor acrescenta .ogg ou .mp3. As vozes viram reserva. */
   arquivo?: string;
+  /** Abertura que toca uma vez antes do loop (também sem extensão); o loop começa exatamente no fim dela. */
+  intro?: string;
+  /** Ganho da faixa gravada (a gravação é bem mais alta que a síntese); padrão 0,45. */
+  ganho?: number;
 }
 export type MapaDeMusicas = Record<string, FaixaDeMusica>;
 export const MAPA_DE_MUSICAS: MapaDeMusicas = (musicas as unknown as { faixas: MapaDeMusicas }).faixas;
 
 export const CROSSFADE_S = 1;
+/** Ganho padrão das faixas gravadas: deixa a música abaixo dos efeitos. */
+export const GANHO_DO_ARQUIVO = 0.45;
+/** Fade curto quando a música para (vitória e derrota ficam só com os efeitos). */
+export const FADE_DE_PARADA_S = 0.4;
+
+/** A extensão dos arquivos de música: .ogg se o navegador toca Vorbis, senão .mp3. */
+export function extensaoDeAudio(): "ogg" | "mp3" {
+  try {
+    const el = typeof document !== "undefined" ? (document.createElement("audio") as { canPlayType?: (t: string) => string }) : null;
+    return el?.canPlayType?.('audio/ogg; codecs="vorbis"') ? "ogg" : "mp3";
+  } catch {
+    return "mp3";
+  }
+}
 const ANTECEDENCIA_S = 0.4;
 
 const SEMITOM: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -87,6 +105,8 @@ interface FaixaAtiva {
   fimDoFade?: number;
   /** A vinheta (sem loop) terminou de tocar. */
   acabou: boolean;
+  /** Faixa gravada: pára as fontes quando a faixa some. */
+  parar?: () => void;
 }
 
 export class MotorDeMusica {
@@ -95,7 +115,10 @@ export class MotorDeMusica {
   private ativas: FaixaAtiva[] = [];
   private ultimoVolume = -1;
   atual: string | null = null;
-  private pendente = false;
+  /** Buffers decodificados (cache), arquivos que falharam e os que estão sendo baixados. */
+  private buffers = new Map<string, unknown>();
+  private falhos = new Set<string>();
+  private baixando = new Set<string>();
   /** Quantas notas foram agendadas (testes e depuração). */
   notasAgendadas = 0;
 
@@ -103,7 +126,37 @@ export class MotorDeMusica {
     private readonly contexto: () => ContextoDeSom | null,
     private readonly volumes: () => VolumesDoSom,
     private readonly mapa: MapaDeMusicas = MAPA_DE_MUSICAS,
+    private readonly buscar: (url: string) => Promise<ArrayBuffer> = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(`música ${url}: ${r.status}`); return r.arrayBuffer(); }),
+    private readonly extensao: () => string = extensaoDeAudio,
   ) {}
+
+  private url(base: string): string { return `${base}.${this.extensao()}`; }
+
+  /** Baixa e decodifica um arquivo uma vez só (cache); falha vira reserva sintetizada. */
+  private carregar(ctx: ContextoDeSom, base: string): void {
+    const url = this.url(base);
+    if (this.buffers.has(url) || this.falhos.has(url) || this.baixando.has(url)) return;
+    if (!ctx.decodeAudioData) { this.falhos.add(url); return; } // sem como decodificar: fica a reserva sintetizada
+    this.baixando.add(url);
+    this.buscar(url).then((d) => ctx.decodeAudioData!(d)).then((b) => { this.buffers.set(url, b); }).catch(() => { this.falhos.add(url); }).finally(() => this.baixando.delete(url));
+  }
+
+  /** Começa a baixar a faixa antes de ela ser pedida (ex.: "combate" quando a run começa). */
+  precarregar(id: string): void {
+    const ctx = this.contexto();
+    const f = this.mapa[id];
+    if (!ctx || !f?.arquivo) return;
+    this.carregar(ctx, f.arquivo);
+    if (f.intro) this.carregar(ctx, f.intro);
+  }
+
+  /** A faixa gravada está pronta (todos os arquivos dela decodificados)? Falhou → reserva. */
+  private estadoDoArquivo(f: FaixaDeMusica): "pronto" | "esperando" | "falhou" | "sem" {
+    if (!f.arquivo) return "sem";
+    const urls = [f.arquivo, ...(f.intro ? [f.intro] : [])].map((b) => this.url(b));
+    if (urls.some((u) => this.falhos.has(u))) return "falhou";
+    return urls.every((u) => this.buffers.has(u)) ? "pronto" : "esperando";
+  }
 
   /** O volume da música: geral × música, e zero no mudo. */
   volumeAgora(): number {
@@ -111,35 +164,77 @@ export class MotorDeMusica {
     return v.mudo ? 0 : Math.min(1, Math.max(0, v.geral)) * Math.min(1, Math.max(0, v.musica));
   }
 
-  /** Pede a faixa `id` (a que já toca, ou a vinheta que já acabou, não recomeça). Sem clique ainda, só guarda o pedido. */
+  /** Pede a faixa `id` (ou `null`: silêncio, com fade curto). A troca acontece em `atualizar`, quando a faixa estiver pronta. */
   tocar(id: string | null): void {
-    if (id === this.atual) return;
     this.atual = id;
-    const ctx = this.contexto();
-    if (!ctx) { this.pendente = true; return; } // sem áudio ainda: o pedido vale quando ele nascer (atualizar o refaz)
-    this.trocar(ctx, id);
   }
 
-  private trocar(ctx: ContextoDeSom, id: string | null): void {
-    const agora = ctx.currentTime;
+  /** Faz a faixa pedida (`atual`) ser a que toca: baixa o arquivo se preciso e então troca com crossfade. */
+  private garantir(ctx: ContextoDeSom, vol: number): void {
+    const id = this.atual;
     const faixa = id ? this.mapa[id] : undefined;
-    const fade = faixa?.fade ?? CROSSFADE_S;
+    if (!id || !faixa) { this.desvanecer(ctx, FADE_DE_PARADA_S, null); return; }
+    if (this.ativas.some((a) => a.id === id && a.fimDoFade === undefined)) return; // já toca
+    let estado = this.estadoDoArquivo(faixa);
+    if (estado === "esperando") { this.precarregar(id); estado = this.estadoDoArquivo(faixa); } // sem como decodificar, falha já aqui
+    if (estado === "esperando") return; // a faixa anterior segue até a nova estar pronta
+    if (estado === "pronto" && vol <= 0) return; // mudo: o arquivo não começa (e começa, com fade, quando o som voltar)
+    this.desvanecer(ctx, faixa.fade ?? CROSSFADE_S, id);
+    if (estado === "pronto") this.iniciarArquivo(ctx, id, faixa);
+    else this.iniciarSintese(ctx, id, faixa);
+  }
+
+  /** Fade out das faixas que tocam (menos `exceto`). */
+  private desvanecer(ctx: ContextoDeSom, fade: number, exceto: string | null): void {
+    const agora = ctx.currentTime;
     for (const a of this.ativas) {
-      if (a.fimDoFade !== undefined) continue;
+      if (a.fimDoFade !== undefined || a.id === exceto) continue;
       a.agendando = false;
       a.ganho.gain.cancelScheduledValues?.(agora);
       a.ganho.gain.setValueAtTime(a.ganho.gain.value ?? 1, agora);
       a.ganho.gain.linearRampToValueAtTime(0.0001, agora + fade);
       a.fimDoFade = agora + fade + 0.1;
     }
-    if (!faixa) return;
-    const mestre = this.garantirMestre(ctx);
+  }
+
+  /** Faixa gravada: a intro toca uma vez e o loop começa exatamente no fim dela, no mesmo relógio do AudioContext. */
+  private iniciarArquivo(ctx: ContextoDeSom, id: string, faixa: FaixaDeMusica): void {
+    const agora = ctx.currentTime;
+    const fade = faixa.fade ?? CROSSFADE_S;
+    const alvo = faixa.ganho ?? GANHO_DO_ARQUIVO;
+    const ganho = ctx.createGain();
+    ganho.gain.setValueAtTime(0.0001, agora);
+    ganho.gain.linearRampToValueAtTime(alvo, agora + fade);
+    ganho.connect(this.garantirMestre(ctx));
+    const fontes: any[] = [];
+    let t = agora + 0.05;
+    if (faixa.intro) {
+      const buf = this.buffers.get(this.url(faixa.intro)) as { duration: number };
+      const f = ctx.createBufferSource();
+      f.buffer = buf; f.loop = false; f.connect(ganho); f.start(t);
+      fontes.push(f);
+      t += buf.duration;
+    }
+    const buf = this.buffers.get(this.url(faixa.arquivo!)) as { duration: number };
+    const f = ctx.createBufferSource();
+    f.buffer = buf; f.loop = faixa.loop; f.connect(ganho); f.start(t);
+    fontes.push(f);
+    this.ativas.push({
+      id, faixa, ganho, t0: agora, proximo: [], padroes: [], voltas: [], fim: [], agendando: false, acabou: false,
+      parar: () => { for (const x of fontes) { try { x.stop(); } catch { /* já parou */ } } },
+    });
+  }
+
+  /** Reserva (e faixas só sintetizadas): o sequenciador de vozes. */
+  private iniciarSintese(ctx: ContextoDeSom, id: string, faixa: FaixaDeMusica): void {
+    const agora = ctx.currentTime;
+    const fade = faixa.fade ?? CROSSFADE_S;
     const ganho = ctx.createGain();
     ganho.gain.setValueAtTime(0.0001, agora);
     ganho.gain.linearRampToValueAtTime(1, agora + fade);
-    ganho.connect(mestre);
+    ganho.connect(this.garantirMestre(ctx));
     const padroes = faixa.vozes.map((v) => ({ ...(lerPadrao(v) ?? { notas: [], passos: 0 }), passo: v.passo ?? faixa.passo }));
-    this.ativas.push({ id: id!, faixa, ganho, t0: agora + 0.05, proximo: faixa.vozes.map(() => 0), padroes, voltas: faixa.vozes.map(() => 0), fim: faixa.vozes.map(() => false), agendando: true, acabou: false });
+    this.ativas.push({ id, faixa, ganho, t0: agora + 0.05, proximo: faixa.vozes.map(() => 0), padroes, voltas: faixa.vozes.map(() => 0), fim: faixa.vozes.map(() => false), agendando: true, acabou: false });
   }
 
   private garantirMestre(ctx: ContextoDeSom): any {
@@ -154,12 +249,13 @@ export class MotorDeMusica {
   atualizar(): void {
     const ctx = this.contexto();
     if (!ctx) return;
-    if (this.pendente) { this.pendente = false; this.trocar(ctx, this.atual); }
     const vol = this.volumeAgora();
+    this.garantir(ctx, vol);
     if (this.mestre && vol !== this.ultimoVolume) { this.mestre.gain.value = vol; this.ultimoVolume = vol; }
     const agora = ctx.currentTime;
     if (vol <= 0) { for (const a of this.ativas) this.avancarSemTocar(a, agora); } // no mudo o relógio da música segue, sem criar notas
     else for (const a of this.ativas) if (a.agendando) this.agendar(ctx, a, agora + ANTECEDENCIA_S);
+    for (const a of this.ativas) if (a.fimDoFade !== undefined && a.fimDoFade <= agora) a.parar?.();
     this.ativas = this.ativas.filter((a) => a.fimDoFade === undefined || a.fimDoFade > agora);
   }
 

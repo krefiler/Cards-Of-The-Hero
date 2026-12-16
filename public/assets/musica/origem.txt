@@ -1,0 +1,10 @@
+Músicas: álbum 'High Quality 16-bit RPG Music' de HydroGene (hydrogene.itch.io/high-quality-16-bit-music), licença CC0 1.0. Crédito opcional.
+menu: 03. Royal Castle.mp3
+viagem: 05. Long Journey.mp3
+combate_intro: 01. Battle Theme I (intro).mp3
+combate: 01. Battle Theme I (loop).mp3
+elite_intro: 09. Battle Theme II (intro).mp3
+elite: 09. Battle Theme II (loop).mp3
+chefe_intro: 24. Battle Theme IV (intro).mp3
+chefe: 24. Battle Theme IV (loop).mp3
+chefe_fase2: 27. The Evil One.mp3

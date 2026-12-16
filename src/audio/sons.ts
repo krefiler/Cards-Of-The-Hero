@@ -100,7 +100,7 @@ export function sonsDoEvento(ev: CombatEvent, content: Content, ctx: ContextoDoS
     case "detonation": return ["explosao.alquimia"];
     case "death": return ev.sublimacao ? ["sublimacao"] : [];
     case "gold": return ev.amount > 0 ? ["ui.ouro"] : [];
-    // (o fim da luta tem a vinheta de música: o "ui.vitoria" e o "ui.derrota" ficam no mapa para quem quiser tocá-los)
+    case "combatEnd": return [ev.result === "won" ? "ui.vitoria" : "ui.derrota"]; // sem música no fim da luta: só o efeito
     default: return [];
   }
 }
