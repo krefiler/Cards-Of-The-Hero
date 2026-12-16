@@ -20,6 +20,7 @@ import {
   SANT_ALTAR, SANT_BOCA_Y, SANT_CENTRO_X, SANT_ALTERNAR, SANT_ESCALA, SANT_PAINEL, SANT_PEDESTAL, SANT_VOLTAR, santEmblemaCentro,
   shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, INTENCAO_H, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
 } from "./layout";
+import { maxAscension } from "../engine";
 import { emblemaDe, escalaDoFogo, estadoDoEmblema, marcosDoSantuario, totalDoSantuario, type EstadoDoEmblema } from "./santuario";
 import { SpriteStore } from "./sprites";
 import { tipoDeJogada } from "../render/animacao";
@@ -3510,7 +3511,11 @@ export class Renderer {
     this.rodapeDaSelecao(ch);
     this.dicaDaSelecao(ch);
     if (app.cartaAmpliada) this.cartaGrande(app.cartaAmpliada);
-    if (app.notice) text(ctx, app.notice, 8, 233, { color: C.gold, maxW: 180 });
+    if (app.notice) {
+      // O aviso quebra em linhas (até 3) na coluna do herói, encostado nos botões de baixo.
+      const avisos = wrapLines(measurer(ctx, 8, false), app.notice, 146, 3);
+      avisos.forEach((l, k) => text(ctx, l, 8, 241 - (avisos.length - k) * 13, { color: C.gold }));
+    }
   }
 
   /** O herói do título e das páginas: o sprite "parado" animado (escala inteira em pixels de tela, pés no chão) ou, sem sprite, o card de seleção. */
@@ -3812,11 +3817,19 @@ export class Renderer {
     // Ascensão.
     this.painel(ASC_BOX.x, ASC_BOX.y, ASC_BOX.w, ASC_BOX.h, C.night);
     text(ctx, "Ascensão", ASC_BOX.x + 6, ASC_BOX.y + 3.5, { color: C.snow });
-    this.hud.desenhar(ctx, "botao_quadrado_normal", ASC_MINUS.x, ASC_MINUS.y, ASC_MINUS.w, ASC_MINUS.h) || outlined(ctx, ASC_MINUS.x, ASC_MINUS.y, ASC_MINUS.w, ASC_MINUS.h, C.teal);
-    text(ctx, "-", ASC_MINUS.x + ASC_MINUS.w / 2, ASC_MINUS.y + 1.5, { align: "center", color: C.snow });
-    text(ctx, `${app.ascensionChoice}`, (ASC_MINUS.x + ASC_MINUS.w + ASC_PLUS.x) / 2, ASC_BOX.y + 3.5, { align: "center", color: C.gold, bold: true });
-    this.hud.desenhar(ctx, "botao_quadrado_normal", ASC_PLUS.x, ASC_PLUS.y, ASC_PLUS.w, ASC_PLUS.h) || outlined(ctx, ASC_PLUS.x, ASC_PLUS.y, ASC_PLUS.w, ASC_PLUS.h, C.teal);
-    text(ctx, "+", ASC_PLUS.x + ASC_PLUS.w / 2, ASC_PLUS.y + 1.5, { align: "center", color: C.snow });
+    // O seletor é do herói selecionado: "escolha / máximo dele". Apagado: o - em 0, o + no máximo e tudo se o herói está bloqueado.
+    const livreAsc = !!ch && personagemLiberado(app.content, app.profile, ch.id);
+    const maxAsc = ch && livreAsc ? maxAscension(app.content, app.profile, ch.id) : 0;
+    const botao = (r: Rect, rotulo: string, apagado: boolean) => {
+      const antes = ctx.globalAlpha;
+      if (apagado) ctx.globalAlpha = antes * 0.4;
+      this.hud.desenhar(ctx, "botao_quadrado_normal", r.x, r.y, r.w, r.h) || outlined(ctx, r.x, r.y, r.w, r.h, C.teal);
+      text(ctx, rotulo, r.x + r.w / 2, r.y + 1.5, { align: "center", color: C.snow });
+      ctx.globalAlpha = antes;
+    };
+    botao(ASC_MINUS, "-", !livreAsc || app.ascensionChoice <= 0);
+    text(ctx, `${app.ascensionChoice}/${maxAsc}`, (ASC_MINUS.x + ASC_MINUS.w + ASC_PLUS.x) / 2, ASC_BOX.y + 3.5, { align: "center", color: livreAsc ? C.gold : C.slate, bold: true });
+    botao(ASC_PLUS, "+", !livreAsc || app.ascensionChoice >= maxAsc);
     const livre = !!ch && personagemLiberado(app.content, app.profile, ch.id);
     const jogar = SELECT_PLAY_BUTTON;
     const estado = !livre ? "desligado" : app.hoverPlay ? "hover" : "normal";

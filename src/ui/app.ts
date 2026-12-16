@@ -23,7 +23,7 @@ import {
   GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANT_VOLTAR, SANT_ALTERNAR, santEmblemaAt, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, DECK_CLOSE, REWARD_DECK, APRENDER_BUTTON, REFAZER_BUTTON, ARV_VOLTAR, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, SELECT_PLAY_BUTTON, SELECT_BACK, SELECT_DECK, MENU_HEROI, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, SELECT_RELIC, SELECT_MECANICA, listRowIndexAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
   inside, type Rect, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
-import { carregarOpcoes, guardarOpcoes, type Opcoes } from "./opcoes";
+import { carregarAscensoes, carregarOpcoes, guardarAscensoes, guardarOpcoes, type Opcoes } from "./opcoes";
 import { Persistence, type KeyValueStore } from "./storage";
 import { eventRewardHint, semMarcas, textoDaCartaComMarcas, unlockRewardText } from "./text";
 
@@ -132,7 +132,12 @@ export class App {
   /** Última posição do ponteiro (a tela de desbloqueios acha a carta da recompensa sob ele). */
   pointer = { x: -1, y: -1 };
   /** Nível de Ascensão escolhido para a próxima run. */
-  ascensionChoice = 0;
+  /** Última escolha de Ascensão de cada herói (preferência local; o limite de cada um vem do perfil). */
+  private ascensoes: Record<string, number> = {};
+  /** O nível de Ascensão do herói selecionado: a escolha dele, já limitada ao máximo liberado (0 se bloqueado). */
+  get ascensionChoice(): number {
+    return this.ascensaoDe(this.characters[this.selected]?.id);
+  }
   /** Texto do campo de semente (vazio: semente aleatória) e se o campo está recebendo teclas. */
   seedText = "";
   seedFocus = false;
@@ -205,6 +210,7 @@ export class App {
   ) {
     this.armazenamento = opts.storage ?? null;
     this.opcoes = carregarOpcoes(this.armazenamento, opts.prefereMenosMovimento ?? false);
+    this.ascensoes = carregarAscensoes(this.armazenamento);
     if (opts.storage) this.persistence = new Persistence(opts.storage, content);
     if (opts.nuvem && opts.storage) {
       this.conta = new ControladorDeConta({
@@ -388,7 +394,7 @@ export class App {
     // Melhorias entre runs: do perfil, pelo mesmo ponto de entrada da Ascensão. O Modo Equilibrado não leva nenhuma.
     const modifiers = this.balancedMode ? [] : activeModifiers(this.content, this.profile, character);
     this.run = createRun(this.content, {
-      seed, character, ascension: this.ascensionChoice, locked: this.lockedNow(), modifiers, balanced: this.balancedMode,
+      seed, character, ascension: this.ascensaoDe(character), locked: this.lockedNow(), modifiers, balanced: this.balancedMode,
     });
     this.active = true;
     this.profile = comUltimoPersonagem(this.profile, character);
@@ -475,11 +481,6 @@ export class App {
       this.notice = `${ch.name} (bloqueado): ${this.unlockFor(ch.id)?.description ?? ""}`;
       return;
     }
-    const max = maxAscension(this.content, this.profile, ch.id);
-    if (this.ascensionChoice > max) {
-      this.notice = max === 0 ? `${ch.name} ainda não liberou a Ascensão` : `${ch.name} libera a Ascensão só até o nível ${max}`;
-      return;
-    }
     this.hoverCharacter = -1;
     this.seedFocus = false;
     this.startRun(ch.id);
@@ -490,14 +491,28 @@ export class App {
     return this.content.unlocks.find((u) => u.reward.type !== "ascension" && u.reward.ids.includes(id));
   }
 
-  /** Maior nível de Ascensão que algum personagem liberado pode usar (limite do seletor). */
-  private get ascensionCeiling(): number {
-    return Math.max(0, ...this.characters.filter((c) => personagemLiberado(this.content, this.profile, c.id))
-      .map((c) => maxAscension(this.content, this.profile, c.id)));
+  /** A Ascensão que `id` leva: a última escolha dele, limitada ao máximo liberado (0 se o herói está bloqueado). */
+  private ascensaoDe(id: string | undefined): number {
+    if (!id || !personagemLiberado(this.content, this.profile, id)) return 0;
+    return Math.max(0, Math.min(maxAscension(this.content, this.profile, id), Math.trunc(this.ascensoes[id] ?? 0)));
   }
 
+  /**
+   * Muda a Ascensão do herói selecionado. O limite é o máximo dele; pedir mais mostra como liberar o próximo nível
+   * (o botão + só fica apagado, o clique continua valendo para mostrar a dica).
+   */
   private setAscension(level: number): void {
-    this.ascensionChoice = Math.max(0, Math.min(this.ascensionCeiling, level));
+    const ch = this.characters[this.selected];
+    if (!ch || !personagemLiberado(this.content, this.profile, ch.id)) return;
+    const max = maxAscension(this.content, this.profile, ch.id);
+    if (level > max) {
+      if (max < this.content.ascension.length) {
+        this.notice = max === 0 ? `Vença uma run com ${ch.name} para liberar a Ascensão 1` : `Vença uma run em A${max} com ${ch.name} para liberar A${max + 1}`;
+      }
+      level = max;
+    }
+    this.ascensoes = { ...this.ascensoes, [ch.id]: Math.max(0, level) };
+    guardarAscensoes(this.armazenamento, this.ascensoes);
   }
 
   /** Grava o save da run: ao entrar no mapa e ao sair de cada sala (a run só está no mapa entre uma sala e outra). */
@@ -652,7 +667,6 @@ export class App {
     this.selected = Math.max(0, i);
     this.heroTab = 0;
     this.cartaAmpliada = null;
-    this.ascensionChoice = Math.min(this.ascensionChoice, this.ascensionCeiling);
   }
 
   /** O personagem aberto (pode estar bloqueado: aí a tela só mostra o requisito). */

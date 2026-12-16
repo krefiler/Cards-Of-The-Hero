@@ -983,12 +983,14 @@ describe("seleção de personagem com Ascensão e semente", () => {
     expect(app.ascensionChoice).toBe(2);
     app.pointerDown(...at(ASC_PLUS));
     expect(app.ascensionChoice).toBe(3);
-    app.keyDown("2"); // Mago: ainda sem Ascensão liberada
-    app.keyDown("Enter");
-    expect(app.screen).toBe("select");
-    expect(app.notice).toMatch(/Ascensão/);
+    app.keyDown("2"); // Mago: ainda sem Ascensão liberada (o seletor dele fica em 0)
+    expect(app.ascensionChoice).toBe(0);
+    app.keyDown("+");
+    expect(app.ascensionChoice).toBe(0);
+    expect(app.notice).toMatch(/Vença uma run com Maga para liberar a Ascensão 1/);
+    app.keyDown("1"); // de volta ao Guerreiro: a escolha dele (3) foi guardada
+    expect(app.ascensionChoice).toBe(3);
     app.keyDown("-");
-    app.keyDown("1");
     app.keyDown("Enter");
     expect(app.run.ascension).toBe(2);
     expect(app.run.maxHp).toBe(HP_GUERREIRO);

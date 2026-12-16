@@ -42,3 +42,24 @@ export function guardarOpcoes(store: KeyValueStore | null, opcoes: Opcoes): void
     /* armazenamento cheio ou bloqueado: a opção vale só nesta sessão */
   }
 }
+
+/** Última escolha de Ascensão de cada herói (preferência local, fora do save e do perfil). */
+export const ASCENSOES_KEY = "cardsofthehero.ascensoes";
+
+export function carregarAscensoes(store: KeyValueStore | null): Record<string, number> {
+  try {
+    const o = JSON.parse(store?.getItem(ASCENSOES_KEY) ?? "{}") as unknown;
+    if (!o || typeof o !== "object") return {};
+    return Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v === "number" && Number.isFinite(v) && v >= 0));
+  } catch {
+    return {};
+  }
+}
+
+export function guardarAscensoes(store: KeyValueStore | null, ascensoes: Record<string, number>): void {
+  try {
+    store?.setItem(ASCENSOES_KEY, JSON.stringify(ascensoes));
+  } catch {
+    /* armazenamento cheio ou bloqueado: a escolha vale só nesta sessão */
+  }
+}
