@@ -16,7 +16,7 @@ import {
   CARD_H, CARD_W, HAND_ESCALA, HAND_CARD_W, HAND_CARD_H, CAMP_REST, CAMP_UPGRADE, UPGRADE_CANCEL, UPGRADE_CONFIRM, UPGRADE_SCALE, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EVENT_CONTINUE, EXHAUST_PILE, GRID,
   H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, APRENDER_BUTTON, REFAZER_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
-  ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, ARVORE_VIEW, ARVORE_PAINEL, ARV_BARRA_Y, ARV_COL_W, ARV_LADO, ARV_NUMEROS_X, arvCentroY, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
+  ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, ARVORE_VIEW, ARVORE_PAINEL, ARV_UTIL, ARV_MOLDURA, ARV_VOLTAR, ARV_PAINEL_PAD, ARV_FAIXA_NOMES_H, ARV_ROW_H, ARV_COL_W, ARV_NUMEROS_X, arvCentroY, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
   shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, INTENCAO_H, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
 } from "./layout";
 import { linhaDoSantuario, painelDoSantuario } from "./santuario";
@@ -38,7 +38,8 @@ import {
   CHIP_H, CHIP_ICON, GLYPHS, PLAY_FLIGHT_MS, TooltipTimer, destinationOf, layoutChips, powerCounter, powerIcons, statusStyle, iconeDaFonte,
   type CardDestination, type StatusStyle,
 } from "./statusicons";
-import { FONTE_DAS_CARTAS, FONTE_DOS_DIGITOS, TAMANHO_BASE_DAS_CARTAS, baseDoTexto, ellipsize, fitLine, partirDigitos, snapPos, snapSize, tamanhoDosDigitos, wrapLines, type Measure } from "./typography";
+import { construirTrelica, comprimento, pontoEm, type Pt as Ponto, type Trelica, type EstadoLigacao } from "./trelica";
+import { GLIFOS_FINOS, FONTE_DAS_CARTAS, FONTE_DOS_DIGITOS, TAMANHO_BASE_DAS_CARTAS, baseDoTexto, ellipsize, fitLine, partirDigitos, snapPos, snapSize, tamanhoDosDigitos, wrapLines, type Measure } from "./typography";
 import type { FxColor, FxTarget, ViewAlly, ViewEnemy, ViewEntity } from "./view";
 
 // Paleta de 22 cores; o contorno é um azul quase preto, não preto puro.
@@ -383,6 +384,7 @@ export class Renderer {
   private inimigoAnims = new Map<number, SpriteAnimado>();
   private inimigoPedidos = new Set<number>();
   /** Símbolos da árvore de talentos já pintados com a cor do ramo (arte tingida em cache). */
+  private trelicaCache: { chave: string; canvas: HTMLCanvasElement } | null = null;
   private simbolosTingidos = new Map<string, HTMLCanvasElement>();
   private inimigoMorrendo = new Map<number, { fimT?: number }>();
   /** Inimigos que morreram pela Sublimação (uid → quando): ficam parados e evaporam em `SUBLIMAR_MS`. */
@@ -3909,7 +3911,7 @@ export class Renderer {
     const ch = app.viewed;
     rect(ctx, 0, 0, W, H, C.sky1);
     this.arteCentrada(`${ARTE_ARVORE}/arvore_fundo.png`, W / 2, H / 2, W, H);
-    this.button(BACK_BUTTON, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
+    this.button(ARV_VOLTAR, "Voltar (Esc)", app.hoverBack ? "hover" : "normal");
     if (!app.viewedLiberado) {
       text(ctx, "TALENTOS", 8, 6, { size: 12, bold: true, color: C.gold });
       this.painelBloqueado(ch);
@@ -3918,13 +3920,91 @@ export class Renderer {
     }
     const p = levelProgress(content, profile.xp[ch.id] ?? 0);
     const pts = talentPoints(content, profile, ch.id);
-    text(ctx, ch.name, 16, 8, { size: 12, bold: true, color: C.gold, maxW: 220 });
-    text(ctx, `Nível ${p.level}${p.needed === null ? " (máximo)" : `  ${p.into}/${p.needed} XP`}`, 16, 22, { color: C.mist, shadow: false });
-    text(ctx, `Pontos: ${pts.free} de ${pts.earned}`, BACK_BUTTON.x - 8, 8, { size: 12, bold: true, align: "right", color: pts.free > 0 ? C.lime : C.mist });
+    // Cabeçalho na grade: nome e nível na margem esquerda; "Pontos" e Voltar na direita, partindo do mesmo topo (mesma linha de base) do nome.
+    text(ctx, ch.name, ARV_UTIL.x, ARV_UTIL.y, { size: 12, bold: true, color: C.gold, maxW: 200 });
+    text(ctx, `Nível ${p.level}${p.needed === null ? " (máximo)" : `  ${p.into}/${p.needed} XP`}`, ARV_UTIL.x, ARV_UTIL.y + 15, { color: C.mist, shadow: false });
+    text(ctx, `Pontos: ${pts.free} de ${pts.earned}`, ARV_VOLTAR.x - 8, ARV_UTIL.y, { size: 12, bold: true, align: "right", color: pts.free > 0 ? C.lime : C.mist });
     const arvore = treeOf(content, ch.id);
     if (!arvore) { this.talentosEmLista(ch.id, pts.free); return; }
     this.arvoreDeTalentos(ch.id, arvore.branches);
     this.painelDoTalento(ch.id, pts.free);
+    if (app.depurarLayout) this.sobreposicaoDaArvore();
+  }
+
+  /** Depuração (F9, só no modo dev): as margens da grade e as caixas de cada área, com a distância até a moldura. */
+  private sobreposicaoDaArvore(): void {
+    const { ctx, app } = this;
+    const traco = (r: Rect, cor: string): void => strokeRect(ctx, r.x, r.y, r.w, r.h, cor);
+    traco({ x: ARV_MOLDURA, y: ARV_MOLDURA, w: W - 2 * ARV_MOLDURA, h: H - 2 * ARV_MOLDURA }, "#00e5ff"); // borda interna da moldura
+    traco(ARV_UTIL, "#ff4df0"); // área útil: 24 px para dentro
+    traco(ARVORE_VIEW, "#5dff6a");
+    traco(ARVORE_PAINEL, "#ffe14d");
+    traco({ x: ARVORE_PAINEL.x + ARV_PAINEL_PAD, y: ARVORE_PAINEL.y + ARV_PAINEL_PAD, w: ARVORE_PAINEL.w - 2 * ARV_PAINEL_PAD, h: ARVORE_PAINEL.h - 2 * ARV_PAINEL_PAD }, "#ff9a3d"); // padding do painel
+    traco(ARV_VOLTAR, "#ff4d4d");
+    rect(ctx, ARV_UTIL.x, ARV_UTIL.y + 12, ARV_UTIL.w, 1, "#ff4d4d"); // linha de base do cabeçalho
+    for (let c = 0; c < 3; c++) {
+      const x = app.talentLayout.columns[c]!;
+      rect(ctx, x, ARVORE_VIEW.y, 1, ARVORE_VIEW.h, "#5dff6a");
+      traco({ x: ARVORE_VIEW.x + Math.round((c * ARVORE_VIEW.w) / 3), y: ARVORE_VIEW.y, w: Math.round(ARVORE_VIEW.w / 3), h: ARVORE_VIEW.h }, "#2e8f3a");
+    }
+    for (let f = 0; f <= 7; f++) rect(ctx, ARVORE_VIEW.x, arvCentroY(f), ARVORE_VIEW.w, 1, "#2e8f3a"); // centro de cada fileira
+    rect(ctx, ARVORE_VIEW.x, ARVORE_VIEW.y + ARV_FAIXA_NOMES_H, ARVORE_VIEW.w, 1, "#2e8f3a");
+    text(ctx, "moldura", ARV_MOLDURA + 1, ARV_MOLDURA + 1, { color: "#00e5ff", shadow: false });
+    text(ctx, `util ${ARV_UTIL.x - ARV_MOLDURA}u`, ARV_UTIL.x + 40, ARV_UTIL.y - 7, { color: "#ff4df0", shadow: false });
+  }
+
+  /** Camadas estáticas da treliça (sulcos, brilhos, núcleos e losangos), pré-renderizadas; só refeitas quando o que está aceso muda. */
+  private trelicaEstatica(t: Trelica): void {
+    const { ctx } = this;
+    const R = { x: ARVORE_VIEW.x - 4, y: ARVORE_VIEW.y - 4, w: ARVORE_VIEW.w + 8, h: ARVORE_VIEW.h + 8 };
+    if (typeof document === "undefined") { desenharTrelica(ctx, t); return; }
+    const k = UNIT * this.scale;
+    const chave = `${t.assinatura}|${this.scale}`;
+    if (!this.trelicaCache || this.trelicaCache.chave !== chave) {
+      const c = document.createElement("canvas");
+      c.width = Math.ceil(R.w * k); c.height = Math.ceil(R.h * k);
+      const g = c.getContext("2d")!;
+      g.setTransform(k, 0, 0, k, -R.x * k, -R.y * k);
+      desenharTrelica(g, t);
+      this.trelicaCache = { chave, canvas: c };
+    }
+    ctx.drawImage(this.trelicaCache.canvas, R.x, R.y, R.w, R.h);
+  }
+
+  /** Pulsos de luz correndo do tronco para cima pelos caminhos aprendidos (~1 por segundo por trecho) e faíscas soltas subindo devagar. */
+  private trelicaAnimada(t: Trelica): void {
+    const { ctx } = this;
+    const agora = Date.now() / 1000;
+    const antes = ctx.globalCompositeOperation;
+    ctx.globalCompositeOperation = "lighter";
+    ctx.lineCap = "round";
+    t.fluxos.forEach((f, n) => {
+      const len = comprimento(f.pts);
+      if (len < 2) return;
+      const espaco = Math.max(len + 6, 60), vel = 60; // unidades por segundo
+      const fase = ((agora * vel + n * 17) % espaco);
+      for (let d = fase; d < len + 8; d += espaco) {
+        const cauda = Math.max(0, d - 9);
+        if (cauda > len) continue;
+        const passos = 4;
+        for (let i = 0; i < passos; i++) {
+          const a = pontoEm(f.pts, cauda + ((Math.min(d, len) - cauda) * i) / passos), b = pontoEm(f.pts, cauda + ((Math.min(d, len) - cauda) * (i + 1)) / passos);
+          const forca = (i + 1) / passos;
+          ctx.strokeStyle = corComAlfa(misturar(f.cor, "#ffffff", 0.75), 0.25 + 0.65 * forca);
+          ctx.lineWidth = 1 + forca;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        }
+      }
+    });
+    for (const [n, f] of t.faiscas.entries()) {
+      for (let i = 0; i < 3; i++) {
+        const u = (agora / 4 + i / 3 + n * 0.21) % 1;
+        const x = f.x + Math.sin(agora * 1.3 + i * 2.1 + n) * 6, y = f.yBase + (f.yTopo - f.yBase) * u;
+        ctx.fillStyle = corComAlfa(misturar(f.cor, "#ffffff", 0.6), 0.85 * Math.sin(Math.PI * u));
+        ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+      }
+    }
+    ctx.globalCompositeOperation = antes;
   }
 
   /** Relógio dos contornos que pulsam (ms). */
@@ -3939,52 +4019,28 @@ export class Renderer {
     const talentos = talentsOf(content, character);
     const layout = app.talentLayout;
     const cor = (b: string | undefined) => corDoRamo(content, character, b);
-    const dono = (t: TalentDef) => talentLevel(profile, character, t.id) > 0;
-    const topo = arvCentroY(7), base = ARV_BARRA_Y;
-    const APAGADO = "#2c3150";
-    const traco = (x0: number, y0: number, x1: number, y1: number, c: string) => { // linha tracejada (3 acesos, 2 apagados)
-      const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-      for (let i = 0; i <= n; i++) if (i % 5 < 3) rect(ctx, x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n, 1, 1, c);
-    };
-    const aceso = (x0: number, y0: number, x1: number, y1: number, c: string) => { // linha acesa: brilho largo e translúcido por baixo
-      const gx = Math.min(x0, x1) - 1, gy = Math.min(y0, y1) - 1;
-      rect(ctx, gx, gy, Math.abs(x1 - x0) + 3, Math.abs(y1 - y0) + 3, corComAlfa(c, 0.22));
-      rect(ctx, Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0) + 1, Math.abs(y1 - y0) + 1, c);
-    };
     // Números dos andares, discretos, na lateral.
     for (let f = 0; f <= 7; f++) text(ctx, f === 0 ? "T" : `${f}`, ARV_NUMEROS_X, arvCentroY(f) - 4, { color: "#4a5073", shadow: false });
-    const meio = ARVORE_VIEW.x + 6 + Math.floor((ARV_COL_W * 3) / 2);
-    const tronco = talentos.map((t, i) => ({ t, i })).filter(({ t }) => t.branch === "tronco");
-    // Barra do tronco aos três eixos.
-    traco(layout.columns[0]!, base, layout.columns[layout.columns.length - 1]!, base, APAGADO);
-    for (const { t, i } of tronco) {
-      const r = layout.nodes[i]!;
-      const cx = r.x + r.w / 2;
-      traco(cx, base, cx, r.y, APAGADO);
-      if (dono(t)) { aceso(cx, base, cx, r.y, COR_DO_TRONCO); aceso(Math.min(cx, meio), base, Math.max(cx, meio), base, COR_DO_TRONCO); }
-    }
+    // Luz por ramo: uma faixa vertical suave atrás de cada coluna (mais forte no ramo com talentos aprendidos), sob as ligações.
+    ramos.forEach((b, c) => {
+      const x = layout.columns[c]!, k = cor(b.id);
+      const aprendido = talentos.some((q) => q.branch === b.id && talentLevel(profile, character, q.id) > 0);
+      const alfa = aprendido ? 0.2 : 0.12;
+      const g = ctx.createLinearGradient(x - ARV_COL_W / 2, 0, x + ARV_COL_W / 2, 0);
+      if (!g) return;
+      g.addColorStop(0, corComAlfa(k, 0)); g.addColorStop(0.5, corComAlfa(k, alfa)); g.addColorStop(1, corComAlfa(k, 0));
+      ctx.fillStyle = g;
+      ctx.fillRect(x - ARV_COL_W / 2, ARVORE_VIEW.y + ARV_FAIXA_NOMES_H, ARV_COL_W, ARVORE_VIEW.h - ARV_FAIXA_NOMES_H);
+    });
+    // A treliça: sulcos, brilhos e losangos (camadas estáticas em cache) e, por cima, os pulsos e as faíscas (animados).
+    const trelica = construirTrelica(content, profile, character, layout.nodes, layout.columns);
+    this.trelicaEstatica(trelica);
+    if (!app.opcoes.reduzirMovimento) this.trelicaAnimada(trelica);
     ramos.forEach((b, c) => {
       const x = layout.columns[c]!;
       const k = cor(b.id);
-      // Eixo (apagado até o andar 7) e o trecho aceso até onde o caminho foi aprendido (andares seguidos a partir do 1).
-      traco(x, base, x, topo, APAGADO);
-      let ate = 0;
-      for (let f = 1; f <= 7 && talentos.some((t) => t.branch === b.id && t.floor === f && dono(t)); f++) ate = f;
-      if (ate > 0) {
-        aceso(x, arvCentroY(ate), x, base, k);
-        aceso(Math.min(x, meio), base, Math.max(x, meio), base, k);
-      }
-      // Ligações do eixo às duas opções dos andares 2 a 6.
-      for (let f = 2; f <= 6; f++) {
-        const y = arvCentroY(f);
-        for (const lado of [-1, 1]) {
-          const t = talentos.find((q) => q.branch === b.id && q.floor === f && q.slot === (lado < 0 ? 0 : 1));
-          traco(x, y, x + lado * ARV_LADO, y, APAGADO);
-          if (t && dono(t)) aceso(Math.min(x, x + lado * ARV_LADO), y, Math.max(x, x + lado * ARV_LADO), y, k);
-        }
-      }
       text(ctx, b.name, x, ARVORE_VIEW.y + 1, { bold: true, align: "center", color: k, maxW: ARV_COL_W - 4 });
-      rect(ctx, x - 20, ARVORE_VIEW.y + 11, 40, 1, corComAlfa(k, 0.5));
+      rect(ctx, x - 20, ARVORE_VIEW.y + 12, 40, 1, corComAlfa(k, 0.5));
     });
     const pulso = this.pulsoDaArvore();
     talentos.forEach((t, i) => {
@@ -4001,21 +4057,13 @@ export class Renderer {
     const cx = r.x + r.w / 2, cy = r.y + r.h / 2, raio = Math.floor(r.w / 2);
     const final = t.floor === 7, tronco = t.branch === "tronco";
     const apagado = estado === "bloqueado" || estado === "descartado" || estado === "finalBloqueado";
-    const corIcone = estado === "aprendido" ? cor : estado === "disponivel" ? corComAlfa(cor, 0.6) : "#3a3f5c";
-    // Seleção (branco) e mouse (cinza-claro): um disco maior por baixo de tudo.
-    const extra = final ? 4 : tronco ? 3 : 3;
-    if (selecionado) disc(ctx, cx, cy, raio + extra + 1, C.snow);
-    else if (sobre) disc(ctx, cx, cy, raio + extra + 1, C.mist);
-    // Brilho do aprendido.
-    if (estado === "aprendido") disc(ctx, cx, cy, raio + extra, corComAlfa(cor, 0.25));
-    // Corpo (fundo escuro) e halo na cor do ramo: disponível pulsa; aprendido acende cheio; o resto fica apagado.
-    const halo = estado === "aprendido" ? cor : estado === "disponivel" ? corComAlfa(cor, 0.35 + 0.55 * pulso) : null;
+    const corIcone = estado === "aprendido" ? cor : estado === "disponivel" ? corComAlfa(cor, 0.6) : "#a0a6bf";
+    // Corpo (fundo escuro). O brilho vem depois, por cima do aro, no formato dele.
     const lado = Math.round(raio * 1.5);
     const icone = simboloDe(t);
     const corpo = estado === "aprendido" ? misturar("#14172a", cor, 0.3) : estado === "disponivel" ? "#232846" : "#14172a";
     const caminhoAro = final ? "arvore_aro_final" : tronco ? "arvore_aro_tronco" : "arvore_aro_no";
     const ladoAro = (raio + (final ? 4 : 3)) * 2;
-    if (halo) disc(ctx, cx, cy, raio + 1, halo);
     disc(ctx, cx, cy, raio - 1, corpo);
     if (final) {
       // O final traz a arte colorida (já recortada em círculo) sob o aro; sem ela, o símbolo tingido ou o placeholder.
@@ -4029,26 +4077,80 @@ export class Renderer {
       disc(ctx, cx, cy, raio - 1, corpo);
       this.simboloOuLetra(icone, cx, cy, raio, lado, corIcone, apagado);
     }
-    // Cadeado (bloqueado e final exclusivo) e X (alternativa descartada).
-    const lc = final ? 14 : 12;
+    // Brilho por cima do aro (aditivo): selecionado dourado, disponível na cor do ramo (pulsando), aprendido fixo e sutil; bloqueado e descartado sem.
+    const brilho = selecionado ? { cor: "#ffe9a0", alfa: 0.4 + 0.3 * pulso } : estado === "disponivel" ? { cor, alfa: 0.25 + 0.3 * pulso } : estado === "aprendido" ? { cor, alfa: 0.38 } : sobre ? { cor: "#cfd6ee", alfa: 0.3 } : null;
+    if (brilho) this.brilhoDoAro(caminhoAro, brilho.cor, brilho.alfa, cx, cy, ladoAro);
+    // Cadeado pequeno no canto (bloqueado e final exclusivo) e X (alternativa descartada).
     if (estado === "bloqueado" || estado === "finalBloqueado") {
-      if (!this.arteCentrada(`${ARTE_ARVORE}/arvore_cadeado.png`, cx, cy, lc)) this.pixelArt(CADEADO, Math.round(cx - 3.5), Math.round(cy - 3.5), 1, "#8a90b0");
+      const lc = final ? 8 : 7, ox = cx + raio - 3, oy = cy + raio - 3;
+      if (!this.arteCentrada(`${ARTE_ARVORE}/arvore_cadeado.png`, ox, oy, lc)) this.pixelArt(CADEADO, Math.round(ox - 3.5), Math.round(oy - 3.5), 1, "#8a90b0");
     } else if (estado === "descartado") this.pixelArt(XIS, Math.round(cx - 3.5), Math.round(cy - 3.5), 1, "#c4506a");
     // Selo de suporte (talento de outro ramo): no canto superior direito.
     if (ehSuporte(content, profile, ch, t) && !this.arteCentrada(`${ARTE_ARVORE}/arvore_selo_suporte.png`, cx + raio - 1, cy - raio + 1, 10)) this.pixelArt(SELO, Math.round(cx + raio - 4), Math.round(cy - raio - 1), 1, C.gold);
     // Níveis do tronco (1/3).
-    if (tronco && t.costs.length > 1) text(ctx, `${talentLevel(profile, ch, t.id)}/${t.costs.length}`, cx, r.y + r.h + 3, { align: "center", color: C.mist, shadow: false });
+    if (tronco && t.costs.length > 1) {
+      // O contador fica ao lado do nó (para fora), longe da moldura de baixo.
+      const esq = cx < ARVORE_VIEW.x + ARVORE_VIEW.w / 2;
+      text(ctx, `${talentLevel(profile, ch, t.id)}/${t.costs.length}`, esq ? cx - raio - 5 : cx + raio + 5, cy - 4, { align: esq ? "right" : "left", color: C.mist, shadow: false });
+    }
+  }
+
+  /** Brilho no formato do aro: o alfa da peça dilatado, pintado e desenhado em modo aditivo por cima dele. */
+  private brilhoDoAro(aro: string, cor: string, alfa: number, cx: number, cy: number, lado: number): void {
+    const img = this.sprites.get(`${ARTE_ARVORE}/${aro}.png`);
+    if (!img || typeof document === "undefined") return;
+    const k = UNIT * this.scale;
+    const px = Math.max(1, Math.round(lado * k));
+    const dil = Math.max(2, Math.round(2.5 * this.scale)); // dilatação em pixels da tela
+    const tam = px + dil * 2;
+    const chave = `brilho|${aro}|${cor}|${px}`;
+    let c = this.simbolosTingidos.get(chave);
+    if (!c) {
+      c = document.createElement("canvas");
+      c.width = tam; c.height = tam;
+      const g = c.getContext("2d")!;
+      g.imageSmoothingEnabled = false;
+      for (let dy = -dil; dy <= dil; dy++) for (let dx = -dil; dx <= dil; dx++) if (dx * dx + dy * dy <= dil * dil) g.drawImage(img, dil + dx, dil + dy, px, px);
+      g.globalCompositeOperation = "source-in";
+      g.fillStyle = cor;
+      g.fillRect(0, 0, tam, tam);
+      this.simbolosTingidos.set(chave, c);
+    }
+    const { ctx } = this;
+    const antes = ctx.globalAlpha, op = ctx.globalCompositeOperation;
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = antes * Math.min(1, alfa);
+    ctx.drawImage(c, cx - tam / 2 / k, cy - tam / 2 / k, tam / k, tam / k);
+    ctx.globalAlpha = antes;
+    ctx.globalCompositeOperation = op;
   }
 
   /** O símbolo tingido do talento ou, sem a arte, o placeholder (círculo com a inicial). */
   private simboloOuLetra(icone: string, cx: number, cy: number, raio: number, lado: number, cor: string, apagado: boolean): void {
     const { ctx } = this;
     const arte = this.simboloTingido(icone, cor, lado);
-    if (arte) ctx.drawImage(arte, Math.round(cx - lado / 2), Math.round(cy - lado / 2), lado, lado);
-    else {
+    if (arte) {
+      const antes = ctx.globalAlpha;
+      if (apagado) ctx.globalAlpha = antes * 0.35; // bloqueado/descartado: o símbolo aparece, escurecido (cinza a ~35%)
+      ctx.drawImage(arte, Math.round(cx - lado / 2), Math.round(cy - lado / 2), lado, lado);
+      ctx.globalAlpha = antes;
+    } else {
       disc(ctx, cx, cy, Math.round(raio * 0.62), apagado ? "#1c2038" : misturar("#14172a", cor, 0.4));
       text(ctx, letraDoSimbolo(icone), cx, cy - 4, { bold: true, align: "center", color: cor, shadow: false });
     }
+  }
+
+  /** Desenha a imagem esticada em 9 fatias (cantos intactos, `canto` unidades), para a moldura não deformar em qualquer tamanho. */
+  private noveFatias(caminho: string, r: Rect, canto: number): boolean {
+    const img = this.sprites.get(caminho);
+    if (!img) return false;
+    const { ctx } = this;
+    const iw = img.width, ih = img.height, c = canto * 2; // c: pixels do canto na imagem (a arte vem a 2 px por unidade)
+    const xs = [0, c, iw - c, iw], ys = [0, c, ih - c, ih];
+    const dx = [r.x, r.x + canto, r.x + r.w - canto, r.x + r.w], dy = [r.y, r.y + canto, r.y + r.h - canto, r.y + r.h];
+    ctx.imageSmoothingEnabled = false;
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) ctx.drawImage(img, xs[i]!, ys[j]!, xs[i + 1]! - xs[i]!, ys[j + 1]! - ys[j]!, dx[i]!, dy[j]!, dx[i + 1]! - dx[i]!, dy[j + 1]! - dy[j]!);
+    return true;
   }
 
   /** Desenha uma imagem (se já carregada) centrada em (cx, cy) com o tamanho dado, em unidades. Devolve se desenhou. */
@@ -4094,7 +4196,7 @@ export class Renderer {
     const P = ARVORE_PAINEL;
     const t = talentsOf(content, character)[app.talentFocus];
     const cor = corDoRamo(content, character, t?.branch);
-    if (!this.arteCentrada(`${ARTE_ARVORE}/arvore_painel.png`, P.x + P.w / 2, P.y + P.h / 2, P.w, P.h)) {
+    if (!this.noveFatias(`${ARTE_ARVORE}/arvore_painel.png`, P, 7)) {
       outlined(ctx, P.x, P.y, P.w, P.h, "#10132a");
       strokeRect(ctx, P.x, P.y, P.w, P.h, corComAlfa(cor, 0.7));
     }
@@ -4103,53 +4205,58 @@ export class Renderer {
     const estado = estadoVisual(content, profile, character, t);
     const lv = talentLevel(profile, character, t.id);
     const proximo = t.costs[lv];
-    // Ícone grande (o placeholder, até a arte chegar) e o nome ao lado.
+    // Tudo parte do padding (20 px): ícone, título e linha de informações alinhados no topo; texto à esquerda pelo mesmo padding.
+    const X0 = P.x + ARV_PAINEL_PAD, Y0 = P.y + ARV_PAINEL_PAD, LARG = P.w - 2 * ARV_PAINEL_PAD;
     const icone = simboloDe(t);
-    const ix = P.x + 24, iy = P.y + 25;
-    disc(ctx, ix, iy, 19, C.ink);
-    disc(ctx, ix, iy, 18, estado === "aprendido" ? cor : corComAlfa(cor, 0.5));
-    disc(ctx, ix, iy, 16, estado === "aprendido" ? misturar("#14172a", cor, 0.3) : "#14172a");
-    const arte = this.simboloTingido(icone, estado === "aprendido" ? cor : corComAlfa(cor, 0.6), 24);
-    if (arte) ctx.drawImage(arte, ix - 12, iy - 12, 24, 24);
+    const R = 15, ix = X0 + R, iy = Y0 + R;
+    disc(ctx, ix, iy, R + 1, C.ink);
+    disc(ctx, ix, iy, R, estado === "aprendido" ? cor : corComAlfa(cor, 0.5));
+    disc(ctx, ix, iy, R - 2, estado === "aprendido" ? misturar("#14172a", cor, 0.3) : "#14172a");
+    const arte = this.simboloTingido(icone, estado === "aprendido" ? cor : corComAlfa(cor, 0.6), 20);
+    if (arte) ctx.drawImage(arte, ix - 10, iy - 10, 20, 20);
     else text(ctx, letraDoSimbolo(icone), ix, iy - 8, { size: 16, bold: true, align: "center", color: estado === "aprendido" ? cor : corComAlfa(cor, 0.7), shadow: false });
-    const nome = wrapLines(bold, t.name, P.w - 52, 2);
-    nome.forEach((l, k) => text(ctx, l, P.x + 47, P.y + 6 + k * 9, { bold: true, color: C.snow }));
-    let y = P.y + 6 + nome.length * 9 + 1;
+    const TX = X0 + 2 * R + 6, TW = LARG - 2 * R - 6;
+    const nome = wrapLines(bold, t.name, TW, 2);
+    nome.forEach((l, k) => text(ctx, l, TX, Y0 + k * 9, { bold: true, color: C.snow }));
+    let y = Y0 + nome.length * 9;
     const ramo = t.branch === "tronco" ? "Tronco" : treeOf(content, character)?.branches.find((b) => b.id === t.branch)?.name ?? "";
-    text(ctx, t.branch === "tronco" ? "Tronco" : `${ramo} · andar ${t.floor}`, P.x + 47, y, { color: cor, maxW: P.w - 52, shadow: false });
+    const pts = (n: number): string => `${n} pt${n > 1 ? "s" : ""}`;
+    const custo = proximo === undefined ? "" : ` · ${pts(proximo)}`;
+    text(ctx, ramo, TX, y, { color: cor, maxW: TW, shadow: false });
     y += 9;
-    const niveis = t.costs.length > 1 ? `Nv ${lv}/${t.costs.length} · ` : "";
-    text(ctx, estado === "aprendido" ? `${niveis}aprendido` : (t.costs.length > 1 ? `${niveis}${proximo} pt` : `custa ${proximo} ponto${proximo! > 1 ? "s" : ""}`), P.x + 47, y, { color: C.gold, maxW: P.w - 52, shadow: false });
-    rect(ctx, P.x + 6, P.y + 51, P.w - 12, 1, corComAlfa(cor, 0.4));
+    text(ctx, t.branch === "tronco" ? `Nv ${lv}/${t.costs.length}${custo}` : `Andar ${t.floor}${estado === "aprendido" ? "" : custo}`, TX, y, { color: C.gold, maxW: TW, shadow: false });
+    const DIV = Y0 + Math.max(2 * R + 5, (nome.length + 2) * 9 + 3);
+    rect(ctx, X0, DIV, LARG, 1, corComAlfa(cor, 0.4));
     // Descrição.
-    const desc = wrapLines(plain, t.description, P.w - 12, 8);
-    desc.forEach((l, k) => text(ctx, l, P.x + 6, P.y + 56 + k * 9, { color: C.snow, shadow: false }));
+    const desc = wrapLines(plain, t.description, LARG, 9);
+    desc.forEach((l, k) => text(ctx, l, X0, DIV + 5 + k * 9, { color: C.snow, shadow: false }));
     // A alternativa do mesmo andar: nome e uma linha; nos finais, os outros finais.
     const alts = alternativasDe(content, character, t);
-    let ay = P.y + 56 + desc.length * 9 + 5;
+    const ay = DIV + 5 + desc.length * 9 + 5;
     if (alts.length > 0) {
       if (t.floor === 7) {
-        text(ctx, "Outros finais", P.x + 6, ay, { color: C.gold, shadow: false });
-        text(ctx, alts.map((a) => a.name).join(" · "), P.x + 6, ay + 9, { color: C.mist, maxW: P.w - 12, shadow: false });
+        text(ctx, "Outros finais", X0, ay, { color: C.gold, shadow: false });
+        text(ctx, alts.map((a) => a.name).join(" · "), X0, ay + 9, { color: C.mist, maxW: LARG, shadow: false });
       } else {
-        text(ctx, `Alternativa: ${alts[0]!.name}`, P.x + 6, ay, { color: C.gold, maxW: P.w - 12, shadow: false });
-        text(ctx, alts[0]!.description, P.x + 6, ay + 9, { color: C.mist, maxW: P.w - 12, shadow: false });
+        text(ctx, `Alternativa: ${alts[0]!.name}`, X0, ay, { color: C.gold, maxW: LARG, shadow: false });
+        text(ctx, alts[0]!.description, X0, ay + 9, { color: C.mist, maxW: LARG, shadow: false });
       }
-      ay += 20;
     }
     // O motivo (ou o aviso do último clique) logo acima dos botões.
     const motivo = app.notice
-      || (estado === "aprendido" ? "" : estado === "disponivel" ? (proximo !== undefined && livres < proximo ? `Faltam ${proximo - livres} ponto${proximo - livres > 1 ? "s" : ""}` : "") : treeBlock(content, profile, character, t) ?? "");
+      || (estado === "aprendido" ? "" : estado === "disponivel" ? (proximo !== undefined && livres < proximo ? (proximo - livres === 1 ? "Falta 1 ponto" : `Faltam ${proximo - livres} pontos`) : "") : treeBlock(content, profile, character, t) ?? "");
     const corMotivo = estado === "aprendido" ? C.lime : estado === "disponivel" ? C.coral : C.rose;
-    wrapLines(plain, estado === "aprendido" && !app.notice ? "Aprendido" : motivo, P.w - 12, 3).forEach((l, k, todas) =>
-      text(ctx, l, P.x + 6, APRENDER_BUTTON.y - 5 - (todas.length - k) * 9, { color: app.notice ? C.gold : corMotivo, shadow: false }));
+    wrapLines(plain, estado === "aprendido" && !app.notice ? "Aprendido" : motivo, LARG, 3).forEach((l, k, todas) =>
+      text(ctx, l, X0, APRENDER_BUTTON.y - 5 - (todas.length - k) * 9, { color: app.notice ? C.gold : corMotivo, shadow: false }));
     this.botoesDosTalentos();
   }
 
   /** Aprender (só quando dá) e Refazer (reseta; o primeiro clique pede confirmação). */
   private botoesDosTalentos(): void {
     const { app } = this;
-    if (app.podeAprender(app.talentFocus)) this.button(APRENDER_BUTTON, "Aprender", app.hoverAction === 2 ? "hover" : "normal");
+    const t = talentsOf(app.content, app.viewed.id)[app.talentFocus];
+    const completo = t !== undefined && talentLevel(app.profile, app.viewed.id, t.id) >= t.costs.length;
+    if (!completo) this.button(APRENDER_BUTTON, "Aprender", !app.podeAprender(app.talentFocus) ? "off" : app.hoverAction === 2 ? "hover" : "normal");
     this.button(REFAZER_BUTTON, app.confirmReset ? "Confirmar?" : "Refazer", app.confirmReset ? "active" : app.hoverAction === 1 ? "hover" : "normal");
   }
 
@@ -4740,6 +4847,63 @@ function measurer(ctx: CanvasRenderingContext2D, size: number, bold: boolean): M
  * posição em pixel interno inteiro e sombra escura de 1 pixel interno (meia unidade), salvo `shadow: false`
  * (texto escuro sobre peça clara). Se `maxW` não couber, o texto é cortado com "." em vez de encolher.
  */
+/**
+ * A treliça no contexto dado (em unidades): sulco escuro com reflexo de bronze em tudo; nas ligações aprendidas, brilho largo e médio
+ * (desfoque feito com camadas de traço, que funciona em qualquer navegador), núcleo claro e losangos acesos; as disponíveis ficam a ~35%.
+ */
+function desenharTrelica(g: CanvasRenderingContext2D, t: Trelica): void {
+  g.lineCap = "round"; g.lineJoin = "round";
+  const linha = (pts: readonly Ponto[], largura: number, cor: string, dx = 0, dy = 0): void => {
+    g.strokeStyle = cor; g.lineWidth = largura;
+    g.beginPath();
+    pts.forEach((p, i) => (i === 0 ? g.moveTo(p.x + dx, p.y + dy) : g.lineTo(p.x + dx, p.y + dy)));
+    g.stroke();
+  };
+  const losango = (x: number, y: number, r: number, cor: string, borda?: string): void => {
+    g.fillStyle = cor;
+    g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); g.fill();
+    if (borda) { g.strokeStyle = borda; g.lineWidth = 0.5; g.stroke(); }
+  };
+  // Sulcos gravados na pedra (todos os estados): 2 px quase pretos e 1 px de reflexo de bronze apagado.
+  for (const p of t.pecas) { linha(p.pts, 1.2, "#050608"); linha(p.pts, 0.5, "rgba(120,86,48,0.45)", 0.5, 0.5); }
+  for (const l of t.losangos) losango(l.x, l.y, 2.6, "#1a120b", "#5a4025");
+  // Brilhos, do mais largo ao núcleo; só as aprendidas (cheias) e as disponíveis (35%).
+  const camadas: [EstadoLigacao, number][] = [["disponivel", 0.35], ["aprendido", 1]];
+  const antes = g.globalCompositeOperation;
+  for (const [estado, forca] of camadas) {
+    for (const p of t.pecas) {
+      if (p.estado !== estado) continue;
+      g.globalCompositeOperation = "lighter";
+      for (let i = 0; i < 5; i++) linha(p.pts, 7 - i, corComAlfa(p.cor, 0.07 * forca)); // brilho largo (~14 px), 25% da cor do ramo, "desfocado"
+      for (let i = 0; i < 3; i++) linha(p.pts, 3.4 - i * 0.7, corComAlfa(p.cor, 0.22 * forca)); // brilho médio (~6 px), ~60%
+      g.globalCompositeOperation = "source-over";
+      linha(p.pts, 1, corComAlfa(misturar(p.cor, "#ffffff", 0.82), 0.95 * forca)); // núcleo (2 px) quase branco
+    }
+    for (const l of t.losangos) {
+      if (l.estado !== estado) continue;
+      g.globalCompositeOperation = "lighter";
+      losango(l.x, l.y, 4.2, corComAlfa(l.cor, 0.3 * forca));
+      g.globalCompositeOperation = "source-over";
+      losango(l.x, l.y, 2.6, corComAlfa(misturar(l.cor, "#ffffff", 0.7), forca), corComAlfa("#ffffff", 0.8 * forca));
+    }
+  }
+  g.globalCompositeOperation = antes;
+}
+
+/** Desenha um glifo de GLIFOS_FINOS em retângulos (meio pixel da fonte por amostra), unindo as amostras vizinhas de cada linha. */
+function desenhaGlifo(ctx: CanvasRenderingContext2D, g: { x: number; y: number; rows: readonly string[] }, cx: number, base: number, pixel: number): void {
+  const a = pixel / 2;
+  g.rows.forEach((row, r) => {
+    for (let i = 0; i < row.length; i++) {
+      if (row[i] !== "#") continue;
+      let j = i;
+      while (j + 1 < row.length && row[j + 1] === "#") j++;
+      ctx.fillRect(cx + (g.x + i) * a, base + (g.y + r) * a, (j - i + 1) * a, a);
+      i = j;
+    }
+  });
+}
+
 function text(
   ctx: CanvasRenderingContext2D, s: string, x: number, y: number,
   o: { size?: number; color?: string; align?: CanvasTextAlign; bold?: boolean; shadow?: boolean; maxW?: number; compacto?: boolean },
@@ -4762,7 +4926,12 @@ function text(
       const { fonte, pixel } = fonteDoTrecho(size, bold, p.digitos, o.compacto);
       ctx.font = fonte;
       for (const ch of p.texto) {
-        ctx.fillText(ch, cx, base + dx);
+        const glifo = !p.digitos && !o.compacto ? GLIFOS_FINOS[ch] : undefined;
+        if (glifo) {
+          desenhaGlifo(ctx, glifo, cx, base + dx, pixel);
+          // O caractere também é "escrito" (invisível), para o texto da tela continuar inteiro para os testes e para quem lê o canvas.
+          const alfa = ctx.globalAlpha; ctx.globalAlpha = 0; ctx.fillText(ch, cx, base + dx); ctx.globalAlpha = alfa;
+        } else ctx.fillText(ch, cx, base + dx);
         cx += avanco(ctx, ch, fonte, pixel);
         ctx.font = fonte;
       }

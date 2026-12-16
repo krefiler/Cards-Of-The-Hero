@@ -19,7 +19,7 @@ import { ControladorDeConta, type TelaDeConta } from "./conta";
 import type { RepositorioDeSaves, ServicoDeConta } from "../nuvem/tipos";
 import {
   CAMP_REST, CAMP_UPGRADE, UPGRADE_CANCEL, UPGRADE_CONFIRM, EVENT_CONTINUE, MAP_POTION, MAP_RELIC, REWARD_POTION, REWARD_RELIC, REWARD_RELIC_TAKE, TREASURE_TAKE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
-  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, DECK_CLOSE, REWARD_DECK, APRENDER_BUTTON, REFAZER_BUTTON, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, SELECT_PLAY_BUTTON, SELECT_BACK, SELECT_DECK, MENU_HEROI, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, SELECT_RELIC, SELECT_MECANICA, listRowIndexAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
+  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, DECK_CLOSE, REWARD_DECK, APRENDER_BUTTON, REFAZER_BUTTON, ARV_VOLTAR, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, SELECT_PLAY_BUTTON, SELECT_BACK, SELECT_DECK, MENU_HEROI, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, SELECT_RELIC, SELECT_MECANICA, listRowIndexAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
   inside, type Rect, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
 import { carregarOpcoes, guardarOpcoes, type Opcoes } from "./opcoes";
@@ -158,6 +158,8 @@ export class App {
   listScroll = 0;
   /** Talento com o foco do teclado na árvore (Tab muda, Enter compra), ou o sob o mouse. */
   talentFocus = 0;
+  /** Sobreposição de depuração da grade da tela de talentos (F9, só no modo dev). */
+  depurarLayout = false;
   /** Linha sob o mouse nas telas de talentos e do Santuário do Herói, ou -1. */
   hoverRow = -1;
   /** Botão sob o mouse nas telas de personagem (0 = talentos, 1 = voltar), ou -1. */
@@ -1032,7 +1034,7 @@ export class App {
       return;
     }
     if (this.mode === "talents" || this.mode === "workshop") {
-      this.hoverBack = inside(BACK_BUTTON, x, y);
+      this.hoverBack = inside(this.mode === "talents" ? ARV_VOLTAR : BACK_BUTTON, x, y);
       // Árvore: 1 = Refazer, 2 = Aprender (só quando dá para aprender o talento selecionado).
       this.hoverAction = inside(REFAZER_BUTTON, x, y) ? 1 : this.podeAprender(this.talentFocus) && inside(APRENDER_BUTTON, x, y) ? 2 : -1;
       if (this.mode === "workshop") {
@@ -1263,7 +1265,7 @@ export class App {
       return;
     }
     if (button === 0 && this.mode === "talents") {
-      if (inside(BACK_BUTTON, x, y)) this.sairDosTalentos();
+      if (inside(ARV_VOLTAR, x, y)) this.sairDosTalentos();
       else if (inside(REFAZER_BUTTON, x, y)) this.pressReset();
       else if (inside(APRENDER_BUTTON, x, y) && this.podeAprender(this.talentFocus)) this.aprender();
       else {
@@ -1402,6 +1404,7 @@ export class App {
   }
 
   keyDown(key: string, mods: { shiftKey?: boolean } = {}): void {
+    if (key === "F9" && (import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV) { this.depurarLayout = !this.depurarLayout; return; }
     const from = this.mode;
     this.handleKeyDown(key, mods.shiftKey ?? false);
     if (from !== null && from !== "title" && this.mode !== from) this.notice = "";

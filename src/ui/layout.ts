@@ -739,31 +739,49 @@ export interface TalentLayout { nodes: Rect[]; height: number; columns: number[]
 
 // ---------- Árvore nova (960x540: a árvore à esquerda, o painel de detalhe à direita; tudo cabe sem rolagem) ----------
 
-/** A árvore: 3 colunas (um ramo cada), a faixa dos nomes dos ramos no alto e 8 fileiras (tronco embaixo, andar 7 em cima). */
-export const ARVORE_VIEW: Rect = { x: 8, y: 30, w: 312, h: 236 };
-/** O painel de detalhe do talento selecionado. */
-export const ARVORE_PAINEL: Rect = { x: 326, y: 30, w: 146, h: 236 };
-export const ARV_ROW_H = 27;
-/** Topo da fileira do andar 7 (a faixa dos nomes dos ramos fica acima). */
-export const ARV_Y0 = 42;
+/**
+ * GRADE ÚNICA DA TELA DE TALENTOS (unidades; 1 unidade = 2 px da tela de 960x540). A moldura do fundo termina 6 unidades (12 px)
+ * para dentro da borda; a área útil começa 12 unidades (24 px) depois, nos 4 lados. Tudo se alinha a ela.
+ */
+export const ARV_MOLDURA = 6;
+export const ARV_MARGEM = 12;
+export const ARV_UTIL: Rect = { x: ARV_MOLDURA + ARV_MARGEM, y: ARV_MOLDURA + ARV_MARGEM, w: W - 2 * (ARV_MOLDURA + ARV_MARGEM), h: H - 2 * (ARV_MOLDURA + ARV_MARGEM) };
+/** O cabeçalho (nome, nível, pontos e Voltar) ocupa o alto da área útil; as duas áreas começam logo abaixo, com o mesmo topo e a mesma base. */
+export const ARV_CABECALHO_H = 24;
+const ARV_AREAS_Y = ARV_UTIL.y + ARV_CABECALHO_H;
+const ARV_AREAS_H = ARV_UTIL.y + ARV_UTIL.h - ARV_AREAS_Y;
+/** O painel de detalhe: 300 px (150 unidades) de largura, 24 px de espaço até a árvore e até a moldura. */
+export const ARV_PAINEL_W = 150;
+export const ARV_ENTRE = 12;
+export const ARVORE_PAINEL: Rect = { x: ARV_UTIL.x + ARV_UTIL.w - ARV_PAINEL_W, y: ARV_AREAS_Y, w: ARV_PAINEL_W, h: ARV_AREAS_H };
+export const ARVORE_VIEW: Rect = { x: ARV_UTIL.x, y: ARV_AREAS_Y, w: ARVORE_PAINEL.x - ARV_ENTRE - ARV_UTIL.x, h: ARV_AREAS_H };
+/** Padding interno do painel (20 px). */
+export const ARV_PAINEL_PAD = 10;
+/** Botão Voltar no canto direito da área útil, e a linha do cabeçalho (o nome, "Pontos" e o botão partem do mesmo topo). */
+export const ARV_VOLTAR: Rect = { x: ARV_UTIL.x + ARV_UTIL.w - 84, y: ARV_UTIL.y, w: 84, h: 14 };
+/** Distância entre os andares 1 a 7 e o tronco: o tronco fica na base da área; os 7 andares, distribuídos por igual até a faixa dos nomes. */
+export const ARV_ROW_H = 23;
+export const ARV_FAIXA_NOMES_H = 16;
 /** Lado do nó de um andar comum, do final (aro maior) e do tronco (aro de tronco). */
-export const ARV_NO = 20;
-export const ARV_FINAL = 24;
-export const ARV_TRONCO = 22;
-/** Coluna dos números dos andares, na lateral esquerda. */
-export const ARV_NUMEROS_X = 16;
-/** Largura de uma coluna (um ramo) e o x do eixo de cada uma. */
-export const ARV_COL_W = 102;
-export const arvEixoX = (coluna: number): number => ARVORE_VIEW.x + 6 + coluna * ARV_COL_W + Math.floor(ARV_COL_W / 2);
-/** y do centro da fileira do andar `floor` (0 = tronco). */
-export const arvCentroY = (floor: number): number => ARV_Y0 + (7 - floor) * ARV_ROW_H + Math.floor(ARV_ROW_H / 2);
+export const ARV_NO = 17;
+export const ARV_FINAL = 20;
+export const ARV_TRONCO = 20;
+/** Coluna dos números dos andares, na lateral esquerda da área da árvore. */
+export const ARV_NUMEROS_X = ARVORE_VIEW.x + 1;
+/** Largura de uma coluna (um ramo): as 3 dividem a área por igual e o eixo de cada uma fica no meio dela. */
+export const ARV_COL_W = Math.floor(ARVORE_VIEW.w / 3);
+export const arvEixoX = (coluna: number): number => ARVORE_VIEW.x + Math.round(((coluna + 0.5) * ARVORE_VIEW.w) / 3);
+/** y do centro do tronco (a meia altura da última fileira) e dos andares 1 a 7 (ARV_ROW_H entre eles, do tronco para cima). */
+export const ARV_TRONCO_Y = ARVORE_VIEW.y + ARVORE_VIEW.h - 14;
+export const arvCentroY = (floor: number): number => (floor <= 0 ? ARV_TRONCO_Y : ARV_TRONCO_Y - 30 - (floor - 1) * ARV_ROW_H);
 /** y da barra que liga os dois nós do tronco aos eixos dos 3 ramos. */
-export const ARV_BARRA_Y = arvCentroY(0) - 17;
+export const ARV_BARRA_Y = arvCentroY(0) - 15;
 /** Distância do centro de um nó de 2 opções ao eixo. */
-export const ARV_LADO = 26;
-/** Botões do painel: Aprender (só aparece se dá para aprender) e Refazer (reseta os talentos do herói). */
-export const APRENDER_BUTTON: Rect = { x: 331, y: 246, w: 68, h: 15 };
-export const REFAZER_BUTTON: Rect = { x: 405, y: 246, w: 64, h: 15 };
+export const ARV_LADO = 28;
+/** Botões do painel, lado a lado na largura útil e alinhados na base (padding de 20 px). */
+const ARV_BOTAO_W = Math.floor((ARV_PAINEL_W - 2 * ARV_PAINEL_PAD - 6) / 2);
+export const APRENDER_BUTTON: Rect = { x: ARVORE_PAINEL.x + ARV_PAINEL_PAD, y: ARVORE_PAINEL.y + ARVORE_PAINEL.h - ARV_PAINEL_PAD - 15, w: ARV_BOTAO_W, h: 15 };
+export const REFAZER_BUTTON: Rect = { x: ARVORE_PAINEL.x + ARVORE_PAINEL.w - ARV_PAINEL_PAD - ARV_BOTAO_W, y: APRENDER_BUTTON.y, w: ARV_BOTAO_W, h: 15 };
 
 /**
  * Posição de cada talento (na ordem dada). Com `branches` (ids dos 3 ramos) é a árvore: um eixo por ramo, o andar 1 e o 7 no eixo,
@@ -775,7 +793,7 @@ export function talentLayout(talents: readonly TalentSlot[], branches: readonly 
     return { nodes: talents.map((_, i) => ({ x: V.x, y: V.y + i * TALENT_ROW_H, w: V.w, h: TALENT_ROW_H - 2 })), height: talents.length * TALENT_ROW_H, columns: [] };
   }
   const columns = branches.map((_, c) => arvEixoX(c));
-  const meio = ARVORE_VIEW.x + 6 + Math.floor((ARV_COL_W * 3) / 2);
+  const meio = ARVORE_VIEW.x + ARVORE_VIEW.w / 2;
   const tronco = talents.filter((t) => t.branch === "tronco");
   const nodes = talents.map((t): Rect => {
     const floor = t.floor ?? 0;

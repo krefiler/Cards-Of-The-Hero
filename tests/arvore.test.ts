@@ -66,3 +66,56 @@ describe("apresentação da árvore", () => {
     expect(simboloDe(f2a!)).toBe(f2a!.icon);
   });
 });
+
+import { GLIFOS_FINOS } from "../src/ui/typography";
+describe("glifos do C e do ç", () => {
+  it("o C e o c têm a abertura do lado direito e o Ç e o ç, a cedilha; todas as linhas têm a mesma largura", () => {
+    for (const [ch, g] of Object.entries(GLIFOS_FINOS)) {
+      expect(new Set(g.rows.map((r) => r.length)).size, ch).toBe(1);
+      expect(g.rows.some((r) => r.startsWith("###") && r.endsWith("..."), ch)).toBe(true); // linha aberta à direita
+    }
+    expect(GLIFOS_FINOS["Ç"]!.rows.length).toBeGreaterThan(GLIFOS_FINOS["C"]!.rows.length);
+    expect(GLIFOS_FINOS["ç"]!.rows.length).toBeGreaterThan(GLIFOS_FINOS["c"]!.rows.length);
+  });
+  it("os nomes dos ramos só usam letras que a fonte desenha (C/Ç/ç tratados à parte)", () => {
+    for (const id of herois) for (const b of treeOf(content, id)!.branches) expect(b.name).toMatch(/^[A-Za-zÀ-ÿ ]+$/);
+  });
+});
+
+import { APRENDER_BUTTON, ARVORE_PAINEL, ARVORE_VIEW, ARV_PAINEL_PAD, ARV_UTIL, ARV_VOLTAR, REFAZER_BUTTON, W, H, arvCentroY, arvEixoX } from "../src/ui/layout";
+describe("grade única da tela de talentos", () => {
+  it("a área útil fica 24 px (12 unidades) para dentro da moldura, nos 4 lados", () => {
+    expect(ARV_UTIL.x).toBe(6 + 12);
+    expect(ARV_UTIL.y).toBe(6 + 12);
+    expect(W - (ARV_UTIL.x + ARV_UTIL.w)).toBe(6 + 12);
+    expect(H - (ARV_UTIL.y + ARV_UTIL.h)).toBe(6 + 12);
+  });
+  it("árvore e painel têm o mesmo topo e a mesma base, 24 px entre si, e o painel tem 300 px", () => {
+    expect(ARVORE_VIEW.y).toBe(ARVORE_PAINEL.y);
+    expect(ARVORE_VIEW.y + ARVORE_VIEW.h).toBe(ARVORE_PAINEL.y + ARVORE_PAINEL.h);
+    expect(ARVORE_PAINEL.x - (ARVORE_VIEW.x + ARVORE_VIEW.w)).toBe(12);
+    expect(ARVORE_PAINEL.w * 2).toBe(300);
+    expect(ARVORE_VIEW.x).toBe(ARV_UTIL.x);
+    expect(ARVORE_PAINEL.x + ARVORE_PAINEL.w).toBe(ARV_UTIL.x + ARV_UTIL.w);
+    expect(ARVORE_PAINEL.y + ARVORE_PAINEL.h).toBe(ARV_UTIL.y + ARV_UTIL.h);
+  });
+  it("as 3 colunas ficam centralizadas, com a mesma distância entre si e até as bordas", () => {
+    const [a, b, c] = [0, 1, 2].map(arvEixoX) as [number, number, number];
+    expect(Math.abs((b - a) - (c - b))).toBeLessThanOrEqual(1);
+    expect(Math.abs((a - ARVORE_VIEW.x) - (ARVORE_VIEW.x + ARVORE_VIEW.w - c))).toBeLessThanOrEqual(1);
+  });
+  it("os andares 1 a 7 são equidistantes e ficam entre a faixa dos nomes e o tronco", () => {
+    for (let f = 2; f <= 7; f++) expect(arvCentroY(f - 1) - arvCentroY(f)).toBe(23);
+    expect(arvCentroY(7)).toBeGreaterThan(ARVORE_VIEW.y + 16);
+    expect(arvCentroY(0)).toBeLessThan(ARVORE_VIEW.y + ARVORE_VIEW.h);
+  });
+  it("Voltar na margem direita sem tocar a moldura; botões do painel lado a lado, dentro do padding, na base", () => {
+    expect(ARV_VOLTAR.x + ARV_VOLTAR.w).toBe(ARV_UTIL.x + ARV_UTIL.w);
+    expect(ARV_VOLTAR.y).toBe(ARV_UTIL.y);
+    expect(APRENDER_BUTTON.y).toBe(REFAZER_BUTTON.y);
+    expect(APRENDER_BUTTON.x).toBe(ARVORE_PAINEL.x + ARV_PAINEL_PAD);
+    expect(REFAZER_BUTTON.x + REFAZER_BUTTON.w).toBe(ARVORE_PAINEL.x + ARVORE_PAINEL.w - ARV_PAINEL_PAD);
+    expect(APRENDER_BUTTON.y + APRENDER_BUTTON.h).toBe(ARVORE_PAINEL.y + ARVORE_PAINEL.h - ARV_PAINEL_PAD);
+    expect(REFAZER_BUTTON.x).toBeGreaterThan(APRENDER_BUTTON.x + APRENDER_BUTTON.w);
+  });
+});
