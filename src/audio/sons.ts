@@ -3,6 +3,7 @@
 import { TIPOS_DANO, type CombatEvent, type Content, type TipoDano } from "../engine";
 import type { PesoDoGolpe } from "../render/impacto";
 import mapaDeSons from "../../data/sons.json";
+import mapaSintese from "../../data/sons_sintese.json";
 
 export interface FiltroDeCamada { tipo: "lowpass" | "highpass" | "bandpass"; de: number; ate?: number; q?: number }
 export interface CamadaDeSom {
@@ -20,6 +21,14 @@ export interface CamadaDeSom {
 export type MapaDeSons = Record<string, CamadaDeSom[]>;
 
 export const MAPA_DE_SONS: MapaDeSons = (mapaDeSons as unknown as { eventos: MapaDeSons }).eventos;
+/** A versão sintetizada de cada evento: a reserva quando um arquivo não carrega. */
+export const MAPA_DE_SINTESE: MapaDeSons = (mapaSintese as unknown as { eventos: MapaDeSons }).eventos;
+
+/** Eventos de combate com variação aleatória de altura e volume (a interface nunca varia). */
+export function eventoVaria(evento: string): boolean {
+  return /^(lancamento|contato|bloqueio|tique)\./.test(evento) || evento === "peso" || evento === "esquiva";
+}
+
 /** Intervalo mínimo (s) entre dois toques de certos eventos (o hover não repete mais de uma vez a cada 100 ms). */
 export const INTERVALOS_DE_SOM: Record<string, number> = (mapaDeSons as unknown as { intervalos?: Record<string, number> }).intervalos ?? {};
 

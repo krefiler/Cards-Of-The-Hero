@@ -1,0 +1,1322 @@
+{
+  "_ajuda": "Cada evento é uma lista de camadas curtas tocadas juntas. Síntese estilo sfxr: onda (square, sawtooth, triangle, sine ou ruido), freq (número, ou [de, ate] para deslizar), dur e atraso em segundos, vol 0-1, ataque em segundos, filtro {tipo, de, ate, q}. Para trocar uma camada por um arquivo, use {\"arquivo\": \"/assets/sons/x.ogg\", \"vol\": 0.8} no lugar dos campos de síntese.",
+  "intervalos": {
+    "ui.hover": 0.1,
+    "ui.hover_botao": 0.1
+  },
+  "eventos": {
+    "peso": [
+      {
+        "onda": "sine",
+        "freq": [
+          95,
+          38
+        ],
+        "dur": 0.28,
+        "vol": 0.65
+      }
+    ],
+    "estrondo": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "lowpass",
+          "de": 500,
+          "ate": 80
+        },
+        "dur": 0.7,
+        "vol": 0.7,
+        "ataque": 0.01
+      },
+      {
+        "onda": "sine",
+        "freq": [
+          58,
+          26
+        ],
+        "dur": 0.7,
+        "vol": 0.7
+      }
+    ],
+    "brasa": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "highpass",
+          "de": 2500
+        },
+        "dur": 0.03,
+        "vol": 0.22
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "highpass",
+          "de": 3200
+        },
+        "dur": 0.03,
+        "vol": 0.2,
+        "atraso": 0.07
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "highpass",
+          "de": 2800
+        },
+        "dur": 0.04,
+        "vol": 0.22,
+        "atraso": 0.14
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 900,
+          "q": 0.8
+        },
+        "dur": 0.3,
+        "vol": 0.1,
+        "ataque": 0.08
+      }
+    ],
+    "gelo": [
+      {
+        "onda": "triangle",
+        "freq": 1800,
+        "dur": 0.35,
+        "vol": 0.14
+      },
+      {
+        "onda": "sine",
+        "freq": 2700,
+        "dur": 0.3,
+        "vol": 0.12,
+        "atraso": 0.04
+      },
+      {
+        "onda": "sine",
+        "freq": 3600,
+        "dur": 0.28,
+        "vol": 0.1,
+        "atraso": 0.08
+      }
+    ],
+    "choque": [
+      {
+        "onda": "sawtooth",
+        "freq": [
+          1500,
+          180
+        ],
+        "dur": 0.13,
+        "vol": 0.2
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "highpass",
+          "de": 3000
+        },
+        "dur": 0.09,
+        "vol": 0.28
+      },
+      {
+        "onda": "square",
+        "freq": [
+          700,
+          90
+        ],
+        "dur": 0.08,
+        "vol": 0.12,
+        "atraso": 0.05
+      }
+    ],
+    "sublimacao": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 1300,
+          "ate": 300,
+          "q": 0.9
+        },
+        "dur": 0.55,
+        "vol": 0.32,
+        "ataque": 0.18
+      }
+    ],
+    "reacao": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "lowpass",
+          "de": 2400,
+          "ate": 200
+        },
+        "dur": 0.38,
+        "vol": 0.42
+      },
+      {
+        "onda": "sawtooth",
+        "freq": [
+          240,
+          60
+        ],
+        "dur": 0.32,
+        "vol": 0.2
+      }
+    ],
+    "cura": [
+      {
+        "onda": "sine",
+        "freq": [
+          520,
+          1040
+        ],
+        "dur": 0.38,
+        "vol": 0.22
+      },
+      {
+        "onda": "sine",
+        "freq": [
+          780,
+          1560
+        ],
+        "dur": 0.38,
+        "vol": 0.14,
+        "atraso": 0.08
+      },
+      {
+        "onda": "triangle",
+        "freq": [
+          1560,
+          2080
+        ],
+        "dur": 0.3,
+        "vol": 0.08,
+        "atraso": 0.16
+      }
+    ],
+    "esquiva": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 1500,
+          "ate": 4200,
+          "q": 1.4
+        },
+        "dur": 0.11,
+        "vol": 0.24,
+        "ataque": 0.04
+      }
+    ],
+    "ui.hover": [
+      {
+        "onda": "sine",
+        "freq": 880,
+        "dur": 0.04,
+        "vol": 0.07
+      }
+    ],
+    "ui.jogar": [
+      {
+        "onda": "triangle",
+        "freq": [
+          400,
+          620
+        ],
+        "dur": 0.09,
+        "vol": 0.2
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 1800,
+          "q": 1
+        },
+        "dur": 0.05,
+        "vol": 0.1
+      }
+    ],
+    "ui.comprar": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 2500,
+          "ate": 1500,
+          "q": 1.2
+        },
+        "dur": 0.07,
+        "vol": 0.16
+      }
+    ],
+    "ui.embaralhar": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 2200,
+          "q": 1
+        },
+        "dur": 0.05,
+        "vol": 0.14
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 2000,
+          "q": 1
+        },
+        "dur": 0.05,
+        "vol": 0.14,
+        "atraso": 0.06
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 2400,
+          "q": 1
+        },
+        "dur": 0.05,
+        "vol": 0.14,
+        "atraso": 0.12
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 1900,
+          "q": 1
+        },
+        "dur": 0.05,
+        "vol": 0.14,
+        "atraso": 0.18
+      }
+    ],
+    "ui.energia": [
+      {
+        "onda": "square",
+        "freq": [
+          170,
+          110
+        ],
+        "dur": 0.12,
+        "vol": 0.2
+      },
+      {
+        "onda": "square",
+        "freq": [
+          170,
+          110
+        ],
+        "dur": 0.12,
+        "vol": 0.2,
+        "atraso": 0.14
+      }
+    ],
+    "ui.fim_turno": [
+      {
+        "onda": "sine",
+        "freq": [
+          440,
+          330
+        ],
+        "dur": 0.2,
+        "vol": 0.2
+      },
+      {
+        "onda": "sine",
+        "freq": [
+          330,
+          220
+        ],
+        "dur": 0.25,
+        "vol": 0.2,
+        "atraso": 0.1
+      }
+    ],
+    "ui.ouro": [
+      {
+        "onda": "square",
+        "freq": 1318,
+        "dur": 0.06,
+        "vol": 0.14
+      },
+      {
+        "onda": "square",
+        "freq": 1760,
+        "dur": 0.16,
+        "vol": 0.14,
+        "atraso": 0.06
+      }
+    ],
+    "ui.vitoria": [
+      {
+        "onda": "square",
+        "freq": 523,
+        "dur": 0.14,
+        "vol": 0.16
+      },
+      {
+        "onda": "square",
+        "freq": 659,
+        "dur": 0.14,
+        "vol": 0.16,
+        "atraso": 0.12
+      },
+      {
+        "onda": "square",
+        "freq": 784,
+        "dur": 0.14,
+        "vol": 0.16,
+        "atraso": 0.24
+      },
+      {
+        "onda": "square",
+        "freq": 1047,
+        "dur": 0.4,
+        "vol": 0.18,
+        "atraso": 0.36
+      }
+    ],
+    "ui.derrota": [
+      {
+        "onda": "sawtooth",
+        "freq": [
+          320,
+          90
+        ],
+        "dur": 0.9,
+        "vol": 0.26
+      },
+      {
+        "onda": "sine",
+        "freq": [
+          160,
+          45
+        ],
+        "dur": 1.0,
+        "vol": 0.4
+      }
+    ],
+    "ui.nivel": [
+      {
+        "onda": "triangle",
+        "freq": 392,
+        "dur": 0.15,
+        "vol": 0.22
+      },
+      {
+        "onda": "triangle",
+        "freq": 523,
+        "dur": 0.15,
+        "vol": 0.22,
+        "atraso": 0.1
+      },
+      {
+        "onda": "triangle",
+        "freq": 659,
+        "dur": 0.15,
+        "vol": 0.22,
+        "atraso": 0.2
+      },
+      {
+        "onda": "triangle",
+        "freq": 784,
+        "dur": 0.15,
+        "vol": 0.22,
+        "atraso": 0.3
+      },
+      {
+        "onda": "triangle",
+        "freq": 1047,
+        "dur": 0.5,
+        "vol": 0.24,
+        "atraso": 0.4
+      }
+    ],
+    "lancamento.lamina": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 700,
+          "ate": 3500,
+          "q": 1.2
+        },
+        "dur": 0.12,
+        "vol": 0.26,
+        "ataque": 0.05
+      }
+    ],
+    "contato.lamina": [
+      {
+        "onda": "square",
+        "freq": [
+          2400,
+          1900
+        ],
+        "dur": 0.1,
+        "vol": 0.15
+      },
+      {
+        "onda": "sine",
+        "freq": [
+          3400,
+          3200
+        ],
+        "dur": 0.28,
+        "vol": 0.12
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "highpass",
+          "de": 4500
+        },
+        "dur": 0.04,
+        "vol": 0.2
+      }
+    ],
+    "lancamento.contundente": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 200,
+          "ate": 900
+        },
+        "dur": 0.16,
+        "vol": 0.3,
+        "ataque": 0.07
+      }
+    ],
+    "contato.contundente": [
+      {
+        "onda": "sine",
+        "freq": [
+          170,
+          60
+        ],
+        "dur": 0.15,
+        "vol": 0.5
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "lowpass",
+          "de": 1000
+        },
+        "dur": 0.07,
+        "vol": 0.4
+      }
+    ],
+    "lancamento.perfurante": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 3000,
+          "ate": 5500,
+          "q": 3
+        },
+        "dur": 0.07,
+        "vol": 0.2,
+        "ataque": 0.03
+      }
+    ],
+    "contato.perfurante": [
+      {
+        "onda": "square",
+        "freq": [
+          1800,
+          1200
+        ],
+        "dur": 0.03,
+        "vol": 0.2
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "highpass",
+          "de": 5000
+        },
+        "dur": 0.02,
+        "vol": 0.2
+      }
+    ],
+    "lancamento.fogo": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 600,
+          "ate": 1800
+        },
+        "dur": 0.2,
+        "vol": 0.25,
+        "ataque": 0.08
+      }
+    ],
+    "contato.fogo": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "highpass",
+          "de": 2500
+        },
+        "dur": 0.03,
+        "vol": 0.22
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "highpass",
+          "de": 3200
+        },
+        "dur": 0.03,
+        "vol": 0.2,
+        "atraso": 0.06
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "highpass",
+          "de": 2800
+        },
+        "dur": 0.04,
+        "vol": 0.22,
+        "atraso": 0.12
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "lowpass",
+          "de": 600
+        },
+        "dur": 0.18,
+        "vol": 0.18,
+        "ataque": 0.03
+      }
+    ],
+    "lancamento.gelo": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "highpass",
+          "de": 2500,
+          "ate": 5000
+        },
+        "dur": 0.18,
+        "vol": 0.2,
+        "ataque": 0.08
+      }
+    ],
+    "contato.gelo": [
+      {
+        "onda": "triangle",
+        "freq": 2800,
+        "dur": 0.2,
+        "vol": 0.14
+      },
+      {
+        "onda": "sine",
+        "freq": 3900,
+        "dur": 0.15,
+        "vol": 0.12,
+        "atraso": 0.03
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "highpass",
+          "de": 6000
+        },
+        "dur": 0.06,
+        "vol": 0.22
+      },
+      {
+        "onda": "sine",
+        "freq": 2200,
+        "dur": 0.22,
+        "vol": 0.1,
+        "atraso": 0.07
+      }
+    ],
+    "lancamento.raio": [
+      {
+        "onda": "sawtooth",
+        "freq": [
+          1800,
+          300
+        ],
+        "dur": 0.08,
+        "vol": 0.16
+      }
+    ],
+    "contato.raio": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "highpass",
+          "de": 3000
+        },
+        "dur": 0.08,
+        "vol": 0.28
+      },
+      {
+        "onda": "sawtooth",
+        "freq": [
+          1200,
+          150
+        ],
+        "dur": 0.14,
+        "vol": 0.2
+      },
+      {
+        "onda": "square",
+        "freq": [
+          600,
+          80
+        ],
+        "dur": 0.08,
+        "vol": 0.12,
+        "atraso": 0.04
+      }
+    ],
+    "lancamento.natureza": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 2500,
+          "ate": 1500,
+          "q": 0.7
+        },
+        "dur": 0.2,
+        "vol": 0.2,
+        "ataque": 0.08
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 2200,
+          "q": 0.7
+        },
+        "dur": 0.12,
+        "vol": 0.14,
+        "atraso": 0.08
+      }
+    ],
+    "contato.natureza": [
+      {
+        "onda": "square",
+        "freq": [
+          700,
+          200
+        ],
+        "dur": 0.04,
+        "vol": 0.2
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 1500
+        },
+        "dur": 0.05,
+        "vol": 0.25
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 3000
+        },
+        "dur": 0.12,
+        "vol": 0.12,
+        "atraso": 0.04
+      }
+    ],
+    "lancamento.sombra": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 400,
+          "ate": 250,
+          "q": 3
+        },
+        "dur": 0.3,
+        "vol": 0.25,
+        "ataque": 0.12
+      }
+    ],
+    "contato.sombra": [
+      {
+        "onda": "sine",
+        "freq": [
+          110,
+          90
+        ],
+        "dur": 0.5,
+        "vol": 0.35
+      },
+      {
+        "onda": "sine",
+        "freq": [
+          220,
+          170
+        ],
+        "dur": 0.45,
+        "vol": 0.2
+      },
+      {
+        "onda": "sawtooth",
+        "freq": 80,
+        "dur": 0.4,
+        "vol": 0.08
+      }
+    ],
+    "lancamento.sangue": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 600,
+          "ate": 2000
+        },
+        "dur": 0.1,
+        "vol": 0.2
+      }
+    ],
+    "contato.sangue": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 900,
+          "ate": 400,
+          "q": 1.5
+        },
+        "dur": 0.12,
+        "vol": 0.35
+      },
+      {
+        "onda": "sine",
+        "freq": [
+          140,
+          90
+        ],
+        "dur": 0.1,
+        "vol": 0.3
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 2500
+        },
+        "dur": 0.06,
+        "vol": 0.08,
+        "atraso": 0.05
+      }
+    ],
+    "lancamento.alquimia": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 1500,
+          "ate": 3500
+        },
+        "dur": 0.12,
+        "vol": 0.2
+      }
+    ],
+    "contato.alquimia": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "highpass",
+          "de": 5000
+        },
+        "dur": 0.15,
+        "vol": 0.28
+      },
+      {
+        "onda": "sine",
+        "freq": [
+          3200,
+          2600
+        ],
+        "dur": 0.1,
+        "vol": 0.12
+      },
+      {
+        "onda": "triangle",
+        "freq": 4200,
+        "dur": 0.08,
+        "vol": 0.1,
+        "atraso": 0.02
+      },
+      {
+        "onda": "sine",
+        "freq": [
+          300,
+          700
+        ],
+        "dur": 0.06,
+        "vol": 0.15,
+        "atraso": 0.08
+      },
+      {
+        "onda": "sine",
+        "freq": [
+          400,
+          900
+        ],
+        "dur": 0.06,
+        "vol": 0.12,
+        "atraso": 0.15
+      },
+      {
+        "onda": "sine",
+        "freq": [
+          350,
+          800
+        ],
+        "dur": 0.06,
+        "vol": 0.1,
+        "atraso": 0.22
+      }
+    ],
+    "lancamento.arcano": [
+      {
+        "onda": "sawtooth",
+        "freq": [
+          200,
+          420
+        ],
+        "dur": 0.15,
+        "vol": 0.1,
+        "ataque": 0.06
+      }
+    ],
+    "contato.arcano": [
+      {
+        "onda": "sine",
+        "freq": [
+          2000,
+          3000
+        ],
+        "dur": 0.3,
+        "vol": 0.12
+      },
+      {
+        "onda": "triangle",
+        "freq": 3000,
+        "dur": 0.25,
+        "vol": 0.1,
+        "atraso": 0.05
+      },
+      {
+        "onda": "sine",
+        "freq": 4000,
+        "dur": 0.2,
+        "vol": 0.08,
+        "atraso": 0.1
+      },
+      {
+        "onda": "sawtooth",
+        "freq": 140,
+        "dur": 0.3,
+        "vol": 0.08
+      }
+    ],
+    "lancamento.veneno": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 1500
+        },
+        "dur": 0.1,
+        "vol": 0.15,
+        "ataque": 0.04
+      }
+    ],
+    "contato.veneno": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "highpass",
+          "de": 3500,
+          "ate": 1800
+        },
+        "dur": 0.3,
+        "vol": 0.25,
+        "ataque": 0.02
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 2500
+        },
+        "dur": 0.2,
+        "vol": 0.1,
+        "atraso": 0.05
+      }
+    ],
+    "lancamento.mordida": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 1200,
+          "ate": 2200
+        },
+        "dur": 0.06,
+        "vol": 0.18
+      }
+    ],
+    "contato.mordida": [
+      {
+        "onda": "square",
+        "freq": [
+          400,
+          150
+        ],
+        "dur": 0.04,
+        "vol": 0.3
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 1800
+        },
+        "dur": 0.05,
+        "vol": 0.3
+      },
+      {
+        "onda": "square",
+        "freq": [
+          300,
+          120
+        ],
+        "dur": 0.04,
+        "vol": 0.25,
+        "atraso": 0.07
+      }
+    ],
+    "bloqueio.metal": [
+      {
+        "onda": "square",
+        "freq": [
+          320,
+          220
+        ],
+        "dur": 0.1,
+        "vol": 0.24
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 2000,
+          "q": 1.5
+        },
+        "dur": 0.09,
+        "vol": 0.22
+      },
+      {
+        "onda": "sine",
+        "freq": [
+          1200,
+          900
+        ],
+        "dur": 0.28,
+        "vol": 0.1
+      }
+    ],
+    "bloqueio.folhas": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 2500,
+          "ate": 1500,
+          "q": 0.7
+        },
+        "dur": 0.15,
+        "vol": 0.22,
+        "ataque": 0.04
+      },
+      {
+        "onda": "sine",
+        "freq": [
+          500,
+          300
+        ],
+        "dur": 0.15,
+        "vol": 0.15
+      }
+    ],
+    "bloqueio.arcano": [
+      {
+        "onda": "sine",
+        "freq": [
+          800,
+          1600
+        ],
+        "dur": 0.25,
+        "vol": 0.18
+      },
+      {
+        "onda": "triangle",
+        "freq": [
+          1200,
+          2400
+        ],
+        "dur": 0.25,
+        "vol": 0.12,
+        "atraso": 0.03
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 3000
+        },
+        "dur": 0.06,
+        "vol": 0.1
+      }
+    ],
+    "tique.brasa": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "highpass",
+          "de": 2800
+        },
+        "dur": 0.025,
+        "vol": 0.2
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "highpass",
+          "de": 3400
+        },
+        "dur": 0.025,
+        "vol": 0.18,
+        "atraso": 0.05
+      }
+    ],
+    "tique.sangramento": [
+      {
+        "onda": "sine",
+        "freq": [
+          700,
+          300
+        ],
+        "dur": 0.05,
+        "vol": 0.2
+      },
+      {
+        "onda": "sine",
+        "freq": [
+          600,
+          250
+        ],
+        "dur": 0.05,
+        "vol": 0.15,
+        "atraso": 0.09
+      }
+    ],
+    "tique.veneno": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "highpass",
+          "de": 3500,
+          "ate": 2000
+        },
+        "dur": 0.12,
+        "vol": 0.15
+      }
+    ],
+    "explosao.alquimia": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "lowpass",
+          "de": 1500,
+          "ate": 150
+        },
+        "dur": 0.45,
+        "vol": 0.5,
+        "ataque": 0.01
+      },
+      {
+        "onda": "sine",
+        "freq": [
+          90,
+          35
+        ],
+        "dur": 0.4,
+        "vol": 0.5
+      }
+    ],
+    "ui.clique": [
+      {
+        "onda": "triangle",
+        "freq": 660,
+        "dur": 0.05,
+        "vol": 0.14
+      }
+    ],
+    "ui.hover_botao": [
+      {
+        "onda": "sine",
+        "freq": 1200,
+        "dur": 0.025,
+        "vol": 0.035
+      }
+    ],
+    "ui.pegar": [
+      {
+        "onda": "triangle",
+        "freq": [
+          500,
+          700
+        ],
+        "dur": 0.05,
+        "vol": 0.15
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 2200
+        },
+        "dur": 0.03,
+        "vol": 0.08
+      }
+    ],
+    "ui.cancelar": [
+      {
+        "onda": "triangle",
+        "freq": [
+          500,
+          300
+        ],
+        "dur": 0.07,
+        "vol": 0.14
+      }
+    ],
+    "ui.aba": [
+      {
+        "onda": "sine",
+        "freq": [
+          900,
+          1100
+        ],
+        "dur": 0.05,
+        "vol": 0.12
+      }
+    ],
+    "ui.painel_abrir": [
+      {
+        "onda": "triangle",
+        "freq": [
+          400,
+          800
+        ],
+        "dur": 0.1,
+        "vol": 0.15
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 2000
+        },
+        "dur": 0.05,
+        "vol": 0.06
+      }
+    ],
+    "ui.painel_fechar": [
+      {
+        "onda": "triangle",
+        "freq": [
+          800,
+          400
+        ],
+        "dur": 0.1,
+        "vol": 0.14
+      }
+    ],
+    "ui.pagina": [
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 2000,
+          "ate": 1000
+        },
+        "dur": 0.16,
+        "vol": 0.15,
+        "ataque": 0.05
+      }
+    ],
+    "ui.talento": [
+      {
+        "onda": "triangle",
+        "freq": 600,
+        "dur": 0.1,
+        "vol": 0.2
+      },
+      {
+        "onda": "triangle",
+        "freq": 900,
+        "dur": 0.1,
+        "vol": 0.2,
+        "atraso": 0.08
+      },
+      {
+        "onda": "triangle",
+        "freq": 1200,
+        "dur": 0.2,
+        "vol": 0.22,
+        "atraso": 0.16
+      }
+    ],
+    "ui.loja": [
+      {
+        "onda": "square",
+        "freq": 880,
+        "dur": 0.05,
+        "vol": 0.12
+      },
+      {
+        "onda": "ruido",
+        "filtro": {
+          "tipo": "bandpass",
+          "de": 3000
+        },
+        "dur": 0.04,
+        "vol": 0.1
+      }
+    ]
+  }
+}

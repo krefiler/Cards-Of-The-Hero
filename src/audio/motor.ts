@@ -1,7 +1,9 @@
-// Motor de som: Web Audio com síntese (estilo sfxr), sem arquivos de áudio. Camadas curtas e sobrepostas por evento.
+// Motor de som: Web Audio. Cada evento é uma lista de camadas curtas e sobrepostas: arquivos (.mp3/.ogg gerados com o
+// earshot, em public/assets/sons/) ou, onde não há arquivo (ou ele falhou ao carregar), a síntese estilo sfxr (osciladores,
+// ruído, envelopes) de data/sons_sintese.json, que serve de reserva: nenhum evento fica mudo.
 // O contexto só nasce depois do primeiro clique (`desbloquear`), como os navegadores exigem. O motor não conhece o
 // navegador: recebe uma fábrica de contexto, o que o deixa testável.
-import { INTERVALOS_DE_SOM, MAPA_DE_SONS, type CamadaDeSom, type MapaDeSons } from "./sons";
+import { INTERVALOS_DE_SOM, MAPA_DE_SONS, MAPA_DE_SINTESE, eventoVaria, type CamadaDeSom, type MapaDeSons } from "./sons";
 
 /** O pedaço da Web Audio API que o motor usa (o `AudioContext` real serve; nos testes entra um falso). */
 export interface ContextoDeSom {
@@ -36,6 +38,13 @@ const MAX_CAMADAS_VIVAS = 40;
 export const limitar01 = (v: number): number => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0));
 
 /** Aplica a variação de tom: `rnd` em [0, 1) dá um fator entre 0,95 e 1,05. */
+/** Variação do combate: altura (playbackRate) entre 0,94 e 1,06 e volume ±10%. */
+export const VARIACAO_DE_ALTURA = 0.06;
+export const VARIACAO_DE_VOLUME = 0.1;
+export function taxaDeAltura(rnd: number): number {
+  return 1 + (rnd * 2 - 1) * VARIACAO_DE_ALTURA;
+}
+
 export function variarTom(freq: number, rnd: number): number {
   return freq * (1 + (rnd * 2 - 1) * VARIACAO_DE_TOM);
 }
@@ -51,6 +60,8 @@ export class MotorDeSom {
   private ultimo = new Map<string, number>();
   private vivas = 0;
   private arquivos = new Map<string, unknown>();
+  /** Arquivos que não carregaram (o evento toca a síntese de reserva). */
+  private falhos = new Set<string>();
   /** Quantas camadas já foram iniciadas (para os testes e para depurar). */
   camadasIniciadas = 0;
 
@@ -83,16 +94,18 @@ export class MotorDeSom {
       for (const c of camadas) {
         if (!c.arquivo || this.arquivos.has(c.arquivo)) continue;
         this.arquivos.set(c.arquivo, null);
-        this.carregarArquivo(c.arquivo).then((d) => ctx.decodeAudioData!(d)).then((b) => this.arquivos.set(c.arquivo!, b)).catch(() => this.arquivos.delete(c.arquivo!));
+        this.carregarArquivo(c.arquivo).then((d) => ctx.decodeAudioData!(d)).then((b) => this.arquivos.set(c.arquivo!, b)).catch(() => this.falhos.add(c.arquivo!));
       }
     }
   }
 
   /** Toca um evento. Devolve quantas camadas começaram (0 no mudo, sem clique ainda, ou evento desconhecido). */
   tocar(evento: string): number {
-    const camadas = this.mapa[evento];
+    let camadas = this.mapa[evento];
     const ctx = this.ctx;
     if (!camadas || !ctx) return 0;
+    // Arquivo ainda não carregado (ou que falhou): a síntese equivalente toca no lugar, para o evento nunca ficar mudo.
+    if (camadas.some((c) => c.arquivo && !this.arquivos.get(c.arquivo))) camadas = MAPA_DE_SINTESE[evento] ?? camadas.filter((c) => !c.arquivo || this.arquivos.get(c.arquivo));
     const v = this.volumes();
     const volume = volumeDosEfeitos(v);
     if (volume <= 0) return 0;
@@ -100,24 +113,29 @@ export class MotorDeSom {
     const antes = this.ultimo.get(evento);
     if (antes !== undefined && agora - antes < (INTERVALOS_DE_SOM[evento] ?? INTERVALO_MIN_S)) return 0;
     this.ultimo.set(evento, agora);
+    const varia = eventoVaria(evento);
     const tom = this.sorte(); // um só tom por toque: as camadas continuam afinadas entre si
+    const forca = varia ? 1 + (this.sorte() * 2 - 1) * VARIACAO_DE_VOLUME : 1; // combate: ±10% de volume
     let n = 0;
     for (const c of camadas) {
       if (this.vivas >= MAX_CAMADAS_VIVAS) break;
-      if (this.camada(ctx, c, volume, tom, agora)) n++;
+      if (this.camada(ctx, c, volume * forca, tom, agora, varia)) n++;
     }
     return n;
   }
 
-  private camada(ctx: ContextoDeSom, c: CamadaDeSom, volume: number, tom: number, agora: number): boolean {
+  private camada(ctx: ContextoDeSom, c: CamadaDeSom, volume: number, tom: number, agora: number, varia: boolean): boolean {
     const t0 = agora + (c.atraso ?? 0);
     const dur = Math.max(0.02, c.dur ?? 0.15);
     const ganho = ctx.createGain();
     const pico = Math.max(0.0001, (c.vol ?? 0.3) * volume);
     const ataque = Math.min(dur * 0.8, Math.max(0.002, c.ataque ?? 0.004));
-    ganho.gain.setValueAtTime(0.0001, t0);
-    ganho.gain.linearRampToValueAtTime(pico, t0 + ataque);
-    ganho.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    if (c.arquivo) ganho.gain.setValueAtTime(pico, t0); // arquivo: o envelope já está no som
+    else {
+      ganho.gain.setValueAtTime(0.0001, t0);
+      ganho.gain.linearRampToValueAtTime(pico, t0 + ataque);
+      ganho.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    }
 
     let fonte: any;
     if (c.arquivo) {
@@ -125,7 +143,7 @@ export class MotorDeSom {
       if (!buffer) return false; // ainda carregando: perde só esta vez
       fonte = ctx.createBufferSource();
       fonte.buffer = buffer;
-      fonte.playbackRate.value = variarTom(1, tom);
+      fonte.playbackRate.value = varia ? taxaDeAltura(tom) : 1; // interface: sem variação
     } else if (c.onda === "ruido") {
       fonte = ctx.createBufferSource();
       fonte.buffer = this.bufferDeRuido(ctx);
@@ -155,7 +173,7 @@ export class MotorDeSom {
     this.camadasIniciadas++;
     fonte.onended = () => { this.vivas = Math.max(0, this.vivas - 1); };
     fonte.start(t0);
-    fonte.stop(t0 + (c.arquivo ? fonte.buffer.duration ?? dur : dur) + 0.05);
+    fonte.stop(t0 + (c.arquivo ? (fonte.buffer.duration ?? dur) / (fonte.playbackRate?.value || 1) : dur) + 0.05);
     return true;
   }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MotorDeSom, VOLUMES_PADRAO, variarTom, volumeDosEfeitos, type ContextoDeSom, type VolumesDoSom } from "../src/audio/motor";
-import { EVENTOS_DE_COMBATE, EVENTOS_DE_INTERFACE, MAPA_DE_SONS, TODOS_OS_EVENTOS_DE_SOM, camadasDoGolpe, sonsDoEvento } from "../src/audio/sons";
+import { eventoVaria, EVENTOS_DE_COMBATE, EVENTOS_DE_INTERFACE, MAPA_DE_SINTESE, MAPA_DE_SONS, TODOS_OS_EVENTOS_DE_SOM, camadasDoGolpe, sonsDoEvento } from "../src/audio/sons";
 import { COR_DA_FAISCA, FAISCA_MAX, FAISCA_MIN, FAISCA_MS, TIPOS_DE_DANO, desenharFaisca, particulasDaFaisca, tipoDaFonte, faiscaDoTipo } from "../src/render/faiscas";
 import { PROJETIL_DE_ACAO, RASTRO_PIXELS, VOO_PADRAO_MS, desenharProjetil, pontosDoRastro } from "../src/render/rastro";
 import { anotarGolpes, applyEvent, initialView } from "../src/ui/view";
@@ -149,8 +149,47 @@ describe("som: o motor", () => {
   it("cada camada vira uma fonte; evento desconhecido não toca", () => {
     const { m } = motor();
     m.desbloquear();
-    expect(m.tocar("estrondo")).toBe(MAPA_DE_SONS["estrondo"]!.length);
+    expect(m.tocar("estrondo")).toBe(MAPA_DE_SINTESE["estrondo"]!.length); // arquivo ainda não carregado: toca a síntese de reserva
     expect(m.tocar("nao-existe")).toBe(0);
+  });
+
+  it("todo evento tem arquivo existente e síntese de reserva; só o combate varia", async () => {
+    const { existsSync } = await import("node:fs");
+    for (const [nome, camadas] of Object.entries(MAPA_DE_SONS)) {
+      expect(MAPA_DE_SINTESE[nome], nome).toBeDefined();
+      for (const c of camadas) if (c.arquivo) expect(existsSync(`public${c.arquivo}`), c.arquivo).toBe(true);
+    }
+    expect(Object.keys(MAPA_DE_SONS)).toHaveLength(62);
+    for (const e of ["lancamento.fogo", "contato.lamina", "bloqueio.metal", "tique.brasa", "peso", "esquiva"]) expect(eventoVaria(e), e).toBe(true);
+    for (const e of Object.keys(MAPA_DE_SONS).filter((k) => k.startsWith("ui."))) expect(eventoVaria(e), e).toBe(false);
+  });
+
+  it("com o arquivo carregado, ele toca (uma camada); a altura varia no combate (0,94–1,06) e não na interface", async () => {
+    const fontes: { rate: number }[] = [];
+    const { ctx } = contextoFalso();
+    const base = ctx.createBufferSource;
+    (ctx as unknown as { createBufferSource: () => unknown }).createBufferSource = () => { const f = base() as { playbackRate: { value: number } }; fontes.push({ get rate() { return f.playbackRate.value; } } as never); return Object.assign(f, { buffer: null }); };
+    (ctx as unknown as { decodeAudioData: () => Promise<unknown> }).decodeAudioData = async () => ({ duration: 0.3 });
+    let rnd = 0;
+    const m = new MotorDeSom(() => VOLUMES_PADRAO, () => ctx, MAPA_DE_SONS, () => rnd, async () => new ArrayBuffer(8));
+    m.desbloquear();
+    await new Promise((r) => setTimeout(r, 10));
+    fontes.length = 0;
+    rnd = 0; expect(m.tocar("contato.lamina")).toBe(1);
+    expect(fontes[0]!.rate).toBeCloseTo(0.94);
+    expect(m.tocar("ui.clique")).toBe(1);
+    expect(fontes[1]!.rate).toBe(1);
+  });
+
+  it("arquivo que falha ao carregar: o evento toca a síntese de reserva", async () => {
+    const { ctx } = contextoFalso();
+    (ctx as unknown as { decodeAudioData: () => Promise<unknown> }).decodeAudioData = async () => { throw new Error("x"); };
+    for (const e of Object.keys(MAPA_DE_SONS)) {
+      const m = new MotorDeSom(() => VOLUMES_PADRAO, () => ctx, MAPA_DE_SONS, () => 0.5, async () => new ArrayBuffer(8));
+      m.desbloquear();
+      await new Promise((r) => setTimeout(r, 1));
+      expect(m.tocar(e), e).toBeGreaterThan(0);
+    }
   });
 
   it("a variação de tom fica dentro de ±5%", () => {
