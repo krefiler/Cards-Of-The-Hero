@@ -549,16 +549,16 @@ export const SHOP_REMOVE: Rect = { x: 346, y: 38, w: 128, h: 24 };
 export const SHOP_LEAVE: Rect = { x: 346, y: 70, w: 128, h: 24 };
 
 export function shopCardRect(index: number): Rect {
-  return { x: 6 + index * 67, y: 34, w: CARD_W, h: CARD_H };
+  return { x: 6 + index * 67, y: 32, w: CARD_W, h: CARD_H };
 }
 
 /** Relíquias e poções à venda: duas por linha, abaixo das cartas. */
 export function shopRelicRect(index: number): Rect {
-  return { x: 8 + (index % 2) * 236, y: 148 + Math.floor(index / 2) * 28, w: 232, h: 24 };
+  return { x: 8 + (index % 2) * 236, y: 154 + Math.floor(index / 2) * 26, w: 232, h: 22 };
 }
 
 export function shopPotionRect(index: number): Rect {
-  return { x: 8 + (index % 2) * 236, y: 188 + Math.floor(index / 2) * 28, w: 232, h: 24 };
+  return { x: 8 + (index % 2) * 236, y: 194 + Math.floor(index / 2) * 26, w: 232, h: 22 };
 }
 
 export type ShopHit =
@@ -603,15 +603,15 @@ export function characterTileRect(index: number): Rect {
   return { x: 8 + index * (SELECT_TILE + SELECT_GAP), y: SELECT_Y, w: SELECT_TILE, h: SELECT_TILE };
 }
 /** Painel de bronze à direita: nome, abas, atributos, mecânica e o baralho inicial. */
-export const SELECT_DETAIL: Rect = { x: 160, y: 54, w: 312, h: 180 };
+export const SELECT_DETAIL: Rect = { x: 160, y: 54, w: 312, h: 185 };
 /** Abas do painel (Baralho, Talentos, Feitos e o Santuário geral). */
 export function selectTabRect(i: number): Rect {
   const larguras = [58, 66, 54, 78]; // Baralho, Talentos, Feitos, Santuário: cada rótulo cabe inteiro
   const x = SELECT_DETAIL.x + 6 + larguras.slice(0, i).reduce((s, w) => s + w + 4, 0);
-  return { x, y: SELECT_DETAIL.y + 32, w: larguras[i] ?? 58, h: 13 };
+  return { x, y: SELECT_DETAIL.y + 26, w: larguras[i] ?? 58, h: 13 };
 }
 /** Caixa do baralho inicial (ou dos feitos), no pé do painel. */
-export const SELECT_DECK: Rect = { x: SELECT_DETAIL.x + 6, y: SELECT_DETAIL.y + 100, w: SELECT_DETAIL.w - 12, h: 76 };
+export const SELECT_DECK: Rect = { x: SELECT_DETAIL.x + 6, y: SELECT_DETAIL.y + 109, w: SELECT_DETAIL.w - 12, h: 70 };
 /** Seletor da aba Feitos ("Deste herói" | "Todos"), no alto da caixa; e o mesmo seletor no alto da lista completa de Feitos. */
 export function feitosSeletorRect(i: number): Rect {
   return { x: SELECT_DECK.x + 6 + i * 92, y: SELECT_DECK.y + 8, w: i === 0 ? 88 : 56, h: 13 };
@@ -626,8 +626,8 @@ export function miniCartaRect(i: number, n: number): Rect {
   return { x: SELECT_DECK.x + Math.floor((SELECT_DECK.w - total) / 2) + i * (w + gap), y: SELECT_DECK.y + 11, w, h: SELECT_DECK.h - 15 };
 }
 /** Relíquia inicial (na linha de atributos) e a linha da mecânica: passar o mouse ou tocar mostra o texto inteiro. */
-export const SELECT_RELIC: Rect = { x: SELECT_DETAIL.x + 74, y: SELECT_DETAIL.y + 47, w: 150, h: 16 };
-export const SELECT_MECANICA: Rect = { x: SELECT_DETAIL.x + 6, y: SELECT_DETAIL.y + 64, w: SELECT_DETAIL.w - 12, h: 29 };
+export const SELECT_RELIC: Rect = { x: SELECT_DETAIL.x + 74, y: SELECT_DETAIL.y + 43, w: 150, h: 16 };
+export const SELECT_MECANICA: Rect = { x: SELECT_DETAIL.x + 6, y: SELECT_DETAIL.y + 61, w: SELECT_DETAIL.w - 12, h: 39 };
 /** Botão "Jogar" (peça botao_grande) no canto de baixo à direita. */
 export const SELECT_PLAY_BUTTON: Rect = { x: 336, y: 243, w: 136, h: 22 };
 /** "Voltar" no canto de baixo à esquerda da seleção. */

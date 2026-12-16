@@ -3616,7 +3616,9 @@ export class Renderer {
     strokeRect(ctx, faixa.x, faixa.y, faixa.w, faixa.h, locked ? C.slate : C.gold);
     tituloEmFonte(ctx, nome, faixa.x + faixa.w / 2, faixa.y + 0.5, { size: 12, align: "center", color: locked ? C.mist : C.gold, maxW: faixa.w - 6 });
     const lore = locked ? "" : nomeDoHeroi(app.lore, ch.id);
-    if (lore) text(ctx, lore, P.x + 8, P.y + 23, { bold: true, color: C.snow, maxW: P.w - 16 });
+    // "Nome, título" na mesma fileira da faixa, à direita dela: não sobra nada para encostar nas abas.
+    const loreX = faixa.x + faixa.w + 8;
+    if (lore) text(ctx, lore, loreX, faixa.y + 4, { bold: true, color: C.snow, maxW: P.x + P.w - 8 - loreX });
     if (locked) {
       this.painelBloqueadoDaSelecao(ch);
       return;
@@ -3631,7 +3633,7 @@ export class Renderer {
       text(ctx, n, r.x + r.w / 2, r.y + 1.5, { align: "center", color: sel ? C.gold : C.snow, maxW: r.w - 4, shadow: false });
     });
     // Atributos: vida, energia, relíquia inicial (dica completa ao passar o mouse ou tocar) e dificuldade.
-    const ay = P.y + 48, x0 = P.x + 8;
+    const ay = P.y + 44, x0 = P.x + 8;
     this.pixelArt(["..#.#..", ".#####.", ".#####.", "..###..", "...#..."], x0, ay + 3, 1.5, C.rose);
     text(ctx, `${ch.maxHp}`, x0 + 14, ay + 1.5, { color: C.lime });
     rect(ctx, x0 + 38, ay + 1, 1, 12, C.slate);
@@ -3642,13 +3644,13 @@ export class Renderer {
     const fimDoNome = P.x + P.w - 52;
     if (relic) {
       this.relicChip({ x: x0 + 74, y: ay - 1, w: 16, h: 16 }, relic, app.hoverDica === "relic");
-      const nomeRel = wrapLines(measurer(ctx, 8, false), relic.name, fimDoNome - (x0 + 94) - 2, 2);
-      nomeRel.forEach((l, k) => text(ctx, l, x0 + 94, ay + (nomeRel.length === 1 ? 1.5 : -3 + k * 9), { color: C.snow }));
+      const nomeRel = wrapLines(measurer(ctx, 8, false), relic.name, fimDoNome - (x0 + 94) - 2, 1);
+      nomeRel.forEach((l) => text(ctx, l, x0 + 94, ay + 1.5, { color: C.snow }));
     }
     rect(ctx, fimDoNome + 2, ay + 1, 1, 12, C.slate);
     for (let d = 0; d < 3; d++) this.diamante(P.x + P.w - 38 + d * 14, ay + 7, 5, d < (ch.dificuldade ?? 1));
     // Mecânica: inteira, em até três linhas (a dica repete o texto).
-    if (ch.description) wrapLines(measurer(ctx, 8, false), ch.description, P.w - 16, 3).forEach((l, k) => text(ctx, l, P.x + 8, P.y + 65 + k * 9, { color: C.mist, shadow: false }));
+    if (ch.description) wrapLines(measurer(ctx, 8, false), ch.description, P.w - 16, 3).forEach((l, k) => text(ctx, l, P.x + 8, P.y + 62 + k * 13, { color: C.mist, shadow: false }));
     // Conteúdo da aba.
     const D = SELECT_DECK;
     rect(ctx, D.x - 1, D.y - 1, D.w + 2, D.h + 2, "#a9791f");
@@ -3667,9 +3669,9 @@ export class Renderer {
     const { ctx, app } = this;
     const P = SELECT_DETAIL;
     const D = SELECT_DECK;
-    tituloEmFonte(ctx, "BLOQUEADO", P.x + 8, P.y + 32, { size: 12, color: C.mist });
+    tituloEmFonte(ctx, "BLOQUEADO", P.x + 8, P.y + 28, { size: 12, color: C.mist });
     const why = app.content.unlocks.find((u) => u.reward.type !== "ascension" && u.reward.ids.includes(ch.id));
-    wrapLines(measurer(ctx, 8, false), why?.description ?? "", P.w - 16, 6).forEach((l, k) => text(ctx, l, P.x + 8, P.y + 52 + k * 11, { color: C.mist }));
+    wrapLines(measurer(ctx, 8, false), why?.description ?? "", P.w - 16, 6).forEach((l, k) => text(ctx, l, P.x + 8, P.y + 46 + k * 13, { color: C.mist }));
     rect(ctx, D.x, D.y + 24, D.w, D.h - 24, C.ink);
     this.cadeado(D.x + D.w / 2, D.y + 62);
   }
@@ -4320,16 +4322,17 @@ export class Renderer {
     const { ctx, app } = this;
     const w = app.content.progression.workshop[app.hoverRow];
     if (app.notice || !w) {
-      text(ctx, app.notice || "Passe o mouse sobre uma melhoria para ver os níveis e o marco que libera o próximo", W / 2, 244, { align: "center", color: C.gold, maxW: W - 12 });
+      const aviso = app.notice || "Passe o mouse sobre uma melhoria para ver os níveis e o marco que libera o próximo";
+      wrapLines(measurer(ctx, 8, false), aviso, W - 24, 2).forEach((l, k) => text(ctx, l, W / 2, 240 + k * 13, { align: "center", color: C.gold }));
       return;
     }
     const p = painelDoSantuario(app.content, app.profile, w);
     // Cabeçalho e níveis um pouco mais juntos, para o marco ficar com folga até a borda de baixo.
     text(ctx, p.titulo, W / 2, 214, { align: "center", color: C.gold, maxW: W - 12 });
-    if (p.atual) text(ctx, p.atual, W / 2, 224, { align: "center", color: C.snow, maxW: W - 12 });
+    if (p.atual) text(ctx, p.atual, W / 2, 225, { align: "center", color: C.snow, maxW: W - 12 });
     if (p.atual && p.proximo) rect(ctx, 120, 234, W - 240, 0.5, C.slate);
     if (p.proximo) text(ctx, p.proximo, W / 2, p.atual ? 236 : 224, { align: "center", color: C.mist, maxW: W - 12 });
-    text(ctx, p.criterio, W / 2, 248, { align: "center", color: C.gold, maxW: W - 12 });
+    wrapLines(measurer(ctx, 8, false), p.criterio, W - 24, 2).forEach((l, k) => text(ctx, l, W / 2, 247 + k * 12, { align: "center", color: C.gold }));
   }
 
   /** Lista das cartas do baralho, aberta na hora de escolher uma carta (reward e Herança). */
@@ -4542,16 +4545,20 @@ export class Renderer {
     tituloEmFonte(ctx, "LOJA", 6, 20, { size: 12, color: C.gold });
     text(ctx, `Ouro ${run.gold}`, 70, 24, { color: C.gold });
 
+    // Preço e atalho: nas cartas, o preço fica centrado sob a carta e o atalho num selinho no canto dela;
+    // nas relíquias e poções, o atalho vai à esquerda (antes do ícone) e o preço à direita, na linha do nome.
     const price = (r: Rect, n: number, value: number, sold: boolean, where: "below" | "row") => {
       const poor = !sold && value > run.gold;
       const color = sold ? C.mist : poor ? C.rose : C.gold;
       const label = sold ? "VENDIDO" : `${value}`;
       if (where === "below") {
         text(ctx, label, r.x + r.w / 2, r.y + r.h + 3, { align: "center", color });
-        text(ctx, `${n}`, r.x + 2, r.y + r.h + 3, { color: C.mist });
+        rect(ctx, r.x + r.w - 12, r.y + 2, 10, 11, C.ink);
+        strokeRect(ctx, r.x + r.w - 12, r.y + 2, 10, 11, C.slate);
+        text(ctx, `${n}`, r.x + r.w - 7, r.y + 3, { align: "center", color: C.snow, shadow: false });
       } else {
-        text(ctx, label, r.x + r.w - 4, r.y + 8, { align: "right", color });
-        text(ctx, `${n}`, r.x + r.w - 4, r.y - 1, { align: "right", color: C.mist, shadow: false });
+        text(ctx, `${n}`, r.x + 5, r.y + 6, { color: C.mist, shadow: false });
+        text(ctx, label, r.x + r.w - 5, r.y + 6, { align: "right", color });
       }
     };
 
@@ -4563,25 +4570,25 @@ export class Renderer {
       price(r, i + 1, item.price, item.sold, "below");
     });
 
-    text(ctx, "RELÍQUIAS", 8, 138, { color: C.mist });
+    text(ctx, "RELÍQUIAS", 8, 142, { color: C.mist });
     shop.relics.forEach((item, i) => {
       const r = shopRelicRect(i);
       const def = content.relics[item.id]!;
       const hover = app.hoverShop?.kind === "relic" && app.hoverShop.index === i;
       this.shopRow(r, hover, item.sold);
-      this.relicChip({ x: r.x + 4, y: r.y + 6, w: 12, h: 12 }, def, false);
-      text(ctx, def.name, r.x + 22, r.y + 8, { color: item.sold ? C.mist : C.snow, maxW: 134 });
+      this.relicChip({ x: r.x + 16, y: r.y + 5, w: 12, h: 12 }, def, false);
+      text(ctx, def.name, r.x + 33, r.y + 6, { color: item.sold ? C.mist : C.snow, maxW: 140 });
       price(r, shop.cards.length + i + 1, item.price, item.sold, "row");
     });
-    text(ctx, "POÇÕES", 8, 178, { color: C.mist });
+    text(ctx, "POÇÕES", 8, 182, { color: C.mist });
     shop.potions.forEach((item, i) => {
       const r = shopPotionRect(i);
       const def = content.potions[item.id]!;
       const hover = app.hoverShop?.kind === "potion" && app.hoverShop.index === i;
       const full = run.potions.length >= potionSlotsOf(content, run) && !item.sold;
       this.shopRow(r, hover, item.sold);
-      outlined(ctx, r.x + 5, r.y + 5, 10, 14, POTION_COLOR[def.target]);
-      text(ctx, def.name, r.x + 22, r.y + 8, { color: item.sold || full ? C.mist : C.snow, maxW: 134 });
+      outlined(ctx, r.x + 17, r.y + 4, 10, 14, POTION_COLOR[def.target]);
+      text(ctx, def.name, r.x + 33, r.y + 6, { color: item.sold || full ? C.mist : C.snow, maxW: 140 });
       price(r, shop.cards.length + shop.relics.length + i + 1, item.price, item.sold, "row");
     });
 
