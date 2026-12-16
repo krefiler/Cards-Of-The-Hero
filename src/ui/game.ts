@@ -8,10 +8,11 @@ import {
   DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EXHAUST_PILE, HERO, allyRect, allyPlace, alturaDoAliado, fatorDoAliado, enemyRect, enemyPlace, handIndexAt, inside, insideCircle,
   potionSlotAt, relicCombatRect, relicIndexAt, type Rect,
 } from "./layout";
+import { sonsDoEvento } from "../audio/sons";
 import { caminhosDoSprite } from "../render/catalogo";
 import { KEYWORD_NAMES, intentInfo, semMarcas, statusName, statusNameEm, statusDescEm, textoDaCartaComMarcas } from "./text";
 import {
-  applyEvent, finishBatch, initialView, snapView, type Fx, type Temporizacao, type View,
+  anotarGolpes, applyEvent, finishBatch, initialView, snapView, type Fx, type Temporizacao, type View,
 } from "./view";
 
 export interface FxEntry { seq: number; t: number; fx: Fx }
@@ -186,6 +187,7 @@ export class Game {
     this.mira = -1;
     this.ultimoAlvo = -1;
     this.result = null;
+    this.faseDoChefe = 0;
     this.wait = 0;
     this.autoFimMs = 0;
     this.autoFimCancelado = false;
@@ -197,6 +199,11 @@ export class Game {
   }
 
   // ---------- Animação ----------
+
+  /** O chefe entrou numa fase nova (evento "phase"): a música fica mais intensa. */
+  faseDoChefe = 0;
+  /** Recebe os sons da interface e dos eventos do combate (o app liga isto ao motor de som). */
+  onSom?: (evento: string) => void;
 
   /** Tempo que ainda falta de parada (hit-stop): o relógio do combate e das animações fica parado. */
   private paradoMs = 0;
@@ -225,6 +232,8 @@ export class Game {
       const step = item.kind === "event"
         ? applyEvent(this.view, item.ev, this.content, this.tempo)
         : finishBatch(this.view);
+      if (item.kind === "event" && item.ev.type === "phase") this.faseDoChefe = Math.max(this.faseDoChefe, 2);
+      if (item.kind === "event" && this.onSom) for (const som of sonsDoEvento(item.ev, this.content, { view: this.view, personagem: this.opts.character })) this.onSom(som);
       for (const fx of step.fx) this.fx.push({ seq: ++this.seq, t: this.time, fx });
       this.wait += step.delay;
     }
@@ -239,6 +248,7 @@ export class Game {
   }
 
   private enqueue(events: CombatEvent[]): void {
+    anotarGolpes(events); // salvas e golpe que mata: o peso do impacto de cada acerto
     for (const ev of events) this.pending.push({ kind: "event", ev });
     this.pending.push({ kind: "batchEnd" });
     this.playing = true;
@@ -263,11 +273,13 @@ export class Game {
       this.enqueue(result.events);
     } catch (e) {
       if (!(e instanceof EngineError)) throw e;
-      // Ação recusada pelo motor (energia, alvo...): a tela só ignora.
+      // Ação recusada pelo motor (energia, alvo...): a tela só ignora (e avisa com um som se era uma carta).
+      if (action.type === "playCard") this.onSom?.("ui.energia");
     }
   }
 
   endTurn(): void {
+    if (!this.busy && this.state.phase === "player") this.onSom?.("ui.fim_turno");
     this.dispatch({ type: "endTurn" });
   }
 
@@ -292,6 +304,7 @@ export class Game {
 
   /** Entra no modo de mirar: destaca o último inimigo mirado (se vivo) ou o primeiro vivo. */
   private iniciarMira(): void {
+    this.onSom?.("ui.pegar"); // a carta é pega e fica esperando o alvo
     if (this.miraEmAliados) {
       this.mira = this.state.allies.length > 0 ? 0 : -1;
       return;
@@ -317,6 +330,7 @@ export class Game {
   }
 
   private cancelarMira(): void {
+    if (this.selected !== null || this.selectedPotion !== null) this.onSom?.("ui.cancelar");
     this.selected = null;
     this.selectedPotion = null;
     this.mira = -1;
@@ -425,12 +439,19 @@ export class Game {
     return achado;
   }
 
+  /** Borda esquerda do inimigo vivo mais à esquerda (limita o campo dos aliados). */
+  esqDosInimigos(): number | undefined {
+    const xs = this.state.enemies.map((e, i) => (e.hp > 0 ? this.areaDoInimigo(i).x : Infinity));
+    const m = Math.min(...xs);
+    return Number.isFinite(m) ? m : undefined;
+  }
+
   private allyAt(x: number, y: number): number {
     const n = this.state.allies.length;
     let achado = -1;
     this.state.allies.forEach((a, i) => {
-      if (a.hp <= 0 || !inside(allyRect(i, n, alturaDoAliado(a.defId, fatorDoAliado(a.stage, a.noGrowth))), x, y)) return;
-      if (achado < 0 || allyPlace(i, n).feet >= allyPlace(achado, n).feet) achado = i;
+      if (a.hp <= 0 || !inside(allyRect(i, n, alturaDoAliado(a.defId, fatorDoAliado(a.stage, a.noGrowth)), this.esqDosInimigos()), x, y)) return;
+      if (achado < 0 || allyPlace(i, n, this.esqDosInimigos()).feet >= allyPlace(achado, n, this.esqDosInimigos()).feet) achado = i;
     });
     return achado;
   }
@@ -481,7 +502,9 @@ export class Game {
 
   pointerMove(x: number, y: number): void {
     this.mouse = { x, y };
+    const antes = this.hoverCard;
     this.hoverCard = this.busy ? -1 : handIndexAt(this.view.hand.length, x, y, this.hoverCard);
+    if (this.hoverCard >= 0 && this.hoverCard !== antes) this.onSom?.("ui.hover");
     this.hoverEnemy = this.enemyAt(x, y);
     if (this.mirando && !this.miraEmAliados && this.hoverEnemy >= 0) this.mira = this.hoverEnemy;
     if (this.mirando && this.miraEmAliados) {

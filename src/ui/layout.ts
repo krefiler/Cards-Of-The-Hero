@@ -165,8 +165,13 @@ export const ALLY_FORMA_ESCALA = 2.5;
 export const ALLY_ALTURA_FORMA = 56;
 export const ALLY_ZONA = { x0: 112, x1: 198 };
 export const ALLY_PASSO_MAX = 40;
-/** (Antigo) a partir de quantos aliados o campo aperta; hoje o espaçamento se ajusta sozinho. */
+/** A partir de quantos aliados o campo passa para duas fileiras (a de trás deslocada meio passo) e a escala encolhe. */
 export const ALLY_CAMPO_NORMAL = 5;
+/** Com 5 ou mais aliados a zona vai até 58% da largura da tela, deixando ao menos 120 px (60 unidades) livres antes do inimigo mais à esquerda. */
+export const ALLY_ZONA_PCT = 0.58;
+export const ALLY_FOLGA_INIMIGO = 60;
+/** Escala do sprite (e dos efeitos presos a ele) por quantidade de aliados: até 4 = 1,0; 5-6 = 0,85; 7 ou mais = 0,75. */
+export const fatorDoCampo = (total: number): number => (total >= 7 ? 0.75 : total >= ALLY_CAMPO_NORMAL ? 0.85 : 1);
 
 /** Tamanho do aliado do Guardião por estágio de crescimento (0 a 3; o Adulto, estágio 3, mantém os 120%). Os aliados que não crescem ficam em 100%. */
 export const FATOR_DE_CRESCIMENTO = [1, 1.1, 1.2, 1.2] as const;
@@ -180,24 +185,44 @@ export const alturaDoAliado = (defId: string | undefined, fator = 1): number => 
 
 export type AllyPlace = Lugar;
 
-/** A escala é a mesma do herói (1 na frente, 0,9 atrás), em fator relativo à `ESCALA_BASE`. */
-export function allyPlace(index: number, total: number): AllyPlace {
+/**
+ * A escala é a mesma do herói (1 na frente, 0,9 atrás), em fator relativo à `ESCALA_BASE`, vezes `fatorDoCampo`. Até 4 aliados: uma linha
+ * espaçada por igual. De 5 em diante: duas fileiras que alternam ao invocar (1º na frente, 2º atrás...), a de trás deslocada meio passo para
+ * aparecer entre os da frente. `esq`: borda esquerda do inimigo mais à esquerda (limita a zona, com a folga de 120 px).
+ */
+export function allyPlace(index: number, total: number, esq?: number): AllyPlace {
   const frente = index % 2 === 0;
-  const passo = total <= 1 ? 0 : Math.min(ALLY_PASSO_MAX, (ALLY_ZONA.x1 - ALLY_ZONA.x0) / (total - 1));
+  const campo = fatorDoCampo(total);
+  if (total < ALLY_CAMPO_NORMAL) {
+    const passo = total <= 1 ? 0 : Math.min(ALLY_PASSO_MAX, (ALLY_ZONA.x1 - ALLY_ZONA.x0) / (total - 1));
+    return { cx: ALLY_ZONA.x0 + index * passo, feet: frente ? CHAO_Y : CHAO_Y - PROFUNDIDADE, escala: frente ? 1 : ESCALA_TRAS, fileira: frente ? "frente" : "tras" };
+  }
+  const nFrente = Math.ceil(total / 2), nTras = Math.floor(total / 2);
+  const x1 = Math.min(W * ALLY_ZONA_PCT, esq === undefined ? Infinity : esq - ALLY_FOLGA_INIMIGO) - 18 * campo; // centro mais à direita
+  const vao = nFrente - 1 + (nTras === nFrente ? 0.5 : 0); // em passos
+  const passo = Math.min(ALLY_PASSO_MAX, Math.max(8, (x1 - ALLY_ZONA.x0) / vao));
+  const k = Math.floor(index / 2);
   return {
-    cx: ALLY_ZONA.x0 + index * passo,
+    cx: ALLY_ZONA.x0 + (frente ? k : k + 0.5) * passo,
     feet: frente ? CHAO_Y : CHAO_Y - PROFUNDIDADE,
-    escala: frente ? 1 : ESCALA_TRAS,
+    escala: (frente ? 1 : ESCALA_TRAS) * campo,
     fileira: frente ? "frente" : "tras",
   };
+}
+
+/** A distância (em unidades) entre dois aliados da mesma fileira no campo de `total` aliados: o espaço de cada selo. */
+export function passoDosAliados(total: number, esq?: number): number {
+  if (total < 2) return ALLY_PASSO_MAX;
+  const a = allyPlace(0, total, esq), b = allyPlace(total >= ALLY_CAMPO_NORMAL ? 2 : 1, total, esq);
+  return Math.abs(b.cx - a.cx);
 }
 
 /**
  * Área do aliado `index` (de `total`): do alto do corpo até o chão. `altura` é a do desenho (pixels da arte; veja `alturaDoAliado`).
  * Serve para o mouse, a mira e as setas de intenção.
  */
-export function allyRect(index: number, total = index + 1, altura = ALLY_ALTURA_FORMA): Rect {
-  const p = allyPlace(index, total);
+export function allyRect(index: number, total = index + 1, altura = ALLY_ALTURA_FORMA, esq?: number): Rect {
+  const p = allyPlace(index, total, esq);
   const h = Math.round((altura * ESCALA_BASE * p.escala) / UNIT);
   const w = Math.round(h * 0.55);
   return { x: Math.round(p.cx - w / 2), y: p.feet - h, w, h };
@@ -640,6 +665,23 @@ export const OPCOES_COMBAT_BUTTON: Rect = { x: 458, y: 2, w: 18, h: 16 };
 export const TELA_CHEIA_BUTTON: Rect = { x: 436, y: 2, w: 18, h: 16 };
 /** Linhas da tela de Opções (as mesmas das listas de desbloqueios e do Santuário do Herói). */
 export const OPCOES_LINHAS = 5;
+
+/** Bloco de som da tela de Opções: Mudo e três volumes (geral, efeitos, música), em linhas baixas logo abaixo das de ligar e desligar. */
+export const OPC_SOM_LINHAS = 4;
+export const OPC_SOM_H = 15;
+export function opcSomRect(linhas: number, i: number): Rect {
+  return { x: 16, y: 24 + linhas * 27 + 3 + i * (OPC_SOM_H + 2), w: 448, h: OPC_SOM_H };
+}
+/** A barra de volume de uma linha do bloco de som. */
+export function opcSomBarra(linhas: number, i: number): Rect {
+  const r = opcSomRect(linhas, i);
+  return { x: r.x + 200, y: r.y + 4, w: 150, h: 7 };
+}
+/** Que linha do bloco de som está sob (x, y), ou -1. */
+export function opcSomAt(linhas: number, x: number, y: number): number {
+  for (let i = 0; i < OPC_SOM_LINHAS; i++) if (inside(opcSomRect(linhas, i), x, y)) return i;
+  return -1;
+}
 
 /** Botão "Voltar" no canto de cima (escolha de personagem e desbloqueios). */
 export const BACK_BUTTON: Rect = { x: 392, y: 4, w: 84, h: 14 };

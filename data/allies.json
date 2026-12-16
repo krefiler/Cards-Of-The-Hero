@@ -4,6 +4,7 @@
     "name": "Cogumelo Aliado",
     "maxHp": 8,
     "attack": 3,
+    "tipoDano": "natureza",
     "cor": "#e8863a",
     "description": "Um cogumelo bravo: sem especial."
   },
@@ -12,6 +13,7 @@
     "name": "Guardião de Musgo",
     "maxHp": 14,
     "attack": 1,
+    "tipoDano": "contundente",
     "taunt": true,
     "cor": "#4f9a3f",
     "description": "Provocação: os ataques inimigos de alvo único vão nele."
@@ -21,6 +23,7 @@
     "name": "Raiz Espinhosa",
     "maxHp": 6,
     "attack": 4,
+    "tipoDano": "perfurante",
     "thorns": 2,
     "cor": "#9aa32e",
     "description": "Espinhos 2: quem a atacar leva 2 de dano."
@@ -30,6 +33,7 @@
     "name": "Esqueleto",
     "maxHp": 14,
     "attack": 5,
+    "tipoDano": "lamina",
     "cor": "#c9d6c0",
     "description": "Frágil e descartável: sem especial.",
     "noGrowth": true
@@ -39,6 +43,7 @@
     "name": "Cavaleiro Ossudo",
     "maxHp": 24,
     "attack": 8,
+    "tipoDano": "lamina",
     "cor": "#7a4fb0",
     "description": "Um morto-vivo resistente: sem especial.",
     "noGrowth": true
@@ -48,6 +53,7 @@
     "name": "Espírito do Véu",
     "maxHp": 4,
     "attack": 5,
+    "tipoDano": "sombra",
     "noGrowth": true,
     "ignoresBlock": true,
     "temporary": 3,

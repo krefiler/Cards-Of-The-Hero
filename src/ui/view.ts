@@ -3,8 +3,10 @@
 import { volatilAtivo } from "./lua";
 import { statusNameEm } from "./text";
 import { SPRITES_INIMIGOS } from "../render/catalogo";
+import { tipoDaFonte } from "../render/faiscas";
+import { pesoDoGolpe, type PesoDoGolpe } from "../render/impacto";
 import {
-  NOMES_DAS_FASES, STATUSES, keepsBlockAmong, type CardInstance, type CombatEvent, type CombatState, type Content, type EntityRef, type FonteDeDano, type Statuses,
+  NOMES_DAS_FASES, STATUSES, keepsBlockAmong, type CardInstance, type CombatEvent, type CombatState, type Content, type EntityRef, type FonteDeDano, type Statuses, type TipoDano,
 } from "../engine";
 
 export interface ViewEntity {
@@ -86,15 +88,17 @@ export type Fx =
   | { type: "float"; target: FxTarget; text: string; color: FxColor; fonte?: FonteDeDano }
   /** A carta da mão treme: no fim do turno ela vai causar o efeito dela. */
   | { type: "cartaPisca"; uid: number }
+  /** Faísca de impacto no alvo (reação elemental): partículas na cor do tipo. */
+  | { type: "faisca"; target: FxTarget; tipo: TipoDano; reacao?: string }
   /** `propria`: perda de vida que a carta cobra (Sangue, veneno): não interrompe o gesto de habilidade do herói com a animação de dano. */
-  | { type: "shake"; target: FxTarget; propria?: true }
+  | { type: "shake"; target: FxTarget; propria?: true; peso?: PesoDoGolpe; fonte?: FonteDeDano; dano?: number; tipo?: TipoDano }
   /** `intencao`: o tipo da ação (ataque, buff...), para escolher o gesto do sprite. */
-  | { type: "lunge"; enemy: number; intencao?: "attack" | "defend" | "buff" | "debuff"; acao?: string }
+  | { type: "lunge"; enemy: number; intencao?: "attack" | "defend" | "buff" | "debuff"; acao?: string; tipoDano?: TipoDano }
   /** O aliado `uid` avança sobre os inimigos para atacar. */
-  | { type: "allyLunge"; uid: number }
+  | { type: "allyLunge"; uid: number; tipoDano?: TipoDano }
   /** O aliado morreu: some em fade no lugar `index` em que estava. */
   | { type: "allyGone"; ally: ViewAlly; index: number }
-  | { type: "cardPlay"; card: CardInstance; /** Inimigo alvo (se a carta tem um só). */ target?: number; /** O Volátil estava ativo na hora da jogada. */ volatil?: true; /** A Fúria que o herói tinha ao jogar (para o corte de Fúria). */ furia?: number; /** A Mira que o herói tinha ao jogar (o ataque a gasta: a flecha vai carregada). */ mira?: number }
+  | { type: "cardPlay"; card: CardInstance; tipoDano?: TipoDano; /** Inimigo alvo (se a carta tem um só). */ target?: number; /** O Volátil estava ativo na hora da jogada. */ volatil?: true; /** A Fúria que o herói tinha ao jogar (para o corte de Fúria). */ furia?: number; /** A Mira que o herói tinha ao jogar (o ataque a gasta: a flecha vai carregada). */ mira?: number }
   /** Um efeito visual do herói sobre os inimigos vivos (a Detonação). */
   | { type: "efeitoSobreInimigos"; nome: string; alvos: number[] }
   /** Um efeito visual do herói no lugar `index` da fila de aliados (os ossos que se erguem, a explosão do sacrifício). */
@@ -211,6 +215,47 @@ export interface Temporizacao {
   voosMs?: Record<string, number>;
 }
 
+/** O que se sabe de um golpe olhando o lote de eventos inteiro: parte de uma salva, ou o golpe que mata. */
+export interface InfoDoGolpe { parcial: boolean; total: number; mata: boolean }
+const golpesDoLote = new WeakMap<object, InfoDoGolpe>();
+
+/**
+ * Anota os eventos de dano do lote: acertos seguidos no mesmo alvo formam uma salva (cada acerto é leve; o último pesa o
+ * total), e o dano seguido de uma morte do mesmo alvo é o golpe que mata.
+ */
+export function anotarGolpes(events: readonly CombatEvent[]): void {
+  for (let i = 0; i < events.length; i++) {
+    const ev = events[i]!;
+    if (ev.type !== "damage") continue;
+    let fim = i;
+    let total = ev.hpLost;
+    while (events[fim + 1]?.type === "damage" && (events[fim + 1] as { target: unknown }).target === ev.target && !ev.fonte) {
+      fim++;
+      total += (events[fim] as { hpLost: number }).hpLost;
+    }
+    const depois = events.slice(fim + 1, fim + 4).some((e) => e.type === "death" && e.target === ev.target);
+    for (let j = i; j <= fim; j++) {
+      const ultimo = j === fim;
+      golpesDoLote.set(events[j]!, { parcial: !ultimo, total: ultimo ? total : (events[j] as { hpLost: number }).hpLost, mata: ultimo && depois });
+    }
+    i = fim;
+  }
+}
+
+/** O tipoDano do ataque do aliado `uid`. */
+export function tipoDoAliado(view: View, content: Content, uid: number): TipoDano | undefined {
+  const a = view.allies.find((x) => x.uid === uid);
+  return a ? content.allies[a.defId]?.tipoDano : undefined;
+}
+
+function pesoDoEvento(view: View, ev: CombatEvent, alvo: FxTarget, dano: number): PesoDoGolpe {
+  const info = golpesDoLote.get(ev);
+  const vida = typeof alvo === "object" ? (view.allies.find((a) => a.uid === alvo.ally)?.maxHp ?? 0) : entity(view, alvo).maxHp;
+  if (!info) return pesoDoGolpe(dano, vida, false);
+  if (info.parcial) return "leve";
+  return pesoDoGolpe(info.total, vida, info.mata);
+}
+
 export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo: Temporizacao | null = null): Step {
   switch (ev.type) {
     case "combatStart":
@@ -253,7 +298,7 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
           ? Math.max(220, tempo.impactoMs + (tempo.voosMs?.[content.cards[ev.card.id]!.efeito ?? ""] ?? 0))
           : 220,
         fx: [{
-          type: "cardPlay", card: ev.card, ...(ev.targetIndex !== undefined ? { target: ev.targetIndex } : {}),
+          type: "cardPlay", card: ev.card, ...(content.cards[ev.card.id]?.tipoDano ? { tipoDano: content.cards[ev.card.id]!.tipoDano! } : {}), ...(ev.targetIndex !== undefined ? { target: ev.targetIndex } : {}),
           // Pó de Faísca e afins: o "Volátil:" já vale quando a carta é jogada? (a Instabilidade desta carta ainda não entrou)
           ...(volatilAtivo(view.instabilidade) ? { volatil: true } : {}),
           ...((view.player.statuses["furia"] ?? 0) > 0 ? { furia: view.player.statuses["furia"]! } : {}),
@@ -278,7 +323,7 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
         { type: "float", target: ev.target, ...textoDoDano(ev.hpLost > 0 ? `-${ev.hpLost}` : "0", ev.target, ev.fonte), color: "damage" },
       ];
       if (ev.armored) fx.push({ type: "float", target: ev.target, text: `ARMADURA -${ev.armored}`, color: "block" });
-      if (ev.hpLost > 0) fx.push({ type: "shake", target: ev.target });
+      if (ev.hpLost > 0) fx.push({ type: "shake", target: ev.target, peso: pesoDoEvento(view, ev, ev.target, ev.hpLost), dano: ev.hpLost, ...(ev.fonte ? { fonte: ev.fonte, tipo: tipoDaFonte(ev.fonte.id) } : {}) });
       return { delay: 260, fx };
     }
 
@@ -289,7 +334,7 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
         fx: [
           ...(ev.sangramento && ev.target !== "player" ? [{ type: "efeitoSobreInimigos" as const, nome: "sangue", alvos: [ev.target] }] : []),
           { type: "float", target: ev.target, ...textoDoDano(`-${ev.amount}`, ev.target, ev.fonte), color: "poison" },
-          { type: "shake", target: ev.target, propria: true },
+          { type: "shake", target: ev.target, propria: true, peso: pesoDoEvento(view, ev, ev.target, ev.amount), dano: ev.amount, tipo: tipoDaFonte(ev.fonte?.id, ev.sangramento), ...(ev.fonte ? { fonte: ev.fonte } : {}) },
         ],
       };
     }
@@ -359,6 +404,7 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
         delay: 520,
         fx: [
           { type: "banner", text: `${ev.name}!` },
+          { type: "faisca", target: ev.target, tipo: ev.id === "estilhaco" ? "gelo" : ev.id === "explosao" ? "raio" : "fogo", reacao: ev.id },
           // A reação cai sobre o alvo (a que acerta todos, em cada inimigo vivo); só existe na biblioteca da Maga.
           { type: "efeitoSobreInimigos", nome: `reacao_${ev.id}`, alvos: content.reactions[ev.id]?.target === "allEnemies" ? view.enemies.flatMap((e, i) => (e.dead ? [] : [i])) : typeof ev.target === "number" ? [ev.target] : [] },
         ],
@@ -469,7 +515,7 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
     }
 
     case "allyAttack":
-      return { delay: 320, fx: [{ type: "allyLunge", uid: ev.uid }] };
+      return { delay: 320, fx: [{ type: "allyLunge", uid: ev.uid, ...(tipoDoAliado(view, content, ev.uid) ? { tipoDano: tipoDoAliado(view, content, ev.uid)! } : {}) }] };
 
     case "allyDamage": {
       const a = view.allies.find((x) => x.uid === ev.uid);
@@ -478,7 +524,7 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
         delay: 260,
         fx: [
           { type: "float", target: { ally: ev.uid }, text: ev.hpLost > 0 ? `-${ev.hpLost}` : "0", color: "damage" },
-          ...(ev.hpLost > 0 ? [{ type: "shake" as const, target: { ally: ev.uid } }] : []),
+          ...(ev.hpLost > 0 ? [{ type: "shake" as const, target: { ally: ev.uid }, peso: pesoDoEvento(view, ev, { ally: ev.uid }, ev.hpLost), dano: ev.hpLost }] : []),
         ],
       };
     }
@@ -527,8 +573,9 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
       const e = view.enemies[ev.enemy]!;
       if (!keepsBlockAmong(e.statuses)) e.block = 0; // o bloqueio some no começo do turno do inimigo
       e.intentHidden = true;
-      const intencao = content.enemies[e.defId]?.actions.find((a) => a.id === ev.action)?.intent;
-      return { delay: SPRITES_INIMIGOS[e.defId]?.esperaMs?.[ev.action] ?? 480, fx: [{ type: "lunge", enemy: ev.enemy, intencao, acao: ev.action }] };
+      const acao = content.enemies[e.defId]?.actions.find((a) => a.id === ev.action);
+      const intencao = acao?.intent;
+      return { delay: SPRITES_INIMIGOS[e.defId]?.esperaMs?.[ev.action] ?? 480, fx: [{ type: "lunge", enemy: ev.enemy, intencao, acao: ev.action, ...(acao?.tipoDano ? { tipoDano: acao.tipoDano } : {}) }] };
     }
 
     case "combatEnd":

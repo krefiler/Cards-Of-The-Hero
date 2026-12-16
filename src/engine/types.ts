@@ -164,6 +164,8 @@ export interface CardUpgrade {
 
 export interface CardDef {
   id: string;
+  /** Como o golpe fere (som e faísca); as cartas de dano têm sempre. */
+  tipoDano?: TipoDano;
   name: string;
   /**
    * Poder: efeito que dura a luta toda; depois de jogada a carta sai do jogo até a luta acabar.
@@ -198,7 +200,12 @@ export interface CardDef {
   animacao?: "ataque" | "estocada" | "defesa" | "buff" | "habilidade" | "investida" | "dimensional";
 }
 
+/** O jeito de o golpe ferir (escolhe o som, a faísca e a cor): o dado `tipoDano` das cartas, das ações de inimigos e dos aliados. */
+export const TIPOS_DANO = ["lamina", "contundente", "perfurante", "fogo", "gelo", "raio", "natureza", "sombra", "sangue", "alquimia", "arcano", "veneno", "mordida"] as const;
+export type TipoDano = (typeof TIPOS_DANO)[number];
+
 export interface EnemyActionDef {
+  tipoDano?: TipoDano;
   id: string;
   intent: "attack" | "defend" | "buff" | "debuff";
   /** Em ações de inimigo: `damage` atinge o jogador e `block` protege o próprio inimigo. */
@@ -234,6 +241,7 @@ export interface EnemyDef {
 
 /** Tipo de aliado (Sistema de Aliados): só dados. */
 export interface AllyDef {
+  tipoDano?: TipoDano;
   id: string;
   name: string;
   maxHp: number;

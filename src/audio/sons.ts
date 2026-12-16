@@ -1,0 +1,102 @@
+// Que som toca em cada evento do jogo. A escolha é feita aqui (funções puras, testáveis) e o som em si vem do
+// mapa de dados `data/sons.json`: trocar uma camada por um arquivo .ogg não mexe no código.
+import { TIPOS_DANO, type CombatEvent, type Content, type TipoDano } from "../engine";
+import type { PesoDoGolpe } from "../render/impacto";
+import mapaDeSons from "../../data/sons.json";
+
+export interface FiltroDeCamada { tipo: "lowpass" | "highpass" | "bandpass"; de: number; ate?: number; q?: number }
+export interface CamadaDeSom {
+  onda?: "square" | "sawtooth" | "triangle" | "sine" | "ruido";
+  /** Frequência em Hz; `[de, ate]` desliza de uma à outra durante a camada. */
+  freq?: number | [number, number];
+  dur?: number;
+  vol?: number;
+  ataque?: number;
+  atraso?: number;
+  filtro?: FiltroDeCamada;
+  /** Camada de arquivo (.ogg) no lugar da síntese. */
+  arquivo?: string;
+}
+export type MapaDeSons = Record<string, CamadaDeSom[]>;
+
+export const MAPA_DE_SONS: MapaDeSons = (mapaDeSons as unknown as { eventos: MapaDeSons }).eventos;
+/** Intervalo mínimo (s) entre dois toques de certos eventos (o hover não repete mais de uma vez a cada 100 ms). */
+export const INTERVALOS_DE_SOM: Record<string, number> = (mapaDeSons as unknown as { intervalos?: Record<string, number> }).intervalos ?? {};
+
+/** Por tipo de dano: o som de quando o golpe sai (`lancamento.*`) e o de quando acerta (`contato.*`). */
+export const EVENTOS_POR_TIPO: readonly string[] = TIPOS_DANO.flatMap((t) => [`lancamento.${t}`, `contato.${t}`]);
+/** Eventos do combate (peso e estrondo por faixa de dano, status, reações, cura, escudos, esquiva). */
+export const EVENTOS_DE_COMBATE = [
+  ...EVENTOS_POR_TIPO, "peso", "estrondo", "explosao.alquimia",
+  "brasa", "gelo", "choque", "sublimacao", "reacao", "cura", "esquiva",
+  "bloqueio.metal", "bloqueio.folhas", "bloqueio.arcano", "tique.brasa", "tique.sangramento", "tique.veneno",
+];
+/** Eventos da interface. */
+export const EVENTOS_DE_INTERFACE = [
+  "ui.hover", "ui.jogar", "ui.comprar", "ui.embaralhar", "ui.energia", "ui.fim_turno", "ui.ouro", "ui.vitoria", "ui.derrota", "ui.nivel",
+  "ui.clique", "ui.hover_botao", "ui.pegar", "ui.cancelar", "ui.aba", "ui.painel_abrir", "ui.painel_fechar", "ui.pagina", "ui.talento", "ui.loja",
+];
+export const TODOS_OS_EVENTOS_DE_SOM: readonly string[] = [...EVENTOS_DE_COMBATE, ...EVENTOS_DE_INTERFACE];
+
+/** O som do escudo conforme o herói: metal (Guerreiro, Assassino), folhas (Guardião, Elfa) ou arcano (os demais). */
+export function bloqueioDoHeroi(personagem: string | undefined): string {
+  if (personagem === "guerreiro" || personagem === "assassino") return "bloqueio.metal";
+  if (personagem === "guardiao" || personagem === "elfa") return "bloqueio.folhas";
+  return "bloqueio.arcano";
+}
+
+/**
+ * As camadas sonoras de um golpe que acertou: o contato do tipo (tinido, pancada, estalo...), o baque grave do médio
+ * para cima e o estrondo só do enorme. (O lançamento toca antes, quando o golpe sai.)
+ */
+export function camadasDoGolpe(peso: PesoDoGolpe, tipo: TipoDano): string[] {
+  const camadas = [`contato.${tipo}`];
+  if (peso !== "leve") camadas.push("peso");
+  if (peso === "enorme") camadas.push("estrondo");
+  return camadas;
+}
+
+/** O que o som precisa saber da tela agora. */
+export interface ContextoDoSom {
+  view?: { enemies: { defId: string }[]; allies: { uid: number; defId: string }[] };
+  personagem?: string;
+}
+
+/** Sons de um evento do combate (os golpes que acertam vêm do efeito de tremor, que sabe o peso e o tipo). */
+export function sonsDoEvento(ev: CombatEvent, content: Content, ctx: ContextoDoSom = {}): string[] {
+  switch (ev.type) {
+    case "cardPlayed": {
+      const t = content.cards[ev.card.id]?.tipoDano;
+      return t ? ["ui.jogar", `lancamento.${t}`] : ["ui.jogar"];
+    }
+    case "enemyAction": {
+      const defId = ctx.view?.enemies[ev.enemy]?.defId;
+      const acao = defId ? content.enemies[defId]?.actions.find((a) => a.id === ev.action) : undefined;
+      return acao?.intent === "attack" && acao.tipoDano ? [`lancamento.${acao.tipoDano}`] : [];
+    }
+    case "allyAttack": {
+      const defId = ctx.view?.allies.find((a) => a.uid === ev.uid)?.defId;
+      const t = defId ? content.allies[defId]?.tipoDano : undefined;
+      return t ? [`lancamento.${t}`] : [];
+    }
+    case "draw": return ["ui.comprar"];
+    case "shuffle": return ["ui.embaralhar"];
+    case "block": return ev.amount > 0 ? [ev.target === "player" ? bloqueioDoHeroi(ctx.personagem) : "bloqueio.metal"] : [];
+    case "heal": return ev.amount > 0 ? ["cura"] : [];
+    case "dodge": return ["esquiva"];
+    case "status":
+      if (ev.amount <= 0) return [];
+      return ev.status === "burn" ? ["brasa"] : ev.status === "chill" || ev.status === "frozen" ? ["gelo"] : ev.status === "shock" ? ["choque"] : [];
+    case "reaction": return ["reacao"];
+    case "detonation": return ["explosao.alquimia"];
+    case "death": return ev.sublimacao ? ["sublimacao"] : [];
+    case "gold": return ev.amount > 0 ? ["ui.ouro"] : [];
+    // (o fim da luta tem a vinheta de música: o "ui.vitoria" e o "ui.derrota" ficam no mapa para quem quiser tocá-los)
+    default: return [];
+  }
+}
+
+/** O som de um tique de dano ao longo do tempo (Brasa, Sangramento, Veneno): curto; sem som próprio, o contato do tipo. */
+export function somDoTique(tipo: TipoDano): string {
+  return tipo === "fogo" ? "tique.brasa" : tipo === "sangue" ? "tique.sangramento" : tipo === "veneno" ? "tique.veneno" : `contato.${tipo}`;
+}

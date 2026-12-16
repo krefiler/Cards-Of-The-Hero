@@ -7,6 +7,7 @@
       {
         "id": "golpe",
         "intent": "attack",
+        "tipoDano": "contundente",
         "effects": [
           {
             "type": "damage",
@@ -17,6 +18,7 @@
       {
         "id": "golpe-viscoso",
         "intent": "attack",
+        "tipoDano": "contundente",
         "effects": [
           {
             "type": "damage",
@@ -46,6 +48,7 @@
       {
         "id": "golpe",
         "intent": "attack",
+        "tipoDano": "lamina",
         "effects": [
           {
             "type": "damage",
@@ -81,6 +84,7 @@
       {
         "id": "golpe",
         "intent": "attack",
+        "tipoDano": "lamina",
         "effects": [
           {
             "type": "damage",
@@ -116,6 +120,7 @@
       {
         "id": "mordida",
         "intent": "attack",
+        "tipoDano": "mordida",
         "effects": [
           {
             "type": "damage",
@@ -144,6 +149,7 @@
       {
         "id": "golpe",
         "intent": "attack",
+        "tipoDano": "lamina",
         "effects": [
           {
             "type": "damage",
@@ -166,6 +172,7 @@
       {
         "id": "golpe-forte",
         "intent": "attack",
+        "tipoDano": "lamina",
         "effects": [
           {
             "type": "damage",
@@ -203,6 +210,7 @@
       {
         "id": "golpe",
         "intent": "attack",
+        "tipoDano": "lamina",
         "effects": [
           {
             "type": "damage",
@@ -229,6 +237,7 @@
       {
         "id": "pancada",
         "intent": "attack",
+        "tipoDano": "contundente",
         "effects": [
           {
             "type": "damage",
@@ -276,6 +285,7 @@
       {
         "id": "golpe",
         "intent": "attack",
+        "tipoDano": "lamina",
         "effects": [
           {
             "type": "damage",
@@ -286,6 +296,7 @@
       {
         "id": "golpe-duplo",
         "intent": "attack",
+        "tipoDano": "lamina",
         "effects": [
           {
             "type": "damage",
@@ -312,6 +323,7 @@
       {
         "id": "golpe-brutal",
         "intent": "attack",
+        "tipoDano": "contundente",
         "effects": [
           {
             "type": "damage",
@@ -334,6 +346,7 @@
       {
         "id": "golpe-pesado",
         "intent": "attack",
+        "tipoDano": "contundente",
         "effects": [
           {
             "type": "damage",
@@ -375,6 +388,7 @@
       {
         "id": "raio",
         "intent": "attack",
+        "tipoDano": "sombra",
         "effects": [
           {
             "type": "damage",
@@ -412,6 +426,7 @@
       {
         "id": "golpe",
         "intent": "attack",
+        "tipoDano": "contundente",
         "effects": [
           {
             "type": "damage",
@@ -432,6 +447,7 @@
       {
         "id": "golpe-vulneravel",
         "intent": "attack",
+        "tipoDano": "contundente",
         "effects": [
           {
             "type": "damage",
@@ -459,6 +475,7 @@
       {
         "id": "rajada",
         "intent": "attack",
+        "tipoDano": "contundente",
         "effects": [
           {
             "type": "damage",
@@ -470,6 +487,7 @@
       {
         "id": "golpe-demolidor",
         "intent": "attack",
+        "tipoDano": "contundente",
         "effects": [
           {
             "type": "damage",
@@ -512,6 +530,7 @@
       {
         "id": "mordida",
         "intent": "attack",
+        "tipoDano": "mordida",
         "effects": [
           {
             "type": "damage",
@@ -527,6 +546,7 @@
       {
         "id": "investida",
         "intent": "attack",
+        "tipoDano": "mordida",
         "effects": [
           {
             "type": "damage",
@@ -552,6 +572,7 @@
       {
         "id": "picada",
         "intent": "attack",
+        "tipoDano": "veneno",
         "effects": [
           {
             "type": "damage",
@@ -592,6 +613,7 @@
       {
         "id": "pancada",
         "intent": "attack",
+        "tipoDano": "contundente",
         "effects": [
           {
             "type": "damage",
@@ -612,6 +634,7 @@
       {
         "id": "pancada-forte",
         "intent": "attack",
+        "tipoDano": "contundente",
         "effects": [
           {
             "type": "damage",
@@ -648,6 +671,7 @@
       {
         "id": "duplo",
         "intent": "attack",
+        "tipoDano": "lamina",
         "effects": [
           {
             "type": "damage",
@@ -659,6 +683,7 @@
       {
         "id": "estocada",
         "intent": "attack",
+        "tipoDano": "perfurante",
         "effects": [
           {
             "type": "damage",
@@ -709,6 +734,7 @@
       {
         "id": "raio-sombrio",
         "intent": "attack",
+        "tipoDano": "sombra",
         "effects": [
           {
             "type": "damage",
@@ -735,6 +761,7 @@
       {
         "id": "garra",
         "intent": "attack",
+        "tipoDano": "lamina",
         "effects": [
           {
             "type": "damage",
@@ -757,6 +784,7 @@
       {
         "id": "mergulho",
         "intent": "attack",
+        "tipoDano": "contundente",
         "effects": [
           {
             "type": "damage",
@@ -788,6 +816,7 @@
       {
         "id": "golpe",
         "intent": "attack",
+        "tipoDano": "lamina",
         "effects": [
           {
             "type": "damage",
@@ -808,6 +837,7 @@
       {
         "id": "triplo",
         "intent": "attack",
+        "tipoDano": "lamina",
         "effects": [
           {
             "type": "damage",
@@ -835,6 +865,7 @@
       {
         "id": "veneno",
         "intent": "debuff",
+        "tipoDano": "veneno",
         "effects": [
           {
             "type": "applyStatus",
@@ -858,6 +889,7 @@
       {
         "id": "raio",
         "intent": "attack",
+        "tipoDano": "sombra",
         "effects": [
           {
             "type": "damage",
@@ -896,6 +928,7 @@
       {
         "id": "esmagar",
         "intent": "attack",
+        "tipoDano": "contundente",
         "effects": [
           {
             "type": "damage",
@@ -947,6 +980,7 @@
       {
         "id": "golpe",
         "intent": "attack",
+        "tipoDano": "lamina",
         "effects": [
           {
             "type": "damage",
@@ -980,6 +1014,7 @@
       {
         "id": "lamina-dupla",
         "intent": "attack",
+        "tipoDano": "lamina",
         "effects": [
           {
             "type": "damage",
@@ -1036,6 +1071,7 @@
       {
         "id": "chama",
         "intent": "attack",
+        "tipoDano": "fogo",
         "effects": [
           {
             "type": "damage",
@@ -1062,6 +1098,7 @@
       {
         "id": "lamina-rubra",
         "intent": "attack",
+        "tipoDano": "lamina",
         "effects": [
           {
             "type": "damage",
@@ -1099,6 +1136,7 @@
       {
         "id": "relampago",
         "intent": "attack",
+        "tipoDano": "raio",
         "effects": [
           {
             "type": "damage",
@@ -1138,6 +1176,7 @@
       {
         "id": "golpe",
         "intent": "attack",
+        "tipoDano": "contundente",
         "effects": [
           {
             "type": "damage",
@@ -1160,6 +1199,7 @@
       {
         "id": "pisada",
         "intent": "attack",
+        "tipoDano": "contundente",
         "effects": [
           {
             "type": "damage",
@@ -1202,6 +1242,7 @@
       {
         "id": "lancas",
         "intent": "attack",
+        "tipoDano": "perfurante",
         "effects": [
           {
             "type": "damage",
@@ -1245,6 +1286,7 @@
       {
         "id": "garra",
         "intent": "attack",
+        "tipoDano": "lamina",
         "effects": [
           {
             "type": "damage",
@@ -1265,6 +1307,7 @@
       {
         "id": "sopro",
         "intent": "attack",
+        "tipoDano": "fogo",
         "effects": [
           {
             "type": "damage",
@@ -1294,6 +1337,7 @@
       {
         "id": "rajada",
         "intent": "attack",
+        "tipoDano": "lamina",
         "effects": [
           {
             "type": "damage",
@@ -1305,6 +1349,7 @@
       {
         "id": "sopro-infernal",
         "intent": "attack",
+        "tipoDano": "fogo",
         "effects": [
           {
             "type": "damage",

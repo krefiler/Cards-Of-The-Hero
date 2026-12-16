@@ -20,10 +20,13 @@ import { ControladorDeConta, type TelaDeConta } from "./conta";
 import type { RepositorioDeSaves, ServicoDeConta } from "../nuvem/tipos";
 import {
   CAMP_REST, CAMP_UPGRADE, UPGRADE_CANCEL, UPGRADE_CONFIRM, EVENT_CONTINUE, MAP_POTION, MAP_RELIC, REWARD_POTION, REWARD_RELIC, REWARD_RELIC_TAKE, TREASURE_TAKE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
-  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANT_VOLTAR, SANT_ALTERNAR, santEmblemaAt, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, DECK_CLOSE, REWARD_DECK, APRENDER_BUTTON, REFAZER_BUTTON, ARV_VOLTAR, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, SELECT_PLAY_BUTTON, SELECT_BACK, SELECT_DECK, MENU_HEROI, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, SELECT_RELIC, SELECT_MECANICA, listRowIndexAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
+  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANT_VOLTAR, SANT_ALTERNAR, santEmblemaAt, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, opcSomAt, opcSomBarra, DECK_CLOSE, REWARD_DECK, APRENDER_BUTTON, REFAZER_BUTTON, ARV_VOLTAR, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, SELECT_PLAY_BUTTON, SELECT_BACK, SELECT_DECK, MENU_HEROI, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, SELECT_RELIC, SELECT_MECANICA, listRowIndexAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
   inside, type Rect, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
-import { carregarAscensoes, carregarOpcoes, guardarAscensoes, guardarOpcoes, type Opcoes } from "./opcoes";
+import { faixaDoMomento, type MomentoDoJogo, type TipoDeCombate } from "../audio/faixas";
+import { MotorDeSom, contextoDoNavegador } from "../audio/motor";
+import { MotorDeMusica } from "../audio/musica";
+import { carregarAscensoes, carregarOpcoes, guardarAscensoes, guardarOpcoes, volumesDe, type Opcoes } from "./opcoes";
 import { Persistence, type KeyValueStore } from "./storage";
 import { eventRewardHint, semMarcas, textoDaCartaComMarcas, unlockRewardText } from "./text";
 
@@ -180,6 +183,12 @@ export class App {
   private persistence: Persistence | null = null;
   /** Opções do jogador (tecla M liga e desliga "reduzir movimento"). */
   opcoes: Opcoes;
+  /** O som do jogo (síntese; só toca depois do primeiro clique ou tecla). */
+  readonly som = new MotorDeSom(() => volumesDe(this.opcoes), contextoDoNavegador);
+  /** A música em loop (sintetizada; segue o Mudo e o volume de Música). */
+  readonly musica = new MotorDeMusica(() => this.som.contexto, () => volumesDe(this.opcoes));
+  /** O tipo da luta em andamento (escolhe a faixa de música). */
+  private tipoDeCombate: TipoDeCombate = "normal";
   private armazenamento: KeyValueStore | null;
 
   /**
@@ -336,6 +345,15 @@ export class App {
       this.game.autoEncerrar = encerrarTurnoAuto(this.profile); // só a interface encerra sozinha; os robôs não passam por aqui
       this.game.update(dtMs);
     }
+    this.musica.tocar(faixaDoMomento(this.momentoDoJogo()));
+    this.musica.atualizar();
+  }
+
+  /** Onde o jogo está, para a música: as Opções abertas por cima do combate não tiram a faixa do combate. */
+  momentoDoJogo(): MomentoDoJogo {
+    const tela = this.mode === "opcoes" && this.opcoesVoltaPara === null && this.screen !== "combat" && this.active && this.run.phase === "combat" ? "combat" : this.screen;
+    if (tela !== "combat" || !this.game) return { tela };
+    return { tela, combate: { tipo: this.tipoDeCombate, fase2: this.game.faseDoChefe >= 2, resultado: this.game.result } };
   }
 
   // ---------- Opções ----------
@@ -375,6 +393,21 @@ export class App {
     } else if (index === 1) this.alternarReduzirMovimento();
     else if (index === 2) this.alternarEfeitosDeCenario();
     else if ((index === 3 || index === 4) && this.opcoesVoltaPara === "title") this.pressTitle(this.titleButtons.findIndex((b) => b.id === (index === 3 ? "export" : "import")));
+  }
+
+  /** Clique numa linha do bloco de som: Mudo liga e desliga; nos volumes, a barra marca o ponto e os lados somem ou somam 10%. */
+  cliqueNoSom(i: number, x: number): void {
+    if (i === 0) {
+      this.opcoes = { ...this.opcoes, mudo: !(this.opcoes.mudo ?? false) };
+    } else {
+      const campo = (["volumeGeral", "volumeEfeitos", "volumeMusica"] as const)[i - 1]!;
+      const atual = volumesDe(this.opcoes)[(["geral", "efeitos", "musica"] as const)[i - 1]!];
+      const barra = opcSomBarra(this.linhasDasOpcoes, i);
+      const novo = x < barra.x ? atual - 0.1 : x > barra.x + barra.w ? atual + 0.1 : (x - barra.x) / barra.w;
+      this.opcoes = { ...this.opcoes, [campo]: Math.min(1, Math.max(0, Math.round(novo * 20) / 20)) };
+    }
+    guardarOpcoes(this.armazenamento, this.opcoes);
+    this.som.tocar("ui.jogar"); // para ouvir o novo volume
   }
 
   /** Liga e desliga as partículas do cenário e guarda a escolha. */
@@ -530,6 +563,7 @@ export class App {
     const result = evaluateRunEnd(this.content, this.profile, { run, won });
     this.profile = result.profile;
     this.lastSummary = result.summary;
+    if (result.summary.levelAfter > result.summary.levelBefore) this.som.tocar("ui.nivel");
     this.lastUnlocked.push(...result.newly);
     this.lastSantuario.push(...result.santuario);
     this.active = false;
@@ -874,6 +908,8 @@ export class App {
   private iniciarCombate(): void {
     const opts = combatOptions(this.content, this.run);
     this.game = new Game(this.content, opts);
+    this.game.onSom = (evento) => this.som.tocar(evento);
+    this.tipoDeCombate = opts.kind === "boss" ? "boss" : opts.kind === "elite" ? "elite" : "normal";
     this.falas = null;
     const chefe = opts.encounter;
     if (!chefe || !(CHEFES_COM_FALA as readonly string[]).includes(chefe) || opts.kind !== "boss") return;
@@ -1046,6 +1082,12 @@ export class App {
   // ---------- Entrada ----------
 
   pointerMove(x: number, y: number): void {
+    const hover = this.assinaturaDeHover();
+    this.moverPonteiro(x, y);
+    if (this.screen !== "combat" || this.mode !== null) this.somDeHover(hover);
+  }
+
+  private moverPonteiro(x: number, y: number): void {
     this.pointer = { x, y };
     if (this.falas && this.mode === null) { this.hoverPular = inside(FALA_PULAR, x, y); return; }
     if (this.mode === "conta") { this.conta?.mover(x, y); return; }
@@ -1253,9 +1295,41 @@ export class App {
   /** Fim do arrasto. */
   fimDoArrasto(): void { this.arrasto = 0; }
 
+  /** O que a interface de menus mostra: se muda depois de um clique, o clique "fez" algo e ganha som. */
+  private marcaDeMenu() {
+    return { mode: this.mode, screen: this.screen, profile: this.profile, run: this.run, viewIndex: this.viewIndex, heroTab: this.heroTab, diarioAba: this.diarioAba, opcoes: this.opcoes, ascensoes: this.ascensoes, balanced: this.balancedMode };
+  }
+
+  /** Som do clique ou da tecla nos menus: painel que abre ou fecha, aba, página do diário, talento aprendido ou o clique comum. */
+  private somDoMenu(antes: ReturnType<App["marcaDeMenu"]>, tocouAntes: number): void {
+    if (this.som.camadasIniciadas !== tocouAntes) return; // o próprio gesto já tocou um som (loja, nível...)
+    const agora = this.marcaDeMenu();
+    if (agora.mode !== antes.mode || agora.screen !== antes.screen) {
+      this.som.tocar(agora.mode === null || agora.mode === "title" ? "ui.painel_fechar" : "ui.painel_abrir");
+    } else if (agora.diarioAba !== antes.diarioAba) this.som.tocar("ui.pagina");
+    else if (agora.heroTab !== antes.heroTab || agora.viewIndex !== antes.viewIndex) this.som.tocar("ui.aba");
+    else if (agora.profile !== antes.profile && this.mode === "talents") this.som.tocar("ui.talento");
+    else if (Object.keys(agora).some((k) => (agora as Record<string, unknown>)[k] !== (antes as Record<string, unknown>)[k])) this.som.tocar("ui.clique");
+  }
+
+  /** Passar o mouse num botão: som bem suave (o motor não deixa repetir em menos de 100 ms). */
+  private somDeHover(antes: string): void {
+    const agora = this.assinaturaDeHover();
+    if (agora !== antes && agora.replace(/-1|false|null|\|/g, "") !== "") this.som.tocar("ui.hover_botao");
+  }
+
+  private assinaturaDeHover(): string {
+    return [this.hoverTitle, this.hoverBack, this.hoverBotaoOpcoes, this.hoverOpcao, this.hoverCharacter, this.hoverPlay, this.hoverConta, this.hoverUnlock, this.hoverRow, this.hoverAction, this.hoverButton, this.hoverUpgrade, this.hoverTelaCheia, this.hoverToggle, this.hoverPular, JSON.stringify(this.hoverRoom), JSON.stringify(this.hoverShop)].join("|");
+  }
+
   pointerDown(x: number, y: number, button = 0): void {
+    this.som.desbloquear(); // o áudio só começa depois do primeiro clique
     const from = this.mode;
+    const marca = this.marcaDeMenu();
+    const tocou = this.som.camadasIniciadas;
     this.handlePointerDown(x, y, button);
+    if (button === 0 && !(this.screen === "combat" && this.mode === null && from === null)) this.somDoMenu(marca, tocou);
+    else if (button === 0 && from === null && this.mode !== null) this.som.tocar("ui.painel_abrir");
     // Sair de uma tela de menu leva o aviso dela embora (ex.: "Pontos de Talento insuficientes").
     if (from !== null && from !== "title" && this.mode !== from) this.notice = "";
     if (this.mode !== from) this.confirmReset = false;
@@ -1272,6 +1346,7 @@ export class App {
     }
     if (button === 0 && this.mode === "opcoes") {
       if (inside(BACK_BUTTON, x, y)) this.fecharOpcoes();
+      else if (opcSomAt(this.linhasDasOpcoes, x, y) >= 0) this.cliqueNoSom(opcSomAt(this.linhasDasOpcoes, x, y), x);
       else this.alternarOpcao(listRowIndexAt(this.linhasDasOpcoes, x, y));
       return;
     }
@@ -1446,8 +1521,12 @@ export class App {
 
   keyDown(key: string, mods: { shiftKey?: boolean } = {}): void {
     if (key === "F9" && (import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV) { this.depurarLayout = !this.depurarLayout; return; }
+    this.som.desbloquear();
     const from = this.mode;
+    const marca = this.marcaDeMenu();
+    const tocou = this.som.camadasIniciadas;
     this.handleKeyDown(key, mods.shiftKey ?? false);
+    if (this.screen !== "combat" || this.mode !== from) this.somDoMenu(marca, tocou);
     if (from !== null && from !== "title" && this.mode !== from) this.notice = "";
     if (this.mode !== from) this.confirmReset = false;
   }
@@ -1748,9 +1827,9 @@ export class App {
 
   private shopAction(hit: ShopHit): void {
     switch (hit.kind) {
-      case "card": this.attempt(() => buyCard(this.run, hit.index)); break;
-      case "relic": this.attempt(() => buyRelic(this.run, hit.index, this.content)); break;
-      case "potion": this.attempt(() => buyPotion(this.content, this.run, hit.index)); break;
+      case "card": if (this.attempt(() => buyCard(this.run, hit.index))) this.som.tocar("ui.ouro"); break;
+      case "relic": if (this.attempt(() => buyRelic(this.run, hit.index, this.content))) this.som.tocar("ui.ouro"); break;
+      case "potion": if (this.attempt(() => buyPotion(this.content, this.run, hit.index))) this.som.tocar("ui.ouro"); break;
       case "remove":
         if (shopRemovalsLeft(this.content, this.run) <= 0) {
           this.notice = "Limite de remoções desta loja atingido";

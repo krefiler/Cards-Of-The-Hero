@@ -8,7 +8,7 @@ import {
   BibliotecaDeEfeitos, ORIGEM_POR_EFEITO, carregarEfeitos, limparCacheDeEfeitos,
 } from "../src/render/efeitos";
 import {
-  FLASH_ALVO_MS, HIT_STOP_MS, RECUO_MS, RECUO_PX, TREMOR_TELA_MS, TREMOR_TELA_PX, emFlash, recuoDoAlvo, tremorDeTela,
+  FLASH_ALVO_MS, IMPACTO_POR_PESO, PESOS, RECUO_MS, emFlash, pesoDoGolpe, pesoPorDano, recuoDoAlvo, tremorDeTela,
 } from "../src/render/impacto";
 import { carregarSprite, limparCacheDeSprites, type DepsDeCarregamento, type Fonte } from "../src/render/sprites";
 import { SPRITES } from "../src/render/catalogo";
@@ -240,37 +240,67 @@ describe("tocarEfeito", () => {
 
 // ---------------------------------------------------------------- Sensação de impacto
 
-describe("impacto: parada, flash, tremor e recuo", () => {
-  it("valores combinados: parada 60 ms, flash 80 ms, tremor de tela 3 px, recuo 4 px", () => {
-    expect(HIT_STOP_MS).toBe(60);
+describe("impacto: parada, flash, tremor e recuo (proporcionais ao dano)", () => {
+  const leve = IMPACTO_POR_PESO.leve;
+  it("valores por peso: leve 50 ms/2 px/3 px, médio 80/3/5, pesado 110/5/7, enorme 140/7/9; flash 80 ms (120 no pesado e no enorme)", () => {
+    const quadro = (p: keyof typeof IMPACTO_POR_PESO) => { const i = IMPACTO_POR_PESO[p]; return [i.hitStopMs, i.tremorPx, i.recuoPx, i.flashMs]; };
+    expect(quadro("leve")).toEqual([50, 2, 3, 80]);
+    expect(quadro("medio")).toEqual([80, 3, 5, 80]);
+    expect(quadro("pesado")).toEqual([110, 5, 7, 120]);
+    expect(quadro("enorme")).toEqual([140, 7, 9, 120]);
+    expect(IMPACTO_POR_PESO.enorme.tremorMs).toBeLessThanOrEqual(300);
     expect(FLASH_ALVO_MS).toBe(80);
-    expect(TREMOR_TELA_PX).toBe(3);
-    expect(RECUO_PX).toBe(4);
   });
 
-  it("flash: só nos primeiros 80 ms", () => {
+  it("faixas de dano: <8 leve, 8–15 médio, 16–24 pesado, 25+ enorme; golpe que mata é enorme; % da vida máxima sobe a faixa", () => {
+    expect([1, 7, 8, 15, 16, 24, 25, 60].map(pesoPorDano)).toEqual(["leve", "leve", "medio", "medio", "pesado", "pesado", "enorme", "enorme"]);
+    expect(pesoDoGolpe(5, 100)).toBe("leve");
+    expect(pesoDoGolpe(5, 100, true)).toBe("enorme");
+    expect(pesoDoGolpe(5, 20)).toBe("medio"); // 25% da vida: sobe de leve para médio
+    expect(pesoDoGolpe(6, 20)).toBe("pesado");
+    expect(pesoDoGolpe(3, 20)).toBe("medio"); // 15%
+    expect(pesoDoGolpe(10, 20)).toBe("enorme"); // 50%
+    expect(pesoDoGolpe(0, 20)).toBe("leve");
+    // quanto maior o peso, maior cada efeito
+    for (let i = 1; i < PESOS.length; i++) {
+      const a = IMPACTO_POR_PESO[PESOS[i - 1]!], b = IMPACTO_POR_PESO[PESOS[i]!];
+      expect(b.hitStopMs).toBeGreaterThan(a.hitStopMs);
+      expect(b.tremorPx).toBeGreaterThan(a.tremorPx);
+      expect(b.recuoPx).toBeGreaterThan(a.recuoPx);
+    }
+  });
+
+  it("flash: só nos primeiros 80 ms (120 ms no pesado e no enorme)", () => {
     expect(emFlash(-1)).toBe(false);
     expect(emFlash(0)).toBe(true);
     expect(emFlash(79)).toBe(true);
     expect(emFlash(80)).toBe(false);
+    expect(emFlash(100, "pesado")).toBe(true);
+    expect(emFlash(120, "enorme")).toBe(false);
   });
 
-  it("tremor de tela: no máximo 3 px, acaba em ~120 ms, e some com 'reduzir movimento'", () => {
-    const valores = Array.from({ length: TREMOR_TELA_MS }, (_, t) => tremorDeTela(t, false));
-    expect(Math.max(...valores.map(Math.abs))).toBe(TREMOR_TELA_PX);
-    expect(valores.some((v) => v > 0) && valores.some((v) => v < 0)).toBe(true);
-    expect(tremorDeTela(TREMOR_TELA_MS, false)).toBe(0);
-    expect(tremorDeTela(-5, false)).toBe(0);
-    for (let t = 0; t < TREMOR_TELA_MS; t++) expect(tremorDeTela(t, true)).toBe(0);
+  it("tremor de tela: a amplitude do peso, cai suave até zero, e some com 'reduzir movimento'", () => {
+    for (const p of PESOS) {
+      const { tremorPx, tremorMs } = IMPACTO_POR_PESO[p];
+      const valores = Array.from({ length: tremorMs }, (_, t) => tremorDeTela(t, false, p));
+      expect(Math.max(...valores.map(Math.abs))).toBe(tremorPx);
+      expect(valores.some((v) => v > 0) && valores.some((v) => v < 0)).toBe(true);
+      expect(Math.abs(valores[valores.length - 1]!)).toBeLessThanOrEqual(1);
+      expect(tremorDeTela(tremorMs, false, p)).toBe(0);
+      expect(tremorDeTela(-5, false, p)).toBe(0);
+      for (let t = 0; t < tremorMs; t++) expect(tremorDeTela(t, true, p)).toBe(0);
+    }
   });
 
-  it("recuo: sai de 4 px para longe do golpe e volta a 0; a direção vale o sinal; sem movimento, 0", () => {
-    expect(recuoDoAlvo(0, 1, false)).toBe(RECUO_PX);
-    expect(recuoDoAlvo(0, -1, false)).toBe(-RECUO_PX);
-    expect(recuoDoAlvo(RECUO_MS / 2, 1, false)).toBe(2);
-    expect(recuoDoAlvo(RECUO_MS, 1, false)).toBe(0);
-    for (let t = 0; t < RECUO_MS; t += 10) expect(Math.abs(recuoDoAlvo(t, 1, false))).toBeLessThanOrEqual(RECUO_PX);
-    for (let t = 0; t < RECUO_MS; t += 10) expect(recuoDoAlvo(t, 1, true)).toBe(0);
+  it("recuo: sai do máximo do peso para longe do golpe e volta a 0; a direção vale o sinal; sem movimento, 0", () => {
+    for (const p of PESOS) {
+      const px = IMPACTO_POR_PESO[p].recuoPx;
+      expect(recuoDoAlvo(0, 1, false, p)).toBe(px);
+      expect(recuoDoAlvo(0, -1, false, p)).toBe(-px);
+      expect(recuoDoAlvo(RECUO_MS, 1, false, p)).toBe(0);
+      for (let t = 0; t < RECUO_MS; t += 10) expect(Math.abs(recuoDoAlvo(t, 1, false, p))).toBeLessThanOrEqual(px);
+      for (let t = 0; t < RECUO_MS; t += 10) expect(recuoDoAlvo(t, 1, true, p)).toBe(0);
+    }
   });
 });
 
@@ -397,8 +427,8 @@ async function combate(opcoes: { reduzir?: boolean; semAura?: boolean } = {}) {
   await new Promise((r) => setTimeout(r, 20));
   frames(1);
   const r = renderer as unknown as {
-    bib: BibliotecaDeEfeitos | null; heroAnim: { nome: string; quadro: number } | null; tremorTelaT0: number;
-    impactos: Map<string, { t0: number; dir: number }>;
+    bib: BibliotecaDeEfeitos | null; heroAnim: { nome: string; quadro: number } | null; tremorTelaT0: number; tremorPeso: import("../src/render/impacto").PesoDoGolpe;
+    impactos: Map<string, { t0: number; dir: number; peso: import("../src/render/impacto").PesoDoGolpe }>;
   };
   const efeitos = () => (r.bib?.ativos ?? []).map((e) => e.nome);
   const joga = (carta: string, alvo: number | undefined = 0) => {
@@ -584,20 +614,21 @@ describe("efeitos no combate", () => {
 });
 
 describe("impacto no combate", () => {
-  it("ao acertar: hit-stop de 60 ms, flash no alvo, tremor de tela e recuo", async () => {
+  it("ao acertar: hit-stop do peso do golpe, flash no alvo, tremor de tela e recuo", async () => {
     const c = await combate();
     c.joga("golpe-de-espada");
     expect(c.ate(() => c.g.view.enemies[0]!.hp === 999 - DANO_ESPADA)).toBe(true);
     const golpe = c.r.impactos.get("e0")!;
     expect(golpe).toBeDefined();
     expect(golpe.dir).toBe(1); // o inimigo recua para a direita, para longe do herói
-    expect(c.g.parado).toBe(true); // a parada de 60 ms
+    expect(c.g.parado).toBe(true); // a parada do peso do golpe (50 a 140 ms)
+    const parada = IMPACTO_POR_PESO[golpe.peso].hitStopMs;
     expect(c.r.tremorTelaT0).toBeGreaterThan(-1e8); // o tremor de tela
-    // A parada acaba depois de ~60 ms de relógio de verdade.
+    // A parada acaba depois do tempo dela, de relógio de verdade.
     const t = c.g.time;
     c.frames(2, 16);
     expect(c.g.time).toBe(t);
-    c.frames(6, 16);
+    c.frames(Math.ceil(parada / 16) + 2, 16);
     expect(c.g.parado).toBe(false);
     expect(c.g.time).toBeGreaterThan(t);
   });
@@ -624,14 +655,14 @@ describe("impacto no combate", () => {
     // A tela e o recuo são calculados com a opção ligada: tudo zero.
     const g = c.r.impactos.get("e0")!;
     expect(recuoDoAlvo(c.g.time - g.t0, 1, true)).toBe(0);
-    expect(tremorDeTela(c.g.time - c.r.tremorTelaT0, true)).toBe(0);
+    expect(tremorDeTela(c.g.time - c.r.tremorTelaT0, true, c.r.tremorPeso)).toBe(0);
     expect(c.g.parado || c.efeitos().includes("impacto")).toBe(true); // hit-stop e efeito seguem
     c.calls.length = 0;
     c.frames(1);
-    expect(c.calls.some((x) => x.fn === "translate" && typeof x.args[0] === "number" && Math.abs(x.args[0] as number) === TREMOR_TELA_PX / 2)).toBe(false);
+    expect(c.calls.some((x) => x.fn === "translate" && typeof x.args[0] === "number" && Math.abs(x.args[0] as number) === IMPACTO_POR_PESO.leve.tremorPx / 2)).toBe(false);
   });
 
-  it("sem a opção, a cena inteira se desloca no tremor (3 px = 1,5 unidade)", async () => {
+  it("sem a opção, a cena inteira se desloca no tremor", async () => {
     const c = await combate();
     c.joga("golpe-de-espada");
     c.ate(() => c.g.view.enemies[0]!.hp === 999 - DANO_ESPADA);
@@ -639,7 +670,7 @@ describe("impacto no combate", () => {
     for (let i = 0; i < 12 && !visto; i++) {
       c.calls.length = 0;
       c.frames(1, 10);
-      visto = c.calls.some((x) => x.fn === "translate" && Math.abs(x.args[0] as number) > 0 && Math.abs(x.args[0] as number) <= TREMOR_TELA_PX / 2 && x.args[1] === 0);
+      visto = c.calls.some((x) => x.fn === "translate" && Math.abs(x.args[0] as number) > 0 && Math.abs(x.args[0] as number) <= IMPACTO_POR_PESO.enorme.tremorPx / 2 && x.args[1] === 0);
     }
     expect(visto).toBe(true);
   });

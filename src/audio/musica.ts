@@ -1,0 +1,262 @@
+// Música chiptune sintetizada: um sequenciador de padrões de notas (data/musicas.json), sem arquivos de áudio.
+// Cada faixa tem vozes (melodia, baixo, pad, percussão); o motor agenda as notas um pouco à frente do relógio do áudio,
+// troca de faixa com crossfade e segue o volume de Música, o geral e o Mudo das Opções.
+import type { ContextoDeSom, VolumesDoSom } from "./motor";
+import musicas from "../../data/musicas.json";
+
+export interface VozDeMusica {
+  nome: string;
+  onda?: "square" | "sawtooth" | "triangle" | "sine";
+  perc?: boolean;
+  vol: number;
+  /** Duração de um passo em tempos (padrão: o da faixa). */
+  passo?: number;
+  notas: string;
+}
+export interface FaixaDeMusica {
+  descricao?: string;
+  bpm: number;
+  passo: number;
+  loop: boolean;
+  /** Duração do crossfade (s); padrão 1. */
+  fade?: number;
+  vozes: VozDeMusica[];
+  /** Faixa em arquivo (.ogg) no lugar das vozes (ainda não usado). */
+  arquivo?: string;
+}
+export type MapaDeMusicas = Record<string, FaixaDeMusica>;
+export const MAPA_DE_MUSICAS: MapaDeMusicas = (musicas as unknown as { faixas: MapaDeMusicas }).faixas;
+
+export const CROSSFADE_S = 1;
+const ANTECEDENCIA_S = 0.4;
+
+const SEMITOM: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+/** Frequência de uma nota ("C4", "F#3", "Bb2"), ou null se o texto não é uma nota. */
+export function frequenciaDaNota(nota: string): number | null {
+  const m = /^([A-G])([#b]?)(-?\d)$/.exec(nota);
+  if (!m) return null;
+  const semitons = SEMITOM[m[1]!]! + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0) + (Number(m[3]) + 1) * 12;
+  return 440 * Math.pow(2, (semitons - 69) / 12);
+}
+
+export interface NotaAgendada { passo: number; duracaoPassos: number; freqs: number[]; bateria?: "k" | "s" | "h" }
+
+/** Lê o padrão de uma voz: cada nota, com quantos passos dura ("-" segura a anterior). Inválido → null. */
+export function lerPadrao(voz: VozDeMusica): { notas: NotaAgendada[]; passos: number } | null {
+  const fichas = voz.notas.trim().split(/\s+/).filter(Boolean);
+  const notas: NotaAgendada[] = [];
+  for (let i = 0; i < fichas.length; i++) {
+    const f = fichas[i]!;
+    if (f === ".") continue;
+    if (f === "-") {
+      const ultima = notas[notas.length - 1];
+      if (!ultima) return null;
+      ultima.duracaoPassos++;
+      continue;
+    }
+    if (voz.perc) {
+      if (f !== "k" && f !== "s" && f !== "h") return null;
+      notas.push({ passo: i, duracaoPassos: 1, freqs: [], bateria: f });
+    } else {
+      const freqs = f.split("+").map(frequenciaDaNota);
+      if (freqs.some((x) => x === null)) return null;
+      notas.push({ passo: i, duracaoPassos: 1, freqs: freqs as number[] });
+    }
+  }
+  return { notas, passos: fichas.length };
+}
+
+/** Quanto dura a faixa (tempos): a voz mais longa. */
+export function duracaoEmTempos(f: FaixaDeMusica): number {
+  return Math.max(...f.vozes.map((v) => v.notas.trim().split(/\s+/).length * (v.passo ?? f.passo)));
+}
+
+interface FaixaAtiva {
+  id: string;
+  faixa: FaixaDeMusica;
+  ganho: any;
+  /** Hora do áudio em que o tempo 0 da faixa toca. */
+  t0: number;
+  /** Índice da próxima nota a agendar em cada voz, e a volta do loop em que ela está. */
+  proximo: number[];
+  padroes: { notas: NotaAgendada[]; passos: number; passo: number }[];
+  voltas: number[];
+  /** A voz já agendou tudo (vinheta sem loop). */
+  fim: boolean[];
+  agendando: boolean;
+  fimDoFade?: number;
+  /** A vinheta (sem loop) terminou de tocar. */
+  acabou: boolean;
+}
+
+export class MotorDeMusica {
+  private mestre: any = null;
+  private ruido: unknown = null;
+  private ativas: FaixaAtiva[] = [];
+  private ultimoVolume = -1;
+  atual: string | null = null;
+  private pendente = false;
+  /** Quantas notas foram agendadas (testes e depuração). */
+  notasAgendadas = 0;
+
+  constructor(
+    private readonly contexto: () => ContextoDeSom | null,
+    private readonly volumes: () => VolumesDoSom,
+    private readonly mapa: MapaDeMusicas = MAPA_DE_MUSICAS,
+  ) {}
+
+  /** O volume da música: geral × música, e zero no mudo. */
+  volumeAgora(): number {
+    const v = this.volumes();
+    return v.mudo ? 0 : Math.min(1, Math.max(0, v.geral)) * Math.min(1, Math.max(0, v.musica));
+  }
+
+  /** Pede a faixa `id` (a que já toca, ou a vinheta que já acabou, não recomeça). Sem clique ainda, só guarda o pedido. */
+  tocar(id: string | null): void {
+    if (id === this.atual) return;
+    this.atual = id;
+    const ctx = this.contexto();
+    if (!ctx) { this.pendente = true; return; } // sem áudio ainda: o pedido vale quando ele nascer (atualizar o refaz)
+    this.trocar(ctx, id);
+  }
+
+  private trocar(ctx: ContextoDeSom, id: string | null): void {
+    const agora = ctx.currentTime;
+    const faixa = id ? this.mapa[id] : undefined;
+    const fade = faixa?.fade ?? CROSSFADE_S;
+    for (const a of this.ativas) {
+      if (a.fimDoFade !== undefined) continue;
+      a.agendando = false;
+      a.ganho.gain.cancelScheduledValues?.(agora);
+      a.ganho.gain.setValueAtTime(a.ganho.gain.value ?? 1, agora);
+      a.ganho.gain.linearRampToValueAtTime(0.0001, agora + fade);
+      a.fimDoFade = agora + fade + 0.1;
+    }
+    if (!faixa) return;
+    const mestre = this.garantirMestre(ctx);
+    const ganho = ctx.createGain();
+    ganho.gain.setValueAtTime(0.0001, agora);
+    ganho.gain.linearRampToValueAtTime(1, agora + fade);
+    ganho.connect(mestre);
+    const padroes = faixa.vozes.map((v) => ({ ...(lerPadrao(v) ?? { notas: [], passos: 0 }), passo: v.passo ?? faixa.passo }));
+    this.ativas.push({ id: id!, faixa, ganho, t0: agora + 0.05, proximo: faixa.vozes.map(() => 0), padroes, voltas: faixa.vozes.map(() => 0), fim: faixa.vozes.map(() => false), agendando: true, acabou: false });
+  }
+
+  private garantirMestre(ctx: ContextoDeSom): any {
+    if (!this.mestre) {
+      this.mestre = ctx.createGain();
+      this.mestre.connect(ctx.destination);
+    }
+    return this.mestre;
+  }
+
+  /** A cada quadro: volume, notas à frente do relógio e limpeza das faixas que já sumiram. */
+  atualizar(): void {
+    const ctx = this.contexto();
+    if (!ctx) return;
+    if (this.pendente) { this.pendente = false; this.trocar(ctx, this.atual); }
+    const vol = this.volumeAgora();
+    if (this.mestre && vol !== this.ultimoVolume) { this.mestre.gain.value = vol; this.ultimoVolume = vol; }
+    const agora = ctx.currentTime;
+    if (vol <= 0) { for (const a of this.ativas) this.avancarSemTocar(a, agora); } // no mudo o relógio da música segue, sem criar notas
+    else for (const a of this.ativas) if (a.agendando) this.agendar(ctx, a, agora + ANTECEDENCIA_S);
+    this.ativas = this.ativas.filter((a) => a.fimDoFade === undefined || a.fimDoFade > agora);
+  }
+
+  private avancarSemTocar(a: FaixaAtiva, agora: number): void {
+    if (a.agendando) this.agendarCom(null, a, agora + ANTECEDENCIA_S, agora);
+  }
+
+  private agendar(ctx: ContextoDeSom, a: FaixaAtiva, ate: number): void {
+    this.agendarCom(ctx, a, ate, ate - ANTECEDENCIA_S);
+  }
+
+  /** Agenda, em cada voz, as notas que caem antes de `ate` (hora do áudio). Sem `ctx`, só avança (mudo). */
+  private agendarCom(ctx: ContextoDeSom | null, a: FaixaAtiva, ate: number, agora: number): void {
+    const seg = 60 / a.faixa.bpm; // um tempo
+    const totalTempos = duracaoEmTempos(a.faixa);
+    a.faixa.vozes.forEach((voz, vi) => {
+      const pad = a.padroes[vi]!;
+      if (pad.notas.length === 0) a.fim[vi] = true;
+      while (!a.fim[vi]) {
+        if (a.proximo[vi]! >= pad.notas.length) {
+          if (!a.faixa.loop) { a.fim[vi] = true; break; }
+          a.voltas[vi]!++;
+          a.proximo[vi] = 0;
+          continue;
+        }
+        const n = pad.notas[a.proximo[vi]!]!;
+        const t = a.t0 + (a.voltas[vi]! * totalTempos + n.passo * pad.passo) * seg;
+        if (t > ate) break;
+        if (ctx && t >= agora - 0.03) this.nota(ctx, a, voz, n, t, n.duracaoPassos * pad.passo * seg); // nota que já passou (aba em segundo plano) não toca
+        a.proximo[vi]!++;
+      }
+    });
+    if (!a.faixa.loop && a.fim.every(Boolean)) { a.acabou = true; a.agendando = false; }
+  }
+
+  private nota(ctx: ContextoDeSom, a: FaixaAtiva, voz: VozDeMusica, n: NotaAgendada, t: number, dur: number): void {
+    this.notasAgendadas++;
+    if (voz.perc) { this.bateria(ctx, a, n.bateria!, t, voz.vol); return; }
+    for (const f of n.freqs) {
+      const osc = ctx.createOscillator();
+      osc.type = voz.onda ?? "square";
+      osc.frequency.setValueAtTime(f, t);
+      const g = ctx.createGain();
+      const pico = Math.max(0.0001, voz.vol / Math.sqrt(n.freqs.length));
+      const ataque = Math.min(0.03, dur * 0.3);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(pico, t + ataque);
+      g.gain.setValueAtTime(pico, t + Math.max(ataque, dur * 0.7));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.98 + 0.05);
+      osc.connect(g);
+      g.connect(a.ganho);
+      osc.start(t);
+      osc.stop(t + dur + 0.1);
+    }
+  }
+
+  private bateria(ctx: ContextoDeSom, a: FaixaAtiva, tipo: "k" | "s" | "h", t: number, vol: number): void {
+    const g = ctx.createGain();
+    g.connect(a.ganho);
+    if (tipo === "k") {
+      const o = ctx.createOscillator();
+      o.type = "sine";
+      o.frequency.setValueAtTime(150, t);
+      o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+      g.gain.setValueAtTime(vol * 1.6, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      o.connect(g); o.start(t); o.stop(t + 0.2);
+      return;
+    }
+    const r = ctx.createBufferSource();
+    r.buffer = this.bufferDeRuido(ctx);
+    r.loop = true;
+    const f = ctx.createBiquadFilter();
+    f.type = tipo === "s" ? "bandpass" : "highpass";
+    f.frequency.setValueAtTime(tipo === "s" ? 1800 : 7000, t);
+    const dur = tipo === "s" ? 0.1 : 0.035;
+    g.gain.setValueAtTime(tipo === "s" ? vol : vol * 0.6, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    r.connect(f); f.connect(g); r.start(t); r.stop(t + dur + 0.02);
+  }
+
+  private bufferDeRuido(ctx: ContextoDeSom): unknown {
+    if (this.ruido) return this.ruido;
+    const n = Math.floor(ctx.sampleRate);
+    const b = ctx.createBuffer(1, n, ctx.sampleRate);
+    const d = b.getChannelData(0) as Float32Array;
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    this.ruido = b;
+    return b;
+  }
+
+  /** As faixas que estão tocando agora (sem as que já só desvanecem). */
+  get tocando(): string[] {
+    return this.ativas.filter((a) => a.fimDoFade === undefined).map((a) => a.id);
+  }
+  /** As que ainda soam, inclusive as que estão em fade out. */
+  get soando(): string[] {
+    return this.ativas.map((a) => a.id);
+  }
+}

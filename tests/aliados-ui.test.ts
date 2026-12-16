@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createCombat, endTurn, fullProfile, playCard, type CombatState } from "../src/engine";
 import { content as C } from "../src/data";
 import { App } from "../src/ui/app";
-import { alturaDoAliado, fatorDoAliado, CHAO_Y, HAND_Y, HERO, PROFUNDIDADE, W, allyPlace, allyRect, enemyRect, intentRect, type Rect } from "../src/ui/layout";
+import { ALLY_FOLGA_INIMIGO, alturaDoAliado, fatorDoAliado, fatorDoCampo, passoDosAliados, CHAO_Y, HAND_Y, HERO, PROFUNDIDADE, W, allyPlace, allyRect, enemyRect, intentRect, type Rect } from "../src/ui/layout";
 import { Renderer } from "../src/ui/render";
 import { intentInfo } from "../src/ui/text";
 import { applyEvent, initialView, snapView } from "../src/ui/view";
@@ -43,19 +43,36 @@ function setup() {
 }
 
 describe("layout dos aliados", () => {
-  it("até 7 aliados à frente do herói, na zona esquerda (até ~45% da largura), sem passar da área dos inimigos nem da mão", () => {
-    for (const n of [1, 3, 5, 7]) {
-      const rs = Array.from({ length: n }, (_, i) => allyRect(i, n));
-      const ps = Array.from({ length: n }, (_, i) => allyPlace(i, n));
+  it("até 4 aliados na zona esquerda (até 45% da largura); de 5 a 8, até 58%, com 120 px livres antes do inimigo mais à esquerda", () => {
+    const esq = enemyRect(0, 3).x;
+    for (const n of [1, 3, 4, 5, 6, 7, 8]) {
+      const duas = n >= 5;
+      const e = duas ? esq : undefined;
+      const rs = Array.from({ length: n }, (_, i) => allyRect(i, n, undefined, e));
+      const ps = Array.from({ length: n }, (_, i) => allyPlace(i, n, e));
       rs.forEach((r, i) => {
         expect(r.y + r.h, `pé ${i}/${n}`).toBeLessThanOrEqual(CHAO_Y);
         expect(r.x, `x ${i}/${n}`).toBeGreaterThanOrEqual(HERO.x + HERO.w - 12); // logo à frente do herói
-        expect(r.x + r.w, `borda ${i}/${n}`).toBeLessThanOrEqual(Math.ceil(W * 0.45));
+        expect(r.x + r.w, `borda ${i}/${n}`).toBeLessThanOrEqual(Math.ceil(W * (duas ? 0.58 : 0.45)));
         expect(ps[i]!.feet, `pé ${i}/${n}`).toBeLessThanOrEqual(HAND_Y + 2);
-        expect(r.x + r.w).toBeLessThan(enemyRect(0, 3).x); // antes dos inimigos
+        expect(r.x + r.w).toBeLessThanOrEqual(esq - (duas ? ALLY_FOLGA_INIMIGO : 0) + 1); // antes dos inimigos (com a folga de 120 px a partir de 5)
       });
-      // Na mesma fileira ninguém se cobre (até 5 aliados; com 7 o campo aperta).
-      if (n <= 5) for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j += 2) expect(overlap(rs[i]!, rs[j]!), `${i}/${j} de ${n}`).toBe(false);
+    }
+    // Sem inimigo por perto, a zona de 5 a 8 chega a 58%.
+    expect(Math.max(...Array.from({ length: 8 }, (_, i) => { const r = allyRect(i, 8); return r.x + r.w; }))).toBeGreaterThan(Math.ceil(W * 0.45));
+  });
+
+  it("de 5 em diante: duas fileiras alternadas, a de trás 13 unidades acima e deslocada meio passo; escala 1,0 (até 4), 0,85 (5-6) e 0,75 (7-8)", () => {
+    expect([1, 4, 5, 6, 7, 8].map(fatorDoCampo)).toEqual([1, 1, 0.85, 0.85, 0.75, 0.75]);
+    for (const n of [5, 6, 7, 8]) {
+      const ps = Array.from({ length: n }, (_, i) => allyPlace(i, n));
+      expect(ps.map((p) => p.fileira)).toEqual(ps.map((_, i) => (i % 2 === 0 ? "frente" : "tras")));
+      const passo = ps[2]!.cx - ps[0]!.cx;
+      expect(ps[1]!.cx - ps[0]!.cx).toBeCloseTo(passo / 2, 5); // o de trás aparece entre os da frente
+      expect(ps[1]!.feet).toBe(CHAO_Y - PROFUNDIDADE);
+      expect(ps[0]!.escala).toBeCloseTo(fatorDoCampo(n), 5);
+      expect(ps[1]!.escala).toBeCloseTo(0.9 * fatorDoCampo(n), 5);
+      expect(passoDosAliados(n)).toBeCloseTo(passo, 5);
     }
   });
 

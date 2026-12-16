@@ -1,4 +1,5 @@
 // Opções do jogador (não fazem parte do save nem do perfil): hoje, só "reduzir movimento".
+import { VOLUMES_PADRAO, type VolumesDoSom } from "../audio/motor";
 import type { KeyValueStore } from "./storage";
 
 export interface Opcoes {
@@ -8,6 +9,23 @@ export interface Opcoes {
   efeitosDeCenario?: boolean;
   /** Tom de luz ambiente do ato sobre os sprites. Ausente = desligado (opção do código; ainda sem item no menu). */
   luzAmbiente?: boolean;
+  /** Volumes de 0 a 1 (ausentes = o padrão do jogo) e "mudo". A música ainda não existe: o volume só fica guardado. */
+  volumeGeral?: number;
+  volumeEfeitos?: number;
+  volumeMusica?: number;
+  mudo?: boolean;
+}
+
+const volumeOuNada = (v: unknown): number | undefined => (typeof v === "number" && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : undefined);
+
+/** Os volumes que o motor de som usa, com o padrão onde a opção não existe. */
+export function volumesDe(o: Opcoes): VolumesDoSom {
+  return {
+    geral: o.volumeGeral ?? VOLUMES_PADRAO.geral,
+    efeitos: o.volumeEfeitos ?? VOLUMES_PADRAO.efeitos,
+    musica: o.volumeMusica ?? VOLUMES_PADRAO.musica,
+    mudo: o.mudo ?? VOLUMES_PADRAO.mudo,
+  };
 }
 
 export const OPCOES_KEY = "cardsofthehero.opcoes";
@@ -26,6 +44,10 @@ export function carregarOpcoes(store: KeyValueStore | null, prefereMenosMoviment
           reduzirMovimento: o.reduzirMovimento,
           ...(typeof o.efeitosDeCenario === "boolean" ? { efeitosDeCenario: o.efeitosDeCenario } : {}),
           ...(typeof o.luzAmbiente === "boolean" ? { luzAmbiente: o.luzAmbiente } : {}),
+          ...(volumeOuNada(o.volumeGeral) !== undefined ? { volumeGeral: volumeOuNada(o.volumeGeral)! } : {}),
+          ...(volumeOuNada(o.volumeEfeitos) !== undefined ? { volumeEfeitos: volumeOuNada(o.volumeEfeitos)! } : {}),
+          ...(volumeOuNada(o.volumeMusica) !== undefined ? { volumeMusica: volumeOuNada(o.volumeMusica)! } : {}),
+          ...(typeof o.mudo === "boolean" ? { mudo: o.mudo } : {}),
         };
       }
     }

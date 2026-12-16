@@ -97,7 +97,7 @@ describe("efeitos e tempos dos eventos", () => {
     const dmg = r.events.find((e) => e.type === "damage")!;
     const step = applyEvent(view, dmg, TC);
     expect(step.fx).toContainEqual({ type: "float", target: 0, text: "-6", color: "damage" });
-    expect(step.fx).toContainEqual({ type: "shake", target: 0 });
+    expect(step.fx).toContainEqual(expect.objectContaining({ type: "shake", target: 0 }));
     expect(step.delay).toBeGreaterThan(0);
 
     const blocked = applyEvent(view, { type: "damage", target: 0, amount: 6, blocked: 6, hpLost: 0, hp: 24 }, TC);

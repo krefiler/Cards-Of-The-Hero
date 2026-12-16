@@ -1,0 +1,57 @@
+{
+  "_ajuda": "Cada faixa é um sequenciador de padrões: bpm, passo (em tempos), loop e vozes. Em cada voz, notas separadas por espaço: C4, F#3, Bb2 (nota), + junta notas num acorde, - segura a anterior, . é pausa; voz com perc usa k (bumbo), s (caixa), h (chimbal). Para trocar uma faixa por arquivo, use {\"arquivo\": \"/assets/musicas/x.ogg\"} no lugar das vozes.",
+  "faixas": {
+    "menu": { "descricao": "Tema heroico calmo: tela inicial, menus e seleção.", "bpm": 90, "passo": 0.5, "loop": true,
+      "vozes": [
+        { "nome": "melodia", "onda": "triangle", "vol": 0.17, "notas": "E4 - G4 - C5 - G4 - A4 - C5 - F5 - C5 - E5 - C5 - A4 - C5 - D5 - B4 - G4 - D4 -" },
+        { "nome": "baixo", "onda": "sine", "vol": 0.26, "notas": "C2 - - - G2 - - - F2 - - - C3 - - - A2 - - - E2 - - - G2 - - - D2 - - -" },
+        { "nome": "pad", "onda": "sine", "vol": 0.07, "notas": "C3+E3+G3 - - - - - - - F3+A3+C4 - - - - - - - A2+C3+E3 - - - - - - - G2+B2+D3 - - - - - - -" }
+      ] },
+    "viagem": { "descricao": "Tema de viagem tranquilo: mapa, loja, fogueira, recompensas.", "bpm": 75, "passo": 0.5, "loop": true,
+      "vozes": [
+        { "nome": "melodia", "onda": "triangle", "vol": 0.15, "notas": "B4 - - - D5 - - - G4 - - - B4 - E5 - C5 - - - E5 - - - A4 - D5 - - - - - " },
+        { "nome": "baixo", "onda": "sine", "vol": 0.22, "notas": "G2 - - - - - D3 - E2 - - - - - B2 - C3 - - - - - G2 - D3 - - - A2 - - -" },
+        { "nome": "pad", "onda": "sine", "vol": 0.06, "notas": "G3+B3+D4 - - - - - - - E3+G3+B3 - - - - - - - C3+E3+G3 - - - - - - - D3+F#3+A3 - - - - - - -" }
+      ] },
+    "combate": { "descricao": "Combate normal: ritmo ativo.", "bpm": 120, "passo": 0.5, "loop": true,
+      "vozes": [
+        { "nome": "melodia", "onda": "square", "vol": 0.11, "notas": "A4 C5 E5 C5 A4 C5 E5 C5 F4 A4 C5 A4 F4 A4 C5 A4 G4 C5 E5 C5 G4 C5 E5 C5 G4 B4 D5 B4 G4 B4 D5 B4" },
+        { "nome": "baixo", "onda": "triangle", "vol": 0.3, "notas": "A2 . A2 A3 A2 . A2 A3 F2 . F2 F3 F2 . F2 F3 C3 . C3 C4 C3 . C3 C4 G2 . G2 G3 G2 . G2 G3" },
+        { "nome": "percussao", "perc": true, "vol": 0.2, "notas": "k h s h k h s h k h s h k h s h k h s h k h s h k h s h k h s k" }
+      ] },
+    "elite": { "descricao": "Combate de elite: tom menor, tenso, percussão forte.", "bpm": 132, "passo": 0.5, "loop": true,
+      "vozes": [
+        { "nome": "melodia", "onda": "sawtooth", "vol": 0.09, "notas": "D4 . F4 D4 A4 . F4 D4 Bb3 . D4 Bb3 F4 . D4 Bb3 G3 . Bb3 G3 D4 . Bb3 G3 A3 . C#4 A3 E4 . C#4 A3" },
+        { "nome": "baixo", "onda": "sawtooth", "vol": 0.2, "notas": "D2 D2 D3 D2 D2 D2 D3 D2 Bb1 Bb1 Bb2 Bb1 Bb1 Bb1 Bb2 Bb1 G1 G1 G2 G1 G1 G1 G2 G1 A1 A1 A2 A1 A1 A1 A2 A1" },
+        { "nome": "percussao", "perc": true, "vol": 0.3, "notas": "k k s k k h s h k k s k k h s s k k s k k h s h k k s k s s s s" },
+        { "nome": "pad", "onda": "square", "vol": 0.04, "notas": "D3+F3+A3 - - - - - - - Bb2+D3+F3 - - - - - - - G2+Bb2+D3 - - - - - - - A2+C#3+E3 - - - - - - -" }
+      ] },
+    "chefe": { "descricao": "Chefe: épico, baixo pesado.", "bpm": 140, "passo": 0.5, "loop": true,
+      "vozes": [
+        { "nome": "melodia", "onda": "sawtooth", "vol": 0.1, "notas": "E4 - G4 - B4 - E5 - C5 - B4 - G4 - E4 - D4 - F#4 - A4 - D5 - B4 - A4 - F#4 - D4 -" },
+        { "nome": "baixo", "onda": "sawtooth", "vol": 0.3, "notas": "E1 E1 E2 E1 E1 E2 E1 E2 C2 C2 C3 C2 C2 C3 C2 C3 D2 D2 D3 D2 D2 D3 D2 D3 B1 B1 B2 B1 B1 B2 B1 B2" },
+        { "nome": "percussao", "perc": true, "vol": 0.34, "notas": "k . s k k . s . k . s k k s s k k . s k k . s . k . s k k s s s" },
+        { "nome": "pad", "onda": "square", "vol": 0.05, "notas": "E3+G3+B3 - - - - - - - C3+E3+G3 - - - - - - - D3+F#3+A3 - - - - - - - B2+D3+F#3 - - - - - - -" }
+      ] },
+    "chefe_fase2": { "descricao": "Chefe na fase 2: mais intenso, com arpejo rápido.", "bpm": 156, "passo": 0.5, "loop": true,
+      "vozes": [
+        { "nome": "melodia", "onda": "sawtooth", "vol": 0.12, "notas": "E4 - G4 - B4 - E5 - C5 - B4 - G4 - E4 - D4 - F#4 - A4 - D5 - B4 - A4 - F#4 - D4 -" },
+        { "nome": "baixo", "onda": "sawtooth", "vol": 0.34, "notas": "E1 E1 E2 E1 E1 E2 E1 E2 C2 C2 C3 C2 C2 C3 C2 C3 D2 D2 D3 D2 D2 D3 D2 D3 B1 B1 B2 B1 B1 B2 B1 B2" },
+        { "nome": "percussao", "perc": true, "vol": 0.4, "notas": "k k s k k k s k k k s k k s s s k k s k k k s k k k s k k s s s" },
+        { "nome": "arpejo", "onda": "square", "vol": 0.06, "passo": 0.25, "notas": "E5 B4 G4 B4 E5 B4 G4 B4 E5 B4 G4 B4 E5 B4 G4 B4 C5 G4 E4 G4 C5 G4 E4 G4 C5 G4 E4 G4 C5 G4 E4 G4 D5 A4 F#4 A4 D5 A4 F#4 A4 D5 A4 F#4 A4 D5 A4 F#4 A4 B4 F#4 D4 F#4 B4 F#4 D4 F#4 B4 F#4 D4 F#4 B4 F#4 D4 F#4" },
+        { "nome": "pad", "onda": "square", "vol": 0.05, "notas": "E3+G3+B3 - - - - - - - C3+E3+G3 - - - - - - - D3+F#3+A3 - - - - - - - B2+D3+F#3 - - - - - - -" }
+      ] },
+    "vitoria": { "descricao": "Vinheta de vitória (uma vez).", "bpm": 132, "passo": 0.5, "loop": false, "fade": 0.3,
+      "vozes": [
+        { "nome": "melodia", "onda": "square", "vol": 0.14, "notas": "C5 E5 G5 C6 - - E6 - - - - -" },
+        { "nome": "baixo", "onda": "triangle", "vol": 0.26, "notas": "C3 - G3 - C4 - - - - - - -" },
+        { "nome": "pad", "onda": "triangle", "vol": 0.08, "notas": "C4+E4+G4 - - - - - - - - - - -" }
+      ] },
+    "derrota": { "descricao": "Vinheta de derrota (uma vez).", "bpm": 70, "passo": 0.5, "loop": false, "fade": 0.5,
+      "vozes": [
+        { "nome": "melodia", "onda": "triangle", "vol": 0.16, "notas": "E4 - - - D4 - - - C4 - - - A3 - - - - - - - - - - -" },
+        { "nome": "baixo", "onda": "sine", "vol": 0.28, "notas": "A2 - - - - - - - F2 - - - - - - - A1 - - - - - - - - - - -" },
+        { "nome": "pad", "onda": "sine", "vol": 0.08, "notas": "A2+C3+E3 - - - - - - - F2+A2+C3 - - - - - - - A1+E2+A2 - - - - - - - - - - -" }
+      ] }
+  }
+}
