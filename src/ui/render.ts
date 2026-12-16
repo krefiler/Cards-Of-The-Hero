@@ -1578,6 +1578,24 @@ export class Renderer {
   }
 
   /** Ícone de relíquia: quadrado na cor da raridade com a inicial (ou o sprite, se existir). */
+  /** A arte da relíquia (84 px) reduzida uma vez, com média de área, para o tamanho do ícone na tela: não serrilha como o vizinho mais próximo. */
+  private reliquiaReduzida(caminho: string, img: HTMLImageElement, px: number): HTMLCanvasElement | null {
+    if (typeof document === "undefined") return null;
+    const chave = `reliquia|${caminho}|${px}`;
+    let c = this.simbolosTingidos.get(chave);
+    if (!c) {
+      c = document.createElement("canvas");
+      c.width = px; c.height = px;
+      const g = c.getContext("2d");
+      if (!g) return null;
+      g.imageSmoothingEnabled = true;
+      g.imageSmoothingQuality = "high";
+      g.drawImage(img, 0, 0, px, px);
+      this.simbolosTingidos.set(chave, c);
+    }
+    return c;
+  }
+
   private relicChip(r: Rect, def: RelicDef, hover: boolean): void {
     const { ctx } = this;
     outlined(ctx, r.x, r.y, r.w, r.h, RELIC_COLOR[def.rarity]);
@@ -1585,7 +1603,9 @@ export class Renderer {
     // O ícone só é desenhado quando o tamanho dele é múltiplo (ou divisor) inteiro do espaço: sem suavização, outra razão serrilha.
     const alvoPx = r.w * UNIT;
     const razaoInteira = !!img && (img.naturalWidth % alvoPx === 0 || alvoPx % img.naturalWidth === 0) && r.w === r.h;
+    const reduzida = img && !razaoInteira && r.w === r.h ? this.reliquiaReduzida(def.sprite!, img, Math.max(1, Math.round(r.w * UNIT * this.scale))) : null;
     if (img && razaoInteira) ctx.drawImage(img, pxInterno(r.x), pxInterno(r.y), pxInterno(r.w), pxInterno(r.h));
+    else if (reduzida) ctx.drawImage(reduzida, r.x, r.y, r.w, r.h);
     else text(ctx, def.name.charAt(0), r.x + r.w / 2, r.y + Math.floor((r.h - 8) / 2), { bold: true, align: "center", color: C.ink, shadow: false });
     if (hover) strokeRect(ctx, r.x - 2, r.y - 2, r.w + 4, r.h + 4, C.ice);
   }

@@ -43,6 +43,7 @@
     "name": "Aljava Antiga",
     "rarity": "starter",
     "description": "No início de cada combate, aplica 1 Marca a todos os inimigos.",
+    "sprite": "/assets/sprites/herois/elfa/retratos/elfa_reliquia_84.png",
     "triggers": [
       {
         "on": "combatStart",
@@ -280,6 +281,7 @@
     "name": "Cinto de Frascos",
     "rarity": "starter",
     "description": "Começa cada combate com 2 de Instabilidade.",
+    "sprite": "/assets/sprites/herois/alquimista_errante/retratos/alquimista_errante_reliquia_84.png",
     "triggers": [
       {
         "on": "combatStart",
@@ -297,6 +299,7 @@
     "name": "Semente Ancestral",
     "rarity": "starter",
     "description": "Começa cada combate com um Cogumelo Aliado em campo.",
+    "sprite": "/assets/sprites/herois/guardiao_silvestre/retratos/guardiao_silvestre_reliquia_84.png",
     "triggers": [
       {
         "on": "combatStart",
@@ -314,6 +317,7 @@
     "name": "Lanterna Fantasma",
     "rarity": "starter",
     "description": "Começa cada combate com 1 Esqueleto em campo e 2 Almas.",
+    "sprite": "/assets/sprites/herois/necromante/retratos/necromante_reliquia_84.png",
     "triggers": [
       {
         "on": "combatStart",
@@ -335,6 +339,7 @@
     "name": "Capa da Meia-Noite",
     "rarity": "starter",
     "description": "Começa cada combate com 1 Sombra.",
+    "sprite": "/assets/sprites/herois/assassino/retratos/assassino_reliquia_84.png",
     "triggers": [
       {
         "on": "combatStart",
