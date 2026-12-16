@@ -912,9 +912,9 @@ describe("a folha da Bruxa Astral (v5)", () => {
 
 describe("os efeitos do Alquimista Errante", () => {
   const PASTA = new URL("../public/assets/sprites/herois/alquimista_errante/", import.meta.url);
-  const folhaJson = () => JSON.parse(readFileSync(new URL("alquimista_errante_160_v3.json", PASTA), "utf8"));
+  const folhaJson = () => JSON.parse(readFileSync(new URL("alquimista_errante_160_v4_80.json", PASTA), "utf8"));
   const fxJson = () => JSON.parse(readFileSync(new URL("efeitos/alquimista_efeitos.json", PASTA), "utf8"));
-  const NOMES = ["pocao_arremessada", "impacto_pocao", "nuvem_toxica", "detonacao", "escudo_alquimico", "aura_alquimica"];
+  const NOMES = ["pocao_arremessada", "impacto_pocao", "nuvem_toxica", "detonacao", "escudo_alquimico", "aura_alquimica", "sublimar"];
 
   async function combateAlq() {
     return combate(
@@ -931,7 +931,7 @@ describe("os efeitos do Alquimista Errante", () => {
   const quantos = (c: Awaited<ReturnType<typeof combateAlq>>, nome: string) => c.efeitos().filter((n) => n === nome).length;
   const ate = (c: Awaited<ReturnType<typeof combateAlq>>, nome: string, max = 120) => { for (let i = 0; i < max && !c.efeitos().includes(nome); i++) c.frames(1); };
 
-  it("o JSON tem os 6 efeitos de 192x192 e as folhas existem com o tamanho certo", () => {
+  it("o JSON tem os 7 efeitos de 192x192 e as folhas existem com o tamanho certo", () => {
     expect(fxJson().frame).toEqual({ largura: 192, altura: 192 });
     expect(Object.keys(fxJson().efeitos)).toEqual(NOMES);
     for (const n of NOMES) {
@@ -1130,5 +1130,28 @@ describe("os efeitos do Alquimista Errante", () => {
     parado.parar();
     bib.atualizar(10);
     expect(chegou).toBe(1);
+  });
+});
+
+describe("loopDesde", () => {
+  const PASTA_ALQ = new URL("../public/assets/sprites/herois/alquimista_errante/", import.meta.url);
+  for (const f of ["alquimista_errante_160_v4", "alquimista_errante_160_v4_80"]) {
+    it(`${f}: a vitória entra inteira (quadro 40 uma vez) e depois cicla de 42 a 45`, async () => {
+      const json = JSON.parse(readFileSync(new URL(`${f}.json`, PASTA_ALQ), "utf8"));
+      expect(json.animacoes.vitoria).toMatchObject({ quadros: [40, 41, 42, 43, 44, 45], loop: true, loopDesde: 2 });
+      const s = await carregarSprite("x.json", deps({ json: async () => json }).d);
+      s.tocar("vitoria");
+      const vistos: number[] = [];
+      for (let i = 0; i < 16; i++) { vistos.push(s.quadro); s.atualizar(1000 / 8); }
+      expect(vistos).toEqual([40, 41, 42, 43, 44, 45, 42, 43, 44, 45, 42, 43, 44, 45, 42, 43]);
+      expect(vistos.filter((q) => q === 40)).toHaveLength(1);
+      expect(s.terminou).toBe(false);
+    });
+  }
+
+  it("o carregador recusa loopDesde fora dos quadros", async () => {
+    const json = jsonDaFolha();
+    json.animacoes.parado.loopDesde = 99;
+    await expect(carregarSprite("y.json", deps({ json: async () => json }).d)).rejects.toThrow(/loopDesde/);
   });
 });

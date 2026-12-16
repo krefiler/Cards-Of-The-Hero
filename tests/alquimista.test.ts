@@ -166,3 +166,30 @@ describe("determinismo e robô", () => {
     expect(r.events.some((e) => e.type === "instability")).toBe(true);
   });
 });
+
+describe("morte pela Sublimação", () => {
+  it("inimigo com vida <= Sublimação no fim do turno: o evento de morte vem marcado (evapora) e o view toca o efeito sublimar", async () => {
+    const { applyEvent, finishBatch, initialView } = await import("../src/ui/view");
+    let s = fresh({ encounter: "dupla-de-goblins" });
+    s.enemies[0]!.hp = 4; s.enemies[0]!.maxHp = 20;
+    s = withStatus(s, 0, "poison", 5);
+    const first = createCombat(C, { seed: 3, character: AL, encounter: "dupla-de-goblins", relics: [] });
+    const view = initialView(first.state, first.events);
+    const r = endTurn(C, s);
+    const mortes = r.events.filter((e): e is Extract<CombatEvent, { type: "death" }> => e.type === "death");
+    expect(mortes).toEqual([{ type: "death", target: 0, sublimacao: true }]);
+    const fx = r.events.flatMap((ev) => { const f = applyEvent(view, ev, C); return f ? f.fx : []; });
+    finishBatch(view);
+    expect(fx).toContainEqual({ type: "efeitoSobreInimigos", nome: "sublimar", alvos: [0] });
+    expect(fx).toContainEqual({ type: "death", target: 0, sublimacao: true });
+  });
+
+  it("morte normal (dano) não leva a marca", () => {
+    let s = fresh();
+    s.enemies[0]!.hp = 1;
+    s = hand(s, ["frasco-arremessado"]);
+    const r = play(s, 0, 0);
+    const mortes = r.events.filter((e) => e.type === "death");
+    expect(mortes).toEqual([{ type: "death", target: 0 }]);
+  });
+});

@@ -10,6 +10,8 @@ export interface DefAnimacao {
   quadros: number[];
   fps: number;
   loop: boolean;
+  /** Com `loop`: a animação toca uma vez inteira e depois repete só deste índice (dentro de `quadros`) em diante. */
+  loopDesde?: number;
 }
 
 export interface DefEfeito extends DefAnimacao {
@@ -128,6 +130,7 @@ function validar(def: unknown, url: string): DefSprite {
   if (!d.animacoes || Object.keys(d.animacoes).length === 0) fail("animacoes é obrigatório");
   for (const [nome, a] of Object.entries(d.animacoes!)) {
     if (!Array.isArray(a.quadros) || a.quadros.length === 0 || !(a.fps > 0) || typeof a.loop !== "boolean") fail(`animação "${nome}" incompleta`);
+    if (a.loopDesde !== undefined && !(Number.isInteger(a.loopDesde) && a.loopDesde >= 0 && a.loopDesde < a.quadros.length)) fail(`animação "${nome}": loopDesde fora dos quadros`);
   }
   if (!d.animacoes!["parado"]) fail('falta a animação "parado"');
   return d as DefSprite;
@@ -222,7 +225,9 @@ export class SpriteAnimado {
   get indice(): number {
     const a = this.recursos.def.animacoes[this.atual]!;
     const n = quadrosPassados(this.tempo, a.fps);
-    return a.loop ? n % a.quadros.length : Math.min(n, a.quadros.length - 1);
+    if (!a.loop) return Math.min(n, a.quadros.length - 1);
+    const total = a.quadros.length, desde = a.loopDesde ?? 0;
+    return n < total ? n : desde + ((n - total) % (total - desde)); // entra inteira e repete só de `loopDesde` em diante
   }
 
   /** Quadro da folha que está na tela agora. */

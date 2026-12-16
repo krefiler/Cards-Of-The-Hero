@@ -318,9 +318,11 @@ interface Fantasma { ally: ViewAlly; index: number; total: number; t0: number; a
 
 /** Altura (em pixels da arte) do desenho de cada herói parado, sem o espaço vazio do quadro: base para a mesma altura na tela. */
 const ALTURA_VISIVEL_HEROI: Record<string, number> = {
-  alquimista_errante: 104, assassino: 85, bruxa_astral: 145, elfa: 134, espadachim_arcano: 100,
+  alquimista_errante: 91, assassino: 85, bruxa_astral: 145, elfa: 134, espadachim_arcano: 100,
   guardiao_silvestre: 101, guerreiro: 92, maga: 134, necromante: 142,
 };
+/** Quanto o inimigo sublimado leva para evaporar (ms): o tempo do efeito "sublimar" do Alquimista (8 quadros a 12 fps). */
+const SUBLIMAR_MS = 650;
 /** Altura alvo de todo herói nas telas de título, menu e página (unidades). */
 const ALTURA_HEROI_TELA = 148;
 
@@ -375,6 +377,8 @@ export class Renderer {
   private inimigoAnims = new Map<number, SpriteAnimado>();
   private inimigoPedidos = new Set<number>();
   private inimigoMorrendo = new Map<number, { fimT?: number }>();
+  /** Inimigos que morreram pela Sublimação (uid → quando): ficam parados e evaporam em `SUBLIMAR_MS`. */
+  private sublimados = new Map<number, number>();
   private aliadosT = 0;
   /** Efeitos que esperam a hora de tocar (os ossos que se erguem depois do pacto): quando e o que fazer. */
   private agendados: { ate: number; fn: () => void }[] = [];
@@ -654,6 +658,7 @@ export class Renderer {
     this.inimigoAnims.clear();
     this.inimigoPedidos.clear();
     this.inimigoMorrendo.clear();
+    this.sublimados.clear();
     this.aliadoFatores.clear();
     this.posAliados.clear();
     this.agendados = [];
@@ -759,7 +764,8 @@ export class Renderer {
             // Inimigo com arte: toca o "morrer" inteiro e só então some.
             const en = this.game.view.enemies[fx.target];
             const anim = en ? this.inimigoAnims.get(en.uid) : undefined;
-            if (en && anim) { anim.tocar("morrer"); this.inimigoMorrendo.set(en.uid, {}); }
+            if (en && fx.sublimacao) this.sublimados.set(en.uid, entry.t); // Sublimação: o corpo vira vapor, sem o "morrer"
+            else if (en && anim) { anim.tocar("morrer"); this.inimigoMorrendo.set(en.uid, {}); }
           }
           break;
         case "victory":
@@ -1975,8 +1981,18 @@ export class Renderer {
 
   /** O inimigo com arte que morreu: toca o "morrer" inteiro (e segura o último quadro por um instante) e só então some. Se fugiu, some na hora. */
   private inimigoMorto(en: ViewEnemy, lugar: Lugar, arte: SpriteDeInimigo, now: number): void {
-    const estado = this.inimigoMorrendo.get(en.uid);
     const anim = this.inimigoAnims.get(en.uid);
+    const t0 = this.sublimados.get(en.uid);
+    if (t0 !== undefined && anim) {
+      const alfa = 1 - (this.game.time - t0) / SUBLIMAR_MS;
+      if (alfa <= 0) return;
+      const { ctx } = this;
+      ctx.globalAlpha = alfa;
+      anim.desenhar(ctx, lugar.cx, lugar.feet - Math.round((1 - alfa) * 6), this.escalaArte(lugar.fileira) * arte.escala, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale });
+      ctx.globalAlpha = 1;
+      return;
+    }
+    const estado = this.inimigoMorrendo.get(en.uid);
     if (!estado || !anim) return;
     if (anim.terminou && estado.fimT === undefined) estado.fimT = now;
     if (estado.fimT !== undefined && now - estado.fimT >= 140) return;

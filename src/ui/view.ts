@@ -103,7 +103,7 @@ export type Fx =
   | { type: "efeitoNoHeroi"; nome: string }
   /** O herói ataca `alvo` com o efeito `nome` (o dano do Contra-Ataque ao esquivar). */
   | { type: "ataqueDoHeroi"; alvo: number; nome: string }
-  | { type: "death"; target: EntityRef }
+  | { type: "death"; target: EntityRef; /** Morreu pela Sublimação: evapora (sem o "morrer"). */ sublimacao?: true }
   | { type: "victory" }
   | { type: "cardGone"; card: CardInstance; to: "discard" | "exhaust" }
   | { type: "banner"; text: string };
@@ -502,6 +502,10 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
 
     case "death":
       if (ev.target !== "player") view.enemies[ev.target]!.dead = true;
+      if (ev.sublimacao && ev.target !== "player") {
+        // Sublimação: o vapor do Alquimista sobe sobre o inimigo, que evapora no lugar (sem a animação de morte).
+        return { delay: 700, fx: [{ type: "efeitoSobreInimigos", nome: "sublimar", alvos: [ev.target] }, { type: "death", target: ev.target, sublimacao: true }] };
+      }
       // Inimigo com arte: o "morrer" toca inteiro antes de o combate seguir.
       const morteDoInimigo = ev.target !== "player" ? SPRITES_INIMIGOS[view.enemies[ev.target]!.defId]?.morteMs : undefined;
       return { delay: ev.target === "player" && tempo ? Math.max(320, tempo.morteMs) : Math.max(320, morteDoInimigo ?? 0), fx: [{ type: "death", target: ev.target }] };

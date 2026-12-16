@@ -44,8 +44,8 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
     rostoCombate: "/assets/sprites/herois/guerreiro/retratos/guerreiro_rosto_expressoes_pixel_48.png",
   },
   alquimista_errante: {
-    folha: `${PASTA_ALQUIMISTA}alquimista_errante_160_v3.json`,
-    escalaEfeitos: 0.9,
+    folha: `${PASTA_ALQUIMISTA}alquimista_errante_160_v4_80.json`,
+    escalaEfeitos: 0.8,
     efeitos: `${PASTA_ALQUIMISTA}efeitos/alquimista_efeitos.json`,
     retratos: `${PASTA_ALQUIMISTA}retratos/alquimista_errante_retratos.json`,
     rostoCombate: `${PASTA_ALQUIMISTA}retratos/alquimista_errante_rosto_expressoes_pixel_48.png`,

@@ -964,7 +964,8 @@ export type CombatEvent =
   /** Um inimigo entrou na luta, no espaço `index` (novo ou no lugar de um invocado morto). */
   | { type: "summon"; index: number; enemy: { uid: number; defId: string; name: string; hp: number; maxHp: number } }
   | { type: "phase"; enemy: number; phase: number }
-  | { type: "death"; target: EntityRef }
+  /** `sublimacao`: o inimigo morreu pela Sublimação (Veneno no fim do turno dele): a tela o evapora em vez de tocar o "morrer". */
+  | { type: "death"; target: EntityRef; sublimacao?: true }
   | { type: "discardHand"; count: number }
   | { type: "enemyAction"; enemy: number; action: string }
   | { type: "intent"; enemy: number; action: string }

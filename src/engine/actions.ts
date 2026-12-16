@@ -515,7 +515,7 @@ function execute(ctx: Ctx, a: GameAction): void {
       target.hp = Math.max(0, target.hp - perda);
       ctx.events.push({ type: "hpLoss", target: a.target, amount: perda, hp: target.hp, ...(a.sangramento ? { sangramento: true as const } : {}), ...(a.fonte ? { fonte: a.fonte } : {}) });
       if (a.sangue) aoPerderVidaPorSangue(ctx, perda);
-      if (target.hp === 0) onDeath(ctx, a.target);
+      if (target.hp === 0) onDeath(ctx, a.target, a.target !== "player" && a.fonte?.tipo === "status" && a.fonte.id === "poison");
       checkPhase(ctx, a.target);
       enqueue(ctx, [...hpLostHooks(ctx, a.target, perda), ...(a.target === "player" && perda > 0 ? relicHooks(ctx, "hpLost") : []), ...(a.sangramento ? sedeDeSangue(ctx) : [])]);
       return;
@@ -1037,10 +1037,10 @@ function runReaction(ctx: Ctx, target: EntityRef, elements: [string, string], so
 }
 
 /** Morte: o evento, e para inimigos o gancho "ao derrotar um inimigo" (vale mesmo se for o último). */
-function onDeath(ctx: Ctx, ref: EntityRef): void {
+function onDeath(ctx: Ctx, ref: EntityRef, sublimacao = false): void {
   // A morte do herói só é anunciada quando a derrota é definitiva (em `checkEnd`): com Segunda Chance, Imortalidade ou uma cura
   // no mesmo instante o sprite não chega a cair.
-  if (ref !== "player") ctx.events.push({ type: "death", target: ref });
+  if (ref !== "player") ctx.events.push({ type: "death", target: ref, ...(sublimacao ? { sublimacao: true as const } : {}) });
   if (ref !== "player") {
     mudarAlmas(ctx, ALMAS_POR_INIMIGO + talento(ctx.state, "colheita")); // Necromante: o inimigo derrotado vira 2 Almas (3 com a Colheita)
     runNow(ctx, relicHooks(ctx, "enemyDefeated"));

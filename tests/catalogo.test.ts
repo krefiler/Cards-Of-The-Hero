@@ -113,7 +113,8 @@ describe("escalaEfeitos", () => {
     const { SPRITES } = await import("../src/render/catalogo");
     const fator = (k: string) => SPRITES[k]!.escalaEfeitos ?? 1;
     expect(["espadachim_arcano", "assassino", "guerreiro"].map(fator)).toEqual([0.8, 0.8, 0.8]);
-    expect(["alquimista_errante", "guardiao_silvestre"].map(fator)).toEqual([0.9, 0.9]);
+    expect(["guardiao_silvestre"].map(fator)).toEqual([0.9]);
+    expect(fator("alquimista_errante")).toBe(0.8);
     expect(["maga", "elfa", "necromante", "bruxa_astral"].map(fator)).toEqual([1, 1, 1, 1]);
   });
 });
