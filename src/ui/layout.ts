@@ -163,8 +163,8 @@ export const ALLY_FORMA_H = 38;
 export const ALLY_FORMA_ESCALA = 2.5;
 /** Altura (em pixels da arte = unidades a 2x) usada para a área de um aliado sem arte ou desconhecido. */
 export const ALLY_ALTURA_FORMA = 56;
-export const ALLY_ZONA = { x0: 118, x1: 198 };
-export const ALLY_PASSO_MAX = 34;
+export const ALLY_ZONA = { x0: 112, x1: 198 };
+export const ALLY_PASSO_MAX = 40;
 /** (Antigo) a partir de quantos aliados o campo aperta; hoje o espaçamento se ajusta sozinho. */
 export const ALLY_CAMPO_NORMAL = 5;
 
