@@ -115,6 +115,8 @@ describe("escalaEfeitos", () => {
     expect(["espadachim_arcano", "assassino", "guerreiro"].map(fator)).toEqual([0.8, 0.8, 0.8]);
     expect(["guardiao_silvestre"].map(fator)).toEqual([0.8]);
     expect(fator("alquimista_errante")).toBe(0.8);
-    expect(["maga", "elfa", "necromante", "bruxa_astral"].map(fator)).toEqual([1, 1, 1, 1]);
+    expect(["elfa", "necromante", "bruxa_astral"].map(fator)).toEqual([1, 1, 1]);
+    expect(fator("maga")).toBe(0.7); // a folha de 224 desenhada a 1 px por pixel: corpo ~70% do de antes
+    expect(SPRITES["maga"]!.escalaDesenho).toBe(1);
   });
 });

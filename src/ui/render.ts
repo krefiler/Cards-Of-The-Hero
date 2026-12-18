@@ -334,7 +334,7 @@ interface Fantasma { ally: ViewAlly; index: number; total: number; t0: number; a
 /** Altura (em pixels da arte) do desenho de cada herói parado, sem o espaço vazio do quadro: base para a mesma altura na tela. */
 const ALTURA_VISIVEL_HEROI: Record<string, number> = {
   alquimista_errante: 91, assassino: 85, bruxa_astral: 145, elfa: 134, espadachim_arcano: 100,
-  guardiao_silvestre: 101, guerreiro: 92, maga: 134, necromante: 142,
+  guardiao_silvestre: 101, guerreiro: 92, maga: 191, necromante: 142,
 };
 /** Quanto o inimigo sublimado leva para evaporar (ms): o tempo do efeito "sublimar" do Alquimista (8 quadros a 12 fps). */
 const SUBLIMAR_MS = 650;
@@ -908,7 +908,7 @@ export class Renderer {
   /** Retângulo (em unidades) que o herói animado ocupa, para as dicas não o cobrirem: do chão até o topo do desenho (sprite de 160: y 28). */
   private areaDoSprite(): Rect {
     const chaoY = HERO.y + HERO.h - 2;
-    const alto = ((this.heroAnim?.def.ancora.y ?? 152) - 8) * this.escalaArte() / UNIT; // o desenho começa ~8 px abaixo do topo do quadro
+    const alto = ((this.heroAnim?.def.ancora.y ?? 152) - 8) * this.escalaDoHeroi() / UNIT; // o desenho começa ~8 px abaixo do topo do quadro
     const topo = Math.max(4, Math.round(chaoY - alto));
     return { x: HERO_CX - 48, y: topo, w: 96, h: HERO.y + HERO.h - topo };
   }
@@ -918,7 +918,7 @@ export class Renderer {
     const nome = Object.keys(ESCUDO_PX_POR_EFEITO).find((n) => this.bib?.nomes.includes(n));
     if (!nome) return null;
     const { chao } = this.pontosDoHeroi();
-    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaArte();
+    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaDoHeroi();
     const px = ESCUDO_PX_POR_EFEITO[nome]!;
     return { nome, x: chao.x + Math.round(px.x * k) / UNIT, y: chao.y + Math.round(px.y * k) / UNIT };
   }
@@ -930,7 +930,7 @@ export class Renderer {
 
   private pontosDoHeroi() {
     const chao = { x: HERO.x + HERO.w / 2, y: HERO.y + HERO.h - 2 };
-    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaArte();
+    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaDoHeroi();
     const o = this.origemDoEfeito() ?? MAO_DO_HEROI_PX;
     return {
       chao,
@@ -1201,7 +1201,7 @@ export class Renderer {
   /** De onde o frasco sai: a mão esticada no quadro de lançamento, em unidades. */
   private maoDoArremesso(): Pt {
     const { chao } = this.pontosDoHeroi();
-    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaArte();
+    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaDoHeroi();
     return { x: chao.x + Math.round(MAO_DO_ARREMESSO_PX.x * k) / UNIT, y: chao.y + Math.round(MAO_DO_ARREMESSO_PX.y * k) / UNIT };
   }
 
@@ -1224,6 +1224,12 @@ export class Renderer {
     };
   }
 
+  /** Pixels internos por pixel da folha do herói: a escala da arte, ou a `escalaDesenho` do catálogo (inteira em pixels de tela, no mínimo 1). */
+  escalaDoHeroi(): number {
+    const e = caminhosDoSprite(this.app.content.characters[this.app.run.character]?.spriteAnimado)?.escalaDesenho;
+    return e === undefined ? this.escalaArte() : Math.max(1, Math.floor(e * this.scale + 1e-6)) / this.scale;
+  }
+
   /** Fator dos efeitos presos ao corpo deste herói (`escalaEfeitos` do catálogo; 1 se não tem). */
   private fatorDoHeroi(): number {
     return caminhosDoSprite(this.app.content.characters[this.app.run.character]?.spriteAnimado)?.escalaEfeitos ?? 1;
@@ -1244,7 +1250,7 @@ export class Renderer {
       nome = "constelacao";
     }
     const { chao, corpo } = this.pontosDoHeroi();
-    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaArte();
+    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaDoHeroi();
     const px = (v: number) => Math.round(v * k) / UNIT;
     // A lápide pisa o chão, à direita do herói; a Legião do Véu fica atrás dele, um pouco acima e à direita.
     if (nome === "pacto_funerario") {
@@ -1289,7 +1295,7 @@ export class Renderer {
     if (!this.bib) return [];
     const { chao, corpo } = this.pontosDoHeroi();
     const camadas = !nomes.includes("redemoinho"); // as auras novas giram no meio do corpo de 114 px; o redemoinho antigo, mais acima
-    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaArte();
+    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaDoHeroi();
     const y = camadas ? chao.y - Math.round(AURA_CENTRO_PX * k) / UNIT : corpo.y; // o redemoinho antigo fica no meio do corpo de antes
     return nomes.map((n) => this.tocarNoHeroi(n, corpo.x, y, duracaoMs === undefined ? {} : { duracaoMs }));
   }
@@ -1304,7 +1310,7 @@ export class Renderer {
     if (this.bib?.nomes.includes("vitoria_almas")) {
       // As almas voam até a Lanterna Fantasma do cinto: o ponto de chegada do efeito cai sobre ela.
       const { chao } = this.pontosDoHeroi();
-      const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaArte();
+      const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaDoHeroi();
       const px = (v: number) => Math.round(v * k) / UNIT;
       this.auraVitoria = [this.bib.tocarEfeito("vitoria_almas", chao.x + px(LANTERNA_PX.x), chao.y + px(LANTERNA_PX.y))];
       return;
@@ -1321,7 +1327,7 @@ export class Renderer {
     const pulso = Math.max(...CHEGADAS_DAS_ALMAS.map((c) => Math.max(0, 1 - ((quadro - c + 10) % 10) / 1.5)));
     if (pulso <= 0) return;
     const { chao } = this.pontosDoHeroi();
-    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaArte();
+    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaDoHeroi();
     const cx = chao.x + (LANTERNA_PX.x * k) / UNIT, cy = chao.y + (LANTERNA_PX.y * k) / UNIT;
     const { ctx } = this;
     ctx.save();
@@ -2048,11 +2054,12 @@ export class Renderer {
     // A camada de trás da aura vem antes do sprite; a da frente é desenhada depois, junto dos demais efeitos (`entities` → `bib.desenhar`).
     const esc = this.escalaArte();
     this.bib?.desenhar(ctx, esc, UNIT, "tras", { livre: true, pixelFisico: this.scale });
-    s.desenhar(ctx, chao.x, chao.y, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, flash: now < this.flashAte });
+    const escHeroi = this.escalaDoHeroi();
+    s.desenhar(ctx, chao.x, chao.y, escHeroi, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, flash: now < this.flashAte });
     this.brilhoDaLanterna();
     // Escudos da defesa: na frente do herói, com a mesma âncora dele.
     this.escudos = this.escudos.filter((t0) => now - t0 < s.duracaoEscudoMs);
-    for (const t0 of this.escudos) s.desenharEscudo(ctx, chao.x, chao.y, esc * this.fatorDoHeroi(), now - t0, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale });
+    for (const t0 of this.escudos) s.desenharEscudo(ctx, chao.x, chao.y, escHeroi * this.fatorDoHeroi(), now - t0, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale });
   }
 
   private offset(key: string, r: Rect, now: number, enemy: boolean): Rect {

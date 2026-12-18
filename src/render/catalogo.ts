@@ -15,6 +15,11 @@ export interface CaminhosDoSprite {
    * folha foi desenhada menor que as outras. Projéteis e efeitos no inimigo ficam como estão.
    */
   escalaEfeitos?: number;
+  /**
+   * Pixels internos por pixel da folha do herói (padrão: a escala da arte, `ESCALA_BASE` = 2). Uma folha com mais pixels por corpo
+   * (a Maga de 224) usa 1: o corpo fica menor na tela e os pés continuam na linha do chão (a âncora da folha é quem manda).
+   */
+  escalaDesenho?: number;
 }
 
 const PASTA_ESPADACHIM = "/assets/sprites/herois/espadachim_arcano/";
@@ -33,7 +38,7 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
   elfa: { folha: "/assets/sprites/herois/elfa/elfa_160_v1.json", efeitos: "/assets/sprites/herois/elfa/efeitos/elfa_efeitos.json",
     retratos: "/assets/sprites/herois/elfa/retratos/elfa_retratos.json",
     rostoCombate: "/assets/sprites/herois/elfa/retratos/elfa_rosto_expressoes_pixel_48.png" },
-  maga: { folha: "/assets/sprites/herois/maga/maga_160_v2.json", efeitos: "/assets/sprites/herois/maga/efeitos/maga_efeitos.json",
+  maga: { folha: "/assets/sprites/herois/maga/maga_224_v2.json", escalaDesenho: 1, escalaEfeitos: 0.7, efeitos: "/assets/sprites/herois/maga/efeitos/maga_efeitos.json",
     retratos: "/assets/sprites/herois/maga/retratos/maga_retratos.json",
     rostoCombate: "/assets/sprites/herois/maga/retratos/maga_rosto_expressoes_pixel_48.png" },
   guerreiro: {
