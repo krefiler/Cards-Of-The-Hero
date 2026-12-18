@@ -20,6 +20,11 @@ export interface CaminhosDoSprite {
    * (a Maga de 224) usa 1: o corpo fica menor na tela e os pés continuam na linha do chão (a âncora da folha é quem manda).
    */
   escalaDesenho?: number;
+  /**
+   * A animação "habilidade" da folha já traz as chamas desenhadas em volta do corpo (Guerreiro): nela, o reforço não toca a aura
+   * nem a fúria do jogo por cima (ficariam duplicadas). Efeitos de outro tipo (um debuff nos inimigos, a armadura) seguem normais.
+   */
+  habilidadeComAura?: boolean;
 }
 
 const PASTA_ESPADACHIM = "/assets/sprites/herois/espadachim_arcano/";
@@ -42,8 +47,9 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
     retratos: "/assets/sprites/herois/maga/retratos/maga_retratos.json",
     rostoCombate: "/assets/sprites/herois/maga/retratos/maga_rosto_expressoes_pixel_48.png" },
   guerreiro: {
-    folha: "/assets/sprites/herois/guerreiro/guerreiro_160_v2.json",
-    escalaEfeitos: 0.8,
+    folha: "/assets/sprites/herois/guerreiro/guerreiro_288_v3.json",
+    escalaDesenho: 1,
+    habilidadeComAura: true,
     efeitos: "/assets/sprites/herois/guerreiro/efeitos/guerreiro_efeitos.json",
     retratos: "/assets/sprites/herois/guerreiro/retratos/guerreiro_retratos.json",
     rostoCombate: "/assets/sprites/herois/guerreiro/retratos/guerreiro_rosto_expressoes_pixel_48.png",

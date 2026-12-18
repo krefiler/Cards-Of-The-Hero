@@ -334,7 +334,7 @@ interface Fantasma { ally: ViewAlly; index: number; total: number; t0: number; a
 /** Altura (em pixels da arte) do desenho de cada herói parado, sem o espaço vazio do quadro: base para a mesma altura na tela. */
 const ALTURA_VISIVEL_HEROI: Record<string, number> = {
   alquimista_errante: 91, assassino: 85, bruxa_astral: 145, elfa: 134, espadachim_arcano: 100,
-  guardiao_silvestre: 101, guerreiro: 92, maga: 257, necromante: 142,
+  guardiao_silvestre: 101, guerreiro: 236, maga: 257, necromante: 142,
 };
 /** Quanto o inimigo sublimado leva para evaporar (ms): o tempo do efeito "sublimar" do Alquimista (8 quadros a 12 fps). */
 const SUBLIMAR_MS = 650;
@@ -1230,6 +1230,11 @@ export class Renderer {
     return e === undefined ? this.escalaArte() : Math.max(1, Math.floor(e * this.scale + 1e-6)) / this.scale;
   }
 
+  /** A folha deste herói já traz a aura desenhada na animação "habilidade" (`habilidadeComAura` do catálogo). */
+  private habilidadeComAura(): boolean {
+    return caminhosDoSprite(this.app.content.characters[this.app.run.character]?.spriteAnimado)?.habilidadeComAura === true;
+  }
+
   /** Fator dos efeitos presos ao corpo deste herói (`escalaEfeitos` do catálogo; 1 se não tem). */
   private fatorDoHeroi(): number {
     return caminhosDoSprite(this.app.content.characters[this.app.run.character]?.spriteAnimado)?.escalaEfeitos ?? 1;
@@ -1364,7 +1369,11 @@ export class Renderer {
     // Carta com efeito próprio: sobre os inimigos (debuffs) ou em volta do herói; reforço sem efeito próprio: a aura.
     const disparar = () => {
       if (efeito && alvos && alvos.length > 0 && !EFEITOS_NO_HEROI.has(efeito)) this.efeitoSobreAlvos(alvos, efeito);
-      else if (efeito || buff) this.efeitoNoCorpo(efeito, DURACAO_BUFF_MS);
+      else if (efeito || buff) {
+        // O Guerreiro já tem as chamas desenhadas na própria "habilidade": sem a aura nem a fúria do jogo por cima.
+        if (this.habilidadeComAura() && (!efeito || efeito === "furia" || this.auraDoHeroi().includes(efeito))) return;
+        this.efeitoNoCorpo(efeito, DURACAO_BUFF_MS);
+      }
     };
     // O efeito próprio de uma carta (a constelação, a singularidade) sai no auge do gesto (QUADRO_GOLPE_HABILIDADE); o reforço
     // sem efeito próprio (a aura) começa junto com a animação.
