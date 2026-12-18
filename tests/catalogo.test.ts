@@ -18,9 +18,9 @@ describe("catálogo de sprites", () => {
         e.isDirectory() ? lista(new URL(`${e.name}/`, d)) : [new URL(e.name, d)]);
       return lista(raiz);
     });
-    const citam = fontes.filter((f) => /\.(ts|json)$/.test(f.pathname) && /espadachim_arcano_160_v\d/.test(readFileSync(f, "utf8")));
+    const citam = fontes.filter((f) => /\.(ts|json)$/.test(f.pathname) && /espadachim_arcano_(160|288)_v\d+/.test(readFileSync(f, "utf8")));
     // Só o catálogo escolhe a versão; os testes citam os arquivos para conferir o disco.
-    const fora = citam.map((f) => f.pathname.split("/").slice(-2).join("/")).filter((n) => !/^(render\/catalogo\.ts|tests\/(sprites|efeitos|catalogo)\.test\.ts)$/.test(n));
+    const fora = citam.map((f) => f.pathname.split("/").slice(-2).join("/")).filter((n) => !/^(render\/catalogo\.ts|tests\/(sprites|efeitos|catalogo|espadachim)\.test\.ts)$/.test(n));
     expect(fora).toEqual([]);
     expect(citam.some((f) => f.pathname.endsWith("src/render/catalogo.ts"))).toBe(true);
   });
@@ -54,7 +54,7 @@ describe("catálogo de sprites", () => {
 
   it("o espadachim usa a v9, e todos os arquivos que ela e os efeitos citam existem", () => {
     const { folha, efeitos } = SPRITES["espadachim_arcano"]!;
-    expect(folha).toMatch(/espadachim_arcano_160_v10\.json$/);
+    expect(folha).toMatch(/espadachim_arcano_288_v11\.json$/);
     expect(existsSync(noDisco(folha))).toBe(true);
     expect(existsSync(noDisco(folha.replace(/\.json$/, ".png")))).toBe(true); // a folha, com o mesmo nome
     // A v9 não cita mais o efeito antigo nem o escudo: o JSON só tem frame, âncora e animações.
@@ -71,7 +71,7 @@ describe("catálogo de sprites", () => {
     const itens = readdirSync(noDisco(pasta(SPRITES["espadachim_arcano"]!.folha))).sort();
     // (A pasta retratos/ guarda a arte de seleção e os rostos; ainda não é usada pelo jogo.)
     expect(itens).toEqual(expect.arrayContaining([
-      "efeitos", "espadachim_arcano_160_v10.json", "espadachim_arcano_160_v10.png", "espadachim_arcano_efeito.png", "espadachim_arcano_escudo_v6.png", "retratos",
+      "efeitos", "espadachim_arcano_288_v11.json", "espadachim_arcano_288_v11.png", "espadachim_arcano_efeito.png", "espadachim_arcano_escudo_v6.png", "retratos",
     ]));
   });
   it("toda carta com `efeito` aponta para um efeito que existe no JSON do herói dela (e as do Arcano escolhem o efeito certo)", () => {
@@ -112,7 +112,8 @@ describe("escalaEfeitos", () => {
   it("só os heróis desenhados menores levam o fator (padrão 1); as folhas citadas existem", async () => {
     const { SPRITES } = await import("../src/render/catalogo");
     const fator = (k: string) => SPRITES[k]!.escalaEfeitos ?? 1;
-    expect(["espadachim_arcano", "assassino"].map(fator)).toEqual([0.8, 0.8]);
+    expect(["assassino"].map(fator)).toEqual([0.8]);
+    expect(fator("espadachim_arcano")).toBe(0.95); // a folha de 288 (corpo ~19% maior que o da de 160 a 2x)
     expect(fator("guerreiro")).toBe(1); // a folha de 288 (1 px por pixel) dispensa o paliativo de 0,8
     expect(SPRITES["guerreiro"]!.escalaDesenho).toBe(1);
     expect(["guardiao_silvestre"].map(fator)).toEqual([0.8]);

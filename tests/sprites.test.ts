@@ -16,7 +16,8 @@ import { Renderer, ESCALA_SPRITE, ESCUDO_ARCANO_PX, ESCUDO_PX_POR_EFEITO, MAO_DO
 const DANO_ESPADA = (C.cards["golpe-de-espada"]!.effects[0] as { amount: number }).amount;
 
 const DIR = new URL("../public/assets/sprites/herois/espadachim_arcano/", import.meta.url);
-const URL_JSON = SPRITES["espadachim_arcano"]!.folha;
+// Fixture das contas de geometria (160x160, âncora 80,152): a v10 continua no disco; o jogo hoje usa a de 288 (veja catalogo.test).
+const URL_JSON = "/assets/sprites/herois/espadachim_arcano/espadachim_arcano_160_v10.json";
 /** Os quadros de `de` a `ate`, inclusive. */
 const faixa = (de: number, ate: number): number[] => Array.from({ length: ate - de + 1 }, (_, i) => de + i);
 const jsonDaFolha = () => JSON.parse(readFileSync(new URL("espadachim_arcano_160_v10.json", DIR), "utf8"));
@@ -393,8 +394,7 @@ describe("o herói animado no combate", () => {
   it("cada personagem com sprite animado usa o sprite dele", async () => {
     // Os dados citam o nome no catálogo; o catálogo aponta para a v8.
     expect(C.characters["espadachim"]!.spriteAnimado).toBe("espadachim_arcano");
-    expect(caminhosDoSprite("espadachim_arcano")).toEqual({ folha: URL_JSON, efeitos: URL_FX, retratos: expect.stringMatching(/retratos\/espadachim_arcano_retratos\.json$/), rostoCombate: expect.stringMatching(/retratos\/espadachim_arcano_rosto_expressoes_pixel_48\.png$/), escalaEfeitos: 0.8 });
-    expect(URL_JSON).toMatch(/espadachim_arcano_160_v10\.json$/);
+    expect(caminhosDoSprite("espadachim_arcano")).toMatchObject({ folha: expect.stringMatching(/espadachim_arcano_288_v11\.json$/), efeitos: URL_FX, retratos: expect.stringMatching(/retratos\/espadachim_arcano_retratos\.json$/), rostoCombate: expect.stringMatching(/retratos\/espadachim_arcano_rosto_expressoes_pixel_48\.png$/), escalaEfeitos: 0.95 });
     expect(C.characters["mago"]!.spriteAnimado).toBe("maga");
     expect(C.characters["guerreiro"]!.spriteAnimado).toBe("guerreiro");
     expect(C.characters["elfa"]!.spriteAnimado).toBe("elfa");
@@ -640,8 +640,8 @@ describe("defesa e vitória no combate", () => {
     expect(e).toBeDefined();
     expect(e.duracaoMs).toBe(600); // o tempo da animação de defesa (6 quadros a 10 fps)
     // À frente da mão estendida do herói (68, 100 = pés; mão a 74 px à frente e 66 acima).
-    expect(e.x).toBeCloseTo(HERO_CX + ESCUDO_ARCANO_PX.x * ESCALA_SPRITE / 2, 5);
-    expect(e.y).toBeCloseTo(CHAO_Y + ESCUDO_ARCANO_PX.y * ESCALA_SPRITE / 2, 5);
+    expect(e.x).toBeCloseTo(HERO_CX + Math.round(ESCUDO_ARCANO_PX.x * SPRITES["espadachim_arcano"]!.pontosPorPixel!) / 2, 5);
+    expect(e.y).toBeCloseTo(CHAO_Y + Math.round(ESCUDO_ARCANO_PX.y * SPRITES["espadachim_arcano"]!.pontosPorPixel!) / 2, 5);
     c.calls.length = 0;
     c.frames(5, 16);
     expect(draws(c.calls).some((d) => (d.args[0] as { nome?: string }).nome === "espadachim_escudo_arcano")).toBe(true);

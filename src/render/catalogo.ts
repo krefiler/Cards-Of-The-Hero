@@ -25,6 +25,12 @@ export interface CaminhosDoSprite {
    * nem a fúria do jogo por cima (ficariam duplicadas). Efeitos de outro tipo (um debuff nos inimigos, a armadura) seguem normais.
    */
   habilidadeComAura?: boolean;
+  /**
+   * Pixels internos por pixel de referência (a folha de 160 do desenho antigo) nos pontos fixos do corpo (mão, escudo, centro da aura, corpo).
+   * Sem ele vale `altura do quadro / 160 × escala de desenho`, certo quando o corpo ocupa a mesma fração do quadro que na folha de 160; numa
+   * folha redesenhada em que o corpo ocupa mais (o Arcano de 288), é a altura do corpo novo sobre a do antigo, em pixels internos.
+   */
+  pontosPorPixel?: number;
 }
 
 const PASTA_ESPADACHIM = "/assets/sprites/herois/espadachim_arcano/";
@@ -89,8 +95,10 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
     rostoCombate: `${PASTA_GUARDIAO}retratos/guardiao_silvestre_rosto_expressoes_pixel_48.png`,
   },
   espadachim_arcano: {
-    folha: `${PASTA_ESPADACHIM}espadachim_arcano_160_v10.json`,
-    escalaEfeitos: 0.8,
+    folha: `${PASTA_ESPADACHIM}espadachim_arcano_288_v11.json`,
+    escalaDesenho: 1,
+    pontosPorPixel: 2.37,
+    escalaEfeitos: 0.95,
     efeitos: `${PASTA_ESPADACHIM}efeitos/espadachim_efeitos.json`,
     retratos: `${PASTA_ESPADACHIM}retratos/espadachim_arcano_retratos.json`,
     rostoCombate: `${PASTA_ESPADACHIM}retratos/espadachim_arcano_rosto_expressoes_pixel_48.png`,

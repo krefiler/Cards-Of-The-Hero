@@ -20,6 +20,8 @@ import { MemoryStore } from "../src/ui/storage";
 const DANO_ESPADA = (C.cards["golpe-de-espada"]!.effects[0] as { amount: number }).amount;
 
 const DIR = new URL("../public/assets/sprites/herois/espadachim_arcano/", import.meta.url);
+// Pontos fixos do Arcano (288): internos por pixel de referência, do catálogo.
+const KP = SPRITES["espadachim_arcano"]!.pontosPorPixel!;
 const URL_FX = SPRITES["espadachim_arcano"]!.efeitos!;
 const lerJson = (rel: string) => JSON.parse(readFileSync(new URL(rel, DIR), "utf8"));
 const pngSize = (rel: string) => {
@@ -475,8 +477,9 @@ describe("efeitos no combate", () => {
     expect(c.ate(() => c.efeitos().includes("estocada"))).toBe(true);
     expect(c.efeitos()).not.toContain("corte_arcano");
     const e = c.r.bib!.ativos.find((x) => x.nome === "estocada")!;
-    expect(e.x).toBeCloseTo(HERO_CX + MAO_DO_HEROI_PX.x * ESCALA_SPRITE / 2, 5); // a mão, para a frente do herói (sprite de 160 a 2x)
-    expect(e.y).toBeCloseTo(CHAO_Y + MAO_DO_HEROI_PX.y * ESCALA_SPRITE / 2, 5);
+    const o = ORIGEM_DO_EFEITO_PX["espadachim_arcano"]!; // a ponta da espada, à frente do herói
+    expect(e.x).toBeCloseTo(HERO_CX + Math.round(o.x * KP) / 2, 5);
+    expect(e.y).toBeCloseTo(CHAO_Y + Math.round(o.y * KP) / 2, 5);
     expect(c.ate(() => c.efeitos().includes("impacto"))).toBe(true);
   });
 
@@ -496,7 +499,7 @@ describe("efeitos no combate", () => {
     expect([atras!.duracaoMs, frente!.duracaoMs]).toEqual([DURACAO_BUFF_MS, DURACAO_BUFF_MS]);
     for (const e of [atras!, frente!]) {
       expect(e.x).toBe(HERO_CX);
-      expect(e.y).toBe(CHAO_Y - (AURA_CENTRO_PX * ESCALA_SPRITE) / 2);
+      expect(e.y).toBe(CHAO_Y - Math.round(AURA_CENTRO_PX * KP) / 2);
     }
     expect(c.efeitos()).not.toContain("redemoinho");
     expect(c.r.bib!.duracaoMs("aura_atras")).toBe(DURACAO_BUFF_MS);
@@ -518,7 +521,7 @@ describe("efeitos no combate", () => {
     expect([at, heroi, fr].every((i) => i >= 0)).toBe(true);
     expect(at).toBeLessThan(heroi);
     expect(fr).toBeGreaterThan(heroi);
-    for (const i of [at, fr]) expect(imagens[i]!.args.slice(-4).map((v: any) => Math.round(v * 10) / 10)).toEqual([-76.8, -76.8, 153.6, 153.6]); // 192 px do efeito a 2x = 384 px internos, centrados; x0,8 (escalaEfeitos do Arcano)
+    for (const i of [at, fr]) expect(imagens[i]!.args.slice(-4).map((v: any) => Math.round(v * 10) / 10)).toEqual([-91.2, -91.2, 182.4, 182.4]); // 192 px do efeito a 2x = 384 px internos, centrados; x0,95 (escalaEfeitos do Arcano)
   });
 
   it("a biblioteca separa as camadas: 'tras' desenha só o que fica por trás; 'frente' (o padrão), o resto", async () => {
@@ -557,7 +560,7 @@ describe("efeitos no combate", () => {
     expect([41, 42, 43, 44, 45]).toContain(c.r.heroAnim!.quadro);
     for (const e of camadas(c)) {
       expect(e.duracaoMs).toBeUndefined();
-      expect(e.y).toBe(CHAO_Y - (AURA_CENTRO_PX * ESCALA_SPRITE) / 2);
+      expect(e.y).toBe(CHAO_Y - Math.round(AURA_CENTRO_PX * KP) / 2);
     }
     expect(c.efeitos()).not.toContain("redemoinho");
     c.app.keyDown("Enter");

@@ -221,7 +221,11 @@ export const MAO_DO_HEROI_PX = { x: 30, y: -42 };
  * Heróis cujos efeitos saem de outro ponto que a mão: a ponta do cajado da Maga (v2) no quadro 4 do ataque, em que ele aponta para a frente
  * (x 153, y 72 no quadro de 160; âncora em 80, 152). `quadro` é a posição em "atacar" em que o efeito sai (esse mesmo quadro).
  */
-export const ORIGEM_DO_EFEITO_PX: Readonly<Record<string, { x: number; y: number; quadro: number }>> = { maga: { x: 73, y: -80, quadro: 4 } };
+export const ORIGEM_DO_EFEITO_PX: Readonly<Record<string, { x: number; y: number; quadro?: number }>> = {
+  maga: { x: 73, y: -80, quadro: 4 },
+  // Arcano (288, pontos a 2,37 px por pixel de referência): a ponta da espada na estocada (quadro 3 de "atacar" e 4 de "habilidade": x 279, y 112).
+  espadachim_arcano: { x: 57, y: -68 },
+};
 /**
  * Centro do círculo mágico do escudo (efeito `escudo_arcano`), em pixels internos a partir do chão do herói num sprite de 160:
  * à frente da mão estendida da animação de defesa (a ponta da mão fica ~54 px à frente e ~58 px acima do chão).
@@ -333,7 +337,7 @@ interface Fantasma { ally: ViewAlly; index: number; total: number; t0: number; a
 
 /** Altura (em pixels da arte) do desenho de cada herói parado, sem o espaço vazio do quadro: base para a mesma altura na tela. */
 const ALTURA_VISIVEL_HEROI: Record<string, number> = {
-  alquimista_errante: 91, assassino: 85, bruxa_astral: 145, elfa: 134, espadachim_arcano: 100,
+  alquimista_errante: 91, assassino: 85, bruxa_astral: 145, elfa: 134, espadachim_arcano: 236,
   guardiao_silvestre: 101, guerreiro: 236, maga: 257, necromante: 142,
 };
 /** Quanto o inimigo sublimado leva para evaporar (ms): o tempo do efeito "sublimar" do Alquimista (8 quadros a 12 fps). */
@@ -918,7 +922,7 @@ export class Renderer {
     const nome = Object.keys(ESCUDO_PX_POR_EFEITO).find((n) => this.bib?.nomes.includes(n));
     if (!nome) return null;
     const { chao } = this.pontosDoHeroi();
-    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaDoHeroi();
+    const k = this.kDosPontos();
     const px = ESCUDO_PX_POR_EFEITO[nome]!;
     return { nome, x: chao.x + Math.round(px.x * k) / UNIT, y: chao.y + Math.round(px.y * k) / UNIT };
   }
@@ -930,7 +934,7 @@ export class Renderer {
 
   private pontosDoHeroi() {
     const chao = { x: HERO.x + HERO.w / 2, y: HERO.y + HERO.h - 2 };
-    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaDoHeroi();
+    const k = this.kDosPontos();
     const o = this.origemDoEfeito() ?? MAO_DO_HEROI_PX;
     return {
       chao,
@@ -1201,7 +1205,7 @@ export class Renderer {
   /** De onde o frasco sai: a mão esticada no quadro de lançamento, em unidades. */
   private maoDoArremesso(): Pt {
     const { chao } = this.pontosDoHeroi();
-    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaDoHeroi();
+    const k = this.kDosPontos();
     return { x: chao.x + Math.round(MAO_DO_ARREMESSO_PX.x * k) / UNIT, y: chao.y + Math.round(MAO_DO_ARREMESSO_PX.y * k) / UNIT };
   }
 
@@ -1230,6 +1234,12 @@ export class Renderer {
     return e === undefined ? this.escalaArte() : Math.max(1, Math.floor(e * this.scale + 1e-6)) / this.scale;
   }
 
+  /** Pixels internos por pixel de referência (160) nos pontos fixos do corpo: `pontosPorPixel` do catálogo ou altura do quadro / 160 × escala de desenho. */
+  private kDosPontos(): number {
+    const p = caminhosDoSprite(this.app.content.characters[this.app.run.character]?.spriteAnimado)?.pontosPorPixel;
+    return p ?? ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaDoHeroi();
+  }
+
   /** A folha deste herói já traz a aura desenhada na animação "habilidade" (`habilidadeComAura` do catálogo). */
   private habilidadeComAura(): boolean {
     return caminhosDoSprite(this.app.content.characters[this.app.run.character]?.spriteAnimado)?.habilidadeComAura === true;
@@ -1255,7 +1265,7 @@ export class Renderer {
       nome = "constelacao";
     }
     const { chao, corpo } = this.pontosDoHeroi();
-    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaDoHeroi();
+    const k = this.kDosPontos();
     const px = (v: number) => Math.round(v * k) / UNIT;
     // A lápide pisa o chão, à direita do herói; a Legião do Véu fica atrás dele, um pouco acima e à direita.
     if (nome === "pacto_funerario") {
@@ -1300,7 +1310,7 @@ export class Renderer {
     if (!this.bib) return [];
     const { chao, corpo } = this.pontosDoHeroi();
     const camadas = !nomes.includes("redemoinho"); // as auras novas giram no meio do corpo de 114 px; o redemoinho antigo, mais acima
-    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaDoHeroi();
+    const k = this.kDosPontos();
     const y = camadas ? chao.y - Math.round(AURA_CENTRO_PX * k) / UNIT : corpo.y; // o redemoinho antigo fica no meio do corpo de antes
     return nomes.map((n) => this.tocarNoHeroi(n, corpo.x, y, duracaoMs === undefined ? {} : { duracaoMs }));
   }
@@ -1315,7 +1325,7 @@ export class Renderer {
     if (this.bib?.nomes.includes("vitoria_almas")) {
       // As almas voam até a Lanterna Fantasma do cinto: o ponto de chegada do efeito cai sobre ela.
       const { chao } = this.pontosDoHeroi();
-      const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaDoHeroi();
+      const k = this.kDosPontos();
       const px = (v: number) => Math.round(v * k) / UNIT;
       this.auraVitoria = [this.bib.tocarEfeito("vitoria_almas", chao.x + px(LANTERNA_PX.x), chao.y + px(LANTERNA_PX.y))];
       return;
@@ -1332,7 +1342,7 @@ export class Renderer {
     const pulso = Math.max(...CHEGADAS_DAS_ALMAS.map((c) => Math.max(0, 1 - ((quadro - c + 10) % 10) / 1.5)));
     if (pulso <= 0) return;
     const { chao } = this.pontosDoHeroi();
-    const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaDoHeroi();
+    const k = this.kDosPontos();
     const cx = chao.x + (LANTERNA_PX.x * k) / UNIT, cy = chao.y + (LANTERNA_PX.y * k) / UNIT;
     const { ctx } = this;
     ctx.save();

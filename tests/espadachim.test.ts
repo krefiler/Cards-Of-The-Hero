@@ -555,7 +555,7 @@ describe("visual: animações e efeitos por carta", () => {
   const DIR = new URL("../public/assets/sprites/herois/espadachim_arcano/", import.meta.url);
   const lerJson = (rel: string) => JSON.parse(readFileSync(new URL(rel, DIR), "utf8"));
   const spriteDeps = (): DepsDeCarregamento => ({
-    json: async () => lerJson(SPRITES["espadachim_arcano"]!.folha.split("/").pop()!),
+    json: async () => lerJson("espadachim_arcano_160_v10.json"),
     imagem: async (url) => ({ width: url.includes("escudo") ? 960 : 54 * 160, height: 160, nome: "x" } as unknown as Fonte),
     criarCanvas: () => ({ width: 1, height: 1, getContext: () => null }) as never,
   });
