@@ -15,7 +15,7 @@ import { SPRITES } from "../src/render/catalogo";
 import { App } from "../src/ui/app";
 import { OPCOES_KEY, carregarOpcoes, guardarOpcoes } from "../src/ui/opcoes";
 import { CHAO_Y, HERO_CX } from "../src/ui/layout";
-import { Renderer, ESCALA_SPRITE, QUADRO_ESTOCADA, MAO_DO_HEROI_PX, CORPO_DO_HEROI_PX, AURA_CENTRO_PX, DURACAO_BUFF_MS } from "../src/ui/render";
+import { Renderer, ESCALA_SPRITE, QUADRO_ESTOCADA, MAO_DO_HEROI_PX, ORIGEM_DO_EFEITO_PX, CORPO_DO_HEROI_PX, AURA_CENTRO_PX, DURACAO_BUFF_MS } from "../src/ui/render";
 import { MemoryStore } from "../src/ui/storage";
 const DANO_ESPADA = (C.cards["golpe-de-espada"]!.effects[0] as { amount: number }).amount;
 
@@ -459,6 +459,13 @@ describe("efeitos no combate", () => {
     // O corte usa o centro do inimigo alvo.
     const r0 = c.r.bib!.ativos.find((e) => e.nome === "impacto")!;
     expect(r0.espelhar).toBe(false);
+  });
+
+  it("Maga: os efeitos saem da ponta do cajado (x 153, y 72 do quadro 4 do ataque), à frente e acima da mão padrão", () => {
+    const o = ORIGEM_DO_EFEITO_PX["maga"]!;
+    expect(o.quadro).toBe(4);
+    expect(80 + o.x).toBe(153); expect(152 + o.y).toBe(72);
+    expect(o.x).toBeGreaterThan(MAO_DO_HEROI_PX.x); expect(o.y).toBeLessThan(MAO_DO_HEROI_PX.y);
   });
 
   it("estocada: a carta de investida faz a estocada sair da mão do herói (e depois o impacto)", async () => {

@@ -218,6 +218,11 @@ const ALTURA_DE_REFERENCIA_PX = 160;
 /** A mão do herói (de onde nasce a estocada), em pixels internos a partir do ponto do chão dele (x para a frente, y para cima), num sprite de 160. */
 export const MAO_DO_HEROI_PX = { x: 30, y: -42 };
 /**
+ * Heróis cujos efeitos saem de outro ponto que a mão: a ponta do cajado da Maga (v2) no quadro 4 do ataque, em que ele aponta para a frente
+ * (x 153, y 72 no quadro de 160; âncora em 80, 152). `quadro` é a posição em "atacar" em que o efeito sai (esse mesmo quadro).
+ */
+export const ORIGEM_DO_EFEITO_PX: Readonly<Record<string, { x: number; y: number; quadro: number }>> = { maga: { x: 73, y: -80, quadro: 4 } };
+/**
  * Centro do círculo mágico do escudo (efeito `escudo_arcano`), em pixels internos a partir do chão do herói num sprite de 160:
  * à frente da mão estendida da animação de defesa (a ponta da mão fica ~54 px à frente e ~58 px acima do chão).
  */
@@ -919,12 +924,17 @@ export class Renderer {
   }
 
   /** Pontos do herói, em unidades: o chão (onde fica a âncora), a mão (de onde nasce a estocada) e o meio do corpo. */
+  private origemDoEfeito() {
+    return ORIGEM_DO_EFEITO_PX[this.app.content.characters[this.app.run.character]?.spriteAnimado ?? ""];
+  }
+
   private pontosDoHeroi() {
     const chao = { x: HERO.x + HERO.w / 2, y: HERO.y + HERO.h - 2 };
     const k = ((this.heroAnim?.def.frame.altura ?? ALTURA_DE_REFERENCIA_PX) / ALTURA_DE_REFERENCIA_PX) * this.escalaArte();
+    const o = this.origemDoEfeito() ?? MAO_DO_HEROI_PX;
     return {
       chao,
-      mao: { x: chao.x + Math.round(MAO_DO_HEROI_PX.x * k) / UNIT, y: chao.y + Math.round(MAO_DO_HEROI_PX.y * k) / UNIT },
+      mao: { x: chao.x + Math.round(o.x * k) / UNIT, y: chao.y + Math.round(o.y * k) / UNIT },
       corpo: { x: chao.x, y: chao.y - Math.round(CORPO_DO_HEROI_PX * k) / UNIT },
     };
   }
@@ -1197,7 +1207,7 @@ export class Renderer {
 
   /** Posição, em "atacar", do quadro em que o efeito do golpe sai: o lançamento do frasco (Alquimista) ou o padrão. */
   private quadroDoEfeitoDeAtaque(): number {
-    return this.bib?.nomes.includes("pocao_arremessada") ? QUADRO_LANCAMENTO : QUADRO_EFEITO;
+    return this.origemDoEfeito()?.quadro ?? (this.bib?.nomes.includes("pocao_arremessada") ? QUADRO_LANCAMENTO : QUADRO_EFEITO);
   }
 
   /** Quando o dano de um ataque acontece, e quanto o frasco leva para chegar: o combate espera por eles (veja `Temporizacao`). */
