@@ -227,6 +227,8 @@ export const ORIGEM_DO_EFEITO_PX: Readonly<Record<string, { x: number; y: number
   espadachim_arcano: { x: 57, y: -68 },
   // Assassino (288, pontos a 2,34): a mão que arremessa a adaga no quadro 2 de "atacar" (sheet 14: ponta da lâmina em 279,101; mão em ~252,106).
   assassino: { x: 46, y: -71 },
+  // Elfa: a ponta da flecha no arco todo puxado (quadro 4 do atacar): ≈ 81 px à frente e 177 acima dos pés, na folha de 288.
+  elfa: { x: 41, y: -89, quadro: 4 },
   alquimista_errante: { x: 32, y: -76 }, // a mão estendida no quadro de lançamento (≈ 67 px à frente e 158 acima dos pés, na folha de 288)
   // Bruxa (288, pontos a 1,8): o orbe na mão estendida no quadro 4 de "atacar" (sheet 16: centro em 231,80); daí sai o projétil estelar.
   bruxa_astral: { x: 48, y: -107, quadro: 4 },
@@ -342,7 +344,7 @@ interface Fantasma { ally: ViewAlly; index: number; total: number; t0: number; a
 
 /** Altura (em pixels da arte) do desenho de cada herói parado, sem o espaço vazio do quadro: base para a mesma altura na tela. */
 const ALTURA_VISIVEL_HEROI: Record<string, number> = {
-  alquimista_errante: 207, assassino: 199, bruxa_astral: 261, elfa: 134, espadachim_arcano: 236,
+  alquimista_errante: 207, assassino: 199, bruxa_astral: 261, elfa: 255, espadachim_arcano: 236,
   guardiao_silvestre: 101, guerreiro: 236, maga: 257, necromante: 142,
 };
 /** Quanto o inimigo sublimado leva para evaporar (ms): o tempo do efeito "sublimar" do Alquimista (8 quadros a 12 fps). */
@@ -1129,14 +1131,14 @@ export class Renderer {
         if (ativo && (!marcado || ativo.terminou)) { ativo.parar(); this.marcas.delete(en.uid); }
         if (!marcado || this.marcas.has(en.uid)) return;
         const r = this.game.areaDoInimigo(i);
-        const escala = this.escalaDoEfeito(r.h * UNIT * this.scale * 0.8, TAMANHO_VISIVEL_POR_EFEITO["marca"]!.h);
-        this.marcas.set(en.uid, bib.tocarEfeito("marca", r.x + r.w / 2, r.y + r.h / 2, { escala, duracaoMs: 600_000 }));
+        const escala = bib.escalaPropria ? undefined : this.escalaDoEfeito(r.h * UNIT * this.scale * 0.8, TAMANHO_VISIVEL_POR_EFEITO["marca"]!.h);
+        this.marcas.set(en.uid, bib.tocarEfeito("marca", r.x + r.w / 2, r.y + r.h / 2, { ...(escala !== undefined ? { escala } : {}), duracaoMs: 600_000 }));
       });
     }
     if (bib.nomes.includes("mira")) {
       const tem = this.game.view.player.hp > 0 && (this.game.view.player.statuses["mira"] ?? 0) > 0;
       if (this.miraAtiva && (!tem || this.miraAtiva.terminou)) { this.miraAtiva.parar(); this.miraAtiva = null; }
-      if (tem && !this.miraAtiva) { const { corpo } = this.pontosDoHeroi(); this.miraAtiva = bib.tocarEfeito("mira", corpo.x, corpo.y, { duracaoMs: 600_000 }); }
+      if (tem && !this.miraAtiva) { const { corpo, chao } = this.pontosDoHeroi(); const p = bib.escalaPropria ? chao : corpo; this.miraAtiva = bib.tocarEfeito("mira", p.x, p.y, { duracaoMs: 600_000 }); } // 288: o quadro ancora nos pés
     }
   }
 

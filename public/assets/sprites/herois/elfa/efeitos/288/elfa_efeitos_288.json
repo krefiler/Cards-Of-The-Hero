@@ -1,0 +1,204 @@
+{
+  "_ajuda": "Efeitos no padrão 288: 1 pixel = 1 pixel interno; frame por efeito.",
+  "efeitos": {
+    "flecha": {
+      "arquivo": "elfa_flecha.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 16,
+      "loop": true,
+      "frame": {
+        "largura": 144,
+        "altura": 144
+      }
+    },
+    "impacto_flecha": {
+      "arquivo": "elfa_impacto_flecha.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 16,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "flecha_carregada": {
+      "arquivo": "elfa_flecha_carregada.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 16,
+      "loop": true,
+      "frame": {
+        "largura": 144,
+        "altura": 144
+      }
+    },
+    "impacto_carregado": {
+      "arquivo": "elfa_impacto_carregado.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 14,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "chuva": {
+      "arquivo": "elfa_chuva.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 14,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "marca": {
+      "arquivo": "elfa_marca.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 8,
+      "loop": true,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "detonar_marca": {
+      "arquivo": "elfa_detonar_marca.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 14,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "mira": {
+      "arquivo": "elfa_mira.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 10,
+      "loop": true,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "salto": {
+      "arquivo": "elfa_salto.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 14,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "aura_atras": {
+      "arquivo": "elfa_aura_atras.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": true,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "aura_frente": {
+      "arquivo": "elfa_aura_frente.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": true,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    }
+  }
+}

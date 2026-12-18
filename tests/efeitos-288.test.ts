@@ -15,7 +15,7 @@ const deps = (): DepsDeCarregamento => ({
 });
 
 describe("bibliotecas de efeitos no padrão 288", () => {
-  for (const h of ["maga", "guerreiro", "espadachim_arcano", "assassino", "alquimista_errante"]) {
+  for (const h of ["maga", "guerreiro", "espadachim_arcano", "assassino", "alquimista_errante", "elfa"]) {
     it(`${h}: sem frame no topo, frame por efeito, a 1 px por pixel e sem escalaEfeitos`, async () => {
       expect(SPRITES[h]!.efeitos).toMatch(/\/efeitos\/288\/.*_288\.json$/);
       expect(SPRITES[h]!.escalaEfeitos).toBeUndefined();

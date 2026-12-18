@@ -46,7 +46,8 @@ const PASTA_NECROMANTE = "/assets/sprites/herois/necromante/";
 const PASTA_ASSASSINO = "/assets/sprites/herois/assassino/";
 
 export const SPRITES: Record<string, CaminhosDoSprite> = {
-  elfa: { folha: "/assets/sprites/herois/elfa/elfa_160_v1.json", efeitos: "/assets/sprites/herois/elfa/efeitos/elfa_efeitos.json",
+  elfa: { folha: "/assets/sprites/herois/elfa/elfa_288_v2.json", escalaDesenho: 1, pontosPorPixel: 2, // corpo de 255 px (o arco incluído)
+    efeitos: "/assets/sprites/herois/elfa/efeitos/288/elfa_efeitos_288.json",
     retratos: "/assets/sprites/herois/elfa/retratos/elfa_retratos.json",
     rostoCombate: "/assets/sprites/herois/elfa/retratos/elfa_rosto_expressoes_pixel_48.png" },
   maga: { folha: "/assets/sprites/herois/maga/maga_288_v2.json", escalaDesenho: 1, efeitos: "/assets/sprites/herois/maga/efeitos/288/maga_efeitos_288.json",
