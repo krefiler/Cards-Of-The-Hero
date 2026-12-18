@@ -16,7 +16,7 @@ import {
   CARD_H, CARD_W, HAND_ESCALA, HAND_CARD_W, HAND_CARD_H, CAMP_REST, CAMP_UPGRADE, UPGRADE_CANCEL, UPGRADE_CONFIRM, UPGRADE_SCALE, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EVENT_CONTINUE, EXHAUST_PILE, GRID,
   H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, APRENDER_BUTTON, REFAZER_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
-  ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_ENCERRAR_RUN, opcSomRect, opcSomBarra, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, ARVORE_VIEW, ARVORE_PAINEL, ARV_UTIL, ARV_MOLDURA, ARV_VOLTAR, ARV_PAINEL_PAD, ARV_FAIXA_NOMES_H, ARV_ROW_H, ARV_COL_W, ARV_NUMEROS_X, arvCentroY, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
+  ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_ENCERRAR_RUN, OPCOES_RUN_BUTTON, opcSomRect, opcSomBarra, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, ARVORE_VIEW, ARVORE_PAINEL, ARV_UTIL, ARV_MOLDURA, ARV_VOLTAR, ARV_PAINEL_PAD, ARV_FAIXA_NOMES_H, ARV_ROW_H, ARV_COL_W, ARV_NUMEROS_X, arvCentroY, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
   SANT_ALTAR, SANT_BOCA_Y, SANT_CENTRO_X, SANT_ALTERNAR, SANT_ESCALA, SANT_PAINEL, SANT_PEDESTAL, SANT_VOLTAR, santEmblemaCentro,
   shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, passoDosAliados, ESCALA_TRAS, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, INTENCAO_H, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
 } from "./layout";
@@ -225,6 +225,8 @@ export const ORIGEM_DO_EFEITO_PX: Readonly<Record<string, { x: number; y: number
   maga: { x: 73, y: -80, quadro: 4 },
   // Arcano (288, pontos a 2,37 px por pixel de referência): a ponta da espada na estocada (quadro 3 de "atacar" e 4 de "habilidade": x 279, y 112).
   espadachim_arcano: { x: 57, y: -68 },
+  // Assassino (288, pontos a 2,34): a mão que arremessa a adaga no quadro 2 de "atacar" (sheet 14: ponta da lâmina em 279,101; mão em ~252,106).
+  assassino: { x: 46, y: -71 },
 };
 /**
  * Centro do círculo mágico do escudo (efeito `escudo_arcano`), em pixels internos a partir do chão do herói num sprite de 160:
@@ -337,7 +339,7 @@ interface Fantasma { ally: ViewAlly; index: number; total: number; t0: number; a
 
 /** Altura (em pixels da arte) do desenho de cada herói parado, sem o espaço vazio do quadro: base para a mesma altura na tela. */
 const ALTURA_VISIVEL_HEROI: Record<string, number> = {
-  alquimista_errante: 91, assassino: 85, bruxa_astral: 145, elfa: 134, espadachim_arcano: 236,
+  alquimista_errante: 91, assassino: 199, bruxa_astral: 145, elfa: 134, espadachim_arcano: 236,
   guardiao_silvestre: 101, guerreiro: 236, maga: 257, necromante: 142,
 };
 /** Quanto o inimigo sublimado leva para evaporar (ms): o tempo do efeito "sublimar" do Alquimista (8 quadros a 12 fps). */
@@ -3238,7 +3240,16 @@ export class Renderer {
     text(ctx, `PV ${run.hp}/${run.maxHp}`, 6, 4, { color: C.lime });
     text(ctx, `Ouro ${run.gold}   Poções ${run.potions.length}/${potionSlotsOf(content, run)}`, W / 2, 4, { align: "center", color: C.gold });
     text(ctx, `Ato ${run.act}   Baralho ${run.deck.length}`, W - 6, 4, { align: "right", color: C.snow });
+    if (this.app.telaDeRunComOpcoes) this.botaoDeOpcoesDaRun();
     this.relicBar();
+  }
+
+  /** Botão de menu (três risquinhos) na barra de cima do mapa, da loja e da fogueira. */
+  private botaoDeOpcoesDaRun(): void {
+    const { ctx } = this;
+    const r = OPCOES_RUN_BUTTON, hover = this.app.hoverBotaoOpcoes;
+    if (!this.hud.desenhar(ctx, hover ? "botao_quadrado_hover" : "botao_quadrado_normal", r.x, r.y, r.w, r.h)) outlined(ctx, r.x, r.y, r.w, r.h, hover ? C.green : C.teal);
+    for (let i = 0; i < 3; i++) rect(ctx, r.x + 4, r.y + 3 + i * 3, r.w - 8, 1, C.snow);
   }
 
   private button(r: Rect, label: string, state: "normal" | "hover" | "off" | "active"): void {

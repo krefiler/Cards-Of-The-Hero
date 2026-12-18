@@ -112,7 +112,7 @@ describe("escalaEfeitos", () => {
   it("só os heróis desenhados menores levam o fator (padrão 1); as folhas citadas existem", async () => {
     const { SPRITES } = await import("../src/render/catalogo");
     const fator = (k: string) => SPRITES[k]!.escalaEfeitos ?? 1;
-    expect(["assassino"].map(fator)).toEqual([0.8]);
+    expect(fator("assassino")).toBe(0.95); // a folha de 288 (corpo ~17% maior que o da de 160 a 2x)
     expect(fator("espadachim_arcano")).toBe(0.95); // a folha de 288 (corpo ~19% maior que o da de 160 a 2x)
     expect(fator("guerreiro")).toBe(1); // a folha de 288 (1 px por pixel) dispensa o paliativo de 0,8
     expect(SPRITES["guerreiro"]!.escalaDesenho).toBe(1);

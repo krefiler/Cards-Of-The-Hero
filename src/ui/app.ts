@@ -20,7 +20,7 @@ import { ControladorDeConta, type TelaDeConta } from "./conta";
 import type { RepositorioDeSaves, ServicoDeConta } from "../nuvem/tipos";
 import {
   CAMP_REST, CAMP_UPGRADE, UPGRADE_CANCEL, UPGRADE_CONFIRM, EVENT_CONTINUE, MAP_POTION, MAP_RELIC, REWARD_POTION, REWARD_RELIC, REWARD_RELIC_TAKE, TREASURE_TAKE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
-  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANT_VOLTAR, SANT_ALTERNAR, santEmblemaAt, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_ENCERRAR_RUN, TELA_CHEIA_BUTTON, OPCOES_LINHAS, opcSomAt, opcSomBarra, DECK_CLOSE, REWARD_DECK, APRENDER_BUTTON, REFAZER_BUTTON, ARV_VOLTAR, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, SELECT_PLAY_BUTTON, SELECT_BACK, SELECT_DECK, MENU_HEROI, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, SELECT_RELIC, SELECT_MECANICA, listRowIndexAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
+  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANT_VOLTAR, SANT_ALTERNAR, santEmblemaAt, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_ENCERRAR_RUN, OPCOES_RUN_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, opcSomAt, opcSomBarra, DECK_CLOSE, REWARD_DECK, APRENDER_BUTTON, REFAZER_BUTTON, ARV_VOLTAR, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, SELECT_PLAY_BUTTON, SELECT_BACK, SELECT_DECK, MENU_HEROI, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, SELECT_RELIC, SELECT_MECANICA, listRowIndexAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
   inside, type Rect, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
 import { faixaDoMomento, type MomentoDoJogo, type TipoDeCombate } from "../audio/faixas";
@@ -354,7 +354,9 @@ export class App {
 
   /** Onde o jogo está, para a música: as Opções abertas por cima do combate não tiram a faixa do combate. */
   momentoDoJogo(): MomentoDoJogo {
-    const tela = this.mode === "opcoes" && this.opcoesVoltaPara === null && this.screen !== "combat" && this.active && this.run.phase === "combat" ? "combat" : this.screen;
+    // As Opções abertas por cima da run (combate, mapa, loja, fogueira) mantêm a faixa da tela de trás.
+    const sobreARun = this.mode === "opcoes" && this.opcoesVoltaPara === null && this.active && this.screen !== "combat";
+    const tela: Screen = sobreARun ? (this.run.phase === "dead" ? "combat" : (this.run.phase as Screen)) : this.screen;
     if (tela !== "combat" || !this.game) return { tela };
     return { tela, combate: { tipo: this.tipoDeCombate, fase2: this.game.faseDoChefe >= 2, resultado: this.game.result } };
   }
@@ -366,11 +368,17 @@ export class App {
     return encerrarTurnoAuto(this.profile);
   }
 
-  /** Abre a tela de Opções, da tela inicial ou do combate (o combate fica parado até voltar). */
+  /** O mapa, a loja e a fogueira: telas da run com o botão de Opções na barra de cima. */
+  get telaDeRunComOpcoes(): boolean {
+    return this.mode === null && this.active && (this.screen === "map" || this.screen === "shop" || this.screen === "campfire");
+  }
+
+  /** Abre a tela de Opções, da tela inicial, do combate (que fica parado até voltar), do mapa, da loja ou da fogueira. */
   abrirOpcoes(): void {
     if (this.mode === "opcoes") return;
     if (this.mode === "title") this.opcoesVoltaPara = "title";
     else if (this.mode === null && this.screen === "combat" && !this.combatEnded) { this.opcoesVoltaPara = null; }
+    else if (this.telaDeRunComOpcoes) { this.opcoesVoltaPara = null; }
     else return;
     this.mode = "opcoes";
     this.notice = "";
@@ -1158,6 +1166,7 @@ export class App {
       this.hoverPlay = inside(SELECT_PLAY_BUTTON, x, y);
       return;
     }
+    this.hoverBotaoOpcoes = this.telaDeRunComOpcoes && inside(OPCOES_RUN_BUTTON, x, y);
     this.hoverRelic = this.screen === "combat" ? -1 : relicIndexAt(this.run.relics.length, relicBarRect, x, y);
     switch (this.screen) {
       case "combat":
@@ -1452,6 +1461,7 @@ export class App {
       this.leaveCombat();
       return;
     }
+    if (button === 0 && this.telaDeRunComOpcoes && inside(OPCOES_RUN_BUTTON, x, y)) { this.abrirOpcoes(); return; }
     switch (this.screen) {
       case "combat":
         if (button === 0 && !this.game.busy && inside(OPCOES_COMBAT_BUTTON, x, y)) { this.abrirOpcoes(); return; }
@@ -1582,7 +1592,7 @@ export class App {
       else if (key.toLowerCase() === "m") this.alternarReduzirMovimento();
       return;
     }
-    if (key.toLowerCase() === "o" && !this.seedFocus && (this.mode === "title" || (this.mode === null && this.screen === "combat" && !this.game.busy))) {
+    if (key.toLowerCase() === "o" && !this.seedFocus && (this.mode === "title" || this.telaDeRunComOpcoes || (this.mode === null && this.screen === "combat" && !this.game.busy))) {
       this.abrirOpcoes();
       return;
     }
