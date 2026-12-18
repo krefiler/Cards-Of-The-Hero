@@ -227,6 +227,8 @@ export const ORIGEM_DO_EFEITO_PX: Readonly<Record<string, { x: number; y: number
   espadachim_arcano: { x: 57, y: -68 },
   // Assassino (288, pontos a 2,34): a mão que arremessa a adaga no quadro 2 de "atacar" (sheet 14: ponta da lâmina em 279,101; mão em ~252,106).
   assassino: { x: 46, y: -71 },
+  // Bruxa (288, pontos a 1,8): o orbe na mão estendida no quadro 4 de "atacar" (sheet 16: centro em 231,80); daí sai o projétil estelar.
+  bruxa_astral: { x: 48, y: -107, quadro: 4 },
 };
 /**
  * Centro do círculo mágico do escudo (efeito `escudo_arcano`), em pixels internos a partir do chão do herói num sprite de 160:
@@ -339,7 +341,7 @@ interface Fantasma { ally: ViewAlly; index: number; total: number; t0: number; a
 
 /** Altura (em pixels da arte) do desenho de cada herói parado, sem o espaço vazio do quadro: base para a mesma altura na tela. */
 const ALTURA_VISIVEL_HEROI: Record<string, number> = {
-  alquimista_errante: 91, assassino: 199, bruxa_astral: 145, elfa: 134, espadachim_arcano: 236,
+  alquimista_errante: 91, assassino: 199, bruxa_astral: 261, elfa: 134, espadachim_arcano: 236,
   guardiao_silvestre: 101, guerreiro: 236, maga: 257, necromante: 142,
 };
 /** Quanto o inimigo sublimado leva para evaporar (ms): o tempo do efeito "sublimar" do Alquimista (8 quadros a 12 fps). */

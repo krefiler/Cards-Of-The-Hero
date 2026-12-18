@@ -118,7 +118,8 @@ describe("escalaEfeitos", () => {
     expect(SPRITES["guerreiro"]!.escalaDesenho).toBe(1);
     expect(["guardiao_silvestre"].map(fator)).toEqual([0.8]);
     expect(fator("alquimista_errante")).toBe(0.8);
-    expect(["elfa", "necromante", "bruxa_astral"].map(fator)).toEqual([1, 1, 1]);
+    expect(["elfa", "necromante"].map(fator)).toEqual([1, 1]);
+    expect(fator("bruxa_astral")).toBe(0.9); // a folha de 288 (corpo de 261 px com o chapéu, contra os 290 da de 160 a 2x)
     expect(fator("maga")).toBe(0.9); // a folha de 288 desenhada a 1 px por pixel (corpo ~30% maior que o da de 224, que usava 0,7)
     expect(SPRITES["maga"]!.escalaDesenho).toBe(1);
   });
