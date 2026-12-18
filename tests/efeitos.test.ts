@@ -107,8 +107,9 @@ describe("arquivos dos efeitos", () => {
 describe("carregarEfeitos", () => {
   it("lê o JSON e as 11 folhas (da pasta do JSON), uma vez só (cache)", async () => {
     const { d, chamadas } = depsFx();
-    const a = await carregarEfeitos(URL_FX, d);
-    const b = await carregarEfeitos(URL_FX, d);
+    const URL_ANTIGA = "/assets/sprites/herois/espadachim_arcano/efeitos/espadachim_efeitos.json";
+    const a = await carregarEfeitos(URL_ANTIGA, d);
+    const b = await carregarEfeitos(URL_ANTIGA, d);
     expect(chamadas.json).toBe(1);
     expect(chamadas.imagens.sort()).toEqual([
       "aura_atras", "aura_frente", "combo", "corte_arcano", "corte_dimensional", "corte_em_arco", "escudo_arcano", "estocada", "golpe_final", "impacto", "redemoinho",
@@ -412,8 +413,9 @@ async function combate(opcoes: { reduzir?: boolean; semAura?: boolean } = {}) {
   g.view.enemies.forEach((e) => { e.hp = 999; });
   const { ctx, calls } = fakeCtx();
   const efeitosDeps = depsFx({
+    imagem: async (url) => ({ width: 8 * 288, height: 288, nome: url.split("/").pop()!.replace(".png", "") } as unknown as Fonte),
     json: async () => {
-      const dados = lerJson("efeitos/espadachim_efeitos.json");
+      const dados = lerJson("efeitos/288/espadachim_efeitos_288.json");
       if (opcoes.semAura) { delete dados.efeitos.aura_atras; delete dados.efeitos.aura_frente; }
       return dados;
     },
@@ -499,7 +501,7 @@ describe("efeitos no combate", () => {
     expect([atras!.duracaoMs, frente!.duracaoMs]).toEqual([DURACAO_BUFF_MS, DURACAO_BUFF_MS]);
     for (const e of [atras!, frente!]) {
       expect(e.x).toBe(HERO_CX);
-      expect(e.y).toBe(CHAO_Y - Math.round(AURA_CENTRO_PX * KP) / 2);
+      expect(e.y).toBe(CHAO_Y); // padrão 288: a aura ancora nos pés (144,273), como o herói
     }
     expect(c.efeitos()).not.toContain("redemoinho");
     expect(c.r.bib!.duracaoMs("aura_atras")).toBe(DURACAO_BUFF_MS);
@@ -521,7 +523,7 @@ describe("efeitos no combate", () => {
     expect([at, heroi, fr].every((i) => i >= 0)).toBe(true);
     expect(at).toBeLessThan(heroi);
     expect(fr).toBeGreaterThan(heroi);
-    for (const i of [at, fr]) expect(imagens[i]!.args.slice(-4).map((v: any) => Math.round(v * 10) / 10)).toEqual([-91.2, -91.2, 182.4, 182.4]); // 192 px do efeito a 2x = 384 px internos, centrados; x0,95 (escalaEfeitos do Arcano)
+    for (const i of [at, fr]) expect(imagens[i]!.args.slice(-4).map((v: any) => Math.round(v * 10) / 10)).toEqual([-72, -136.5, 144, 144]); // 288 (padrão 288): 1 px do efeito = 1 px interno (0,5 unidade), âncora (144,273) nos pés do herói, sem escalaEfeitos
   });
 
   it("a biblioteca separa as camadas: 'tras' desenha só o que fica por trás; 'frente' (o padrão), o resto", async () => {
@@ -560,7 +562,7 @@ describe("efeitos no combate", () => {
     expect([41, 42, 43, 44, 45]).toContain(c.r.heroAnim!.quadro);
     for (const e of camadas(c)) {
       expect(e.duracaoMs).toBeUndefined();
-      expect(e.y).toBe(CHAO_Y - Math.round(AURA_CENTRO_PX * KP) / 2);
+      expect(e.y).toBe(CHAO_Y); // padrão 288: a aura ancora nos pés (144,273), como o herói
     }
     expect(c.efeitos()).not.toContain("redemoinho");
     c.app.keyDown("Enter");

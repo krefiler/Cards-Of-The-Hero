@@ -12,7 +12,7 @@ const carta = (id: string) => C.cards[id]!;
 
 describe("Guerreiro: efeitos", () => {
   it("o catálogo aponta a folha e os efeitos", () => {
-    expect(SPRITES["guerreiro"]!.efeitos).toBe("/assets/sprites/herois/guerreiro/efeitos/guerreiro_efeitos.json");
+    expect(SPRITES["guerreiro"]!.efeitos).toBe("/assets/sprites/herois/guerreiro/efeitos/288/guerreiro_efeitos_288.json");
     expect(SPRITES["guerreiro"]!.retratos).toBe("/assets/sprites/herois/guerreiro/retratos/guerreiro_retratos.json");
     expect(SPRITES["guerreiro"]!.rostoCombate).toBe("/assets/sprites/herois/guerreiro/retratos/guerreiro_rosto_expressoes_pixel_48.png");
   });

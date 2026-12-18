@@ -1,0 +1,208 @@
+{
+  "_ajuda": "Efeitos no padrão 288 (18/12/2026): desenhados 1 pixel = 1 pixel interno, sem escala. frame por efeito: projéteis 144x144 centrados; o resto 288x288 (em volta do corpo usa a âncora do herói 144,273; impactos centrados em 144,144).",
+  "efeitos": {
+    "corte_arcano": {
+      "arquivo": "espadachim_corte_arcano.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 14,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "impacto": {
+      "arquivo": "espadachim_impacto.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 14,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "redemoinho": {
+      "arquivo": "espadachim_redemoinho.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": true,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "estocada": {
+      "arquivo": "espadachim_estocada.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 14,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "corte_dimensional": {
+      "arquivo": "espadachim_corte_dimensional.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 14,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "corte_em_arco": {
+      "arquivo": "espadachim_corte_em_arco.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 14,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "golpe_final": {
+      "arquivo": "espadachim_golpe_final.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 14,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "combo": {
+      "arquivo": "espadachim_combo.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 14,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "escudo_arcano": {
+      "arquivo": "espadachim_escudo_arcano.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 12,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "aura_atras": {
+      "arquivo": "espadachim_aura_atras.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": true,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "aura_frente": {
+      "arquivo": "espadachim_aura_frente.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": true,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    }
+  }
+}

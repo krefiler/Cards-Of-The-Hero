@@ -16,8 +16,8 @@ describe("catálogo e arquivos", () => {
   it("o catálogo aponta a folha, os efeitos, os retratos e o rosto de combate", () => {
     const P = "/assets/sprites/herois/assassino/";
     expect(SPRITES["assassino"]).toEqual({
-      folha: `${P}assassino_288_v4.json`, efeitos: `${P}efeitos/assassino_efeitos.json`,
-      retratos: `${P}retratos/assassino_retratos.json`, rostoCombate: `${P}retratos/assassino_rosto_expressoes_pixel_48.png`, escalaEfeitos: 0.95,
+      folha: `${P}assassino_288_v4.json`, efeitos: `${P}efeitos/288/assassino_efeitos_288.json`,
+      retratos: `${P}retratos/assassino_retratos.json`, rostoCombate: `${P}retratos/assassino_rosto_expressoes_pixel_48.png`,
       escalaDesenho: 1, pontosPorPixel: 2.34,
     });
   });

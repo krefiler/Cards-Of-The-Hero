@@ -112,15 +112,15 @@ describe("escalaEfeitos", () => {
   it("só os heróis desenhados menores levam o fator (padrão 1); as folhas citadas existem", async () => {
     const { SPRITES } = await import("../src/render/catalogo");
     const fator = (k: string) => SPRITES[k]!.escalaEfeitos ?? 1;
-    expect(fator("assassino")).toBe(0.95); // a folha de 288 (corpo ~17% maior que o da de 160 a 2x)
-    expect(fator("espadachim_arcano")).toBe(0.95); // a folha de 288 (corpo ~19% maior que o da de 160 a 2x)
+    expect(fator("assassino")).toBe(1); // efeitos 288: a 1 px por pixel, sem fator
+    expect(fator("espadachim_arcano")).toBe(1); // efeitos 288: a 1 px por pixel, sem fator
     expect(fator("guerreiro")).toBe(1); // a folha de 288 (1 px por pixel) dispensa o paliativo de 0,8
     expect(SPRITES["guerreiro"]!.escalaDesenho).toBe(1);
     expect(["guardiao_silvestre"].map(fator)).toEqual([0.8]);
     expect(fator("alquimista_errante")).toBe(0.8);
     expect(["elfa", "necromante"].map(fator)).toEqual([1, 1]);
     expect(fator("bruxa_astral")).toBe(0.9); // a folha de 288 (corpo de 261 px com o chapéu, contra os 290 da de 160 a 2x)
-    expect(fator("maga")).toBe(0.9); // a folha de 288 desenhada a 1 px por pixel (corpo ~30% maior que o da de 224, que usava 0,7)
+    expect(fator("maga")).toBe(1); // efeitos 288: a 1 px por pixel, sem fator
     expect(SPRITES["maga"]!.escalaDesenho).toBe(1);
   });
 });

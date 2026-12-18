@@ -25,7 +25,7 @@ import { emblemaDe, escalaDoFogo, estadoDoEmblema, marcosDoSantuario, totalDoSan
 import { SpriteStore } from "./sprites";
 import { tipoDeJogada } from "../render/animacao";
 import { corDaFita, corDoTipo, desenharAnelDeExaurir, tingirFaixaDoNome, trocarPaletaDoOrbe } from "../render/tipos-de-carta";
-import { TAMANHO_VISIVEL_POR_EFEITO, carregarEfeitos, type BibliotecaDeEfeitos, type EfeitoAtivo } from "../render/efeitos";
+import { EFEITOS_NOS_PES_288, TAMANHO_VISIVEL_POR_EFEITO, carregarEfeitos, type BibliotecaDeEfeitos, type EfeitoAtivo } from "../render/efeitos";
 import { camadasDoGolpe, somDoTique } from "../audio/sons";
 import { volumesDe } from "./opcoes";
 import { PROJETIL_DE_ACAO, TIPO_DO_PROJETIL_DO_HEROI, VOO_PADRAO_MS, desenharProjetil } from "../render/rastro";
@@ -567,7 +567,7 @@ export class Renderer {
     this.topBar();
     this.entities();
     this.luzAmbiente();
-    this.bib?.desenhar(ctx, this.escalaArte(), UNIT, "frente", { livre: true, pixelFisico: this.scale });
+    this.bib?.desenhar(ctx, this.escalaDosEfeitos(), UNIT, "frente", { livre: true, pixelFisico: this.scale });
     for (const b of this.bibsDosInimigos.values()) b.desenhar(ctx, this.escalaArte(), UNIT, "frente", { livre: true, pixelFisico: this.scale });
     this.desenharFaiscas();
     this.drawFloats();
@@ -926,6 +926,7 @@ export class Renderer {
     const nome = Object.keys(ESCUDO_PX_POR_EFEITO).find((n) => this.bib?.nomes.includes(n));
     if (!nome) return null;
     const { chao } = this.pontosDoHeroi();
+    if (this.bib?.escalaPropria) return { nome, x: chao.x, y: chao.y }; // 288: o quadro inteiro ancora nos pés, como o herói
     const k = this.kDosPontos();
     const px = ESCUDO_PX_POR_EFEITO[nome]!;
     return { nome, x: chao.x + Math.round(px.x * k) / UNIT, y: chao.y + Math.round(px.y * k) / UNIT };
@@ -1017,6 +1018,7 @@ export class Renderer {
   /** Escala por alvo do impacto (só os que têm tamanho visível conhecido): do tamanho da caixa do inimigo. */
   private opcoesDoImpacto(nome: string, alvo: Rect): { escala?: number } {
     const visivel = TAMANHO_VISIVEL_POR_EFEITO[nome];
+    if (this.bib?.escalaPropria) return {}; // 288: o impacto já vem do tamanho certo, a 1 px por pixel
     return visivel ? { escala: this.escalaDoEfeito(alvo.w * UNIT * this.scale, visivel.w) } : {};
   }
 
@@ -1107,6 +1109,7 @@ export class Renderer {
       if (ativo && (!congelado || ativo.terminou)) { ativo.parar(); this.congelados.delete(en.uid); }
       if (!congelado || this.congelados.has(en.uid)) return;
       const r = this.game.areaDoInimigo(i);
+      if (bib.escalaPropria) { this.congelados.set(en.uid, bib.tocarEfeito("congelado", r.x + r.w / 2, r.y + r.h, { duracaoMs: 600_000 })); return; } // 288: nos pés do inimigo
       const escala = this.escalaDoEfeito(r.h * UNIT * this.scale * 1.15, TAMANHO_VISIVEL_POR_EFEITO["congelado"]!.h);
       this.congelados.set(en.uid, bib.tocarEfeito("congelado", r.x + r.w / 2, r.y + r.h / 2, { escala, duracaoMs: 600_000 }));
     });
@@ -1249,8 +1252,14 @@ export class Renderer {
     return caminhosDoSprite(this.app.content.characters[this.app.run.character]?.spriteAnimado)?.habilidadeComAura === true;
   }
 
-  /** Fator dos efeitos presos ao corpo deste herói (`escalaEfeitos` do catálogo; 1 se não tem). */
+  /** Escala dos efeitos do herói: a da folha (1 px de efeito = 1 px da folha) nas bibliotecas 288; a da arte nas antigas. */
+  private escalaDosEfeitos(): number {
+    return this.bib?.escalaPropria ? this.escalaDoHeroi() : this.escalaArte();
+  }
+
+  /** Fator dos efeitos presos ao corpo deste herói (`escalaEfeitos` do catálogo; 1 se não tem; sempre 1 nas bibliotecas 288). */
   private fatorDoHeroi(): number {
+    if (this.bib?.escalaPropria) return 1;
     return caminhosDoSprite(this.app.content.characters[this.app.run.character]?.spriteAnimado)?.escalaEfeitos ?? 1;
   }
 
@@ -1281,6 +1290,11 @@ export class Renderer {
       return;
     }
     if (nome === "legiao_do_veu") { this.tocarNoHeroi(nome, chao.x + px(LEGIAO_PX.x), chao.y + px(LEGIAO_PX.y)); return; }
+    if (this.bib!.escalaPropria) { // 288: em volta do corpo, nos pés; os demais, no meio do corpo
+      const nosPes = EFEITOS_NOS_PES_288.has(nome);
+      this.tocarNoHeroi(nome, nosPes ? chao.x : corpo.x, nosPes ? chao.y : corpo.y, this.bib!.def(nome).loop ? { duracaoMs: duracaoMs ?? DURACAO_LOOP_MS } : {});
+      return;
+    }
     this.tocarNoHeroi(nome, corpo.x, corpo.y, this.bib!.def(nome).loop ? { duracaoMs: duracaoMs ?? DURACAO_LOOP_MS } : nome === "troca_fase" ? { escala: ESCALA_DA_TROCA_DE_FASE * this.escalaArte() } : {});
   }
 
@@ -1316,6 +1330,7 @@ export class Renderer {
     const camadas = !nomes.includes("redemoinho"); // as auras novas giram no meio do corpo de 114 px; o redemoinho antigo, mais acima
     const k = this.kDosPontos();
     const y = camadas ? chao.y - Math.round(AURA_CENTRO_PX * k) / UNIT : corpo.y; // o redemoinho antigo fica no meio do corpo de antes
+    if (this.bib.escalaPropria) return nomes.map((n) => this.tocarNoHeroi(n, chao.x, chao.y, duracaoMs === undefined ? {} : { duracaoMs })); // 288: nos pés
     return nomes.map((n) => this.tocarNoHeroi(n, corpo.x, y, duracaoMs === undefined ? {} : { duracaoMs }));
   }
 
@@ -1413,7 +1428,7 @@ export class Renderer {
   private tocarEscudoProprio(jaPassouMs = 0): void {
     const proprio = this.escudoProprio();
     if (!proprio || !this.heroAnim) return;
-    const e = this.tocarNoHeroi(proprio.nome, proprio.x, proprio.y, { duracaoMs: this.heroAnim.duracaoMs("defesa"), escala: (ESCALA_DO_ESCUDO_PROPRIO[proprio.nome] ?? 1) * this.escalaArte() });
+    const e = this.tocarNoHeroi(proprio.nome, proprio.x, proprio.y, { duracaoMs: this.heroAnim.duracaoMs("defesa"), ...(this.bib?.escalaPropria ? {} : { escala: (ESCALA_DO_ESCUDO_PROPRIO[proprio.nome] ?? 1) * this.escalaArte() }) });
     e.tempo = Math.max(0, jaPassouMs);
   }
 
@@ -1779,7 +1794,7 @@ export class Renderer {
       });
     }
 
-    this.bib?.desenhar(ctx, this.escalaArte(), UNIT, "meio", { livre: true, pixelFisico: this.scale }); // a lápide: na frente do herói, atrás dos aliados
+    this.bib?.desenhar(ctx, this.escalaDosEfeitos(), UNIT, "meio", { livre: true, pixelFisico: this.scale }); // a lápide: na frente do herói, atrás dos aliados
     this.desenharAliados(now, "frente");
     for (const f of this.sobre) f();
     this.sobre = [];
@@ -2075,7 +2090,7 @@ export class Renderer {
     const recuo = impacto ? recuoDoAlvo(now - impacto.t0, impacto.dir, reduzir, impacto.peso) / UNIT : 0;
     const chao = { x: HERO.x + HERO.w / 2 + tremor + recuo, y: HERO.y + HERO.h - 2 };
     // A camada de trás da aura vem antes do sprite; a da frente é desenhada depois, junto dos demais efeitos (`entities` → `bib.desenhar`).
-    const esc = this.escalaArte();
+    const esc = this.escalaDosEfeitos();
     this.bib?.desenhar(ctx, esc, UNIT, "tras", { livre: true, pixelFisico: this.scale });
     const escHeroi = this.escalaDoHeroi();
     s.desenhar(ctx, chao.x, chao.y, escHeroi, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, flash: now < this.flashAte });

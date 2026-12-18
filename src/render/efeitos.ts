@@ -17,9 +17,23 @@ export interface DefEfeitoDaBiblioteca {
 }
 
 export interface DefBibliotecaDeEfeitos {
-  frame: { largura: number; altura: number };
+  /** Quadro padrão; opcional quando todo efeito traz o seu `frame` (as bibliotecas no padrão 288, desenhadas a 1 px por pixel). */
+  frame?: { largura: number; altura: number };
   efeitos: Record<string, DefEfeitoDaBiblioteca>;
 }
+
+/** Âncora dos pés do herói nos quadros de 288 (o mesmo ponto da folha dele): os efeitos em volta do corpo são postos aqui, no chão. */
+export const PES_288 = { x: 144, y: 273 } as const;
+/** Efeitos em volta do corpo (e do inimigo congelado) das bibliotecas 288: ancorados nos pés, não no centro do quadro. */
+export const EFEITOS_NOS_PES_288: ReadonlySet<string> = new Set([
+  "aura_atras", "aura_frente", "escudo", "barreira", "ressonancia", "armadura", "furia", "congelado", "escudo_arcano",
+  "redemoinho", "esquiva", "fumaca", "emboscada",
+]);
+const ORIGEM_288_POR_EFEITO: Record<string, { x: number; y: number }> = {
+  ...Object.fromEntries([...EFEITOS_NOS_PES_288].map((n) => [n, PES_288])),
+  // A estocada começa na borda esquerda do traço (x ≈ 25) e vai para a direita: nasce na ponta da espada.
+  estocada: { x: 25, y: 144 },
+};
 
 /** Ponto do quadro que cai em (x, y), quando não é o centro. A estocada começa em x = 20: nasce na mão do herói. */
 export const ORIGEM_POR_EFEITO: Record<string, { x: number; y: number }> = {
@@ -142,9 +156,11 @@ function validar(def: unknown, url: string): DefBibliotecaDeEfeitos {
   };
   const d = def as Partial<DefBibliotecaDeEfeitos> | null;
   if (!d || typeof d !== "object") return fail("o JSON não é um objeto");
-  if (!d.frame || !(d.frame.largura > 0) || !(d.frame.altura > 0)) fail("frame.largura e frame.altura são obrigatórios");
+  const medidaOk = (f: { largura: number; altura: number } | undefined) => !!f && f.largura > 0 && f.altura > 0;
+  if (d.frame !== undefined && !medidaOk(d.frame)) fail("frame.largura e frame.altura são obrigatórios");
   if (!d.efeitos || Object.keys(d.efeitos).length === 0) fail("efeitos é obrigatório");
   for (const [nome, e] of Object.entries(d.efeitos!)) {
+    if (!medidaOk(e.frame ?? d.frame)) fail(`o efeito "${nome}" não tem frame (nem o da biblioteca)`);
     if (typeof e.arquivo !== "string" || !Array.isArray(e.quadros) || e.quadros.length === 0 || !(e.fps > 0) || typeof e.loop !== "boolean") {
       fail(`o efeito "${nome}" está incompleto`);
     }
@@ -159,7 +175,7 @@ async function carregarRecursos(urlJson: string, deps: DepsDeCarregamento): Prom
   await Promise.all(Object.entries(def.efeitos).map(async ([nome, e]) => {
     const img = await deps.imagem(pasta + e.arquivo);
     const maior = Math.max(...e.quadros);
-    const larg = (e.frame ?? def.frame).largura;
+    const larg = (e.frame ?? def.frame)!.largura;
     if ((maior + 1) * larg > img.width) {
       throw new Error(`Efeitos inválidos (${urlJson}): "${nome}" usa o quadro ${maior}, mas a folha tem ${Math.floor(img.width / larg)}`);
     }
@@ -194,12 +210,17 @@ export class BibliotecaDeEfeitos {
   }
 
   get frame(): { largura: number; altura: number } {
-    return this.recursos.def.frame;
+    return this.recursos.def.frame ?? Object.values(this.recursos.def.efeitos)[0]!.frame!;
+  }
+
+  /** Biblioteca no padrão 288 (sem `frame` no topo): cada efeito tem o seu quadro e é desenhado a 1 px por pixel, sem fator de escala. */
+  get escalaPropria(): boolean {
+    return this.recursos.def.frame === undefined;
   }
 
   /** Medida do quadro do efeito: a própria (`frame` dentro dele) ou a da biblioteca. */
   frameDe(nome: string): { largura: number; altura: number } {
-    return this.recursos.def.efeitos[nome]?.frame ?? this.recursos.def.frame;
+    return this.recursos.def.efeitos[nome]?.frame ?? this.frame;
   }
 
   def(nome: string): DefEfeitoDaBiblioteca {
@@ -228,7 +249,7 @@ export class BibliotecaDeEfeitos {
     const f = this.frameDe(nome);
     const efeito: EfeitoAtivo = {
       nome, x, y, tempo: 0, espelhar: opcoes.espelhar ?? false, duracaoMs: opcoes.duracaoMs,
-      origem: opcoes.origem ?? ORIGEM_POR_EFEITO[nome] ?? { x: f.largura / 2, y: f.altura / 2 },
+      origem: opcoes.origem ?? (this.escalaPropria ? ORIGEM_288_POR_EFEITO[nome] : ORIGEM_POR_EFEITO[nome]) ?? { x: f.largura / 2, y: f.altura / 2 },
       ...(opcoes.ate ? { ate: opcoes.ate } : {}),
       ...(opcoes.aoTerminar ? { aoTerminar: opcoes.aoTerminar } : {}),
       ...(opcoes.girar ? { girar: true } : {}),

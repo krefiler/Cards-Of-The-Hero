@@ -1,0 +1,166 @@
+{
+  "_ajuda": "Efeitos no padrão 288 (18/12/2026): desenhados 1 pixel = 1 pixel interno, sem escala. frame por efeito: projéteis 144x144 centrados; o resto 288x288 (em volta do corpo usa a âncora do herói 144,273; impactos centrados em 144,144).",
+  "efeitos": {
+    "corte": {
+      "arquivo": "assassino_corte.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 16,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "mil_cortes": {
+      "arquivo": "assassino_mil_cortes.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 16,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "adaga_arremessada": {
+      "arquivo": "assassino_adaga_arremessada.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "fps": 14,
+      "loop": true,
+      "frame": {
+        "largura": 144,
+        "altura": 144
+      }
+    },
+    "sangue": {
+      "arquivo": "assassino_sangue.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 12,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "esquiva": {
+      "arquivo": "assassino_esquiva.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 14,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "emboscada": {
+      "arquivo": "assassino_emboscada.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 12,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "fumaca": {
+      "arquivo": "assassino_fumaca.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "aura_atras": {
+      "arquivo": "assassino_aura_atras.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": true,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "aura_frente": {
+      "arquivo": "assassino_aura_frente.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": true,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    }
+  }
+}

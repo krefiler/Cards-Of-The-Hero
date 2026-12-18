@@ -394,7 +394,7 @@ describe("o herói animado no combate", () => {
   it("cada personagem com sprite animado usa o sprite dele", async () => {
     // Os dados citam o nome no catálogo; o catálogo aponta para a v8.
     expect(C.characters["espadachim"]!.spriteAnimado).toBe("espadachim_arcano");
-    expect(caminhosDoSprite("espadachim_arcano")).toMatchObject({ folha: expect.stringMatching(/espadachim_arcano_288_v11\.json$/), efeitos: URL_FX, retratos: expect.stringMatching(/retratos\/espadachim_arcano_retratos\.json$/), rostoCombate: expect.stringMatching(/retratos\/espadachim_arcano_rosto_expressoes_pixel_48\.png$/), escalaEfeitos: 0.95 });
+    expect(caminhosDoSprite("espadachim_arcano")).toMatchObject({ folha: expect.stringMatching(/espadachim_arcano_288_v11\.json$/), efeitos: URL_FX, retratos: expect.stringMatching(/retratos\/espadachim_arcano_retratos\.json$/), rostoCombate: expect.stringMatching(/retratos\/espadachim_arcano_rosto_expressoes_pixel_48\.png$/) });
     expect(C.characters["mago"]!.spriteAnimado).toBe("maga");
     expect(C.characters["guerreiro"]!.spriteAnimado).toBe("guerreiro");
     expect(C.characters["elfa"]!.spriteAnimado).toBe("elfa");

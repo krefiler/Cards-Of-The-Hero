@@ -1,0 +1,136 @@
+{
+  "_ajuda": "Efeitos no padrão 288: 1 pixel = 1 pixel interno; frame por efeito.",
+  "efeitos": {
+    "pocao_arremessada": {
+      "arquivo": "alquimista_pocao_arremessada.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 14,
+      "loop": true,
+      "frame": {
+        "largura": 144,
+        "altura": 144
+      }
+    },
+    "impacto_pocao": {
+      "arquivo": "alquimista_impacto_pocao.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 14,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "nuvem_toxica": {
+      "arquivo": "alquimista_nuvem_toxica.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": true,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "detonacao": {
+      "arquivo": "alquimista_detonacao.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 12,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "escudo_alquimico": {
+      "arquivo": "alquimista_escudo_alquimico.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 12,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "aura_alquimica": {
+      "arquivo": "alquimista_aura_alquimica.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": true,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "sublimar": {
+      "arquivo": "alquimista_sublimar.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 12,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    }
+  }
+}
