@@ -666,6 +666,9 @@ export const TELA_CHEIA_BUTTON: Rect = { x: 436, y: 2, w: 18, h: 16 };
 /** Linhas da tela de Opções (as mesmas das listas de desbloqueios e do Santuário do Herói). */
 export const OPCOES_LINHAS = 5;
 
+/** "Encerrar run" nas Opções abertas durante a run (abaixo do bloco de som; pede um segundo clique para confirmar). */
+export const OPCOES_ENCERRAR_RUN: Rect = { x: 16, y: 198, w: 448, h: 22 };
+
 /** Bloco de som da tela de Opções: Mudo e três volumes (geral, efeitos, música), em linhas baixas logo abaixo das de ligar e desligar. */
 export const OPC_SOM_LINHAS = 4;
 export const OPC_SOM_H = 15;

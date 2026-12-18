@@ -20,7 +20,7 @@ import { ControladorDeConta, type TelaDeConta } from "./conta";
 import type { RepositorioDeSaves, ServicoDeConta } from "../nuvem/tipos";
 import {
   CAMP_REST, CAMP_UPGRADE, UPGRADE_CANCEL, UPGRADE_CONFIRM, EVENT_CONTINUE, MAP_POTION, MAP_RELIC, REWARD_POTION, REWARD_RELIC, REWARD_RELIC_TAKE, TREASURE_TAKE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
-  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANT_VOLTAR, SANT_ALTERNAR, santEmblemaAt, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, opcSomAt, opcSomBarra, DECK_CLOSE, REWARD_DECK, APRENDER_BUTTON, REFAZER_BUTTON, ARV_VOLTAR, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, SELECT_PLAY_BUTTON, SELECT_BACK, SELECT_DECK, MENU_HEROI, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, SELECT_RELIC, SELECT_MECANICA, listRowIndexAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
+  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANT_VOLTAR, SANT_ALTERNAR, santEmblemaAt, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_ENCERRAR_RUN, TELA_CHEIA_BUTTON, OPCOES_LINHAS, opcSomAt, opcSomBarra, DECK_CLOSE, REWARD_DECK, APRENDER_BUTTON, REFAZER_BUTTON, ARV_VOLTAR, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, SELECT_PLAY_BUTTON, SELECT_BACK, SELECT_DECK, MENU_HEROI, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, SELECT_RELIC, SELECT_MECANICA, listRowIndexAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
   inside, type Rect, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
 import { faixaDoMomento, type MomentoDoJogo, type TipoDeCombate } from "../audio/faixas";
@@ -156,6 +156,9 @@ export class App {
   }
   /** O primeiro clique em "Abandonar run" só pede confirmação. */
   confirmAbandon = false;
+  /** O mesmo para o "Encerrar run" das Opções abertas durante a run; `hoverEncerrarRun`: o mouse está sobre ele. */
+  confirmEncerrarRun = false;
+  hoverEncerrarRun = false;
   /** Modo Equilibrado ligado para a próxima run (sem melhorias nem XP). */
   balancedMode = false;
   /** Resumo da última run terminada (XP e nível). */
@@ -378,8 +381,31 @@ export class App {
     return this.opcoesVoltaPara === "title" ? OPCOES_LINHAS : 3;
   }
 
+  /** O botão "Encerrar run" só existe nas Opções abertas no meio da run (não na tela inicial). */
+  get podeEncerrarRun(): boolean {
+    return this.mode === "opcoes" && this.opcoesVoltaPara === null && this.active;
+  }
+
+  /** Encerra a run em andamento (conta como derrota, como "Abandonar run"): o primeiro clique pede confirmação, o segundo encerra. */
+  encerrarRun(): void {
+    if (!this.podeEncerrarRun) return;
+    if (!this.confirmEncerrarRun) {
+      this.confirmEncerrarRun = true;
+      this.notice = "Encerrar conta como derrota. Clique de novo para confirmar";
+      return;
+    }
+    this.confirmEncerrarRun = false;
+    this.hoverEncerrarRun = false;
+    this.endRun(this.run, false);
+    this.mode = "summary";
+    this.opcoesVoltaPara = null;
+    this.notice = "Run encerrada (contou como derrota)";
+  }
+
   fecharOpcoes(): void {
     if (this.mode !== "opcoes") return;
+    this.confirmEncerrarRun = false;
+    this.hoverEncerrarRun = false;
     this.mode = this.opcoesVoltaPara;
     this.hoverOpcao = -1;
     this.notice = "";
@@ -1101,6 +1127,7 @@ export class App {
     if (this.mode === "opcoes") {
       this.hoverBack = inside(BACK_BUTTON, x, y);
       this.hoverOpcao = listRowIndexAt(this.linhasDasOpcoes, x, y);
+      this.hoverEncerrarRun = this.podeEncerrarRun && inside(OPCOES_ENCERRAR_RUN, x, y);
       return;
     }
     if (this.mode === "diario") { this.hoverBack = inside(BACK_BUTTON, x, y); return; }
@@ -1347,6 +1374,7 @@ export class App {
     }
     if (button === 0 && this.mode === "opcoes") {
       if (inside(BACK_BUTTON, x, y)) this.fecharOpcoes();
+      else if (this.podeEncerrarRun && inside(OPCOES_ENCERRAR_RUN, x, y)) this.encerrarRun();
       else if (opcSomAt(this.linhasDasOpcoes, x, y) >= 0) this.cliqueNoSom(opcSomAt(this.linhasDasOpcoes, x, y), x);
       else this.alternarOpcao(listRowIndexAt(this.linhasDasOpcoes, x, y));
       return;
