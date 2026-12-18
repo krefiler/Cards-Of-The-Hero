@@ -12,7 +12,7 @@ import { FLASH_ALVO_MS } from "../src/render/impacto";
 import { SPRITES, caminhosDoSprite } from "../src/render/catalogo";
 import { App } from "../src/ui/app";
 import { CHAO_Y, HERO_CX } from "../src/ui/layout";
-import { Renderer, ESCALA_SPRITE, ESCUDO_ARCANO_PX, ESCUDO_PX_POR_EFEITO, MAO_DO_ARREMESSO_PX, DURACAO_BUFF_MS } from "../src/ui/render";
+import { Renderer, ORIGEM_DO_EFEITO_PX, ESCALA_SPRITE, ESCUDO_ARCANO_PX, ESCUDO_PX_POR_EFEITO, MAO_DO_ARREMESSO_PX, DURACAO_BUFF_MS } from "../src/ui/render";
 const DANO_ESPADA = (C.cards["golpe-de-espada"]!.effects[0] as { amount: number }).amount;
 
 const DIR = new URL("../public/assets/sprites/herois/espadachim_arcano/", import.meta.url);
@@ -914,15 +914,15 @@ describe("a folha da Bruxa Astral (v5)", () => {
 
 describe("os efeitos do Alquimista Errante", () => {
   const PASTA = new URL("../public/assets/sprites/herois/alquimista_errante/", import.meta.url);
-  const folhaJson = () => JSON.parse(readFileSync(new URL("alquimista_errante_160_v4_80.json", PASTA), "utf8"));
-  const fxJson = () => JSON.parse(readFileSync(new URL("efeitos/alquimista_efeitos.json", PASTA), "utf8"));
+  const folhaJson = () => JSON.parse(readFileSync(new URL("alquimista_errante_288_v5.json", PASTA), "utf8"));
+  const fxJson = () => JSON.parse(readFileSync(new URL("efeitos/288/alquimista_efeitos_288.json", PASTA), "utf8"));
   const NOMES = ["pocao_arremessada", "impacto_pocao", "nuvem_toxica", "detonacao", "escudo_alquimico", "aura_alquimica", "sublimar"];
 
   async function combateAlq() {
     return combate(
-      (u) => carregarSprite(u, deps({ json: async () => folhaJson(), imagem: async () => folha() }).d),
+      (u) => carregarSprite(u, deps({ json: async () => folhaJson(), imagem: async () => ({ width: 54 * 288, height: 288, nome: "folha" } as unknown as Fonte) }).d),
       "alquimista",
-      (u) => carregarEfeitos(u, { json: async () => fxJson(), imagem: async (url) => ({ width: 8 * 192, height: 192, nome: url.split("/").pop()!.replace(".png", "") } as unknown as Fonte) }),
+      (u) => carregarEfeitos(u, { json: async () => fxJson(), imagem: async (url) => ({ width: 8 * 288, height: 288, nome: url.split("/").pop()!.replace(".png", "") } as unknown as Fonte) }),
     );
   }
   const jogar = (c: Awaited<ReturnType<typeof combateAlq>>, id: string, extra = "capa-de-viajante", alvo = 0) => {
@@ -933,15 +933,18 @@ describe("os efeitos do Alquimista Errante", () => {
   const quantos = (c: Awaited<ReturnType<typeof combateAlq>>, nome: string) => c.efeitos().filter((n) => n === nome).length;
   const ate = (c: Awaited<ReturnType<typeof combateAlq>>, nome: string, max = 120) => { for (let i = 0; i < max && !c.efeitos().includes(nome); i++) c.frames(1); };
 
-  it("o JSON tem os 7 efeitos de 192x192 e as folhas existem com o tamanho certo", () => {
-    expect(fxJson().frame).toEqual({ largura: 192, altura: 192 });
+  it("o JSON tem os 7 efeitos, cada um com o seu quadro (a poção 144, o resto 288), e as folhas existem com o tamanho certo", () => {
+    expect(fxJson().frame).toBeUndefined();
     expect(Object.keys(fxJson().efeitos)).toEqual(NOMES);
     for (const n of NOMES) {
       const e = fxJson().efeitos[n];
-      const b = readFileSync(new URL(`efeitos/${e.arquivo}`, PASTA));
-      expect({ w: b.readUInt32BE(16), h: b.readUInt32BE(20) }, n).toEqual({ w: e.quadros.length * 192, h: 192 });
+      const b = readFileSync(new URL(`efeitos/288/${e.arquivo}`, PASTA));
+      const q = n === "pocao_arremessada" ? 144 : 288;
+      expect(e.frame, n).toEqual({ largura: q, altura: q });
+      expect({ w: b.readUInt32BE(16), h: b.readUInt32BE(20) }, n).toEqual({ w: e.quadros.length * q, h: q });
     }
-    expect(SPRITES["alquimista_errante"]!.efeitos).toMatch(/alquimista_efeitos\.json$/);
+    expect(SPRITES["alquimista_errante"]!.efeitos).toMatch(/efeitos\/288\/alquimista_efeitos_288\.json$/);
+    expect(SPRITES["alquimista_errante"]!.escalaEfeitos).toBeUndefined(); // sem o paliativo de 0,8
   });
 
   it("toda carta do Alquimista com `efeito` aponta para um efeito do JSON, e a melhorada herda o efeito", () => {
@@ -996,13 +999,14 @@ describe("os efeitos do Alquimista Errante", () => {
     expect(t.voosMs).toEqual({ pocao_arremessada: c.bib()!.duracaoMs("pocao_arremessada") });
   });
 
-  it("o frasco nasce na mão esticada (MAO_DO_ARREMESSO_PX) e viaja até o centro do inimigo", async () => {
+  it("o frasco nasce na mão esticada (ORIGEM_DO_EFEITO_PX) e viaja até o centro do inimigo", async () => {
     const c = await combateAlq();
     jogar(c, "gota-acida");
     ate(c, "pocao_arremessada");
     const voo = c.bib()!.ativos.find((e) => e.nome === "pocao_arremessada")!;
-    expect(voo.x).toBeCloseTo(HERO_CX + MAO_DO_ARREMESSO_PX.x * ESCALA_SPRITE / 2, 5);
-    expect(voo.y).toBeCloseTo(CHAO_Y + MAO_DO_ARREMESSO_PX.y * ESCALA_SPRITE / 2, 5);
+    const KP = SPRITES["alquimista_errante"]!.pontosPorPixel!, mao = ORIGEM_DO_EFEITO_PX["alquimista_errante"]!;
+    expect(voo.x).toBeCloseTo(HERO_CX + Math.round(mao.x * KP) / 2, 5);
+    expect(voo.y).toBeCloseTo(CHAO_Y + Math.round(mao.y * KP) / 2, 5);
     expect(voo.ate!.x).toBeGreaterThan(voo.x);
   });
 
@@ -1083,8 +1087,8 @@ describe("os efeitos do Alquimista Errante", () => {
       const e = c.bib()!.ativos.find((x) => x.nome === "escudo_alquimico")!;
       expect(e, id).toBeDefined();
       expect(e.duracaoMs).toBe(600);
-      expect(e.x).toBeCloseTo(HERO_CX + ESCUDO_PX_POR_EFEITO["escudo_alquimico"]!.x * ESCALA_SPRITE / 2, 5);
-      expect(e.y).toBeCloseTo(CHAO_Y + ESCUDO_PX_POR_EFEITO["escudo_alquimico"]!.y * ESCALA_SPRITE / 2, 5);
+      expect(e.x).toBeCloseTo(HERO_CX, 5); // padrão 288: o quadro ancora nos pés, como o herói
+      expect(e.y).toBeCloseTo(CHAO_Y, 5);
       expect((c.renderer as unknown as { escudos: number[] }).escudos).toHaveLength(0);
     }
   });
@@ -1101,7 +1105,7 @@ describe("os efeitos do Alquimista Errante", () => {
       const a = c.bib()!.ativos.find((x) => x.nome === "aura_alquimica")!;
       expect(a.duracaoMs).toBe(DURACAO_BUFF_MS);
       expect(a.x).toBeCloseTo(HERO_CX, 5); // o corpo do herói
-      expect(a.y).toBeLessThan(CHAO_Y); // acima do chão
+      expect(a.y).toBe(CHAO_Y); // padrão 288: a aura ancora nos pés
       expect(a.ate).toBeUndefined();
     }
   });
@@ -1119,7 +1123,7 @@ describe("os efeitos do Alquimista Errante", () => {
   });
 
   it("a biblioteca chama aoTerminar uma vez quando o efeito acaba sozinho, e não quando é parado", async () => {
-    const bib = await carregarEfeitos("/fx.json", { json: async () => fxJson(), imagem: async () => ({ width: 8 * 192, height: 192 } as unknown as Fonte) });
+    const bib = await carregarEfeitos("/fx.json", { json: async () => fxJson(), imagem: async () => ({ width: 8 * 288, height: 288 } as unknown as Fonte) });
     let chegou = 0;
     bib.tocarEfeito("pocao_arremessada", 0, 0, { ate: { x: 10, y: 0 }, duracaoMs: bib.duracaoMs("pocao_arremessada"), aoTerminar: () => { chegou++; } });
     bib.atualizar(200);

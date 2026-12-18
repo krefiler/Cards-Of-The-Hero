@@ -1,10 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { carregarEfeitos, PES_288, EFEITOS_NOS_PES_288, type DepsDeCarregamento } from "../src/render/efeitos";
+import { carregarEfeitos, PES_288, EFEITOS_NOS_PES_288 } from "../src/render/efeitos";
 import { SPRITES } from "../src/render/catalogo";
 
 const RAIZ = new URL("../public", import.meta.url).pathname;
 const lerJson = (url: string) => JSON.parse(readFileSync(RAIZ + url, "utf8"));
+type DepsDeCarregamento = NonNullable<Parameters<typeof carregarEfeitos>[1]>;
 const deps = (): DepsDeCarregamento => ({
   json: async (url: string) => lerJson(url),
   imagem: async (url: string) => {
@@ -14,7 +15,7 @@ const deps = (): DepsDeCarregamento => ({
 });
 
 describe("bibliotecas de efeitos no padrão 288", () => {
-  for (const h of ["maga", "guerreiro", "espadachim_arcano", "assassino"]) {
+  for (const h of ["maga", "guerreiro", "espadachim_arcano", "assassino", "alquimista_errante"]) {
     it(`${h}: sem frame no topo, frame por efeito, a 1 px por pixel e sem escalaEfeitos`, async () => {
       expect(SPRITES[h]!.efeitos).toMatch(/\/efeitos\/288\/.*_288\.json$/);
       expect(SPRITES[h]!.escalaEfeitos).toBeUndefined();
@@ -25,8 +26,9 @@ describe("bibliotecas de efeitos no padrão 288", () => {
         expect([144, 288]).toContain(f.largura);
         expect(f.altura).toBe(f.largura);
       }
-      expect(b.frameDe("aura_atras")).toEqual({ largura: 288, altura: 288 });
-      b.tocarEfeito("aura_atras", 10, 20);
+      const aura = b.nomes.includes("aura_atras") ? "aura_atras" : "aura_alquimica";
+      expect(b.frameDe(aura)).toEqual({ largura: 288, altura: 288 });
+      b.tocarEfeito(aura, 10, 20);
       expect(b.ativos[0]!.origem).toEqual(PES_288);
     });
   }

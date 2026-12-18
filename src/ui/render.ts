@@ -227,6 +227,7 @@ export const ORIGEM_DO_EFEITO_PX: Readonly<Record<string, { x: number; y: number
   espadachim_arcano: { x: 57, y: -68 },
   // Assassino (288, pontos a 2,34): a mão que arremessa a adaga no quadro 2 de "atacar" (sheet 14: ponta da lâmina em 279,101; mão em ~252,106).
   assassino: { x: 46, y: -71 },
+  alquimista_errante: { x: 32, y: -76 }, // a mão estendida no quadro de lançamento (≈ 67 px à frente e 158 acima dos pés, na folha de 288)
   // Bruxa (288, pontos a 1,8): o orbe na mão estendida no quadro 4 de "atacar" (sheet 16: centro em 231,80); daí sai o projétil estelar.
   bruxa_astral: { x: 48, y: -107, quadro: 4 },
 };
@@ -341,7 +342,7 @@ interface Fantasma { ally: ViewAlly; index: number; total: number; t0: number; a
 
 /** Altura (em pixels da arte) do desenho de cada herói parado, sem o espaço vazio do quadro: base para a mesma altura na tela. */
 const ALTURA_VISIVEL_HEROI: Record<string, number> = {
-  alquimista_errante: 91, assassino: 199, bruxa_astral: 261, elfa: 134, espadachim_arcano: 236,
+  alquimista_errante: 207, assassino: 199, bruxa_astral: 261, elfa: 134, espadachim_arcano: 236,
   guardiao_silvestre: 101, guerreiro: 236, maga: 257, necromante: 142,
 };
 /** Quanto o inimigo sublimado leva para evaporar (ms): o tempo do efeito "sublimar" do Alquimista (8 quadros a 12 fps). */
@@ -1213,7 +1214,8 @@ export class Renderer {
   private maoDoArremesso(): Pt {
     const { chao } = this.pontosDoHeroi();
     const k = this.kDosPontos();
-    return { x: chao.x + Math.round(MAO_DO_ARREMESSO_PX.x * k) / UNIT, y: chao.y + Math.round(MAO_DO_ARREMESSO_PX.y * k) / UNIT };
+    const o = this.origemDoEfeito() ?? MAO_DO_ARREMESSO_PX; // a folha de 288 traz a mão própria em ORIGEM_DO_EFEITO_PX
+    return { x: chao.x + Math.round(o.x * k) / UNIT, y: chao.y + Math.round(o.y * k) / UNIT };
   }
 
   /** Posição, em "atacar", do quadro em que o efeito do golpe sai: o lançamento do frasco (Alquimista) ou o padrão. */
