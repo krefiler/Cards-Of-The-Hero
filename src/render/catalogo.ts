@@ -38,7 +38,7 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
   elfa: { folha: "/assets/sprites/herois/elfa/elfa_160_v1.json", efeitos: "/assets/sprites/herois/elfa/efeitos/elfa_efeitos.json",
     retratos: "/assets/sprites/herois/elfa/retratos/elfa_retratos.json",
     rostoCombate: "/assets/sprites/herois/elfa/retratos/elfa_rosto_expressoes_pixel_48.png" },
-  maga: { folha: "/assets/sprites/herois/maga/maga_224_v2.json", escalaDesenho: 1, escalaEfeitos: 0.7, efeitos: "/assets/sprites/herois/maga/efeitos/maga_efeitos.json",
+  maga: { folha: "/assets/sprites/herois/maga/maga_288_v2.json", escalaDesenho: 1, escalaEfeitos: 0.9, efeitos: "/assets/sprites/herois/maga/efeitos/maga_efeitos.json",
     retratos: "/assets/sprites/herois/maga/retratos/maga_retratos.json",
     rostoCombate: "/assets/sprites/herois/maga/retratos/maga_rosto_expressoes_pixel_48.png" },
   guerreiro: {

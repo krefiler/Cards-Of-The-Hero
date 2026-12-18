@@ -1155,3 +1155,25 @@ describe("loopDesde", () => {
     await expect(carregarSprite("y.json", deps({ json: async () => json }).d)).rejects.toThrow(/loopDesde/);
   });
 });
+
+describe("folha em grade (colunas)", () => {
+  const def = { frame: { largura: 100, altura: 80 }, colunas: 4 };
+  it("o quadro N fica na coluna N % colunas e na linha ⌊N / colunas⌋; sem colunas, numa linha só", async () => {
+    const { posicaoDoQuadro } = await import("../src/render/sprites");
+    expect(posicaoDoQuadro(def, 0)).toEqual({ sx: 0, sy: 0 });
+    expect(posicaoDoQuadro(def, 3)).toEqual({ sx: 300, sy: 0 });
+    expect(posicaoDoQuadro(def, 4)).toEqual({ sx: 0, sy: 80 });
+    expect(posicaoDoQuadro(def, 10)).toEqual({ sx: 200, sy: 160 });
+    expect(posicaoDoQuadro({ frame: def.frame }, 5)).toEqual({ sx: 500, sy: 0 });
+  });
+  const json = (colunas: unknown) => ({ frame: { largura: 100, altura: 80 }, ancora: { x: 50, y: 70 }, colunas, animacoes: { parado: { quadros: [0, 9], fps: 8, loop: true } } });
+  const comFolha = (w: number, h: number, colunas: unknown): DepsDeCarregamento => ({ json: async () => json(colunas), imagem: async () => ({ width: w, height: h } as unknown as Fonte) });
+  it("o carregador confere os quadros contra a grade inteira", async () => {
+    limparCacheDeSprites();
+    await expect(carregarSprite("/g1.json", comFolha(400, 240, 4))).resolves.toBeDefined(); // 4 x 3 = 12 quadros
+    limparCacheDeSprites();
+    await expect(carregarSprite("/g2.json", comFolha(400, 160, 4))).rejects.toThrow(/8 quadros/); // só 8 quadros: o 9 não existe
+    limparCacheDeSprites();
+    await expect(carregarSprite("/g3.json", comFolha(400, 240, 0))).rejects.toThrow(/colunas/);
+  });
+});

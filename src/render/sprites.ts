@@ -3,7 +3,8 @@
 //
 // O JSON usa chaves em português:
 //   frame { largura, altura } · ancora { x, y } · animacoes { nome: { quadros[], fps, loop } } · efeito { arquivo, quadros[], fps, loop }
-// O quadro N da folha fica em x = N × frame.largura. A âncora é o ponto do quadro que vai para o chão do personagem.
+// O quadro N da folha fica em x = N × frame.largura (folha de uma linha) ou, com `colunas`, na grade: coluna N % colunas, linha ⌊N / colunas⌋
+// (para folhas largas demais para a textura de alguns celulares, 16384 px). A âncora é o ponto do quadro que vai para o chão do personagem.
 
 export interface DefAnimacao {
   /** Índices (na folha) dos quadros, em ordem. */
@@ -22,6 +23,8 @@ export interface DefEfeito extends DefAnimacao {
 export interface DefSprite {
   frame: { largura: number; altura: number };
   ancora: { x: number; y: number };
+  /** Quadros por linha, se a folha é uma grade de várias linhas; sem isso, uma linha só. */
+  colunas?: number;
   animacoes: Record<string, DefAnimacao>;
   /** (Antigo) efeito do golpe: substituído pelos efeitos de `efeitos/*.json` (ver `efeitos.ts`); o jogo não o carrega mais. */
   efeito?: DefEfeito;
@@ -119,6 +122,12 @@ export function limparCacheDeSprites(): void {
   cache.clear();
 }
 
+/** Onde o quadro `n` está na folha (pixels da imagem): uma linha só, ou a grade de `colunas`. */
+export function posicaoDoQuadro(def: Pick<DefSprite, "frame" | "colunas">, n: number): { sx: number; sy: number } {
+  const col = def.colunas && def.colunas > 0 ? def.colunas : 0;
+  return col ? { sx: (n % col) * def.frame.largura, sy: Math.floor(n / col) * def.frame.altura } : { sx: n * def.frame.largura, sy: 0 };
+}
+
 function validar(def: unknown, url: string): DefSprite {
   const fail = (msg: string): never => {
     throw new Error(`Sprite inválido (${url}): ${msg}`);
@@ -126,6 +135,7 @@ function validar(def: unknown, url: string): DefSprite {
   const d = def as Partial<DefSprite> | null;
   if (!d || typeof d !== "object") return fail("o JSON não é um objeto");
   if (!d.frame || !(d.frame.largura > 0) || !(d.frame.altura > 0)) fail("frame.largura e frame.altura são obrigatórios");
+  if (d.colunas !== undefined && !(Number.isInteger(d.colunas) && d.colunas >= 1)) fail("colunas deve ser um inteiro >= 1");
   if (!d.ancora || typeof d.ancora.x !== "number" || typeof d.ancora.y !== "number") fail("ancora.x e ancora.y são obrigatórios");
   if (!d.animacoes || Object.keys(d.animacoes).length === 0) fail("animacoes é obrigatório");
   for (const [nome, a] of Object.entries(d.animacoes!)) {
@@ -146,8 +156,10 @@ async function carregarRecursos(urlJson: string, deps: DepsDeCarregamento): Prom
   // A folha do personagem tem o mesmo nome do JSON, com .png.
   const folha = await deps.imagem(urlJson.replace(/\.json$/i, ".png"));
   const maior = Math.max(...Object.values(def.animacoes).flatMap((a) => a.quadros));
-  if ((maior + 1) * def.frame.largura > folha.width) {
-    throw new Error(`Sprite inválido (${urlJson}): a folha tem ${Math.floor(folha.width / def.frame.largura)} quadros e o JSON usa o ${maior}`);
+  const porLinha = Math.floor(folha.width / def.frame.largura), linhas = Math.floor(folha.height / def.frame.altura);
+  const cabem = def.colunas ? (porLinha >= def.colunas ? def.colunas * linhas : 0) : porLinha;
+  if (maior + 1 > cabem) {
+    throw new Error(`Sprite inválido (${urlJson}): a folha tem ${cabem} quadros e o JSON usa o ${maior}`);
   }
   const escudo = def.efeito_escudo ? await deps.imagem(pastaDe(urlJson) + def.efeito_escudo.arquivo) : null;
   return { def, folha, escudo, criarCanvas: deps.criarCanvas };
@@ -368,7 +380,8 @@ function desenharQuadro(
   if (opcoes.espelhar) ctx.scale(-1, 1);
   const destino = { x: -r.def.ancora.x * k, y: -r.def.ancora.y * k, w: largura * k, h: altura * k };
   let origem: CanvasImageSource = imagem;
-  let sx = n * largura;
+  const pos = posicaoDoQuadro(r.def, n);
+  let sx = pos.sx, sy = pos.sy;
   if (opcoes.flash) {
     const t = tinta();
     const c = t?.getContext("2d");
@@ -376,18 +389,18 @@ function desenharQuadro(
       // Quadro todo em branco, mantendo a silhueta (só onde há pixel).
       c.clearRect(0, 0, largura, altura);
       c.globalCompositeOperation = "source-over";
-      c.drawImage(imagem, n * largura, 0, largura, altura, 0, 0, largura, altura);
+      c.drawImage(imagem, pos.sx, pos.sy, largura, altura, 0, 0, largura, altura);
       c.globalCompositeOperation = "source-in";
       c.fillStyle = "#ffffff";
       c.fillRect(0, 0, largura, altura);
       c.globalCompositeOperation = "source-over";
       origem = t as unknown as CanvasImageSource;
-      sx = 0;
+      sx = 0; sy = 0;
     }
   }
   if (opcoes.contorno) {
     const { cor, px: espessura, alfa = 1 } = opcoes.contorno;
-    const sil = silhueta(r, imagem, n, largura, altura, cor);
+    const sil = silhueta(r, imagem, n, largura, altura, cor, pos);
     if (sil) {
       const d = espessura / ppu; // espessura pixels internos, em unidades
       const antes = ctx.globalAlpha;
@@ -397,14 +410,14 @@ function desenharQuadro(
     }
     if (opcoes.contorno.soContorno) { ctx.restore(); return; }
   }
-  ctx.drawImage(origem, sx, 0, largura, altura, destino.x, destino.y, destino.w, destino.h);
+  ctx.drawImage(origem, sx, sy, largura, altura, destino.x, destino.y, destino.w, destino.h);
   ctx.restore();
 }
 
 const OITO_DIRECOES: readonly (readonly [number, number])[] = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
 
 /** A silhueta (canal alfa) do quadro, pintada de `cor`; fica em cache por quadro e cor (a folha é compartilhada entre os inimigos iguais). */
-function silhueta(r: Recursos, imagem: Fonte, quadro: number, largura: number, altura: number, cor: string): CanvasLike | null {
+function silhueta(r: Recursos, imagem: Fonte, quadro: number, largura: number, altura: number, cor: string, pos: { sx: number; sy: number }): CanvasLike | null {
   if (!r.criarCanvas) return null;
   const mapa = (r.silhuetas ??= new Map());
   const chave = `${quadro}|${cor}`;
@@ -414,7 +427,7 @@ function silhueta(r: Recursos, imagem: Fonte, quadro: number, largura: number, a
   const g = c.getContext("2d");
   if (!g) return null;
   g.clearRect(0, 0, largura, altura);
-  g.drawImage(imagem as unknown as CanvasImageSource, quadro * largura, 0, largura, altura, 0, 0, largura, altura);
+  g.drawImage(imagem as unknown as CanvasImageSource, pos.sx, pos.sy, largura, altura, 0, 0, largura, altura);
   g.globalCompositeOperation = "source-in";
   g.fillStyle = cor;
   g.fillRect(0, 0, largura, altura);

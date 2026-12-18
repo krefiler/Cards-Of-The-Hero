@@ -334,7 +334,7 @@ interface Fantasma { ally: ViewAlly; index: number; total: number; t0: number; a
 /** Altura (em pixels da arte) do desenho de cada herói parado, sem o espaço vazio do quadro: base para a mesma altura na tela. */
 const ALTURA_VISIVEL_HEROI: Record<string, number> = {
   alquimista_errante: 91, assassino: 85, bruxa_astral: 145, elfa: 134, espadachim_arcano: 100,
-  guardiao_silvestre: 101, guerreiro: 92, maga: 191, necromante: 142,
+  guardiao_silvestre: 101, guerreiro: 92, maga: 257, necromante: 142,
 };
 /** Quanto o inimigo sublimado leva para evaporar (ms): o tempo do efeito "sublimar" do Alquimista (8 quadros a 12 fps). */
 const SUBLIMAR_MS = 650;
