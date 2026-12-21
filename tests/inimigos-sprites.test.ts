@@ -140,7 +140,8 @@ describe("inimigos grandes: espaçamento e posição", () => {
   it("o inimigo sozinho, chefe ou não, fica em x 729 px (364,5 unidades), no meio da zona", () => {
     for (const id of ["rei-ogro", "dragao-do-cume", "slime-verde"]) {
       const r = enemyRect(0, 1, id, [id]);
-      expect(Math.abs(r.x + r.w / 2 - 364.5), id).toBeLessThanOrEqual(1);
+      expect(Math.abs(enemyPlace(0, 1).cx - 364.5), id).toBeLessThanOrEqual(0.01); // o lugar (os pés); a caixa acompanha o corpo visível, que pode ficar de lado
+      expect(Math.abs(r.x + r.w / 2 - 364.5), id).toBeLessThanOrEqual(20);
       expect(r.x + r.w, id).toBeLessThanOrEqual(480);
     }
   });

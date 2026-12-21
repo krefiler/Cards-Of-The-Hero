@@ -148,7 +148,18 @@ export function enemyPlace(index: number, total = 3, ids?: (string | undefined)[
   return { cx, feet: tras ? CHAO_Y - PROFUNDIDADE : CHAO_Y, escala: tras ? ESCALA_TRAS : 1, fileira: tras ? "tras" : "frente" };
 }
 
-/** Caixa do inimigo `index` (de `total`): o corpo, do alto até 2 unidades abaixo dos pés. */
+/** Extensão do corpo visível à esquerda e à direita do centro do inimigo, na tela (unidades), já espelhada; null sem a medida. */
+function extensaoDoCorpo(arte: NonNullable<(typeof SPRITES_INIMIGOS)[string]>, escalaDoLugar: number): { esq: number; dir: number } | null {
+  if (!arte.corpoPx) return null;
+  const k = ((arte.escalaDesenho ?? ESCALA_BASE) * escalaDoLugar * arte.escala) / UNIT;
+  const [e, d] = arte.corpoPx;
+  return arte.espelhar ? { esq: d * k, dir: e * k } : { esq: e * k, dir: d * k };
+}
+
+/**
+ * Caixa do inimigo `index` (de `total`): o corpo, do alto até 2 unidades abaixo dos pés. Com arte, fica centrada no corpo visível (que
+ * nem sempre é simétrico em volta da âncora: espada, cauda), não no centro do quadro.
+ */
 export function enemyRect(index: number, total = 3, defId?: string, ids?: (string | undefined)[]): Rect {
   const p = enemyPlace(index, total, ids);
   const arte = defId !== undefined ? SPRITES_INIMIGOS[defId] : undefined;
@@ -157,10 +168,39 @@ export function enemyRect(index: number, total = 3, defId?: string, ids?: (strin
     const k = ((arte.escalaDesenho ?? ESCALA_BASE) * p.escala * arte.escala) / UNIT;
     const meio = (v: number) => Math.round(v * UNIT) / UNIT; // em pixels internos inteiros (meias unidades): os pés podem cair em meia unidade
     const w = meio(arte.largura * k), topo = meio(arte.altura * k), base = meio(arte.baixo * k);
-    return { x: meio(p.cx - w / 2), y: meio(p.feet - topo), w, h: topo - base };
+    const ext = extensaoDoCorpo(arte, p.escala);
+    const centro = p.cx + (ext ? (ext.dir - ext.esq) / 2 : 0);
+    return { x: meio(centro - w / 2), y: meio(p.feet - topo), w, h: topo - base };
   }
   const w = Math.round(ENEMY_W * p.escala), h = Math.round(ENEMY_H * p.escala);
   return { x: Math.round(p.cx - w / 2), y: Math.round(p.feet + 2 - h), w, h };
+}
+
+/** Folga (unidades) em volta do corpo na área de clique: 8 pixels internos. */
+export const FOLGA_DO_CLIQUE = 4;
+
+/** Barra de vida do inimigo `index`: centrada nele; encolhe só se o vizinho estiver colado. */
+export function barraDoInimigoRect(index: number, total = 3, ids?: (string | undefined)[]): Rect {
+  const cx = enemyPlace(index, total, ids).cx;
+  let espaco = Infinity;
+  for (let k = 0; k < total; k++) if (k !== index) espaco = Math.min(espaco, Math.abs(enemyPlace(k, total, ids).cx - cx));
+  const bw = Math.round(Math.min(BARRA_INIMIGO_W, Math.max(34, espaco - 2)) * UNIT) / UNIT;
+  return { x: Math.round((cx - bw / 2) * UNIT) / UNIT, y: BARRA_Y, w: bw, h: (BARRA_H * bw) / BARRA_INIMIGO_W };
+}
+
+/**
+ * As áreas de clique do inimigo `index`: o corpo visível (o maior entre a caixa e o que o sprite realmente cobre) com 8 px de folga, e a barra
+ * de vida e o selo de intenção dele (sempre acima da cabeça, na linha fixa do alto).
+ */
+export function enemyHit(index: number, total = 3, defId?: string, ids?: (string | undefined)[]): { corpo: Rect; extras: Rect[] } {
+  const r = enemyRect(index, total, defId, ids);
+  const p = enemyPlace(index, total, ids);
+  const arte = defId !== undefined ? SPRITES_INIMIGOS[defId] : undefined;
+  const ext = arte ? extensaoDoCorpo(arte, p.escala) : null;
+  const x0 = Math.min(r.x, ext ? p.cx - ext.esq : r.x), x1 = Math.max(r.x + r.w, ext ? p.cx + ext.dir : r.x + r.w);
+  const f = FOLGA_DO_CLIQUE;
+  const corpo = { x: x0 - f, y: r.y - f, w: x1 - x0 + 2 * f, h: r.h + 2 * f };
+  return { corpo, extras: [barraDoInimigoRect(index, total, ids), intentRect(index, total, defId, ids)] };
 }
 
 /**
@@ -247,7 +287,7 @@ export function allyRect(index: number, total = index + 1, altura = ALLY_ALTURA_
 export function intentRect(index: number, total = 3, defId?: string, ids?: (string | undefined)[]): Rect {
   const r = enemyRect(index, total, defId, ids);
   const w = INTENCAO_W;
-  const cx = r.x + r.w / 2;
+  const cx = enemyPlace(index, total, ids).cx;
   // Chefe alto: o selo fica ao lado da cabeça (à esquerda), para não cair no corpo.
   if (defId !== undefined && SPRITES_INIMIGOS[defId]?.intencaoAoLado && r.y < INTENCAO_Y + INTENCAO_H + 6) return { x: Math.max(2, Math.round(r.x - w - 4)), y: Math.max(INTENCAO_Y, r.y + 2), w, h: INTENCAO_H };
   return { x: Math.min(W - 2 - w, Math.max(2, cx - w / 2)), y: INTENCAO_Y, w, h: INTENCAO_H };

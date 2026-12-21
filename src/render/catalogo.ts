@@ -150,6 +150,8 @@ export interface SpriteDeInimigo {
   /** A folha olha para a direita: desenha espelhada, para o inimigo encarar o herói (as folhas de 288/384). */
   espelhar?: true;
   morteMs: number;
+  /** Extensão do corpo visível à esquerda e à direita da âncora, em pixels da folha (antes de espelhar). */
+  corpoPx?: readonly [number, number];
   /** Sozinho em campo, fica bem à direita da zona dos inimigos (o rei ogro), em vez de no meio dela. */
   aDireita?: true;
   /** A intenção fica à esquerda da cabeça, na altura dela, em vez de na linha fixa do alto (o rei ogro, que quase toca as barras). */
@@ -164,9 +166,41 @@ export interface SpriteDeInimigo {
 
 const PASTA_INIMIGOS = "/assets/sprites/inimigos/";
 
+/**
+ * Onde o corpo visível (qualquer quadro do "parado") começa e termina, em pixels da folha, à esquerda e à direita da âncora (esq, dir), medido nas
+ * folhas _v2. O corpo não é simétrico (espada, cauda, pata de um lado só): a área de clique parte daqui, não do centro do quadro.
+ */
+const CORPO_PX: Readonly<Record<string, readonly [number, number]>> = {
+  aranha: [76, 136],
+  arauto_da_tempestade: [99, 100],
+  bruxa_do_pantano: [62, 70],
+  capitao_esqueleto: [136, 109],
+  cavaleiro_caido: [102, 128],
+  cavaleiro_de_fogo: [100, 125],
+  cavaleiro_negro: [126, 136],
+  cultista: [66, 83],
+  dragao_do_cume: [183, 184],
+  esqueleto: [76, 106],
+  gargula: [110, 112],
+  goblin: [46, 61],
+  golem_de_pedra: [100, 98],
+  mago_sombrio: [76, 123],
+  morcego: [122, 136],
+  ogro: [90, 101],
+  ogro_ancestral: [134, 136],
+  ogro_brutamontes: [116, 116],
+  rato_gigante: [104, 88],
+  rei_ogro: [134, 124],
+  sacerdote_da_cripta: [90, 115],
+  senhor_da_cripta: [108, 109],
+  sentinela_do_cume: [90, 80],
+  slime_verde: [52, 52],
+  zumbi: [48, 77],
+};
+
 /** Inimigo com folha de 288 (ou 384, os chefes), desenhada a 1 px por pixel: `escala` 1 = sem ajuste (só o goblin-menor ainda usa 0,85). */
 const sp = (pasta: string, altura: number, largura: number, baixo = 0): SpriteDeInimigo =>
-  ({ folha: `${PASTA_INIMIGOS}${pasta}/inimigo_${pasta}_v2.json`, altura, baixo, largura, escala: 1, escalaDesenho: 1, espelhar: true, morteMs: 750 });
+  ({ folha: `${PASTA_INIMIGOS}${pasta}/inimigo_${pasta}_v2.json`, altura, baixo, largura, escala: 1, escalaDesenho: 1, espelhar: true, morteMs: 750, corpoPx: CORPO_PX[pasta]! });
 
 const GOBLIN = sp("goblin", 146, 102);
 

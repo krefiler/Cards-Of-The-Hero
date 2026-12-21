@@ -5,7 +5,7 @@ import {
   type Action, type CardDef, type CombatEvent, type CombatOptions, type CombatState, type Content,
 } from "../engine";
 import {
-  DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EXHAUST_PILE, HERO, allyRect, allyPlace, alturaDoAliado, fatorDoAliado, enemyRect, enemyPlace, handIndexAt, inside, insideCircle,
+  DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EXHAUST_PILE, HERO, allyRect, allyPlace, alturaDoAliado, fatorDoAliado, enemyRect, enemyHit, enemyPlace, handIndexAt, handRects, inside, insideCircle,
   potionSlotAt, relicCombatRect, relicIndexAt, type Rect,
 } from "./layout";
 import { sonsDoEvento } from "../audio/sons";
@@ -428,15 +428,21 @@ export class Game {
     return enemyRect(i, this.state.enemies.length, this.state.enemies[i]?.defId, this.idsDosInimigos());
   }
 
+  /**
+   * O inimigo sob o ponto: o corpo (com 8 px de folga) vale mais que a barra de vida e o selo de intenção de outro inimigo; entre dois acertos
+   * do mesmo tipo, vale o da frente (de pés mais baixos; empatando, o último).
+   */
   private enemyAt(x: number, y: number): number {
-    // Se duas caixas se sobrepõem (duas fileiras), vale a da frente (a de pés mais baixos).
-    const n = this.state.enemies.length;
-    let achado = -1;
+    const n = this.state.enemies.length, ids = this.idsDosInimigos();
+    let corpo = -1, extra = -1;
     this.state.enemies.forEach((e, i) => {
-      if (e.hp <= 0 || !inside(this.areaDoInimigo(i), x, y)) return;
-      if (achado < 0 || enemyPlace(i, n, this.idsDosInimigos()).feet >= enemyPlace(achado, n, this.idsDosInimigos()).feet) achado = i;
+      if (e.hp <= 0) return;
+      const { corpo: c, extras } = enemyHit(i, n, e.defId, ids);
+      const feet = enemyPlace(i, n, ids).feet;
+      if (inside(c, x, y) && (corpo < 0 || feet >= enemyPlace(corpo, n, ids).feet)) corpo = i;
+      if (extras.some((r) => inside(r, x, y)) && (extra < 0 || feet >= enemyPlace(extra, n, ids).feet)) extra = i;
     });
-    return achado;
+    return corpo >= 0 ? corpo : extra;
   }
 
   /** Borda esquerda do inimigo vivo mais à esquerda (limita o campo dos aliados). */
@@ -545,7 +551,9 @@ export class Game {
       this.usePotionSlot(potion);
       return;
     }
-    const card = handIndexAt(this.view.hand.length, x, y, this.hoverCard);
+    let card = handIndexAt(this.view.hand.length, x, y, this.hoverCard);
+    // Mirando: a parte erguida da carta ampliada (que sobe sobre os pés dos inimigos) não rouba o clique de quem está sob ela.
+    if (card >= 0 && this.mirando && !this.miraEmAliados && !inside(handRects(this.view.hand.length)[card]!, x, y) && this.enemyAt(x, y) >= 0) card = -1;
     if (card >= 0) {
       this.selectCard(card);
       return;

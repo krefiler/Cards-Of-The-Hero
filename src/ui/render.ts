@@ -18,7 +18,7 @@ import {
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
   ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_ENCERRAR_RUN, OPCOES_RUN_BUTTON, opcSomRect, opcSomBarra, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, ARVORE_VIEW, ARVORE_PAINEL, ARV_UTIL, ARV_MOLDURA, ARV_VOLTAR, ARV_PAINEL_PAD, ARV_FAIXA_NOMES_H, ARV_ROW_H, ARV_COL_W, ARV_NUMEROS_X, arvCentroY, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
   SANT_ALTAR, SANT_BOCA_Y, SANT_CENTRO_X, SANT_ALTERNAR, SANT_ESCALA, SANT_PAINEL, SANT_PEDESTAL, SANT_VOLTAR, santEmblemaCentro,
-  shopPotionRect, shopRelicRect, intentRect, allyRect, allyPlace, passoDosAliados, ESCALA_TRAS, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, INTENCAO_H, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
+  shopPotionRect, shopRelicRect, intentRect, barraDoInimigoRect, enemyHit, handIndexAt, potionSlotRect as potionSlotRectDebug, allyRect, allyPlace, passoDosAliados, ESCALA_TRAS, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, INTENCAO_H, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
 } from "./layout";
 import { maxAscension } from "../engine";
 import { emblemaDe, escalaDoFogo, estadoDoEmblema, marcosDoSantuario, totalDoSantuario, type EstadoDoEmblema } from "./santuario";
@@ -383,6 +383,8 @@ export class Renderer {
   private sprites = new SpriteStore();
   /** Imagem de fundo da luta (null: os retângulos de antes) e as partículas leves do ato. */
   private cenarioPath: string | null = null;
+  /** Modo `?debug`: contorna por cima as áreas de clique (inimigos, herói, aliados, barras, selos, mão e botões). */
+  debugAreas = false;
   private particulas: ParticulasDeCenario | null = null;
   private particulasT = 0;
   /** O fundo animado da tela inicial e do login (sorteado na primeira vez que aparece). */
@@ -604,6 +606,7 @@ export class Renderer {
     this.discardPrompt();
     this.tooltip();
     this.drawBanner(); // por cima de tudo (some sozinho em ~1 s)
+    if (this.debugAreas) this.desenharAreasDeClique();
     if (tremor !== 0) ctx.translate(-tremor / UNIT, 0);
     this.resultOverlay();
     this.caixaDeFala();
@@ -1745,6 +1748,29 @@ export class Renderer {
     return true;
   }
 
+  /**
+   * Modo `?debug`: as áreas de clique em contorno colorido, por cima de tudo. Vermelho: caixa do corpo (enemyRect); laranja: a área de clique do
+   * inimigo (corpo + 8 px); amarelo: barra de vida e selo de intenção; azul: herói; verde: aliados; magenta: cartas da mão; branco: botões e pilhas.
+   */
+  private desenharAreasDeClique(): void {
+    const { ctx, game } = this;
+    const caixa = (r: Rect, cor: string) => { ctx.strokeStyle = cor; ctx.lineWidth = 1 / UNIT; ctx.strokeRect(r.x + 0.25, r.y + 0.25, r.w - 0.5, r.h - 0.5); };
+    const n = game.state.enemies.length, ids = game.idsDosInimigos();
+    game.state.enemies.forEach((e, i) => {
+      if (e.hp <= 0) return;
+      const { corpo, extras } = enemyHit(i, n, e.defId, ids);
+      caixa(game.areaDoInimigo(i), "#ff3030");
+      caixa(corpo, "#ff9a1f");
+      for (const r of extras) caixa(r, "#ffe83a");
+    });
+    caixa(HERO, "#3a8cff");
+    const aliados = game.state.allies;
+    aliados.forEach((a, i) => { if (a.hp > 0) caixa(allyRect(i, aliados.length, alturaDoAliado(a.defId, fatorDoAliado(a.stage, a.noGrowth)), game.esqDosInimigos()), "#3aff6a"); });
+    handRects(game.view.hand.length, game.hoverCard).forEach((r) => caixa(r, "#ff3aff"));
+    for (const r of [END_TURN, DRAW_PILE, DISCARD_PILE, EXHAUST_PILE, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON]) caixa(r, "#ffffff");
+    for (let i = 0; i < game.state.potionSlots; i++) caixa(potionSlotRectDebug(i, game.state.potionSlots), "#ffffff");
+  }
+
   private topBar(): void {
     const { ctx, game } = this;
     text(ctx, `Turno ${game.view.turn}`, 45, 6.5, { size: 12, bold: true, color: C.snow, contorno: true });
@@ -1902,7 +1928,7 @@ export class Renderer {
       this.numeroDeMira(pos, game.numeroDoAlvo(i), game.mira === i);
       this.sobre.push(() => {
         const espaco = Math.min(...view.enemies.map((_, k) => (k === i ? Infinity : Math.abs(enemyPlace(k, n, ids).cx - lugar.cx))));
-        const bw = Math.round(Math.min(BARRA_INIMIGO_W, Math.max(34, espaco - 2)) * UNIT) / UNIT; // a barra de 141 px; encolhe só se o vizinho estiver colado
+        const bw = barraDoInimigoRect(i, n, ids).w; // a barra de 141 px; encolhe só se o vizinho estiver colado
         this.barraDoTopo(lugar.cx, { ...en, bw, inimigo: true, owner: `e${i}`, espaco });
         if (!en.intentHidden) this.intent(intentRect(i, n, en.defId, ids), intentInfo(content, state, i));
         else { const ir = intentRect(i, n, en.defId, ids); this.seloDeIntencao(ir); this.hud.desenhar(ctx, "intencao_desconhecido", ir.x + ir.w / 2 - 4.5, ir.y + (ir.h - 9) / 2, 9, 9); } // intenção escondida: só com arte

@@ -274,6 +274,7 @@ if (toque) {
  * A tecla M (em qualquer modo) liga e desliga "reduzir movimento".
  */
 const debug = params.has("debug");
+renderer.debugAreas = debug;
 const ANIMACOES_DEBUG = ["parado", "atacar", "dano", "morrer", "defesa", "vitoria", "habilidade"] as const;
 const EFEITOS_DEBUG: Record<string, "corte_arcano" | "impacto" | "aura" | "estocada"> = {
   q: "corte_arcano", w: "impacto", e: "aura", r: "estocada",
