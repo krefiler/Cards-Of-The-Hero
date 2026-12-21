@@ -14,7 +14,7 @@ import { botStep, chooseAction, runBotCombat } from "../src/tools/bot";
 import { cardPool, relicPool } from "../src/engine/runutil";
 import { App } from "../src/ui/app";
 import { MemoryStore, PROFILE_KEY, SAVE_KEY } from "../src/ui/storage";
-import { ASC_PLUS, characterTileRect, mapNodeAt, nodeCenter, titleButtonRect } from "../src/ui/layout";
+import { RESUMO_VOLTAR, ASC_PLUS, characterTileRect, mapNodeAt, nodeCenter, titleButtonRect } from "../src/ui/layout";
 import { semDificuldadeBase, withHand } from "./helpers";
 const HP_GUERREIRO = content.characters["guerreiro"]!.maxHp;
 
@@ -850,7 +850,7 @@ describe("tela inicial: Continuar, Nova run e Abandonar run", () => {
     expect(app.active).toBe(false);
     expect(app.profile.runs).toBe(1);
     expect(store.getItem(SAVE_KEY)).toBeNull();
-    app.pointerDown(5, 5);
+    app.pointerDown(RESUMO_VOLTAR.x + 4, RESUMO_VOLTAR.y + 4);
     expect(app.screen).toBe("title");
   });
 
@@ -1076,8 +1076,8 @@ describe("mapa: clique continua funcionando com a tela inicial por cima", () => 
     const app = mkApp();
     startRun(app);
     app.keyDown("Escape");
-    const room = app.run.map.floors[0]![0]!;
-    const c = nodeCenter(room.floor, room.index, app.run.map.floors[0]!.length);
+    const room = app.run.map.floors[10]![0]!; // (a sala do andar 11, longe dos botões do menu)
+    const c = nodeCenter(room.floor, room.index, app.run.map.floors[10]!.length);
     expect(mapNodeAt(app.run.map.floors.map((f) => f.length), c.x, c.y)).not.toBeNull();
     app.pointerDown(c.x, c.y);
     expect(app.screen).toBe("title");

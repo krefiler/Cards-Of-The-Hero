@@ -669,7 +669,7 @@ describe("telas: resumo, árvore de talentos, Santuário do Herói e personagem"
     expect(app.profile).not.toHaveProperty("essence");
     expect(JSON.parse(store.getItem(PROFILE_KEY)!).profile.xp.guerreiro).toBe(90 + 128); // o perfil foi guardado, sem Essência
     expect(JSON.parse(store.getItem(PROFILE_KEY)!).profile).not.toHaveProperty("essence");
-    app.pointerDown(5, 5);
+    app.pointerDown(RESUMO_VOLTAR.x + 4, RESUMO_VOLTAR.y + 4);
     expect(app.screen).toBe("title");
   });
 
@@ -788,7 +788,7 @@ function atShop(seed: number, modifiers: Modifier[]): RunState {
 // ---------------------------------------------------------------- Resetar talentos e Santuário do Herói
 
 import { resetTalents } from "../src/engine";
-import { REFAZER_BUTTON as RESET_BUTTON } from "../src/ui/layout";
+import { REFAZER_BUTTON as RESET_BUTTON, RESUMO_VOLTAR } from "../src/ui/layout";
 
 describe("resetar talentos (o Santuário do Herói não tem reset: os níveis vêm de marcos)", () => {
   const spent = profile({

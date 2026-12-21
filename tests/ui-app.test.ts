@@ -505,8 +505,8 @@ describe("rolagem do baralho na fogueira", () => {
 describe("layout do mapa", () => {
   const sizes = [3, 2, 4, 3, 2, 3, 4, 2, 3, 3, 2, 1];
 
-  it("o andar 1 fica embaixo e o chefe em cima, tudo dentro da tela", () => {
-    expect(nodeCenter(1, 0, 2).y).toBeGreaterThan(nodeCenter(12, 0, 1).y);
+  it("o andar 1 fica à esquerda e o chefe à direita, tudo dentro da tela", () => {
+    expect(nodeCenter(1, 0, 2).x).toBeLessThan(nodeCenter(12, 0, 1).x);
     for (let f = 1; f <= 12; f++) for (let i = 0; i < sizes[f - 1]!; i++) {
       const r = nodeRect(f, i, sizes[f - 1]!);
       expect(r.x).toBeGreaterThanOrEqual(0);
@@ -519,8 +519,8 @@ describe("layout do mapa", () => {
   it("as salas de um andar não se sobrepõem e os andares estão separados", () => {
     for (let f = 1; f <= 12; f++) {
       const n = sizes[f - 1]!;
-      for (let i = 1; i < n; i++) expect(nodeRect(f, i, n).x).toBeGreaterThan(nodeRect(f, i - 1, n).x + 14);
-      if (f > 1) expect(nodeRect(f - 1, 0, sizes[f - 2]!).y).toBeGreaterThan(nodeRect(f, 0, n).y + 14);
+      for (let i = 1; i < n; i++) expect(nodeRect(f, i, n).y).toBeGreaterThan(nodeRect(f, i - 1, n).y + 14);
+      if (f > 1) expect(nodeRect(f, 0, n).x).toBeGreaterThan(nodeRect(f - 1, 0, sizes[f - 2]!).x + 14);
     }
   });
 
@@ -906,10 +906,10 @@ describe("tela de evento", () => {
     app.keyDown("1");
     const prompt = app.run.event!.prompt as { cards: string[] };
     expect(prompt.cards).toHaveLength(3);
-    app.pointerMove(...at(rewardCardRect(2, 3)));
+    app.pointerMove(...at(rewardCardRect(2, 3, "evento")));
     expect(app.hoverCard).toBe(2);
     expect(app.infoLines()[0]).toContain(content.cards[prompt.cards[2]!]!.name);
-    app.pointerDown(...at(rewardCardRect(2, 3)));
+    app.pointerDown(...at(rewardCardRect(2, 3, "evento")));
     expect(app.run.deck.at(-1)!.id).toBe(prompt.cards[2]);
     expect(app.run.event!.done).toBe(true);
   });
@@ -1000,12 +1000,13 @@ describe("mapa dos atos 2 e 3 na tela", () => {
   it("14 e 15 andares cabem na tela, sem sobrepor salas", () => {
     for (const floors of [12, 14, 15]) {
       const sizes = Array.from({ length: floors }, (_, i) => (i === floors - 1 ? 1 : 4));
-      expect(nodeCenter(1, 0, 4, floors).y).toBeGreaterThan(nodeCenter(floors, 0, 1, floors).y);
+      expect(nodeCenter(1, 0, 4, floors).x).toBeLessThan(nodeCenter(floors, 0, 1, floors).x);
       for (let f = 1; f <= floors; f++) {
         const r = nodeRect(f, 0, sizes[f - 1]!, floors);
         expect(r.y).toBeGreaterThanOrEqual(16);
         expect(r.y + r.h).toBeLessThanOrEqual(270);
-        if (f > 1) expect(nodeRect(f - 1, 0, sizes[f - 2]!, floors).y - r.y).toBeGreaterThanOrEqual(r.h + 1);
+        expect(r.x + r.w).toBeLessThanOrEqual(480);
+        if (f > 1) expect(r.x - (nodeRect(f - 1, 0, sizes[f - 2]!, floors).x + nodeRect(f - 1, 0, sizes[f - 2]!, floors).w)).toBeGreaterThanOrEqual(1); // sem sobrepor a sala do andar anterior
       }
     }
   });

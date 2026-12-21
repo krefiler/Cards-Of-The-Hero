@@ -20,7 +20,7 @@ import { ControladorDeConta, type TelaDeConta } from "./conta";
 import type { RepositorioDeSaves, ServicoDeConta } from "../nuvem/tipos";
 import {
   CAMP_REST, CAMP_UPGRADE, UPGRADE_CANCEL, UPGRADE_CONFIRM, EVENT_CONTINUE, MAP_POTION, MAP_RELIC, REWARD_POTION, REWARD_RELIC, REWARD_RELIC_TAKE, TREASURE_TAKE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
-  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANT_VOLTAR, SANT_ALTERNAR, santEmblemaAt, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_ENCERRAR_RUN, OPCOES_RUN_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, opcSomAt, opcSomBarra, DECK_CLOSE, REWARD_DECK, APRENDER_BUTTON, REFAZER_BUTTON, ARV_VOLTAR, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, SELECT_PLAY_BUTTON, SELECT_BACK, SELECT_DECK, MENU_HEROI, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, SELECT_RELIC, SELECT_MECANICA, listRowIndexAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
+  GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANT_VOLTAR, SANT_ALTERNAR, santEmblemaAt, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_ENCERRAR_RUN, OPCOES_RUN_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, opcSomAt, opcSomBarra, DECK_CLOSE, REWARD_DECK, REWARD_CONTINUE, RESUMO_VOLTAR, RESUMO_NOVA, APRENDER_BUTTON, REFAZER_BUTTON, ARV_VOLTAR, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, SELECT_PLAY_BUTTON, SELECT_BACK, SELECT_DECK, MENU_HEROI, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, SELECT_RELIC, SELECT_MECANICA, listRowIndexAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
   inside, type Rect, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
 import { faixaDoMomento, type MomentoDoJogo, type TipoDeCombate } from "../audio/faixas";
@@ -31,7 +31,7 @@ import { Persistence, type KeyValueStore } from "./storage";
 import { eventRewardHint, semMarcas, textoDaCartaComMarcas, unlockRewardText } from "./text";
 
 export type Screen = "title" | "epilogo" | "diario" | "unlocks" | "summary" | "talents" | "workshop" | "conta" | "opcoes" | "select" | "heritage" | "map" | "combat" | "reward" | "campfire" | "shop" | "event" | "treasure" | "won";
-export type Button = "skip" | "rest" | "upgrade" | "potion" | "relic" | "deck" | null;
+export type Button = "skip" | "rest" | "upgrade" | "potion" | "relic" | "deck" | "continue" | "menu" | "newrun" | null;
 
 export const ROOM_NAMES = {
   combat: "Combate", elite: "Elite", rest: "Fogueira", shop: "Loja", event: "Evento", treasure: "Tesouro", boss: "Chefe",
@@ -371,7 +371,7 @@ export class App {
 
   /** O mapa, a loja e a fogueira: telas da run com o botão de Opções na barra de cima. */
   get telaDeRunComOpcoes(): boolean {
-    return this.mode === null && this.active && (this.screen === "map" || this.screen === "shop" || this.screen === "campfire");
+    return this.mode === null && this.active && (this.screen === "map" || this.screen === "shop" || this.screen === "campfire" || this.screen === "reward" || this.screen === "event" || this.screen === "treasure" || this.screen === "heritage");
   }
 
   /** Abre a tela de Opções, da tela inicial, do combate (que fica parado até voltar), do mapa, da loja ou da fogueira. */
@@ -1159,7 +1159,10 @@ export class App {
       this.hoverRow = this.talentAt(x, y); // o clique seleciona; o mouse só destaca
       return;
     }
-    if (this.mode === "summary") return;
+    if (this.mode === "summary") {
+      this.hoverButton = inside(RESUMO_VOLTAR, x, y) ? "menu" : inside(RESUMO_NOVA, x, y) ? "newrun" : null;
+      return;
+    }
     if (this.mode === "select") {
       this.hoverCharacter = characterPanelAt(this.characters.length, x, y);
       this.hoverDica = inside(SELECT_RELIC, x, y) ? "relic" : inside(SELECT_MECANICA, x, y) ? "mecanica" : null;
@@ -1168,6 +1171,7 @@ export class App {
       return;
     }
     this.hoverBotaoOpcoes = this.telaDeRunComOpcoes && inside(OPCOES_RUN_BUTTON, x, y);
+    if (this.telaDeRunComOpcoes) this.hoverTelaCheia = this.telaCheiaDisponivel && inside(TELA_CHEIA_BUTTON, x, y);
     this.hoverRelic = this.screen === "combat" ? -1 : relicIndexAt(this.run.relics.length, relicBarRect, x, y);
     switch (this.screen) {
       case "combat":
@@ -1188,7 +1192,7 @@ export class App {
           this.hoverButton = inside(DECK_CLOSE, x, y) ? "skip" : null;
           break;
         }
-        this.hoverCard = rewardIndexAt(this.run.heritage!.length, x, y);
+        this.hoverCard = rewardIndexAt(this.run.heritage!.length, x, y, "heranca");
         this.hoverButton = inside(REWARD_DECK, x, y) ? "deck" : null;
         break;
       case "reward":
@@ -1200,6 +1204,7 @@ export class App {
         this.hoverCard = rewardIndexAt(this.run.reward!.cards.length, x, y);
         this.hoverPotion = potionChipAt(this.run.potions.length, "reward", x, y);
         this.hoverButton = inside(REWARD_SKIP, x, y) ? "skip"
+          : inside(REWARD_CONTINUE, x, y) ? "continue"
           : inside(REWARD_DECK, x, y) ? "deck"
           : inside(REWARD_POTION, x, y) && this.potionOffered ? "potion"
           : inside(REWARD_RELIC, x, y) && this.relicOffered ? "relic" : null;
@@ -1216,7 +1221,7 @@ export class App {
         }
         this.hoverUpgrade = null;
         this.hoverOption = ev.chosen === null ? eventOptionAt(this.content.events[ev.id]!.options.length, x, y) : -1;
-        this.hoverCard = prompt?.type === "pickCard" ? rewardIndexAt(prompt.cards.length, x, y)
+        this.hoverCard = prompt?.type === "pickCard" ? rewardIndexAt(prompt.cards.length, x, y, "evento")
           : prompt ? gridIndexAt(this.run.deck.length, this.scroll, x, y) : -1;
         this.hoverButton = inside(EVENT_CONTINUE, x, y) ? "skip" : null;
         break;
@@ -1240,7 +1245,7 @@ export class App {
           break;
         }
         this.hoverUpgrade = null;
-        this.hoverCard = gridIndexAt(this.run.deck.length, this.scroll, x, y);
+        this.hoverCard = this.upgrading ? gridIndexAt(this.run.deck.length, this.scroll, x, y) : -1;
         this.hoverPotion = potionChipAt(this.run.potions.length, "campfire", x, y);
         this.hoverButton = inside(CAMP_REST, x, y) ? "rest" : inside(CAMP_UPGRADE, x, y) ? "upgrade" : null;
         break;
@@ -1409,7 +1414,8 @@ export class App {
       return;
     }
     if (button === 0 && this.mode === "summary") {
-      this.mode = "title";
+      if (inside(RESUMO_NOVA, x, y) && this.lastSummary) this.abrirHeroi(this.lastSummary.character, false);
+      else if (inside(RESUMO_VOLTAR, x, y)) this.mode = "title";
       return;
     }
     if (button === 0 && this.mode === "talents") {
@@ -1463,6 +1469,7 @@ export class App {
       return;
     }
     if (button === 0 && this.telaDeRunComOpcoes && inside(OPCOES_RUN_BUTTON, x, y)) { this.abrirOpcoes(); return; }
+    if (button === 0 && this.telaDeRunComOpcoes && this.telaCheiaDisponivel && inside(TELA_CHEIA_BUTTON, x, y)) { this.onTelaCheia?.(); return; }
     switch (this.screen) {
       case "combat":
         if (button === 0 && !this.game.busy && inside(OPCOES_COMBAT_BUTTON, x, y)) { this.abrirOpcoes(); return; }
@@ -1489,7 +1496,7 @@ export class App {
       }
       case "heritage": {
         if (this.deckClick(x, y, button)) return;
-        const i = button === 0 ? rewardIndexAt(this.run.heritage!.length, x, y) : -1;
+        const i = button === 0 ? rewardIndexAt(this.run.heritage!.length, x, y, "heranca") : -1;
         if (i >= 0) this.attempt(() => claimHeritage(this.run, i));
         return;
       }
@@ -1500,7 +1507,7 @@ export class App {
         const i = rewardIndexAt(count, x, y);
         const chip = potionChipAt(this.run.potions.length, "reward", x, y);
         if (i >= 0) this.attempt(() => claimCard(this.run, i));
-        else if (inside(REWARD_SKIP, x, y)) this.attempt(() => skipCard(this.run));
+        else if (inside(REWARD_SKIP, x, y) || inside(REWARD_CONTINUE, x, y)) this.attempt(() => skipCard(this.run));
         else if (inside(REWARD_POTION, x, y)) this.takePotion();
         else if (inside(REWARD_RELIC_TAKE, x, y)) this.takeRelic();
         else if (chip >= 0) this.dropPotion(chip);
@@ -1547,7 +1554,9 @@ export class App {
           return;
         }
         const chip = potionChipAt(this.run.potions.length, "campfire", x, y);
-        if (chip >= 0) this.dropPotion(chip);
+        const carta = this.upgrading ? gridIndexAt(this.run.deck.length, this.scroll, x, y) : -1;
+        if (carta >= 0) this.escolherMelhoria(carta);
+        else if (chip >= 0) this.dropPotion(chip);
         else if (inside(CAMP_REST, x, y)) this.rest();
         else if (inside(CAMP_UPGRADE, x, y)) { this.upgrading = !this.upgrading; this.upgradeAlvo = null; }
         else {
@@ -1807,7 +1816,7 @@ export class App {
       const i = eventOptionAt(n, x, y);
       if (i >= 0) this.chooseOption(i);
     } else if (ev.prompt?.type === "pickCard") {
-      const i = rewardIndexAt(ev.prompt.cards.length, x, y);
+      const i = rewardIndexAt(ev.prompt.cards.length, x, y, "evento");
       if (i >= 0) this.attempt(() => eventPickCard(this.content, this.run, i));
     } else if (ev.prompt) {
       if (this.upgradeAlvo !== null) {

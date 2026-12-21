@@ -394,7 +394,7 @@ describe("ícone do herói em listas e menus", () => {
     expect(retratos.length).toBeGreaterThanOrEqual(1);
   });
 
-  it("o resumo da run mostra o ícone de 48 px do herói", async () => {
+  it("o resumo da run mostra o herói em tamanho grande, sem o ícone de 48 px", async () => {
     const app = new App(C, { seed: 7, character: "guerreiro", chooseCharacter: true, title: true, storage: new MemoryStore(), profile: fullProfile(C) }, () => 9);
     app.pressTitle(app.titleButtons.findIndex((b) => b.id === "new"));
     app.keyDown("5");
@@ -409,7 +409,6 @@ describe("ícone do herói em listas e menus", () => {
     calls.length = 0;
     renderer.frame();
     const icones = draws(calls).filter((c) => imagemDe(c) === "espadachim_arcano_icone_pixel_48.png");
-    expect(icones).toHaveLength(1);
-    expect((icones[0]!.args as number[]).slice(7)).toEqual([24, 24]);
+    expect(icones).toHaveLength(0);
   });
 });
