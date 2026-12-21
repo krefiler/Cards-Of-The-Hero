@@ -769,10 +769,17 @@ export class Renderer {
    * de trás usa ~90% disso, também inteiro (se arredondar para baixo cortaria mais de 30%, como com 2 ou 3 pixels, fica igual à da frente).
    */
   pxDeTelaPorPixelDaArte(fileira: "frente" | "tras" = "frente", base = ESCALA_BASE): number {
+    // Escala fracionária (janela que não é múltipla de 960x540): arredondar para baixo tiraria até metade do tamanho (1,8 → 1), então usa a escala exata.
+    if (!this.escalaInteira()) return base * this.scale * (fileira === "tras" ? 0.9 : 1);
     const frente = Math.max(1, Math.floor(base * this.scale + 1e-6));
     if (fileira === "frente") return frente;
     const tras = Math.floor(0.9 * frente + 1e-6);
     return tras >= 0.7 * frente - 1e-9 && tras >= 1 ? tras : frente;
+  }
+
+  /** A escala da tela é um número inteiro de pixels físicos por pixel interno (aí a arte pode ficar em blocos inteiros). */
+  private escalaInteira(): boolean {
+    return Math.abs(this.scale - Math.round(this.scale)) < 1e-6;
   }
 
   escalaArte(fileira: "frente" | "tras" = "frente"): number {
@@ -1002,7 +1009,7 @@ export class Renderer {
    */
   private escalaDoEfeito(alvoFisico: number, visivel: number): number {
     const fis = alvoFisico / visivel;
-    return (fis >= 1 ? Math.floor(fis + 1e-6) : fis) / this.scale;
+    return (fis >= 1 && this.escalaInteira() ? Math.floor(fis + 1e-6) : fis) / this.scale;
   }
 
   /**
@@ -1292,7 +1299,7 @@ export class Renderer {
   /** Pixels internos por pixel da folha do herói: a escala da arte, ou a `escalaDesenho` do catálogo (inteira em pixels de tela, no mínimo 1). */
   escalaDoHeroi(): number {
     const e = caminhosDoSprite(this.app.content.characters[this.app.run.character]?.spriteAnimado)?.escalaDesenho;
-    return e === undefined ? this.escalaArte() : Math.max(1, Math.floor(e * this.scale + 1e-6)) / this.scale;
+    return e === undefined ? this.escalaArte() : this.pxDeTelaPorPixelDaArte("frente", e) / this.scale;
   }
 
   /** Pixels internos por pixel de referência (160) nos pontos fixos do corpo: `pontosPorPixel` do catálogo ou altura do quadro / 160 × escala de desenho. */
@@ -2966,6 +2973,9 @@ export class Renderer {
   private info(): void {
     // Com uma carta da mão sob o mouse, a carta ampliada já mostra o texto dela.
     if (this.game.hoverCard >= 0 && !this.game.busy && this.game.discardPending === 0) return;
+    // Sobre um inimigo ou o herói (sem mira nem descarte) não escreve "Nome 55/55 PV" no meio da tela: a barra de vida já mostra, e a intenção e os status têm dica própria.
+    const g = this.game;
+    if ((g.hoverEnemy >= 0 || g.hoverHero) && g.hoverCard < 0 && g.hoverPotion < 0 && g.hoverRelic < 0 && g.selected === null && g.selectedPotion === null && !g.mirando && g.discardPending === 0) return;
     this.infoAt(100, 172, 140); // no céu entre o herói e os inimigos, acima dos aliados
   }
 

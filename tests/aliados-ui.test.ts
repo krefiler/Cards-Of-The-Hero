@@ -90,14 +90,14 @@ describe("layout dos aliados", () => {
 });
 
 describe("escala única dos sprites", () => {
-  it("herói, aliados e inimigos usam a mesma escala: pixels de tela inteiros por pixel da arte, arredondados para baixo", () => {
+  it("herói, aliados e inimigos usam a mesma escala: pixels de tela inteiros por pixel da arte em escala inteira; em escala fracionária, a escala exata (nunca menos que 1 px interno por pixel)", () => {
     const { renderer } = setup();
-    const casos: [number, number, number][] = [[1, 2, 2], [1.3333, 2, 2], [2, 4, 3], [2.6667, 5, 4], [3, 6, 5]];
+    const casos: [number, number, number][] = [[1, 2, 2], [1.3333, 2.6666, 2.4], [2, 4, 3], [2.6667, 5.3334, 4.8], [3, 6, 5]];
     for (const [escala, frente, tras] of casos) {
       renderer.setScale(escala);
-      expect(renderer.pxDeTelaPorPixelDaArte("frente"), `${escala}`).toBe(frente);
-      expect(renderer.pxDeTelaPorPixelDaArte("tras"), `${escala} atrás`).toBe(tras);
-      expect(Math.abs(renderer.escalaArte("frente") * escala - frente)).toBeLessThan(1e-9); // pixels de tela por pixel da arte = inteiro
+      expect(renderer.pxDeTelaPorPixelDaArte("frente"), `${escala}`).toBeCloseTo(frente, 3);
+      expect(renderer.pxDeTelaPorPixelDaArte("tras"), `${escala} atrás`).toBeCloseTo(tras, 3);
+      expect(renderer.escalaArte("frente") * escala).toBeCloseTo(frente, 3);
     }
   });
 
