@@ -3509,7 +3509,7 @@ export class Renderer {
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(img, 0, 0, W, H);
       ctx.imageSmoothingEnabled = suave;
-      rect(ctx, 0, 0, W, H, "rgba(10,12,28,0.38)");
+      rect(ctx, 0, 0, W, H, cenario ? "rgba(10,12,28,0.2)" : "rgba(10,12,28,0.38)"); // fogueira, loja e evento: o elemento central fica mais claro
       this.vinheta();
     }
     rect(ctx, 0, 0, W, 16, C.ink);
@@ -5208,13 +5208,9 @@ export class Renderer {
     this.button(CAMP_REST, `Descansar +${heal} PV (R)`, app.hoverButton === "rest" ? "hover" : "normal");
     this.button(CAMP_UPGRADE, "Melhorar (U)", app.upgrading ? "active" : app.hoverButton === "upgrade" ? "hover" : "normal");
     this.potionUi("campfire");
-    // Fogueira em pixels
-    rect(ctx, 440, 30, 20, 3, C.plum);
-    rect(ctx, 446, 18, 8, 12, C.coral);
-    rect(ctx, 448, 22, 4, 8, C.gold);
-
+    // A fogueira é a do cenário (no centro): o baralho só aparece ao escolher Melhorar, para não cobri-la.
     const visible = GRID.cols * GRID.rows;
-    for (let slot = 0; slot < visible; slot++) {
+    for (let slot = 0; app.upgrading && slot < visible; slot++) {
       const index = app.scroll * GRID.cols + slot;
       const card = run.deck[index];
       if (!card) break;
@@ -5224,8 +5220,8 @@ export class Renderer {
       const hover = app.hoverCard === index;
       this.card(def, r.x, r.y, { dim: blocked, selected: hover && app.upgrading && !blocked });
     }
-    this.scrollHint(run.deck.length);
-    if (app.upgradeAlvo === null) this.infoAt(248, W / 2);
+    if (app.upgrading) this.scrollHint(run.deck.length);
+    if (app.upgradeAlvo === null) this.infoAt(app.upgrading ? 248 : 190, W / 2);
     this.previaDeMelhoria();
   }
 
@@ -5251,13 +5247,13 @@ export class Renderer {
       const color = sold ? C.mist : poor ? C.rose : C.gold;
       const label = sold ? "VENDIDO" : `${value}`;
       if (where === "below") {
-        text(ctx, label, r.x + r.w / 2, r.y + r.h + 3, { align: "center", color });
+        text(ctx, label, r.x + r.w / 2, r.y - 10, { align: "center", color }); // o preço acima da carta (embaixo não sobra tela)
         rect(ctx, r.x + r.w - 12, r.y + 2, 10, 11, C.ink);
         strokeRect(ctx, r.x + r.w - 12, r.y + 2, 10, 11, C.slate);
         text(ctx, `${n}`, r.x + r.w - 7, r.y + 3, { align: "center", color: C.snow, shadow: false });
       } else {
-        text(ctx, `${n}`, r.x + 5, r.y + 6, { color: C.mist, shadow: false });
-        text(ctx, label, r.x + r.w - 5, r.y + 6, { align: "right", color });
+        text(ctx, `${n}`, r.x + 5, r.y + 9, { color: C.mist, shadow: false });
+        text(ctx, label, r.x + 31, r.y + 17, { color, maxW: r.w - 34 });
       }
     };
 
@@ -5269,25 +5265,25 @@ export class Renderer {
       price(r, i + 1, item.price, item.sold, "below");
     });
 
-    text(ctx, "RELÍQUIAS", 8, 142, { color: C.mist });
+    text(ctx, "RELÍQUIAS", 4, 38, { color: C.mist });
     shop.relics.forEach((item, i) => {
       const r = shopRelicRect(i);
       const def = content.relics[item.id]!;
       const hover = app.hoverShop?.kind === "relic" && app.hoverShop.index === i;
       this.shopRow(r, hover, item.sold);
-      this.relicChip({ x: r.x + 16, y: r.y + 5, w: 12, h: 12 }, def, false);
-      text(ctx, def.name, r.x + 33, r.y + 6, { color: item.sold ? C.mist : C.snow, maxW: 140 });
+      this.relicChip({ x: r.x + 16, y: r.y + 9, w: 12, h: 12 }, def, false);
+      text(ctx, def.name, r.x + 31, r.y + 5, { color: item.sold ? C.mist : C.snow, maxW: r.w - 34 });
       price(r, shop.cards.length + i + 1, item.price, item.sold, "row");
     });
-    text(ctx, "POÇÕES", 8, 182, { color: C.mist });
+    text(ctx, "POÇÕES", 368, 38, { color: C.mist });
     shop.potions.forEach((item, i) => {
       const r = shopPotionRect(i);
       const def = content.potions[item.id]!;
       const hover = app.hoverShop?.kind === "potion" && app.hoverShop.index === i;
       const full = run.potions.length >= potionSlotsOf(content, run) && !item.sold;
       this.shopRow(r, hover, item.sold);
-      outlined(ctx, r.x + 17, r.y + 4, 10, 14, POTION_COLOR[def.target]);
-      text(ctx, def.name, r.x + 33, r.y + 6, { color: item.sold || full ? C.mist : C.snow, maxW: 140 });
+      outlined(ctx, r.x + 17, r.y + 7, 10, 14, POTION_COLOR[def.target]);
+      text(ctx, def.name, r.x + 31, r.y + 5, { color: item.sold || full ? C.mist : C.snow, maxW: r.w - 34 });
       price(r, shop.cards.length + shop.relics.length + i + 1, item.price, item.sold, "row");
     });
 
@@ -5297,7 +5293,7 @@ export class Renderer {
       app.removing ? "active" : esgotada || run.gold < rm ? "off" : app.hoverShop?.kind === "remove" ? "hover" : "normal");
     this.button(SHOP_LEAVE, "Sair (Esc)", app.hoverShop?.kind === "leave" ? "hover" : "normal");
 
-    if (run.potions.length > 0) text(ctx, "Suas poções (clique para descartar)", 12, 221, { color: C.mist });
+    if (run.potions.length > 0) text(ctx, "Suas poções (clique para descartar)", 90, 20, { color: C.mist });
     run.potions.forEach((id, i) => {
       const r = potionChipRect(i, "shop");
       outlined(ctx, r.x, r.y, r.w, r.h, app.hoverPotion === i ? C.coral : C.teal);
@@ -5305,7 +5301,7 @@ export class Renderer {
     });
 
     if (app.removing) this.removeOverlay();
-    this.infoAt(248, W / 2);
+    this.infoAt(150, W / 2);
   }
 
   private shopRow(r: Rect, hover: boolean, sold: boolean): void {
@@ -5350,11 +5346,11 @@ export class Renderer {
     const ev = run.event!;
     const def = content.events[ev.id]!;
     this.plainBackground("evento");
-    tituloEmFonte(ctx, def.name, W / 2, 22, { size: 12, align: "center", color: C.gold });
+    tituloEmFonte(ctx, def.name, W / 2, 18, { size: 12, align: "center", color: C.gold });
     const prompt = ev.prompt;
 
     if (ev.chosen === null) {
-      this.paragraph(def.text, W / 2, 42, 400, C.mist);
+      this.paragraph(def.text, W / 2, 34, 400, C.mist);
       def.options.forEach((o, i) => {
         const r = eventOptionRect(i);
         const blocked = eventOptionBlocked(content, run, o);
@@ -5376,10 +5372,10 @@ export class Renderer {
       const upgradable = prompt.type === "upgradeCard";
       this.deckPicker(upgradable ? "ESCOLHA A CARTA A MELHORAR" : `ESCOLHA A CARTA A REMOVER${left}`, (id) => !upgradable || !!upgradedId(content, id));
     } else {
-      ev.log.forEach((l, i) => text(ctx, l, W / 2, 70 + i * 13, { align: "center", color: C.snow }));
+      ev.log.forEach((l, i) => text(ctx, l, W / 2, 176 + i * 13, { align: "center", color: C.snow }));
       this.button(EVENT_CONTINUE, "Continuar (Enter)", app.hoverButton === "skip" ? "hover" : "normal");
     }
-    if (app.upgradeAlvo === null) this.infoAt(248, W / 2);
+    if (app.upgradeAlvo === null) this.infoAt(ev.chosen === null ? 150 : 248, W / 2);
     if (prompt?.type === "upgradeCard") this.previaDeMelhoria();
   }
 

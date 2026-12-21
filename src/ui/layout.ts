@@ -607,7 +607,7 @@ export type PotionScreen = "reward" | "campfire" | "shop";
 export function potionChipRect(index: number, screen: PotionScreen): Rect {
   if (screen === "reward") return { x: 6 + index * 104, y: 254, w: 100, h: 11 };
   if (screen === "campfire") return { x: 6 + index * 104, y: 46, w: 100, h: 11 };
-  return { x: 12 + index * 104, y: 232, w: 100, h: 11 };
+  return { x: 90 + index * 104, y: 30, w: 100, h: 11 }; // loja: no alto, no meio (o cenário fica livre)
 }
 
 export function potionChipAt(count: number, screen: PotionScreen, x: number, y: number): number {
@@ -691,20 +691,21 @@ export const TREASURE_TAKE: Rect = { x: 150, y: 200, w: 180, h: 20 };
 
 // ---------- Loja ----------
 
-export const SHOP_REMOVE: Rect = { x: 346, y: 38, w: 128, h: 24 };
-export const SHOP_LEAVE: Rect = { x: 346, y: 70, w: 128, h: 24 };
+// A loja usa só as faixas livres do cenário: o centro (a carroça, a barraca) fica à vista. Cartas e botões na faixa de baixo (o chão), relíquias e poções nas laterais.
+export const SHOP_REMOVE: Rect = { x: 346, y: 178, w: 128, h: 24 };
+export const SHOP_LEAVE: Rect = { x: 346, y: 210, w: 128, h: 24 };
 
 export function shopCardRect(index: number): Rect {
-  return { x: 6 + index * 67, y: 32, w: CARD_W, h: CARD_H };
+  return { x: 6 + index * 67, y: 174, w: CARD_W, h: CARD_H };
 }
 
 /** Relíquias e poções à venda: duas por linha, abaixo das cartas. */
 export function shopRelicRect(index: number): Rect {
-  return { x: 8 + (index % 2) * 236, y: 154 + Math.floor(index / 2) * 26, w: 232, h: 22 };
+  return { x: 2, y: 48 + index * 34, w: 112, h: 30 };
 }
 
 export function shopPotionRect(index: number): Rect {
-  return { x: 8 + (index % 2) * 236, y: 194 + Math.floor(index / 2) * 26, w: 232, h: 22 };
+  return { x: 366, y: 48 + index * 34, w: 112, h: 30 };
 }
 
 export type ShopHit =
@@ -725,7 +726,7 @@ export function shopHitAt(n: { cards: number; relics: number; potions: number },
 
 /** Botão da escolha `index` do evento (até 3, empilhados). */
 export function eventOptionRect(index: number): Rect {
-  return { x: 40, y: 104 + index * 34, w: 400, h: 30 };
+  return { x: 40, y: 172 + index * 30, w: 400, h: 27 }; // na faixa do chão: o altar, a fonte e o ovo (no meio do cenário) ficam à vista
 }
 
 export function eventOptionAt(count: number, x: number, y: number): number {
