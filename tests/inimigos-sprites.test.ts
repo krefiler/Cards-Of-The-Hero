@@ -8,7 +8,7 @@ import { carregarSprite, limparCacheDeSprites, type DepsDeCarregamento, type Fon
 import { SPRITES_INIMIGOS } from "../src/render/catalogo";
 import { App } from "../src/ui/app";
 import { Game } from "../src/ui/game";
-import { CHAO_Y, INTENCAO_Y, ESCALA_BASE, UNIT, enemyPlace, enemyRect, intentRect } from "../src/ui/layout";
+import { CHAO_Y, INTENCAO_Y, UNIT, enemyPlace, enemyRect, intentRect } from "../src/ui/layout";
 import { Renderer } from "../src/ui/render";
 
 const json = (folha: string) => JSON.parse(readFileSync(new URL(`../public${folha}`, import.meta.url), "utf8"));
@@ -22,13 +22,18 @@ describe("catálogo dos inimigos", () => {
       "mago-sombrio", "morcego", "necromante", "ogro", "ogro-brutamontes", "rato-gigante", "rei-ogro", "senhor-da-cripta", "slime-verde", "zumbi",
       "cavaleiro-de-fogo", "dragao-do-cume", "guardiao-do-cume", "mago-das-tempestades", "ogro-ancestral",
     ].sort());
-    expect(SPRITES_INIMIGOS["aranha"]!.escala).toBe(1.3);
-    expect(SPRITES_INIMIGOS["necromante"]!.folha).toMatch(/sacerdote_da_cripta\/inimigo_sacerdote_da_cripta_v1\.json$/);
-    expect(SPRITES_INIMIGOS["bruxa"]!.folha).toMatch(/bruxa_do_pantano\/inimigo_bruxa_do_pantano_v1\.json$/);
-    expect(SPRITES_INIMIGOS["rei-ogro"]!.folha).toMatch(/rei_ogro\/inimigo_rei_ogro_v1\.json$/);
-    expect(SPRITES_INIMIGOS["capitao-esqueleto"]!.folha).toMatch(/capitao_esqueleto\/inimigo_capitao_esqueleto_v1\.json$/);
-    expect(SPRITES_INIMIGOS["slime-verde"]!.folha).toMatch(/slime_verde\/inimigo_slime_verde_v1\.json$/);
-    expect(SPRITES_INIMIGOS["morcego"]!.folha).toMatch(/morcego\/inimigo_morcego_v1\.json$/);
+    for (const [id, a] of Object.entries(SPRITES_INIMIGOS)) {
+      expect(a.folha, id).toMatch(/_v2\.json$/); // folhas 288 (chefes 384)
+      expect(a.escalaDesenho, id).toBe(1); // 1 px da arte = 1 px da tela, como os heróis
+      expect(a.espelhar, id).toBe(true); // a arte olha para a direita
+      expect(a.escala, id).toBe(id === "goblin-menor" ? 0.85 : 1); // sem escalas de ajuste (só o goblin-menor)
+    }
+    expect(SPRITES_INIMIGOS["necromante"]!.folha).toMatch(/sacerdote_da_cripta\/inimigo_sacerdote_da_cripta_v2\.json$/);
+    expect(SPRITES_INIMIGOS["bruxa"]!.folha).toMatch(/bruxa_do_pantano\/inimigo_bruxa_do_pantano_v2\.json$/);
+    expect(SPRITES_INIMIGOS["rei-ogro"]!.folha).toMatch(/rei_ogro\/inimigo_rei_ogro_v2\.json$/);
+    expect(SPRITES_INIMIGOS["capitao-esqueleto"]!.folha).toMatch(/capitao_esqueleto\/inimigo_capitao_esqueleto_v2\.json$/);
+    expect(SPRITES_INIMIGOS["slime-verde"]!.folha).toMatch(/slime_verde\/inimigo_slime_verde_v2\.json$/);
+    expect(SPRITES_INIMIGOS["morcego"]!.folha).toMatch(/morcego\/inimigo_morcego_v2\.json$/);
     expect(SPRITES_INIMIGOS["goblin-menor"]!.folha).toBe(SPRITES_INIMIGOS["goblin"]!.folha);
     expect([SPRITES_INIMIGOS["goblin"]!.escala, SPRITES_INIMIGOS["goblin-menor"]!.escala]).toEqual([1, 0.85]);
   });
@@ -43,9 +48,10 @@ describe("catálogo dos inimigos", () => {
       expect(Object.keys(j.animacoes).sort(), id).toEqual(id === "rei-ogro" ? ["atacar", "dano", "morrer", "parado", "rugido"] : id === "senhor-da-cripta" ? ["atacar", "dano", "invocar", "morrer", "parado", "rugido"] : id === "dragao-do-cume" ? ["atacar", "dano", "morrer", "parado", "rugido", "sopro"] : ["atacar", "dano", "morrer", "parado"]);
       expect(j.animacoes.parado.loop).toBe(true);
       for (const n of ["atacar", "dano", "morrer"]) expect(j.animacoes[n].loop, `${id} ${n}`).toBe(false);
-      // Âncora: no meio do quadro (±1) e nos pés, 8 pixels acima da borda de baixo (160 → 152, 229 → 221, 274 → 266).
-      expect(Math.abs(j.ancora.x - j.frame.largura / 2), id).toBeLessThanOrEqual(1);
-      expect(j.ancora.y, id).toBe(j.frame.altura - 8);
+      // Quadro 288 (chefes 384), âncora no meio e nos pés (144,273 / 192,369).
+      const chefe = ["rei-ogro", "senhor-da-cripta", "dragao-do-cume"].includes(id);
+      expect([j.frame.largura, j.frame.altura], id).toEqual(chefe ? [384, 384] : [288, 288]);
+      expect([j.ancora.x, j.ancora.y], id).toEqual(chefe ? [192, 369] : [144, 273]);
       expect(arte.morteMs, id).toBe(Math.round((j.animacoes.morrer.quadros.length / j.animacoes.morrer.fps) * 1000));
       expect(arte.altura, id).toBeLessThanOrEqual(j.ancora.y);
     }
@@ -53,11 +59,11 @@ describe("catálogo dos inimigos", () => {
 });
 
 describe("área do inimigo = o corpo visível", () => {
-  const k = (escala: number, fx = 1) => (ESCALA_BASE * escala * fx) / UNIT;
+  const k = (escala: number, fx = 1) => (1 * escala * fx) / UNIT; // 1 px da arte = 1 px da tela (escalaDesenho 1)
 
   it("com arte, a área é a do corpo (e termina nos pés); sem arte, é a caixa antiga", () => {
     const slime = enemyRect(0, 1, "slime-verde");
-    expect(slime.h).toBe(Math.round(34 * k(1)));
+    expect(slime.h).toBe(Math.round(67 * k(1)));
     expect(slime.y + slime.h).toBe(CHAO_Y);
     expect(Math.abs(slime.x + slime.w / 2 - enemyPlace(0, 1).cx)).toBeLessThanOrEqual(1);
     expect(enemyRect(0, 1, "id-sem-arte")).toEqual(enemyRect(0, 1)); // sem arte
@@ -66,15 +72,15 @@ describe("área do inimigo = o corpo visível", () => {
 
   it("o goblin-menor tem 85% do goblin, na mesma escala única", () => {
     const g = enemyRect(0, 1, "goblin"), m = enemyRect(0, 1, "goblin-menor");
-    expect(g.h).toBe(Math.round(76 * k(1)));
-    expect(m.h).toBe(Math.round(76 * k(1, 0.85)));
+    expect(g.h).toBe(Math.round(146 * k(1)));
+    expect(m.h).toBe(Math.round(146 * k(1, 0.85)));
     expect(m.y + m.h).toBe(CHAO_Y);
   });
 
   it("o morcego voa: a área sobe do chão (a âncora é a do chão) e a intenção fica na linha fixa do alto", () => {
     const b = enemyRect(0, 1, "morcego");
-    expect(b.y + b.h).toBe(CHAO_Y - Math.round(40 * k(1)));
-    expect(b.h).toBe(Math.round(82 * k(1)) - Math.round(40 * k(1)));
+    expect(b.y + b.h).toBe(CHAO_Y - Math.round(80 * k(1)));
+    expect(b.h).toBe(Math.round(204 * k(1)) - Math.round(80 * k(1)));
     expect(intentRect(0, 1, "morcego").y).toBe(INTENCAO_Y);
   });
 });
@@ -101,7 +107,10 @@ async function combate(encounter: string) {
   }) as unknown as CanvasRenderingContext2D;
   const d: DepsDeCarregamento = {
     json: async (url) => json(url),
-    imagem: async () => ({ width: 21 * 160, height: 160, nome: "folha" } as unknown as Fonte),
+    imagem: async (url) => {
+      const png = readFileSync(new URL(`../public${url}`, import.meta.url)); // o tamanho real da folha, lido do cabeçalho do PNG
+      return { width: png.readUInt32BE(16), height: png.readUInt32BE(20), nome: /inimigo_[a-z_]+_v2\.png$/.test(url) ? "folha" : "outra" } as unknown as Fonte;
+    },
     criarCanvas: (w, h) => ({ width: w, height: h, getContext: () => ctx, nome: "tinta" } as never),
   };
   const renderer = new Renderer(ctx, app, 1, (u) => carregarSprite(u, d));
@@ -123,7 +132,7 @@ describe("inimigos grandes: espaçamento e posição", () => {
     for (const id of ["ogro", "ogro-brutamontes", "rei-ogro"]) {
       const a = SPRITES_INIMIGOS[id]!, r = enemyRect(0, 1, id);
       expect(r.y + r.h, id).toBe(CHAO_Y);
-      expect(r.h, id).toBe(Math.round(a.altura * a.escala * ESCALA_BASE / UNIT));
+      expect(r.h, id).toBe(Math.round(a.altura * a.escala / UNIT));
     }
   });
 
@@ -145,7 +154,7 @@ describe("inimigos grandes: espaçamento e posição", () => {
     expect(enemyRect(0, 2, "goblin", ["goblin", "goblin"])).toEqual(enemyRect(0, 2, "goblin")); // goblins já cabem: nada muda
   });
 
-  it("a intenção de cada grande fica acima da cabeça e dentro da tela (só o rei e o brutamontes são reduzidos para isso)", () => {
+  it("a intenção de cada grande fica acima da cabeça e dentro da tela (o rei usa a intenção ao lado)", () => {
     for (const id of ["ogro", "ogro-brutamontes", "rei-ogro"]) {
       const r = enemyRect(0, 1, id, [id]), i = intentRect(0, 1, id, [id]);
       if (id === "rei-ogro") expect(i.x + i.w, id).toBeLessThanOrEqual(r.x); // ao lado da cabeça (à esquerda)
@@ -154,8 +163,7 @@ describe("inimigos grandes: espaçamento e posição", () => {
         expect(i.y + i.h, id).toBeLessThanOrEqual(r.y + 1);
       }
     }
-    expect(SPRITES_INIMIGOS["ogro"]!.escala).toBeGreaterThan(SPRITES_INIMIGOS["ogro-brutamontes"]!.escala);
-    expect(SPRITES_INIMIGOS["rei-ogro"]!.escala).toBeLessThan(SPRITES_INIMIGOS["ogro-brutamontes"]!.escala);
+    expect(SPRITES_INIMIGOS["rei-ogro"]!.altura).toBeGreaterThan(SPRITES_INIMIGOS["ogro-brutamontes"]!.altura); // o chefe é o maior
   });
 });
 

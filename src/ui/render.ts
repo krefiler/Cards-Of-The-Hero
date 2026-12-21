@@ -65,8 +65,8 @@ const TYPE_COLOR: Record<CardDef["type"], string> = { attack: C.red, skill: C.bl
 const TYPE_LABEL: Record<CardDef["type"], string> = { attack: "ATQ", skill: "HAB", power: "PDR", status: "EST", curse: "MLD" };
 /** Carta montada (moldura pronta + ilustração): 132x184 pixels, 1 pixel da arte = 1 pixel interno. */
 /** A boca do Vharzul (a ponta do focinho com a cabeça esticada no sopro) em relação à âncora dos pés, em pixels da arte; o corpo, para o rugido. */
-const BOCA_DO_DRAGAO_PX = { x: 123, y: 101 };
-const CORPO_DO_DRAGAO_PX = 100;
+const BOCA_DO_DRAGAO_PX = { x: 180, y: 225 };
+const CORPO_DO_DRAGAO_PX = 170;
 /** O sopro dura 8 quadros; ele sai quando o dragão estica a cabeça (quadro 3 da animação). Comprimento visível do sopro: 380 px. */
 const SOPRO_COMECA_MS = 300;
 const SOPRO_VISIVEL_PX = 380;
@@ -775,6 +775,16 @@ export class Renderer {
     return this.pxDeTelaPorPixelDaArte(fileira) / this.scale;
   }
 
+  /**
+   * Pixels internos por pixel da folha do inimigo: a escala da arte vezes o `escala` dele (as folhas de 160), ou, nas de 288/384
+   * (`escalaDesenho`), a `escalaDesenho` inteira em pixels de tela (1 px por pixel) e, só com ajuste de `escala` (o goblin-menor), a fração exata.
+   */
+  private escalaDoInimigo(arte: SpriteDeInimigo, fileira: "frente" | "tras"): number {
+    if (arte.escalaDesenho === undefined) return this.escalaArte(fileira) * arte.escala;
+    if (arte.escala === 1) return this.pxDeTelaPorPixelDaArte(fileira, arte.escalaDesenho) / this.scale;
+    return arte.escalaDesenho * arte.escala * (fileira === "tras" ? ESCALA_TRAS : 1);
+  }
+
   /** Pixels internos por pixel da folha do aliado `defId`: a escala da arte, ou a `escalaDesenho` do catálogo (folhas de 288, a 1 px por pixel). */
   private escalaDoAliado(defId: string, fileira: "frente" | "tras"): number {
     return this.pxDeTelaPorPixelDaArte(fileira, SPRITES_ALIADOS[defId]?.escalaDesenho ?? ESCALA_BASE) / this.scale;
@@ -1080,7 +1090,7 @@ export class Renderer {
     if (!en || !arte || !bib) return null;
     const ids = this.game.view.enemies.map((e) => e.defId);
     const lugar = enemyPlace(i, ids.length, ids);
-    return { bib, arte, lugar, esc: this.escalaArte(lugar.fileira) * arte.escala };
+    return { bib, arte, lugar, esc: this.escalaDoInimigo(arte, lugar.fileira) };
   }
 
   /**
@@ -2213,14 +2223,14 @@ export class Renderer {
   /** O inimigo com arte: sombra no chão, o sprite na escala única do jogo (pés na linha do chão; a fileira de trás escurecida) e o flash do golpe. */
   private inimigoComArte(pos: Rect, lugar: Lugar, arte: SpriteDeInimigo, anim: SpriteAnimado, flash: boolean, base: Rect, contorno?: ContornoDeMira): void {
     const { ctx } = this;
-    const esc = this.escalaArte(lugar.fileira) * arte.escala;
+    const esc = this.escalaDoInimigo(arte, lugar.fileira);
     const dx = pos.x - base.x; // tremor, recuo e investida
     const larg = Math.round(arte.largura * esc / UNIT);
     this.sombraOval(lugar.cx + dx, lugar.feet, larg * 1.1, lugar.fileira);
-    if (contorno) anim.desenhar(ctx, lugar.cx + dx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, contorno: { ...contorno, soContorno: true } }); // por baixo do sprite, sem o escurecimento da fileira de trás
+    if (contorno) anim.desenhar(ctx, lugar.cx + dx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, ...(arte.espelhar ? { espelhar: true } : {}), contorno: { ...contorno, soContorno: true } }); // por baixo do sprite, sem o escurecimento da fileira de trás
     const escuro = lugar.fileira === "tras" && "filter" in ctx;
     if (escuro) ctx.filter = "brightness(0.8)";
-    anim.desenhar(ctx, lugar.cx + dx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, flash });
+    anim.desenhar(ctx, lugar.cx + dx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, ...(arte.espelhar ? { espelhar: true } : {}), flash });
     if (escuro) ctx.filter = "none";
   }
 
@@ -2233,7 +2243,7 @@ export class Renderer {
       if (alfa <= 0) return;
       const { ctx } = this;
       ctx.globalAlpha = alfa;
-      anim.desenhar(ctx, lugar.cx, lugar.feet - Math.round((1 - alfa) * 6), this.escalaArte(lugar.fileira) * arte.escala, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale });
+      anim.desenhar(ctx, lugar.cx, lugar.feet - Math.round((1 - alfa) * 6), this.escalaDoInimigo(arte, lugar.fileira), { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, ...(arte.espelhar ? { espelhar: true } : {}) });
       ctx.globalAlpha = 1;
       return;
     }
@@ -2242,10 +2252,10 @@ export class Renderer {
     if (anim.terminou && estado.fimT === undefined) estado.fimT = now;
     if (estado.fimT !== undefined && now - estado.fimT >= 140) return;
     const { ctx } = this;
-    const esc = this.escalaArte(lugar.fileira) * arte.escala;
+    const esc = this.escalaDoInimigo(arte, lugar.fileira);
     const escuro = lugar.fileira === "tras" && "filter" in ctx;
     if (escuro) ctx.filter = "brightness(0.8)";
-    anim.desenhar(ctx, lugar.cx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale });
+    anim.desenhar(ctx, lugar.cx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, ...(arte.espelhar ? { espelhar: true } : {}) });
     if (escuro) ctx.filter = "none";
   }
 
@@ -3626,7 +3636,7 @@ export class Renderer {
     const parte = 0.55; // a parte de cima do corpo
     const esc = (lado * UNIT) / (arte.altura * parte);
     const pes = y + (arte.altura * esc) / UNIT;
-    anim.desenhar(ctx, x + lado / 2, pes, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale });
+    anim.desenhar(ctx, x + lado / 2, pes, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, ...(arte.espelhar ? { espelhar: true } : {}) });
     ctx.restore();
     return true;
   }

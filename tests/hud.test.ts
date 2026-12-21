@@ -41,9 +41,9 @@ describe("HUD enxuta", () => {
     expect(HAND_Y).toBeLessThanOrEqual(CHAO_Y + 4); // a mão só toca nos pés
   });
 
-  it("os inimigos grandes têm a intenção acima da cabeça, dentro da tela; só o rei e o brutamontes são reduzidos", () => {
-    for (const [id, ator] of [["ogro", 0.9], ["ogro-brutamontes", 0.78], ["rei-ogro", 0.7]] as const) {
-      expect(SPRITES_INIMIGOS[id]!.escala).toBe(ator);
+  it("os inimigos grandes têm a intenção acima da cabeça, dentro da tela (arte 288 a 1 px por pixel, sem reduzir)", () => {
+    for (const id of ["ogro", "ogro-brutamontes", "rei-ogro"] as const) {
+      expect(SPRITES_INIMIGOS[id]!.escala).toBe(1);
       const r = enemyRect(0, 1, id, [id]);
       expect(r.y).toBeGreaterThanOrEqual(id === "rei-ogro" ? CHIPS_Y + 11 : INTENCAO_Y + INTENCAO_H);
     }

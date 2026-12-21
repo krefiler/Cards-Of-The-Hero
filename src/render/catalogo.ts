@@ -145,6 +145,10 @@ export interface SpriteDeInimigo {
   baixo: number;
   largura: number;
   escala: number;
+  /** Pixels internos por pixel da folha (1 = as folhas de 288/384 a 1 px por pixel); sem isso, a escala única da arte (as de 160). */
+  escalaDesenho?: number;
+  /** A folha olha para a direita: desenha espelhada, para o inimigo encarar o herói (as folhas de 288/384). */
+  espelhar?: true;
   morteMs: number;
   /** Sozinho em campo, fica bem à direita da zona dos inimigos (o rei ogro), em vez de no meio dela. */
   aDireita?: true;
@@ -160,46 +164,47 @@ export interface SpriteDeInimigo {
 
 const PASTA_INIMIGOS = "/assets/sprites/inimigos/";
 
-const GOBLIN: SpriteDeInimigo = { folha: `${PASTA_INIMIGOS}goblin/inimigo_goblin_v1.json`, altura: 76, baixo: 0, largura: 53, escala: 1, morteMs: 750 };
-
+/** Inimigo com folha de 288 (ou 384, os chefes), desenhada a 1 px por pixel: `escala` 1 = sem ajuste (só o goblin-menor ainda usa 0,85). */
 const sp = (pasta: string, altura: number, largura: number, baixo = 0): SpriteDeInimigo =>
-  ({ folha: `${PASTA_INIMIGOS}${pasta}/inimigo_${pasta}_v1.json`, altura, baixo, largura, escala: 1, morteMs: 750 });
+  ({ folha: `${PASTA_INIMIGOS}${pasta}/inimigo_${pasta}_v2.json`, altura, baixo, largura, escala: 1, escalaDesenho: 1, espelhar: true, morteMs: 750 });
 
-/** Inimigos com arte animada, pelo id do inimigo (`enemies.json`). Os demais continuam como caixas. Medidas: corpo parado, em pixels da arte. */
+const GOBLIN = sp("goblin", 146, 102);
+
+/** Inimigos com arte animada, pelo id do inimigo (`enemies.json`). Os demais continuam como caixas. Medidas: corpo parado, em pixels da arte (a 1 px por pixel). */
 export const SPRITES_INIMIGOS: Record<string, SpriteDeInimigo> = {
-  "slime-verde": { folha: `${PASTA_INIMIGOS}slime_verde/inimigo_slime_verde_v1.json`, altura: 34, baixo: 0, largura: 49, escala: 1, morteMs: 750 },
-  morcego: { folha: `${PASTA_INIMIGOS}morcego/inimigo_morcego_v1.json`, altura: 82, baixo: 40, largura: 50, escala: 1, morteMs: 750 },
+  "slime-verde": sp("slime_verde", 67, 104),
+  morcego: sp("morcego", 204, 200, 80), // voa: a base do corpo fica 80 px acima do chão
   goblin: GOBLIN,
   "goblin-menor": { ...GOBLIN, escala: 0.85 },
-  esqueleto: sp("esqueleto", 124, 86),
-  cultista: sp("cultista", 117, 74),
-  ogro: { ...sp("ogro", 158, 106), escala: 0.9 }, // reduzidos o mínimo para a cabeça ficar abaixo da linha da intenção
-  "capitao-esqueleto": sp("capitao_esqueleto", 126, 125),
-  "ogro-brutamontes": { ...sp("ogro_brutamontes", 182, 156), escala: 0.78 }, // reduzido o mínimo para a intenção caber acima da cabeça
-  "mago-sombrio": sp("mago_sombrio", 132, 97, 7), // já flutua no desenho
-  // Ato 2 (medidas: corpo parado, em pixels da arte). Os de 229 px reduzidos para a intenção caber acima da cabeça.
-  "rato-gigante": sp("rato_gigante", 69, 95),
-  aranha: { ...sp("aranha", 56, 100), escala: 1.3 }, // ficou pequena
-  zumbi: sp("zumbi", 118, 60),
-  "cavaleiro-caido": sp("cavaleiro_caido", 128, 121),
-  necromante: sp("sacerdote_da_cripta", 115, 91), // Sacerdote da Cripta
-  bruxa: sp("bruxa_do_pantano", 104, 62), // Bruxa do Pântano
-  gargula: { ...sp("gargula", 139, 123), escala: 0.95 },
-  "cavaleiro-negro": { ...sp("cavaleiro_negro", 151, 164), escala: 0.9 },
-  "golem-de-pedra": { ...sp("golem_de_pedra", 166, 120), escala: 0.82 },
-  "senhor-da-cripta": { ...sp("senhor_da_cripta", 186, 137), escala: 0.8, morteMs: 1000, aDireita: true, intencaoAoLado: true }, // magro: com 0.7 ficava quase do tamanho do herói
-  // Ato 3 (corpo parado, em pixels da arte). Os grandes reduzidos para a intenção caber acima da cabeça.
-  "cavaleiro-de-fogo": sp("cavaleiro_de_fogo", 132, 118),
-  "mago-das-tempestades": sp("arauto_da_tempestade", 135, 105), // Arauto da Tempestade
-  "ogro-ancestral": { ...sp("ogro_ancestral", 167, 186), escala: 0.8 },
-  "guardiao-do-cume": { ...sp("sentinela_do_cume", 169, 106), escala: 0.8 }, // Sentinela do Cume
+  esqueleto: sp("esqueleto", 234, 165),
+  cultista: sp("cultista", 230, 116),
+  ogro: sp("ogro", 260, 171),
+  "capitao-esqueleto": sp("capitao_esqueleto", 250, 204),
+  "ogro-brutamontes": sp("ogro_brutamontes", 260, 230),
+  "mago-sombrio": sp("mago_sombrio", 266, 168, 16), // já flutua no desenho
+  // Ato 2
+  "rato-gigante": sp("rato_gigante", 127, 183),
+  aranha: sp("aranha", 140, 207),
+  zumbi: sp("zumbi", 234, 113),
+  "cavaleiro-caido": sp("cavaleiro_caido", 251, 203),
+  necromante: sp("sacerdote_da_cripta", 229, 180), // Sacerdote da Cripta
+  bruxa: sp("bruxa_do_pantano", 214, 127), // Bruxa do Pântano
+  gargula: sp("gargula", 251, 220),
+  "cavaleiro-negro": sp("cavaleiro_negro", 264, 244),
+  "golem-de-pedra": sp("golem_de_pedra", 262, 195),
+  "senhor-da-cripta": { ...sp("senhor_da_cripta", 302, 207), morteMs: 1000, aDireita: true, intencaoAoLado: true }, // chefe: quadro de 384
+  // Ato 3
+  "cavaleiro-de-fogo": sp("cavaleiro_de_fogo", 253, 210),
+  "mago-das-tempestades": sp("arauto_da_tempestade", 259, 174), // Arauto da Tempestade
+  "ogro-ancestral": sp("ogro_ancestral", 262, 270),
+  "guardiao-do-cume": sp("sentinela_do_cume", 262, 167), // Sentinela do Cume
   "dragao-do-cume": {
-    ...sp("dragao_do_cume", 197, 211), escala: 0.85, morteMs: 1000, aDireita: true, intencaoAoLado: true, // Vharzul
+    ...sp("dragao_do_cume", 341, 357), morteMs: 1000, aDireita: true, intencaoAoLado: true, // Vharzul (chefe: quadro de 384)
     gestos: { garra: "atacar", rajada: "atacar", sopro: "sopro", "sopro-infernal": "sopro", "furia-do-dragao": "rugido", escamas: "parado" },
     efeitos: `${PASTA_INIMIGOS}dragao_do_cume/efeitos/vharzul_efeitos.json`,
     esperaMs: { sopro: 1000, "sopro-infernal": 1000, "furia-do-dragao": 800 },
   },
-  "rei-ogro": { ...sp("rei_ogro", 218, 176), escala: 0.7, morteMs: 1000, aDireita: true, intencaoAoLado: true }, // 8 quadros a 8 fps; reduzido o mínimo para caber na tela
+  "rei-ogro": { ...sp("rei_ogro", 309, 237), morteMs: 1000, aDireita: true, intencaoAoLado: true }, // chefe: quadro de 384
 };
 
 /** Caminhos do sprite `nome` (o campo `spriteAnimado` do personagem), ou undefined se não existe no catálogo. */

@@ -92,7 +92,7 @@ export const INIMIGOS_EM_DUAS_FILEIRAS = 4;
 /** Largura (unidades) do corpo do inimigo `defId`: a do sprite na escala única, ou a da caixa. */
 function larguraDoInimigo(defId: string | undefined): number {
   const arte = defId !== undefined ? SPRITES_INIMIGOS[defId] : undefined;
-  return arte ? Math.round((arte.largura * ESCALA_BASE * arte.escala) / UNIT) : ENEMY_W;
+  return arte ? Math.round((arte.largura * (arte.escalaDesenho ?? ESCALA_BASE) * arte.escala) / UNIT) : ENEMY_W;
 }
 
 const MARGEM_DIREITA = 6;
@@ -141,7 +141,7 @@ export function enemyRect(index: number, total = 3, defId?: string, ids?: (strin
   const arte = defId !== undefined ? SPRITES_INIMIGOS[defId] : undefined;
   if (arte) {
     // Com arte: o corpo visível (do topo até a base, que sobe do chão para quem voa), na escala única do jogo.
-    const k = (ESCALA_BASE * p.escala * arte.escala) / UNIT;
+    const k = ((arte.escalaDesenho ?? ESCALA_BASE) * p.escala * arte.escala) / UNIT;
     const w = Math.round(arte.largura * k), topo = Math.round(arte.altura * k), base = Math.round(arte.baixo * k);
     return { x: Math.round(p.cx - w / 2), y: Math.round(p.feet - topo), w, h: topo - base };
   }
