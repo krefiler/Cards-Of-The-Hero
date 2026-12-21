@@ -191,7 +191,8 @@ export class App {
   /** A música em loop (sintetizada; segue o Mudo e o volume de Música). */
   readonly musica = new MotorDeMusica(() => this.som.contexto, () => volumesDe(this.opcoes));
   /** O tipo da luta em andamento (escolhe a faixa de música). */
-  private tipoDeCombate: TipoDeCombate = "normal";
+  /** O tipo do combate em curso (normal, elite ou chefe). */
+  tipoDeCombate: TipoDeCombate = "normal";
   private armazenamento: KeyValueStore | null;
 
   /**

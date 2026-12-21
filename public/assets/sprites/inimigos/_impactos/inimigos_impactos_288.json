@@ -1,0 +1,111 @@
+{
+  "_ajuda": "Biblioteca de impactos dos ataques dos inimigos (padrão 288, 1 pixel = 1 pixel interno), desenhada centrada no corpo do herói atingido. Os golpes vêm da direita para a esquerda.",
+  "efeitos": {
+    "impacto_lamina": {
+      "arquivo": "inimigo_impacto_lamina.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 16,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "impacto_lamina_forte": {
+      "arquivo": "inimigo_impacto_lamina_forte.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 14,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "impacto_contundente": {
+      "arquivo": "inimigo_impacto_contundente.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 16,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "impacto_contundente_forte": {
+      "arquivo": "inimigo_impacto_contundente_forte.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 14,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "impacto_fogo": {
+      "arquivo": "inimigo_impacto_fogo.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 16,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    },
+    "impacto_mordida": {
+      "arquivo": "inimigo_impacto_mordida.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 16,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      }
+    }
+  }
+}

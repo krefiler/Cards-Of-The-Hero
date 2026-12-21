@@ -275,6 +275,10 @@ export const CORPO_DO_HEROI_PX = 70;
 export const MAO_DO_ARREMESSO_PX = { x: 52, y: -78 };
 /** Efeitos que caem sobre os inimigos mesmo quando a carta é de bloqueio, de habilidade ou de "si mesmo" (o veneno, a explosão, o frasco). */
 const EFEITOS_SOBRE_INIMIGOS: ReadonlySet<string> = new Set(["nuvem_toxica", "detonacao", "impacto_pocao", "pocao_arremessada"]);
+/** A biblioteca de impactos dos ataques dos inimigos (padrão 288). */
+const IMPACTOS_DOS_INIMIGOS = "/assets/sprites/inimigos/_impactos/inimigos_impactos_288.json";
+/** Ações do Dragão que já têm efeito próprio no alvo (o sopro e a garra). */
+const ACOES_COM_EFEITO_PROPRIO: ReadonlySet<string> = new Set(["sopro", "sopro-infernal", "garra", "rajada"]);
 /** Efeitos de carta que ficam no herói mesmo quando a carta atinge inimigos (Ceifar e Apocalipse trazem a Legião do Véu). */
 const EFEITOS_NO_HEROI: ReadonlySet<string> = new Set(["pacto_funerario", "legiao_do_veu", "fumaca", "emboscada", "esquiva", "furia", "armadura"]);
 /** Efeitos de carta que voam da mão do herói até o alvo e, ao chegar, tocam o impacto (nome do projétil → nome do impacto). */
@@ -469,6 +473,11 @@ export class Renderer {
   /** O tipo do último ataque do herói (pelo efeito da carta) e do último ataque de um inimigo: a cor da faísca e o som do contato. */
   private tipoDoAtaque: TipoDano = "contundente";
   private tipoDoInimigo: TipoDano = "contundente";
+  /** Biblioteca de impactos dos ataques dos inimigos (padrão 288), pedida na primeira vez que um combate precisa dela. */
+  private bibImpactosInimigos: BibliotecaDeEfeitos | null = null;
+  private bibImpactosPedida = false;
+  /** O último ataque de inimigo: quem atacou, a ação e quando (para o impacto no alvo). */
+  private ultimoAtaqueInimigo: { enemy: number; acao: string | undefined; t: number } | null = null;
   /** Projéteis simples com rastro (ataques à distância sem projétil de arte). */
   private projeteisSimples: { de: Ponto; ate: Ponto; t0: number; dur: number; tipo: TipoDeDano }[] = [];
   /** Escudos (efeito da defesa) abertos sobre o herói: quando começaram. */
@@ -562,6 +571,7 @@ export class Renderer {
     this.bib?.atualizar(dt);
     this.garantirEfeitosDosInimigos();
     for (const b of this.bibsDosInimigos.values()) b.atualizar(dt);
+    this.bibImpactosInimigos?.atualizar(dt);
     this.forgetCardsOutsideHand();
     this.hotspots = [];
     this.sobreMao = [];
@@ -574,6 +584,7 @@ export class Renderer {
     this.luzAmbiente();
     this.bib?.desenhar(ctx, this.escalaDosEfeitos(), UNIT, "frente", { livre: true, pixelFisico: this.scale });
     for (const b of this.bibsDosInimigos.values()) b.desenhar(ctx, this.escalaArte(), UNIT, "frente", { livre: true, pixelFisico: this.scale });
+    this.bibImpactosInimigos?.desenhar(ctx, this.pxDeTelaPorPixelDaArte("frente", 1) / this.scale, UNIT, "frente", { livre: true, pixelFisico: this.scale }); // 288: 1 px por pixel
     this.desenharFaiscas();
     this.drawFloats();
     this.piles();
@@ -611,6 +622,11 @@ export class Renderer {
 
   /** Busca o sprite animado do herói (se ele tem um); enquanto não chega, o herói aparece como antes. */
   private carregarHeroi(g: Game): void {
+    if (!this.bibImpactosPedida) {
+      this.bibImpactosPedida = true;
+      this.carregarFx(IMPACTOS_DOS_INIMIGOS).then((b) => { this.bibImpactosInimigos = b; })
+        .catch((e) => console.warn(`Impactos dos inimigos indisponíveis: ${e instanceof Error ? e.message : String(e)}`));
+    }
     const fx = g.heroEfeitos;
     if (fx) {
       const pronta = this.bibsCarregadas.get(fx);
@@ -794,6 +810,7 @@ export class Renderer {
           const tipoDoGolpe = fx.tipo ?? (typeof fx.target === "number" ? this.tipoDoAtaque : this.tipoDoInimigo);
           if (fx.propria || fx.fonte || typeof fx.target === "object" || !this.bib?.nomes.includes("impacto")) this.faiscaEm(fx.target, faiscaDoTipo(tipoDoGolpe));
           // Tique de status (Brasa, Sangramento, Veneno): som curto; o golpe: contato do tipo, e o peso por cima.
+          if (!fx.propria && !fx.fonte && typeof fx.target !== "number") this.impactoDeInimigo(fx.target, fx.peso ?? "leve");
           if (fx.propria) this.app.som.tocar(somDoTique(tipoDoGolpe));
           else for (const som of camadasDoGolpe(fx.peso ?? "leve", tipoDoGolpe)) this.app.som.tocar(som);
           if (typeof fx.target === "object") this.aliadoAnims.get(fx.target.ally)?.tocar("dano"); // aliado com arte: animação de dano
@@ -806,6 +823,7 @@ export class Renderer {
           // Gesto do sprite: ataque → "atacar"; buff → "rugido" (se a folha tem); as demais ações ficam paradas.
           const gesto = fx.acao ? SPRITES_INIMIGOS[this.game.view.enemies[fx.enemy]?.defId ?? ""]?.gestos?.[fx.acao] : undefined;
           this.tipoDoInimigo = fx.tipoDano ?? "contundente";
+          this.ultimoAtaqueInimigo = { enemy: fx.enemy, acao: fx.acao, t: entry.t };
           if (fx.acao) { this.efeitosDaAcaoDoInimigo(fx.enemy, fx.acao); this.projetilDoInimigo(fx.enemy, fx.acao); }
           if (gesto) this.tocarDoInimigo(fx.enemy, gesto); // o gesto escolhido para a ação (o Dragão: garra, sopro, rugido...)
           else if (fx.acao?.startsWith("chamar")) this.tocarDoInimigo(fx.enemy, "invocar"); // o Senhor da Cripta chamando esqueletos
@@ -1466,6 +1484,27 @@ export class Renderer {
     if (!tipo) return;
     const r = this.game.areaDoInimigo(i);
     this.projetilSimples({ x: r.x + r.w * 0.3, y: r.y + r.h * 0.4 }, { x: HERO.x + HERO.w / 2, y: HERO.y + HERO.h * 0.45 }, tipo, 120);
+  }
+
+  /**
+   * O ataque de um inimigo acertou o herói ou um aliado: o impacto do tipo do golpe da biblioteca dos inimigos, centrado no corpo do alvo
+   * (golpe bloqueado por inteiro não chega aqui: não perde vida). Versão forte (lâmina e contundente) quando o golpe é pesado ou enorme ou
+   * o atacante é elite ou chefe. O Dragão mantém o sopro e a garra próprios; os outros golpes dele usam a biblioteca.
+   */
+  private impactoDeInimigo(alvo: FxTarget, peso: PesoDoGolpe): void {
+    const bib = this.bibImpactosInimigos;
+    const ataque = this.ultimoAtaqueInimigo;
+    if (!bib || !ataque || this.game.time - ataque.t > 1500) return;
+    if (ataque.acao !== undefined && ACOES_COM_EFEITO_PROPRIO.has(ataque.acao) && this.efeitosDoInimigo(ataque.enemy)) return; // o efeito do dragão já cobre o alvo
+    const tipo = ["lamina", "contundente", "fogo", "mordida"].includes(this.tipoDoInimigo) ? this.tipoDoInimigo : "contundente"; // sem impacto próprio: contundente
+    const defId = this.game.view.enemies[ataque.enemy]?.defId ?? "";
+    const atos = this.app.content.acts;
+    const elite = atos.some((a) => a.boss === defId || a.elites.includes(defId));
+    const forte = (peso === "pesado" || peso === "enorme" || elite) && (tipo === "lamina" || tipo === "contundente");
+    const nome = `impacto_${tipo}${forte ? "_forte" : ""}`;
+    if (!bib.nomes.includes(nome)) return;
+    const r = this.rectDoAlvo(alvo);
+    bib.tocarEfeito(nome, r.x + r.w / 2, r.y + r.h / 2);
   }
 
   /** Faísca de impacto padrão no centro do alvo. */
