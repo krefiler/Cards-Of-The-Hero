@@ -316,10 +316,10 @@ describe("HUD de combate: o rosto no canto superior esquerdo", () => {
     expect(imagens).not.toContain("espadachim_arcano_rosto_expressoes_pixel.png"); // a tira de 96 só serve para outras telas
     const d = draws(c.calls).find((x) => imagemDe(x) === "espadachim_arcano_rosto_expressoes_pixel_48.png")!.args as number[];
     expect(d.slice(1, 5)).toEqual([0, 0, 48, 48]); // quadro neutro da tira de 48x48
-    expect(d.slice(5)).toEqual([5, 5, 24, 24]); // 48 px sem escala (1x): 24 unidades de 2 px; a moldura de 2 px começa em 4 unidades = 8 px
+    expect(d.slice(5)).toEqual([10.5, 7.5, 24, 24]); // 48 px sem escala (1x): 24 unidades de 2 px; a moldura de 2 px começa em 4 unidades = 8 px
     const r = c.renderer.rostoRect();
-    expect([r.x, r.y, r.w, r.h]).toEqual([5, 5, 24, 24]);
-    const moldura = c.calls.filter((x) => x.fn === "fillRect" && x.args[0] === 4 && x.args[1] === 4 && x.args[2] === 26 && x.args[3] === 26);
+    expect([r.x, r.y, r.w, r.h]).toEqual([10.5, 7.5, 24, 24]);
+    const moldura = c.calls.filter((x) => x.fn === "fillRect" && x.args[0] === 6.5 && x.args[1] === 3.5 && x.args[2] === 32 && x.args[3] === 32);
     expect(moldura).toHaveLength(1); // 2 px de cada lado em volta do rosto
     // Nada de rosto perto da barra de vida do herói.
     expect(r.x + r.w).toBeLessThan(HERO.x);

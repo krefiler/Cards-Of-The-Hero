@@ -59,11 +59,12 @@ describe("catálogo dos inimigos", () => {
 });
 
 describe("área do inimigo = o corpo visível", () => {
+  const meio = (v: number) => Math.round(v * UNIT) / UNIT; // em pixels internos inteiros (meias unidades)
   const k = (escala: number, fx = 1) => (1 * escala * fx) / UNIT; // 1 px da arte = 1 px da tela (escalaDesenho 1)
 
   it("com arte, a área é a do corpo (e termina nos pés); sem arte, é a caixa antiga", () => {
     const slime = enemyRect(0, 1, "slime-verde");
-    expect(slime.h).toBe(Math.round(67 * k(1)));
+    expect(slime.h).toBe(meio(67 * k(1)));
     expect(slime.y + slime.h).toBe(CHAO_Y);
     expect(Math.abs(slime.x + slime.w / 2 - enemyPlace(0, 1).cx)).toBeLessThanOrEqual(1);
     expect(enemyRect(0, 1, "id-sem-arte")).toEqual(enemyRect(0, 1)); // sem arte
@@ -72,15 +73,15 @@ describe("área do inimigo = o corpo visível", () => {
 
   it("o goblin-menor tem 85% do goblin, na mesma escala única", () => {
     const g = enemyRect(0, 1, "goblin"), m = enemyRect(0, 1, "goblin-menor");
-    expect(g.h).toBe(Math.round(146 * k(1)));
-    expect(m.h).toBe(Math.round(146 * k(1, 0.85)));
+    expect(g.h).toBe(meio(146 * k(1)));
+    expect(m.h).toBe(meio(146 * k(1, 0.85)));
     expect(m.y + m.h).toBe(CHAO_Y);
   });
 
   it("o morcego voa: a área sobe do chão (a âncora é a do chão) e a intenção fica na linha fixa do alto", () => {
     const b = enemyRect(0, 1, "morcego");
-    expect(b.y + b.h).toBe(CHAO_Y - Math.round(80 * k(1)));
-    expect(b.h).toBe(Math.round(204 * k(1)) - Math.round(80 * k(1)));
+    expect(b.y + b.h).toBe(CHAO_Y - meio(80 * k(1)));
+    expect(b.h).toBe(meio(204 * k(1)) - meio(80 * k(1)));
     expect(intentRect(0, 1, "morcego").y).toBe(INTENCAO_Y);
   });
 });
@@ -132,16 +133,16 @@ describe("inimigos grandes: espaçamento e posição", () => {
     for (const id of ["ogro", "ogro-brutamontes", "rei-ogro"]) {
       const a = SPRITES_INIMIGOS[id]!, r = enemyRect(0, 1, id);
       expect(r.y + r.h, id).toBe(CHAO_Y);
-      expect(r.h, id).toBe(Math.round(a.altura * a.escala / UNIT));
+      expect(r.h, id).toBe(Math.round(a.altura * a.escala) / UNIT);
     }
   });
 
-  it("o rei sozinho fica bem à direita; os outros sozinhos continuam no meio da zona", () => {
-    const rei = enemyRect(0, 1, "rei-ogro", ["rei-ogro"]);
-    expect(rei.x + rei.w).toBeGreaterThan(460);
-    expect(rei.x + rei.w).toBeLessThanOrEqual(480);
-    const slime = enemyRect(0, 1, "slime-verde", ["slime-verde"]);
-    expect(Math.abs(slime.x + slime.w / 2 - 360)).toBeLessThanOrEqual(1);
+  it("o inimigo sozinho, chefe ou não, fica em x 729 px (364,5 unidades), no meio da zona", () => {
+    for (const id of ["rei-ogro", "dragao-do-cume", "slime-verde"]) {
+      const r = enemyRect(0, 1, id, [id]);
+      expect(Math.abs(r.x + r.w / 2 - 364.5), id).toBeLessThanOrEqual(1);
+      expect(r.x + r.w, id).toBeLessThanOrEqual(480);
+    }
   });
 
   it("dois ogros grandes não se sobrepõem; sem ids, o espaçamento antigo é o mesmo", () => {
@@ -150,7 +151,7 @@ describe("inimigos grandes: espaçamento e posição", () => {
     expect(noAlto(a)[1]! - noAlto(b)[0]!).toBeLessThanOrEqual(20); // 2 x 156 não cabem em 232: a zona se abre e quase não se tocam
     expect(noAlto(a)[0]).toBeGreaterThanOrEqual(180);
     expect(noAlto(b)[1]).toBeLessThanOrEqual(480);
-    expect(enemyPlace(0, 2).cx).toBe(244 + 58);
+    expect(enemyPlace(0, 2).cx).toBe(253 + 55.75);
     expect(enemyRect(0, 2, "goblin", ["goblin", "goblin"])).toEqual(enemyRect(0, 2, "goblin")); // goblins já cabem: nada muda
   });
 
@@ -160,7 +161,7 @@ describe("inimigos grandes: espaçamento e posição", () => {
       if (id === "rei-ogro") expect(i.x + i.w, id).toBeLessThanOrEqual(r.x); // ao lado da cabeça (à esquerda)
       else {
         expect(i.y, id).toBe(INTENCAO_Y);
-        expect(i.y + i.h, id).toBeLessThanOrEqual(r.y + 1);
+        expect(i.y, id).toBeLessThan(r.y); // o selo começa acima da cabeça (nos de 260 px ele a encosta)
       }
     }
     expect(SPRITES_INIMIGOS["rei-ogro"]!.altura).toBeGreaterThan(SPRITES_INIMIGOS["ogro-brutamontes"]!.altura); // o chefe é o maior

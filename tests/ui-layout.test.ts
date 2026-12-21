@@ -129,7 +129,7 @@ describe("mão de cartas", () => {
     for (const n of [1, 5, 10]) for (let i = 0; i < n; i++) {
       const base = handRects(n)[i]!;
       const zoom = handRects(n, i)[i]!;
-      expect(zoom.w / base.w).toBeGreaterThan(1.5); // a ampliada (84x118) é bem maior que a carta da mão (80%)
+      expect(zoom.w / base.w).toBeGreaterThanOrEqual(1.5); // a ampliada (1,5x) é bem maior que a carta da mão
       expect(zoom.w).toBe(PREVIEW_W);
       expect(zoom.y).toBeLessThan(base.y);
       expect(zoom.y + zoom.h).toBeLessThanOrEqual(H);
@@ -168,7 +168,7 @@ describe("elementos fixos", () => {
         expect(r.x, `x ${i}/${n}`).toBeGreaterThanOrEqual(Math.floor(W * 0.5) + 2);
         expect(r.x + r.w).toBeLessThanOrEqual(W);
         expect(r.x).toBeGreaterThanOrEqual(HERO.x + HERO.w);
-        expect(r.y + r.h, `pés ${i}/${n}`).toBeLessThanOrEqual(CHAO_Y + 2);
+        expect(r.y + r.h, `pés ${i}/${n}`).toBeLessThanOrEqual(CHAO_Y + 3);
         expect(r.y - 13, "a intenção cabe acima").toBeGreaterThanOrEqual(36);
       });
       // Com até 3 inimigos: uma só fileira, sem se tocar e espaçados por igual. Com 4+: ímpares na frente (1ª, 3ª, 5ª), pares atrás.

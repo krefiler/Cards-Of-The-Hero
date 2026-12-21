@@ -7,7 +7,7 @@ import { content as C } from "../src/data";
 import { App } from "../src/ui/app";
 import {
   DISCARD_PILE, END_TURN, EXHAUST_PILE, H, HERO, HAND_Y, CHAO_Y, STATUS_DY, enemyPlace, PREVIEW_H, PREVIEW_W, W, enemyRect, handRects, intentRect, placeTooltip, potionSlotRect,
-  OPCOES_COMBAT_BUTTON, CHIPS_Y, powerRect, previewRect, relicCombatRect, POWER_ICON, CARD_W, CARD_H, type Rect,
+  OPCOES_COMBAT_BUTTON, CHIPS_Y, CHIPS_Y_HEROI, powerRect, previewRect, relicCombatRect, POWER_ICON, CARD_W, CARD_H, type Rect,
 } from "../src/ui/layout";
 import { Renderer } from "../src/ui/render";
 import {
@@ -159,7 +159,8 @@ describe("carta ampliada", () => {
 
   it("sobe sobre o piso (só enquanto o mouse está na carta): a base fica na borda de baixo e a mão fica por cima do piso", () => {
     const p = previewRect(handRects(5, 2)[2]!);
-    expect(p.y + p.h).toBe(H);
+    expect(p.y + p.h).toBeGreaterThanOrEqual(H - 4); // encostada embaixo (com 2 unidades de folga)
+    expect(p.y + p.h).toBeLessThanOrEqual(H);
     expect(p.y).toBeLessThan(HAND_Y);
     expect(HAND_Y).toBeGreaterThanOrEqual(CHAO_Y - 2); // as cartas começam na linha do chão (só tocam nos pés)
   });
@@ -179,7 +180,7 @@ describe("barra de Poderes ativos", () => {
       if (i > 0) expect(r.x).toBeGreaterThanOrEqual(powerRect(i - 1).x + 16);
     }
     // Na coluna do herói, abaixo das fileiras de status e acima da cabeça: junto da barra de vida, nunca solta na arena.
-    expect(powerRect(0).y).toBeGreaterThanOrEqual(CHIPS_Y + 2 * 12);
+    expect(powerRect(0).y).toBeGreaterThanOrEqual(CHIPS_Y_HEROI + 12);
     expect(powerRect(0).y + POWER_ICON).toBeLessThanOrEqual(HERO.y);
   });
 

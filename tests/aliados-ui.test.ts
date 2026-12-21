@@ -53,7 +53,7 @@ describe("layout dos aliados", () => {
       rs.forEach((r, i) => {
         expect(r.y + r.h, `pé ${i}/${n}`).toBeLessThanOrEqual(CHAO_Y);
         expect(r.x, `x ${i}/${n}`).toBeGreaterThanOrEqual(HERO.x + HERO.w - 12); // logo à frente do herói
-        expect(r.x + r.w, `borda ${i}/${n}`).toBeLessThanOrEqual(Math.ceil(W * (duas ? 0.58 : 0.45)));
+        expect(r.x + r.w, `borda ${i}/${n}`).toBeLessThanOrEqual(Math.ceil(W * (duas ? 0.62 : 0.5)));
         expect(ps[i]!.feet, `pé ${i}/${n}`).toBeLessThanOrEqual(HAND_Y + 2);
         expect(r.x + r.w).toBeLessThanOrEqual(esq - (duas ? ALLY_FOLGA_INIMIGO : 0) + 1); // antes dos inimigos (com a folga de 120 px a partir de 5)
       });
