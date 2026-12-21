@@ -18,7 +18,7 @@ import {
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
   ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_ENCERRAR_RUN, OPCOES_RUN_BUTTON, opcSomRect, opcSomBarra, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, ARVORE_VIEW, ARVORE_PAINEL, ARV_UTIL, ARV_MOLDURA, ARV_VOLTAR, ARV_PAINEL_PAD, ARV_FAIXA_NOMES_H, ARV_ROW_H, ARV_COL_W, ARV_NUMEROS_X, arvCentroY, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
   SANT_ALTAR, SANT_BOCA_Y, SANT_CENTRO_X, SANT_ALTERNAR, SANT_ESCALA, SANT_PAINEL, SANT_PEDESTAL, SANT_VOLTAR, santEmblemaCentro,
-  shopPotionRect, shopRelicRect, intentRect, barraDoInimigoRect, enemyHit, handIndexAt, potionSlotRect as potionSlotRectDebug, allyRect, allyPlace, passoDosAliados, ESCALA_TRAS, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, INTENCAO_H, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
+  shopPotionRect, shopRelicRect, intentRect, hudDoInimigo, enemyHit, handIndexAt, potionSlotRect as potionSlotRectDebug, allyRect, allyPlace, passoDosAliados, ESCALA_TRAS, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, INTENCAO_H, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
 } from "./layout";
 import { maxAscension } from "../engine";
 import { emblemaDe, escalaDoFogo, estadoDoEmblema, marcosDoSantuario, totalDoSantuario, type EstadoDoEmblema } from "./santuario";
@@ -758,7 +758,7 @@ export class Renderer {
 
   /** Onde o alvo de um efeito está agora na tela (o herói, um inimigo ou um aliado em campo). */
   private rectDoAlvo(ref: FxTarget): Rect {
-    if (typeof ref !== "object") return ref === "player" ? HERO : this.game.areaDoInimigo(ref);
+    if (typeof ref !== "object") return ref === "player" ? this.game.areaDoHeroi() : this.game.areaDoInimigo(ref);
     const i = this.game.view.allies.findIndex((a) => a.uid === ref.ally);
     return allyRect(Math.max(0, i), this.game.view.allies.length, this.alturaDoAliadoNaTela(this.game.view.allies[Math.max(0, i)]), this.game.esqDosInimigos());
   }
@@ -1497,7 +1497,7 @@ export class Renderer {
     const tipo = en ? PROJETIL_DE_ACAO[`${en.defId}:${acao}`] : undefined;
     if (!tipo) return;
     const r = this.game.areaDoInimigo(i);
-    this.projetilSimples({ x: r.x + r.w * 0.3, y: r.y + r.h * 0.4 }, { x: HERO.x + HERO.w / 2, y: HERO.y + HERO.h * 0.45 }, tipo, 120);
+    this.projetilSimples({ x: r.x + r.w * 0.3, y: r.y + r.h * 0.4 }, { x: this.game.areaDoHeroi().x + this.game.areaDoHeroi().w / 2, y: this.game.areaDoHeroi().y + this.game.areaDoHeroi().h * 0.45 }, tipo, 120);
   }
 
   /**
@@ -1553,7 +1553,7 @@ export class Renderer {
   private impactoEm(chave: string, completo: boolean, peso: PesoDoGolpe = "leve"): void {
     const g = this.game;
     const heroi = chave === "p";
-    const r = heroi ? HERO : chave.startsWith("a") ? this.rectDoAlvo({ ally: Number(chave.slice(1)) }) : this.game.areaDoInimigo(Number(chave.slice(1)));
+    const r = heroi ? this.game.areaDoHeroi() : chave.startsWith("a") ? this.rectDoAlvo({ ally: Number(chave.slice(1)) }) : this.game.areaDoInimigo(Number(chave.slice(1)));
     if (this.bib?.nomes.includes("impacto")) this.bib.tocarEfeito("impacto", r.x + r.w / 2, r.y + r.h / 2, { espelhar: heroi }); // (a Bruxa não tem impacto: ficam o flash e o tremor)
     this.impactos.set(chave, { t0: g.time, dir: heroi || chave.startsWith("a") ? -1 : 1, peso });
     const par = IMPACTO_POR_PESO[peso];
@@ -1763,7 +1763,7 @@ export class Renderer {
       caixa(corpo, "#ff9a1f");
       for (const r of extras) caixa(r, "#ffe83a");
     });
-    caixa(HERO, "#3a8cff");
+    caixa(game.areaDoHeroi(), "#3a8cff");
     const aliados = game.state.allies;
     aliados.forEach((a, i) => { if (a.hp > 0) caixa(allyRect(i, aliados.length, alturaDoAliado(a.defId, fatorDoAliado(a.stage, a.noGrowth)), game.esqDosInimigos()), "#3aff6a"); });
     handRects(game.view.hand.length, game.hoverCard).forEach((r) => caixa(r, "#ff3aff"));
@@ -1928,8 +1928,8 @@ export class Renderer {
       this.numeroDeMira(pos, game.numeroDoAlvo(i), game.mira === i);
       this.sobre.push(() => {
         const espaco = Math.min(...view.enemies.map((_, k) => (k === i ? Infinity : Math.abs(enemyPlace(k, n, ids).cx - lugar.cx))));
-        const bw = barraDoInimigoRect(i, n, ids).w; // a barra de 141 px; encolhe só se o vizinho estiver colado
-        this.barraDoTopo(lugar.cx, { ...en, bw, inimigo: true, owner: `e${i}`, espaco });
+        const hud = hudDoInimigo(i, n, en.defId, ids); // a barra de 141 px (90 px no mínimo), o selo e os status; o chefe, ao lado do corpo
+        this.barraDoTopo(hud.cx, { ...en, bw: hud.barra.w, inimigo: true, owner: `e${i}`, espaco, rect: hud.barra, chipsY: hud.chipsY });
         if (!en.intentHidden) this.intent(intentRect(i, n, en.defId, ids), intentInfo(content, state, i));
         else { const ir = intentRect(i, n, en.defId, ids); this.seloDeIntencao(ir); this.hud.desenhar(ctx, "intencao_desconhecido", ir.x + ir.w / 2 - 4.5, ir.y + (ir.h - 9) / 2, 9, 9); } // intenção escondida: só com arte
       });
@@ -1968,11 +1968,11 @@ export class Renderer {
         if (k >= 0) { visados.set(info.allyUid, (visados.get(info.allyUid) ?? 0) + 1); setas.push({ de, para: allyRect(k, total, this.alturaDoAliadoNaTela(view.allies[k]), this.game.esqDosInimigos()) }); }
       } else if (info.alvo === "todos") {
         miraNoHeroi++;
-        setas.push({ de, para: HERO });
+        setas.push({ de, para: this.game.areaDoHeroi() });
         view.allies.forEach((a, k) => { visados.set(a.uid, (visados.get(a.uid) ?? 0) + 1); setas.push({ de, para: allyRect(k, total, this.alturaDoAliadoNaTela(a), this.game.esqDosInimigos()) }); });
       } else {
         miraNoHeroi++;
-        setas.push({ de, para: HERO });
+        setas.push({ de, para: this.game.areaDoHeroi() });
       }
     });
     // Os que morreram: com arte, tocam o "morrer" inteiro e só então somem; sem arte, somem em 0,5 s.
@@ -2375,14 +2375,14 @@ export class Renderer {
    */
   private barraDoTopo(cx: number, o: {
     hp: number; maxHp: number; block: number; statuses: Record<string, number>; bw: number; inimigo: boolean; owner: string;
-    armadura?: number; espaco?: number;
+    armadura?: number; espaco?: number; rect?: Rect; chipsY?: number;
   }): void {
     const { ctx } = this;
     const heroi = !o.inimigo;
-    const y = heroi ? BARRA_HEROI.y : BARRA_Y;
-    const bh = heroi ? BARRA_HEROI.h : (BARRA_H * o.bw) / BARRA_INIMIGO_W; // a do inimigo encolhe junto com a largura
-    const chipsY = heroi ? CHIPS_Y_HEROI : CHIPS_Y;
-    const bx = heroi ? BARRA_HEROI.x : Math.round((cx - o.bw / 2) * UNIT) / UNIT;
+    const y = heroi ? BARRA_HEROI.y : (o.rect?.y ?? BARRA_Y);
+    const bh = heroi ? BARRA_HEROI.h : (o.rect?.h ?? (BARRA_H * o.bw) / BARRA_INIMIGO_W); // a do inimigo encolhe junto com a largura
+    const chipsY = heroi ? CHIPS_Y_HEROI : (o.chipsY ?? CHIPS_Y);
+    const bx = heroi ? BARRA_HEROI.x : (o.rect?.x ?? Math.round((cx - o.bw / 2) * UNIT) / UNIT);
     // Arte nova: barra vazia de fundo e a parte colorida até a fração da vida; sem ela, as faixas de antes.
     if (!this.barraDeVida(bx, y, o.bw, bh, heroi ? "barra_vida_heroi" : "barra_vida_inimigo", o.hp, o.maxHp)) {
       const comMoldura = this.hud.tem("barra_moldura");
@@ -3167,7 +3167,7 @@ export class Renderer {
     const width = Math.ceil(Math.max(bold(hot.title), ...body.map((l) => plain(l)))) + 10;
     const height = 8 + 9 * (1 + body.length) + 2;
     const avoid: Rect[] = [
-      HERO, ...(this.heroAnim ? [this.areaDoSprite()] : []),
+      game.areaDoHeroi(), ...(this.heroAnim ? [this.areaDoSprite()] : []),
       ...(this.temRosto() ? [this.rostoRect()] : []), ...game.state.enemies.flatMap((_, i) => [game.areaDoInimigo(i), intentRect(i, game.state.enemies.length, game.state.enemies[i]!.defId, game.idsDosInimigos())]),
       // A barra de Poderes e as relíquias também ficam à vista.
       ...powerIcons(this.app.content, game.view.powers, game.view.player.statuses).map((_, i) => powerRect(i)),
@@ -3386,10 +3386,29 @@ export class Renderer {
     };
     const medirNome = medirMisto(true);
     const medirTexto = medirMisto(false);
-    // Nome na fita (negrito, caixa mista); se não couber, abrevia a maior palavra com "."
-    const nome = fitLine(medirNome, def.name, M.fita.w);
+    // Nome na fita (negrito, caixa mista), sempre inteiro: se não couber, só esse nome ganha uma fonte um pouco menor; se nem a menor couber,
+    // quebra em duas linhas (equilibradas) dentro da fita.
     ctx.textAlign = "left";
-    escreverMisto(nome, M.fita.x + M.fita.w / 2 - medirNome(nome) / 2, M.fita.y + 12, true, C.ink);
+    const larguraDoNome = (t: string, px: number) => { ctx.font = fonteDaCarta(px, true); return ctx.measureText(t).width; };
+    const tamanhos = [T, T - 1, T - 2, T - 3];
+    const tam = tamanhos.find((px) => larguraDoNome(def.name, px) <= M.fita.w);
+    const escreverNome = (t: string, px: number, base: number) => {
+      ctx.font = fonteDaCarta(px, true);
+      ctx.fillStyle = C.ink;
+      ctx.fillText(t, Math.round(M.fita.x + M.fita.w / 2 - larguraDoNome(t, px) / 2), base);
+    };
+    if (tam !== undefined) escreverNome(def.name, tam, M.fita.y + 12 - (T - tam) / 2 | 0);
+    else {
+      const palavras = def.name.split(" ");
+      let melhor = [def.name, ""] as [string, string], menor = Infinity;
+      for (let k = 1; k < palavras.length; k++) {
+        const l1 = palavras.slice(0, k).join(" "), l2 = palavras.slice(k).join(" ");
+        const m = Math.max(larguraDoNome(l1, T - 3), larguraDoNome(l2, T - 3));
+        if (m < menor) { menor = m; melhor = [l1, l2]; }
+      }
+      escreverNome(melhor[0], T - 3, M.fita.y + 8);
+      escreverNome(melhor[1], T - 3, M.fita.y + 15);
+    }
     // Descrição na caixa azul, centrada: inteira se couber em 5 linhas, senão o resumo
     const emCombate = this.app.screen === "combat";
     const kws = (def.keywords ?? []).map((k) => KEYWORD_NAMES[k]).join(", ");

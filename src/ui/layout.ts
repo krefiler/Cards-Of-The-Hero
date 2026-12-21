@@ -4,7 +4,7 @@
 // desenho e os cliques usam uma grade de 480x270 "unidades de tela" (W x H), em que 1 unidade = 2 pixels
 // internos. Texto, sombras e posições são arredondados para meia unidade, ou seja, para pixels internos inteiros.
 
-import { SPRITES_ALIADOS, SPRITES_INIMIGOS } from "../render/catalogo";
+import { SPRITES, SPRITES_ALIADOS, SPRITES_INIMIGOS } from "../render/catalogo";
 
 /** Resolução interna do canvas (16:9). */
 export const INTERNAL_W = 960;
@@ -74,6 +74,19 @@ export const CONTADOR = { x: 127.5, y: 21.5 };
 /** Onde o espaço reservado ao contador acaba (o mais largo, a Sombra, cabe): as barras dos inimigos começam depois daqui. */
 export const CONTADOR_FIM = 0;
 export const HERO: Rect = { x: HERO_CX - 32, y: CHAO_Y + 2 - 102, w: 64, h: 102 };
+/**
+ * A caixa do corpo visível do herói (hover e dica): do alto do sprite parado até os pés, medida na folha como a dos inimigos. `sprite` é o
+ * `spriteAnimado` do personagem; sem medida (ou sem arte), vale a caixa padrão `HERO`.
+ */
+export function heroiRect(sprite?: string): Rect {
+  const c = sprite !== undefined ? SPRITES[sprite] : undefined;
+  if (!c?.corpoPx) return HERO;
+  const [esq, dir, alt] = c.corpoPx;
+  const k = (c.escalaDesenho ?? ESCALA_BASE) / UNIT;
+  const meio = (v: number) => Math.round(v * UNIT) / UNIT;
+  const top = meio(alt * k);
+  return { x: meio(HERO_CX - esq * k), y: meio(CHAO_Y - top), w: meio((esq + dir) * k), h: top };
+}
 /** Encerrar turno: pequeno, no canto inferior direito, acima das pilhas. */
 export const END_TURN: Rect = { x: 397.5, y: 209.5, w: 74.5, h: 20 };
 /** Pilhas: montinhos de carta nos cantos de baixo (compra à esquerda, descarte à direita); o exaurido, um ícone menor junto do descarte. */
@@ -100,7 +113,11 @@ export const ENEMY_ZONA = { x0: 253, x1: 476 };
 export const ENEMY_W = 72;
 export const ENEMY_H = 92;
 /** A partir de quantos inimigos entra a segunda profundidade. */
-export const INIMIGOS_EM_DUAS_FILEIRAS = 4;
+export const INIMIGOS_EM_DUAS_FILEIRAS = 3;
+/** Com 3 ou mais inimigos a zona se abre: de x 360 a 940 px, com a fileira de trás de verdade (pés 26 px acima, 90%), alternando frente e trás. */
+export const ENEMY_ZONA_MULTI = { x0: 180, x1: 470 };
+/** Quanto, no máximo, dois corpos vizinhos se sobrepõem (fração da largura do menor). */
+export const SOBREPOSICAO_MAXIMA = 0.25;
 
 /** Largura (unidades) do corpo do inimigo `defId`: a do sprite na escala única, ou a da caixa. */
 function larguraDoInimigo(defId: string | undefined): number {
@@ -135,17 +152,42 @@ function centroPorLargura(index: number, ids: (string | undefined)[]): number | 
 }
 
 /** `ids`: os `defId` de todos os inimigos, para espaçar os sprites largos (sem ele, partes iguais da zona). */
+/**
+ * Os centros dos `n` inimigos (3 ou mais) na zona aberta, da esquerda para a direita, alternando frente e trás (os ímpares, contando de 0, vão atrás,
+ * a 90%). Cada par vizinho se sobrepõe no máximo 25% da largura do menor; a folga que sobra na zona é repartida igualmente. Se nem assim cabem, os
+ * corpos se apertam em proporção.
+ */
+function centrosEmFileiras(n: number, ids?: (string | undefined)[]): number[] {
+  const w = Array.from({ length: n }, (_, i) => larguraDoInimigo(ids?.[i]) * (i % 2 === 1 ? ESCALA_TRAS : 1));
+  const minimo = (i: number, j: number) => (w[i]! + w[j]!) / 2 - SOBREPOSICAO_MAXIMA * Math.min(w[i]!, w[j]!);
+  const d: number[] = [];
+  for (let i = 0; i + 1 < n; i++) {
+    let di = minimo(i, i + 1);
+    if (i > 0) di = Math.max(di, minimo(i - 1, i + 1) - d[i - 1]!); // o vizinho do mesmo lado (mesma fileira) também não passa de 25%
+    d.push(di);
+  }
+  const zona = ENEMY_ZONA_MULTI.x1 - ENEMY_ZONA_MULTI.x0;
+  const util = zona - w[0]! / 2 - w[n - 1]! / 2;
+  const soma = d.reduce((a, b) => a + b, 0);
+  const k = soma > util ? util / soma : 1;
+  const extra = soma > util ? 0 : (util - soma) / (n - 1);
+  let x = ENEMY_ZONA_MULTI.x0 + w[0]! / 2;
+  const cs = [x];
+  for (let i = 0; i + 1 < n; i++) { x += d[i]! * k + extra; cs.push(x); }
+  return cs;
+}
+
+/** `ids`: os `defId` de todos os inimigos, para espaçar os sprites largos (sem ele, partes iguais da zona). */
 export function enemyPlace(index: number, total = 3, ids?: (string | undefined)[]): Lugar {
   const n = Math.max(1, total);
-  const duas = n >= INIMIGOS_EM_DUAS_FILEIRAS;
-  const porLargura = !duas && ids !== undefined && ids.length === n ? centroPorLargura(index, ids) : null;
+  if (n >= INIMIGOS_EM_DUAS_FILEIRAS) {
+    const tras = index % 2 === 1;
+    return { cx: centrosEmFileiras(n, ids !== undefined && ids.length === n ? ids : undefined)[index]!, feet: tras ? CHAO_Y - PROFUNDIDADE : CHAO_Y, escala: tras ? ESCALA_TRAS : 1, fileira: tras ? "tras" : "frente" };
+  }
+  const porLargura = ids !== undefined && ids.length === n ? centroPorLargura(index, ids) : null;
   if (porLargura !== null) return { cx: porLargura, feet: CHAO_Y, escala: 1, fileira: "frente" };
-  const tras = duas && index % 2 === 1;
   const largura = ENEMY_ZONA.x1 - ENEMY_ZONA.x0;
-  const cx = duas
-    ? ENEMY_ZONA.x0 + ENEMY_W / 2 + (index * (largura - ENEMY_W)) / (n - 1)
-    : ENEMY_ZONA.x0 + ((index + 0.5) * largura) / n;
-  return { cx, feet: tras ? CHAO_Y - PROFUNDIDADE : CHAO_Y, escala: tras ? ESCALA_TRAS : 1, fileira: tras ? "tras" : "frente" };
+  return { cx: ENEMY_ZONA.x0 + ((index + 0.5) * largura) / n, feet: CHAO_Y, escala: 1, fileira: "frente" };
 }
 
 /** Extensão do corpo visível à esquerda e à direita do centro do inimigo, na tela (unidades), já espelhada; null sem a medida. */
@@ -179,13 +221,42 @@ export function enemyRect(index: number, total = 3, defId?: string, ids?: (strin
 /** Folga (unidades) em volta do corpo na área de clique: 8 pixels internos. */
 export const FOLGA_DO_CLIQUE = 4;
 
-/** Barra de vida do inimigo `index`: centrada nele; encolhe só se o vizinho estiver colado. */
-export function barraDoInimigoRect(index: number, total = 3, ids?: (string | undefined)[]): Rect {
-  const cx = enemyPlace(index, total, ids).cx;
+/** Largura mínima da barra do inimigo quando falta espaço (90 px). */
+export const BARRA_INIMIGO_MIN = 45;
+
+/**
+ * Onde ficam a barra de vida, o selo de intenção e a fileira de status do inimigo `index`. Normal: a barra centrada nele (141 px; encurta até 90 px se
+ * o vizinho está perto), o selo logo abaixo e os status abaixo do selo; sem espaço nem para a barra mínima, o selo vai ao lado da barra. Chefe
+ * (`intencaoAoLado`): barra e selo à esquerda do corpo, na altura do peito, sempre legíveis (o sprite pode passar atrás do HUD do topo).
+ */
+export function hudDoInimigo(index: number, total = 3, defId?: string, ids?: (string | undefined)[]): { barra: Rect; selo: Rect; chipsY: number; cx: number } {
+  const p = enemyPlace(index, total, ids);
+  const arte = defId !== undefined ? SPRITES_INIMIGOS[defId] : undefined;
+  const meio = (v: number) => Math.round(v * UNIT) / UNIT;
+  if (arte?.intencaoAoLado) {
+    const r = enemyRect(index, total, defId, ids);
+    const ext = extensaoDoCorpo(arte, p.escala);
+    const esq = Math.min(r.x, ext ? p.cx - ext.esq : r.x);
+    const bw = BARRA_INIMIGO_W, x = meio(Math.max(2, esq - bw - 4));
+    const y = meio(Math.max(BARRA_Y, r.y + 0.3 * r.h)); // na altura do peito
+    const barra = { x, y, w: bw, h: BARRA_H };
+    const selo = { x: meio(x + (bw - INTENCAO_W) / 2), y: y + BARRA_H + 1.5, w: INTENCAO_W, h: INTENCAO_H };
+    return { barra, selo, chipsY: selo.y + selo.h + 2, cx: x + bw / 2 };
+  }
   let espaco = Infinity;
-  for (let k = 0; k < total; k++) if (k !== index) espaco = Math.min(espaco, Math.abs(enemyPlace(k, total, ids).cx - cx));
-  const bw = Math.round(Math.min(BARRA_INIMIGO_W, Math.max(34, espaco - 2)) * UNIT) / UNIT;
-  return { x: Math.round((cx - bw / 2) * UNIT) / UNIT, y: BARRA_Y, w: bw, h: (BARRA_H * bw) / BARRA_INIMIGO_W };
+  for (let k = 0; k < total; k++) if (k !== index) espaco = Math.min(espaco, Math.abs(enemyPlace(k, total, ids).cx - p.cx));
+  const bw = meio(Math.min(BARRA_INIMIGO_W, Math.max(BARRA_INIMIGO_MIN, espaco - 1)));
+  const barra = { x: meio(p.cx - bw / 2), y: BARRA_Y, w: bw, h: (BARRA_H * bw) / BARRA_INIMIGO_W };
+  if (espaco - 1 < BARRA_INIMIGO_MIN + 1) { // sem espaço para a barra e o selo empilhados: o selo vai ao lado da barra
+    const x = Math.min(W - 2 - INTENCAO_W, barra.x + barra.w + 1);
+    return { barra, selo: { x, y: barra.y + (barra.h - INTENCAO_H) / 2, w: INTENCAO_W, h: INTENCAO_H }, chipsY: barra.y + barra.h + 2, cx: p.cx };
+  }
+  return { barra, selo: { x: Math.min(W - 2 - INTENCAO_W, Math.max(2, p.cx - INTENCAO_W / 2)), y: INTENCAO_Y, w: INTENCAO_W, h: INTENCAO_H }, chipsY: CHIPS_Y, cx: p.cx };
+}
+
+/** Barra de vida do inimigo `index`. */
+export function barraDoInimigoRect(index: number, total = 3, ids?: (string | undefined)[], defId?: string): Rect {
+  return hudDoInimigo(index, total, defId, ids).barra;
 }
 
 /**
@@ -200,7 +271,8 @@ export function enemyHit(index: number, total = 3, defId?: string, ids?: (string
   const x0 = Math.min(r.x, ext ? p.cx - ext.esq : r.x), x1 = Math.max(r.x + r.w, ext ? p.cx + ext.dir : r.x + r.w);
   const f = FOLGA_DO_CLIQUE;
   const corpo = { x: x0 - f, y: r.y - f, w: x1 - x0 + 2 * f, h: r.h + 2 * f };
-  return { corpo, extras: [barraDoInimigoRect(index, total, ids), intentRect(index, total, defId, ids)] };
+  const hud = hudDoInimigo(index, total, defId, ids);
+  return { corpo, extras: [hud.barra, hud.selo] };
 }
 
 /**
@@ -283,14 +355,9 @@ export function allyRect(index: number, total = index + 1, altura = ALLY_ALTURA_
   return { x: Math.round(p.cx - w / 2), y: p.feet - h, w, h };
 }
 
-/** Faixa da intenção do inimigo `index`: na linha fixa do alto (a mesma altura para todos), centrada na coluna dele. */
+/** Selo de intenção do inimigo `index` (ver `hudDoInimigo`). */
 export function intentRect(index: number, total = 3, defId?: string, ids?: (string | undefined)[]): Rect {
-  const r = enemyRect(index, total, defId, ids);
-  const w = INTENCAO_W;
-  const cx = enemyPlace(index, total, ids).cx;
-  // Chefe alto: o selo fica ao lado da cabeça (à esquerda), para não cair no corpo.
-  if (defId !== undefined && SPRITES_INIMIGOS[defId]?.intencaoAoLado && r.y < INTENCAO_Y + INTENCAO_H + 6) return { x: Math.max(2, Math.round(r.x - w - 4)), y: Math.max(INTENCAO_Y, r.y + 2), w, h: INTENCAO_H };
-  return { x: Math.min(W - 2 - w, Math.max(2, cx - w / 2)), y: INTENCAO_Y, w, h: INTENCAO_H };
+  return hudDoInimigo(index, total, defId, ids).selo;
 }
 
 // ---------- Carta ampliada (só ao passar o mouse na mão) ----------

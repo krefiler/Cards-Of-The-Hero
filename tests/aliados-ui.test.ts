@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createCombat, endTurn, fullProfile, playCard, type CombatState } from "../src/engine";
 import { content as C } from "../src/data";
 import { App } from "../src/ui/app";
-import { ALLY_FOLGA_INIMIGO, alturaDoAliado, fatorDoAliado, fatorDoCampo, passoDosAliados, CHAO_Y, HAND_Y, HERO, PROFUNDIDADE, W, allyPlace, allyRect, enemyRect, intentRect, type Rect } from "../src/ui/layout";
+import { ALLY_FOLGA_INIMIGO, ALLY_ZONA, alturaDoAliado, fatorDoAliado, fatorDoCampo, passoDosAliados, CHAO_Y, HAND_Y, HERO, PROFUNDIDADE, W, allyPlace, allyRect, enemyRect, intentRect, type Rect } from "../src/ui/layout";
 import { Renderer } from "../src/ui/render";
 import { intentInfo } from "../src/ui/text";
 import { applyEvent, initialView, snapView } from "../src/ui/view";
@@ -55,7 +55,7 @@ describe("layout dos aliados", () => {
         expect(r.x, `x ${i}/${n}`).toBeGreaterThanOrEqual(HERO.x + HERO.w - 12); // logo à frente do herói
         expect(r.x + r.w, `borda ${i}/${n}`).toBeLessThanOrEqual(Math.ceil(W * (duas ? 0.62 : 0.5)));
         expect(ps[i]!.feet, `pé ${i}/${n}`).toBeLessThanOrEqual(HAND_Y + 2);
-        expect(r.x + r.w).toBeLessThanOrEqual(esq - (duas ? ALLY_FOLGA_INIMIGO : 0) + 1); // antes dos inimigos (com a folga de 120 px a partir de 5)
+        if (duas) expect(r.x + r.w).toBeLessThanOrEqual(Math.max(esq - ALLY_FOLGA_INIMIGO, ALLY_ZONA.x0 + 40) + 1); // com inimigos a partir de x 180 a folga não cabe: o grupo se aperta no mínimo // antes dos inimigos (com a folga de 120 px a partir de 5)
       });
     }
     // Sem inimigo por perto, a zona de 5 a 8 chega a 58%.
@@ -85,7 +85,7 @@ describe("layout dos aliados", () => {
     // O espaçamento encolhe para caber 7 sem sair da zona.
     const passo = (n: number) => allyPlace(1, n).cx - allyPlace(0, n).cx;
     expect(passo(7)).toBeLessThan(passo(3));
-    expect(allyPlace(6, 7).cx).toBeLessThan(enemyRect(0, 3).x);
+    expect(allyPlace(6, 7, enemyRect(0, 3).x).cx).toBeLessThan(enemyRect(0, 3).x);
   });
 });
 

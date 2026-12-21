@@ -5,7 +5,7 @@ import {
   type Action, type CardDef, type CombatEvent, type CombatOptions, type CombatState, type Content,
 } from "../engine";
 import {
-  DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EXHAUST_PILE, HERO, allyRect, allyPlace, alturaDoAliado, fatorDoAliado, enemyRect, enemyHit, enemyPlace, handIndexAt, handRects, inside, insideCircle,
+  DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EXHAUST_PILE, HERO, allyRect, allyPlace, alturaDoAliado, fatorDoAliado, enemyRect, enemyHit, heroiRect, enemyPlace, handIndexAt, handRects, inside, insideCircle,
   potionSlotAt, relicCombatRect, relicIndexAt, type Rect,
 } from "./layout";
 import { sonsDoEvento } from "../audio/sons";
@@ -424,6 +424,11 @@ export class Game {
     return this.state.enemies.map((e) => e.defId);
   }
 
+  /** A caixa do corpo visível do herói (hover, dica, alvo dos efeitos): medida na folha do sprite dele. */
+  areaDoHeroi(): Rect {
+    return heroiRect(this.content.characters[this.opts.character]?.spriteAnimado);
+  }
+
   areaDoInimigo(i: number): Rect {
     return enemyRect(i, this.state.enemies.length, this.state.enemies[i]?.defId, this.idsDosInimigos());
   }
@@ -517,7 +522,7 @@ export class Game {
       const k = this.allyAt(x, y);
       if (k >= 0) this.mira = k;
     }
-    this.hoverHero = inside(HERO, x, y);
+    this.hoverHero = inside(this.areaDoHeroi(), x, y);
     this.hoverEnd = inside(END_TURN, x, y);
     this.hoverEnergy = insideCircle(ENERGY_ORB, x, y);
     this.hoverRelic = relicIndexAt(this.state.relics.length, relicCombatRect, x, y);

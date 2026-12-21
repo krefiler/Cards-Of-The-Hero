@@ -2,6 +2,8 @@
 // para uma versão nova (v4...) é mudar uma linha aqui; os dados dos personagens só citam o nome (`spriteAnimado`).
 
 export interface CaminhosDoSprite {
+  /** Corpo visível do herói parado: extensão à esquerda e à direita da âncora e altura, em pixels da folha (a caixa de hover e de dica). */
+  corpoPx?: readonly [number, number, number];
   /** JSON da folha do herói (a imagem tem o mesmo nome, com .png, na mesma pasta). */
   folha: string;
   /** JSON dos efeitos visuais (corte, impacto, redemoinho, estocada). */
@@ -46,14 +48,14 @@ const PASTA_NECROMANTE = "/assets/sprites/herois/necromante/";
 const PASTA_ASSASSINO = "/assets/sprites/herois/assassino/";
 
 export const SPRITES: Record<string, CaminhosDoSprite> = {
-  elfa: { folha: "/assets/sprites/herois/elfa/elfa_288_v2.json", escalaDesenho: 1, pontosPorPixel: 2, // corpo de 255 px (o arco incluído)
+  elfa: { corpoPx: [82, 62, 242], folha: "/assets/sprites/herois/elfa/elfa_288_v2.json", escalaDesenho: 1, pontosPorPixel: 2, // corpo de 255 px (o arco incluído)
     efeitos: "/assets/sprites/herois/elfa/efeitos/288/elfa_efeitos_288.json",
     retratos: "/assets/sprites/herois/elfa/retratos/elfa_retratos.json",
     rostoCombate: "/assets/sprites/herois/elfa/retratos/elfa_rosto_expressoes_pixel_48.png" },
-  maga: { folha: "/assets/sprites/herois/maga/maga_288_v2.json", escalaDesenho: 1, efeitos: "/assets/sprites/herois/maga/efeitos/288/maga_efeitos_288.json",
+  maga: { corpoPx: [108, 102, 257], folha: "/assets/sprites/herois/maga/maga_288_v2.json", escalaDesenho: 1, efeitos: "/assets/sprites/herois/maga/efeitos/288/maga_efeitos_288.json",
     retratos: "/assets/sprites/herois/maga/retratos/maga_retratos.json",
     rostoCombate: "/assets/sprites/herois/maga/retratos/maga_rosto_expressoes_pixel_48.png" },
-  guerreiro: {
+  guerreiro: { corpoPx: [136, 106, 241], // corpo visível (esquerda, direita e altura a partir da âncora, em pixels da folha)
     folha: "/assets/sprites/herois/guerreiro/guerreiro_288_v3.json",
     escalaDesenho: 1,
     habilidadeComAura: true,
@@ -61,7 +63,7 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
     retratos: "/assets/sprites/herois/guerreiro/retratos/guerreiro_retratos.json",
     rostoCombate: "/assets/sprites/herois/guerreiro/retratos/guerreiro_rosto_expressoes_pixel_48.png",
   },
-  alquimista_errante: {
+  alquimista_errante: { corpoPx: [82, 85, 208], // corpo visível (esquerda, direita e altura a partir da âncora, em pixels da folha)
     folha: `${PASTA_ALQUIMISTA}alquimista_errante_288_v5.json`,
     escalaDesenho: 1,
     pontosPorPixel: 2.08, // corpo de 207 px (o capuz incluído)
@@ -69,7 +71,7 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
     retratos: `${PASTA_ALQUIMISTA}retratos/alquimista_errante_retratos.json`,
     rostoCombate: `${PASTA_ALQUIMISTA}retratos/alquimista_errante_rosto_expressoes_pixel_48.png`,
   },
-  bruxa_astral: {
+  bruxa_astral: { corpoPx: [112, 66, 260], // corpo visível (esquerda, direita e altura a partir da âncora, em pixels da folha)
     folha: `${PASTA_BRUXA}bruxa_astral_288_v2.json`,
     escalaDesenho: 1,
     escalaEfeitos: 0.9, // corpo de 261 px contra os 145 x 2 = 290 da folha antiga (o chapéu incluído)
@@ -78,13 +80,13 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
     rostoCombate: `${PASTA_BRUXA}retratos/bruxa_astral_rosto_expressoes_pixel_48.png`,
   },
   // Sem retratos nem rostoCombate por enquanto (os campos são opcionais e a interface usa os mesmos fallbacks de antes da arte).
-  necromante: {
+  necromante: { corpoPx: [47, 39, 142], // corpo visível (esquerda, direita e altura a partir da âncora, em pixels da folha)
     folha: `${PASTA_NECROMANTE}necromante_160_v2.json`,
     efeitos: `${PASTA_NECROMANTE}efeitos/necromante_efeitos.json`,
     retratos: `${PASTA_NECROMANTE}retratos/necromante_retratos.json`,
     rostoCombate: `${PASTA_NECROMANTE}retratos/necromante_rosto_expressoes_pixel_48.png`,
   },
-  assassino: {
+  assassino: { corpoPx: [84, 124, 202], // corpo visível (esquerda, direita e altura a partir da âncora, em pixels da folha)
     folha: `${PASTA_ASSASSINO}assassino_288_v4.json`,
     escalaDesenho: 1,
     pontosPorPixel: 2.34, // corpo de 199 px (guarda agachada) contra os 85 x 2 da folha antiga
@@ -92,7 +94,7 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
     retratos: `${PASTA_ASSASSINO}retratos/assassino_retratos.json`,
     rostoCombate: `${PASTA_ASSASSINO}retratos/assassino_rosto_expressoes_pixel_48.png`,
   },
-  guardiao_silvestre: {
+  guardiao_silvestre: { corpoPx: [130, 46, 253], // corpo visível (esquerda, direita e altura a partir da âncora, em pixels da folha)
     folha: `${PASTA_GUARDIAO}guardiao_silvestre_288_v4.json`,
     escalaDesenho: 1,
     pontosPorPixel: 2.5, // corpo de 253 px (o chapéu incluído)
@@ -100,7 +102,7 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
     retratos: `${PASTA_GUARDIAO}retratos/guardiao_silvestre_retratos.json`,
     rostoCombate: `${PASTA_GUARDIAO}retratos/guardiao_silvestre_rosto_expressoes_pixel_48.png`,
   },
-  espadachim_arcano: {
+  espadachim_arcano: { corpoPx: [120, 93, 240], // corpo visível (esquerda, direita e altura a partir da âncora, em pixels da folha)
     folha: `${PASTA_ESPADACHIM}espadachim_arcano_288_v11.json`,
     escalaDesenho: 1,
     pontosPorPixel: 2.37,

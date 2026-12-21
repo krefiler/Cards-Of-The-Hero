@@ -30,6 +30,7 @@ describe("arquivos e catálogo", () => {
       efeitos: "/assets/sprites/herois/necromante/efeitos/necromante_efeitos.json",
       retratos: "/assets/sprites/herois/necromante/retratos/necromante_retratos.json",
       rostoCombate: "/assets/sprites/herois/necromante/retratos/necromante_rosto_expressoes_pixel_48.png",
+      corpoPx: [47, 39, 142],
     });
     expect(C.characters["necromante"]!.spriteAnimado).toBe("necromante");
   });

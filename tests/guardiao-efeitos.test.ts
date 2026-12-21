@@ -30,6 +30,7 @@ describe("arquivos e catálogo", () => {
       rostoCombate: "/assets/sprites/herois/guardiao_silvestre/retratos/guardiao_silvestre_rosto_expressoes_pixel_48.png",
       escalaDesenho: 1,
       pontosPorPixel: 2.5,
+      corpoPx: [130, 46, 253],
     });
   });
 

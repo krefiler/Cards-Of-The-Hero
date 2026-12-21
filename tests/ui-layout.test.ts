@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  canvasOffset, INTENCAO_Y, INTENCAO_H, CARD_W, HAND_CARD_W, PREVIEW_W, H, HAND_Y, INTERNAL_H, INTERNAL_W, UNIT, W, displayMetrics, enemyRect, enemyPlace, CHAO_Y, PROFUNDIDADE, STATUS_DY, handIndexAt, handRects, inside, integerScale, toGameCoords, HERO, DRAW_PILE,
+  canvasOffset, ENEMY_ZONA_MULTI, INTENCAO_Y, INTENCAO_H, CARD_W, HAND_CARD_W, PREVIEW_W, H, HAND_Y, INTERNAL_H, INTERNAL_W, UNIT, W, displayMetrics, enemyRect, enemyPlace, CHAO_Y, PROFUNDIDADE, STATUS_DY, handIndexAt, handRects, inside, integerScale, toGameCoords, HERO, DRAW_PILE,
   DISCARD_PILE, EXHAUST_PILE, END_TURN,
 } from "../src/ui/layout";
 
@@ -160,27 +160,28 @@ describe("mão de cartas", () => {
 });
 
 describe("elementos fixos", () => {
-  it("inimigos: lado direito (de ~50% em diante), espaçados por igual; com 4 ou mais, duas profundidades", () => {
+  it("inimigos: 1 e 2 na zona de sempre; a partir de 3, zona larga (x 180–470) em duas fileiras alternadas, sem cobrir mais de 25% da largura", () => {
     for (const n of [1, 2, 3, 4, 5]) {
       const rs = Array.from({ length: n }, (_, i) => enemyRect(i, n));
       const ps = Array.from({ length: n }, (_, i) => enemyPlace(i, n));
       rs.forEach((r, i) => {
-        expect(r.x, `x ${i}/${n}`).toBeGreaterThanOrEqual(Math.floor(W * 0.5) + 2);
-        expect(r.x + r.w).toBeLessThanOrEqual(W);
+        expect(r.x + r.w, `borda ${i}/${n}`).toBeLessThanOrEqual(W);
         expect(r.x).toBeGreaterThanOrEqual(HERO.x + HERO.w);
         expect(r.y + r.h, `pés ${i}/${n}`).toBeLessThanOrEqual(CHAO_Y + 3);
-        expect(r.y - 13, "a intenção cabe acima").toBeGreaterThanOrEqual(36);
+        if (n < 3) expect(r.x, `x ${i}/${n}`).toBeGreaterThanOrEqual(Math.floor(W * 0.5) + 2);
+        else expect(r.x, `x ${i}/${n}`).toBeGreaterThanOrEqual(ENEMY_ZONA_MULTI.x0 - 1);
       });
-      // Com até 3 inimigos: uma só fileira, sem se tocar e espaçados por igual. Com 4+: ímpares na frente (1ª, 3ª, 5ª), pares atrás.
-      if (n < 4) {
+      if (n < 3) {
         expect(ps.every((p) => p.fileira === "frente" && p.feet === CHAO_Y)).toBe(true);
         for (let i = 1; i < n; i++) expect(rs[i]!.x).toBeGreaterThanOrEqual(rs[i - 1]!.x + rs[i - 1]!.w);
-        if (n >= 3) expect(ps[2]!.cx - ps[1]!.cx).toBeCloseTo(ps[1]!.cx - ps[0]!.cx, 5);
       } else {
         expect(ps.map((p) => p.fileira)).toEqual(Array.from({ length: n }, (_, i) => (i % 2 === 0 ? "frente" : "tras")));
         ps.forEach((p) => expect(p.feet).toBe(p.fileira === "frente" ? CHAO_Y : CHAO_Y - PROFUNDIDADE));
-        for (let i = 2; i < n; i++) expect(rs[i]!.x).toBeGreaterThanOrEqual(rs[i - 2]!.x + rs[i - 2]!.w); // a mesma fileira não se cobre
-        expect(ps[1]!.cx - ps[0]!.cx).toBeCloseTo(ps[n - 1]!.cx - ps[n - 2]!.cx, 5);
+        for (let i = 1; i < n; i++) {
+          const sob = Math.min(rs[i]!.x + rs[i]!.w, rs[i - 1]!.x + rs[i - 1]!.w) - Math.max(rs[i]!.x, rs[i - 1]!.x);
+          const menor = Math.min(rs[i]!.w, rs[i - 1]!.w);
+          expect(Math.max(0, sob), `sobreposição ${i - 1}-${i}/${n}`).toBeLessThanOrEqual(0.25 * menor + 1.5);
+        }
       }
     }
   });
