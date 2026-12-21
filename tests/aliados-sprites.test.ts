@@ -22,18 +22,19 @@ describe("catálogo dos sprites de aliados", () => {
   it("os três aliados do Necromante e os três do Guardião têm folha", () => {
     expect(Object.keys(SPRITES_ALIADOS).sort()).toEqual(["cavaleiro-ossudo", "cogumelo-aliado", "espirito-do-veu", "esqueleto", "guardiao-de-musgo", "raiz-espinhosa"]);
     for (const id of Object.keys(SPRITES_ALIADOS)) expect(C.allies[id], id).toBeDefined();
-    expect([SPRITES_ALIADOS["cogumelo-aliado"]!.altura, SPRITES_ALIADOS["guardiao-de-musgo"]!.altura, SPRITES_ALIADOS["raiz-espinhosa"]!.altura]).toEqual([56, 84, 71]);
+    expect([SPRITES_ALIADOS["cogumelo-aliado"]!.altura, SPRITES_ALIADOS["guardiao-de-musgo"]!.altura, SPRITES_ALIADOS["raiz-espinhosa"]!.altura]).toEqual([98, 151, 115]); // folhas de 288 (corpo parado, em px do sprite)
   });
 
-  it("cada folha tem quadros de 160x160, âncora 80,152, parado em loop e as animações atacar, dano e morrer", () => {
+  it("cada folha tem quadros de 160x160 (âncora 80,152) ou de 288x288 (âncora 144,273, escalaDesenho 1), parado em loop e as animações atacar, dano e morrer", () => {
     for (const [id, arte] of Object.entries(SPRITES_ALIADOS)) {
       const j = lerJson(arte.folha);
-      expect(j.frame, id).toEqual({ largura: 160, altura: 160 });
-      expect(j.ancora, id).toEqual({ x: 80, y: 152 });
+      const q = arte.escalaDesenho === 1 ? 288 : 160;
+      expect(j.frame, id).toEqual({ largura: q, altura: q });
+      expect(j.ancora, id).toEqual(q === 288 ? { x: 144, y: 273 } : { x: 80, y: 152 });
       expect(j.animacoes.parado.loop, id).toBe(true);
       for (const nome of ["atacar", "dano", "morrer"]) expect(j.animacoes[nome].loop, `${id}/${nome}`).toBe(false);
       const maior = Math.max(...Object.values(j.animacoes as Record<string, { quadros: number[] }>).flatMap((a) => a.quadros));
-      expect(larguraPng(arte.folha), id).toBeGreaterThanOrEqual((maior + 1) * 160);
+      expect(larguraPng(arte.folha), id).toBeGreaterThanOrEqual((maior + 1) * q);
     }
   });
 });

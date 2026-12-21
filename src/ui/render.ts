@@ -229,6 +229,8 @@ export const ORIGEM_DO_EFEITO_PX: Readonly<Record<string, { x: number; y: number
   assassino: { x: 46, y: -71 },
   // Elfa: a ponta da flecha no arco todo puxado (quadro 4 do atacar): ≈ 81 px à frente e 177 acima dos pés, na folha de 288.
   elfa: { x: 41, y: -89, quadro: 4 },
+  // Guardião: a ponta do cajado no quadro 4 do atacar (≈ 91 px à frente e 173 acima dos pés, na folha de 288).
+  guardiao_silvestre: { x: 36, y: -69, quadro: 4 },
   alquimista_errante: { x: 32, y: -76 }, // a mão estendida no quadro de lançamento (≈ 67 px à frente e 158 acima dos pés, na folha de 288)
   // Bruxa (288, pontos a 1,8): o orbe na mão estendida no quadro 4 de "atacar" (sheet 16: centro em 231,80); daí sai o projétil estelar.
   bruxa_astral: { x: 48, y: -107, quadro: 4 },
@@ -344,8 +346,8 @@ interface Fantasma { ally: ViewAlly; index: number; total: number; t0: number; a
 
 /** Altura (em pixels da arte) do desenho de cada herói parado, sem o espaço vazio do quadro: base para a mesma altura na tela. */
 const ALTURA_VISIVEL_HEROI: Record<string, number> = {
-  alquimista_errante: 207, assassino: 199, bruxa_astral: 261, elfa: 255, espadachim_arcano: 236,
-  guardiao_silvestre: 101, guerreiro: 236, maga: 257, necromante: 142,
+  alquimista_errante: 207, guardiao_silvestre: 253, assassino: 199, bruxa_astral: 261, elfa: 255, espadachim_arcano: 236,
+   guerreiro: 236, maga: 257, necromante: 142,
 };
 /** Quanto o inimigo sublimado leva para evaporar (ms): o tempo do efeito "sublimar" do Alquimista (8 quadros a 12 fps). */
 const SUBLIMAR_MS = 650;
@@ -746,8 +748,8 @@ export class Renderer {
    * número INTEIRO de pixels físicos por pixel da arte (arredonda para baixo a partir de `ESCALA_BASE`, conforme a resolução); a fileira
    * de trás usa ~90% disso, também inteiro (se arredondar para baixo cortaria mais de 30%, como com 2 ou 3 pixels, fica igual à da frente).
    */
-  pxDeTelaPorPixelDaArte(fileira: "frente" | "tras" = "frente"): number {
-    const frente = Math.max(1, Math.floor(ESCALA_BASE * this.scale + 1e-6));
+  pxDeTelaPorPixelDaArte(fileira: "frente" | "tras" = "frente", base = ESCALA_BASE): number {
+    const frente = Math.max(1, Math.floor(base * this.scale + 1e-6));
     if (fileira === "frente") return frente;
     const tras = Math.floor(0.9 * frente + 1e-6);
     return tras >= 0.7 * frente - 1e-9 && tras >= 1 ? tras : frente;
@@ -755,6 +757,16 @@ export class Renderer {
 
   escalaArte(fileira: "frente" | "tras" = "frente"): number {
     return this.pxDeTelaPorPixelDaArte(fileira) / this.scale;
+  }
+
+  /** Pixels internos por pixel da folha do aliado `defId`: a escala da arte, ou a `escalaDesenho` do catálogo (folhas de 288, a 1 px por pixel). */
+  private escalaDoAliado(defId: string, fileira: "frente" | "tras"): number {
+    return this.pxDeTelaPorPixelDaArte(fileira, SPRITES_ALIADOS[defId]?.escalaDesenho ?? ESCALA_BASE) / this.scale;
+  }
+
+  /** Escala de uma biblioteca de efeitos desenhada junto a um aliado: nas bibliotecas 288, a do herói vezes o campo; nas antigas, a `esc` do aliado. */
+  private escalaDosEfeitosNoLugar(lugar: AllyPlace, esc: number): number {
+    return this.bib?.escalaPropria ? this.escalaDoHeroi() * this.campoDe(lugar) : esc;
   }
 
   private nInimigos(): number { return this.game.state.enemies.length; }
@@ -985,7 +997,7 @@ export class Renderer {
       // Largura e altura do aliado em pixels de tela: o sprite (pixels da arte) ou a forma simples (os aliados sem arte).
       let largura: number, altura: number;
       if (arte) {
-        const px = this.pxDeTelaPorPixelDaArte(p.fileira) * fatorDoAliado(alvo.stage, alvo.noGrowth) * this.campoDe(p); // no tamanho do estágio dele e do campo
+        const px = this.pxDeTelaPorPixelDaArte(p.fileira, arte.escalaDesenho) * fatorDoAliado(alvo.stage, alvo.noGrowth) * this.campoDe(p); // no tamanho do estágio dele e do campo
         largura = arte.largura * px;
         altura = arte.altura * px;
       } else {
@@ -994,7 +1006,13 @@ export class Renderer {
         altura = 22 * fk * UNIT * this.scale;
       }
       const meioDoCorpo = p.feet - altura / this.scale / UNIT / 2;
-      if (camadas) {
+      if (bib.escalaPropria) { // 288: o quadro inteiro ancora nos pés do aliado, a 1 px por pixel (vezes o campo)
+        const escala = this.escalaDoHeroi() * this.campoDe(p);
+        if (camadas) {
+          bib.tocarEfeito(camadas.atras, p.cx, p.feet, { escala, atrasDe: uid });
+          if (camadas.frente) bib.tocarEfeito(camadas.frente, p.cx, p.feet, { escala, frenteDe: uid });
+        } else bib.tocarEfeito(nome, p.cx, p.feet, { escala });
+      } else if (camadas) {
         const escala = this.escalaDoEfeito(ANEL_LARGURA * largura, TAMANHO_VISIVEL_POR_EFEITO[camadas.atras]!.w);
         bib.tocarEfeito(camadas.atras, p.cx, p.feet, { escala, atrasDe: uid });
         if (camadas.frente) bib.tocarEfeito(camadas.frente, p.cx, p.feet, { escala, frenteDe: uid });
@@ -2002,13 +2020,13 @@ export class Renderer {
 
   private aliadoComArte(a: ViewAlly, lugar: AllyPlace, now: number, visado: number, comDica: boolean, indice: number, anim: SpriteAnimado, altura: number, fator = 1): void {
     const { ctx } = this;
-    const esc = this.escalaArte(lugar.fileira) * fator * this.campoDe(lugar);
+    const esc = this.escalaDoAliado(a.defId, lugar.fileira) * fator * this.campoDe(lugar);
     const h = (altura * esc) / UNIT; // altura do corpo, em unidades
     const larg = Math.round(h * 0.5);
     this.sombraOval(lugar.cx, lugar.feet, larg * 1.3, lugar.fileira);
     const golpe = this.impactos.get(`a${a.uid}`);
     if (a.stage >= 3 && !a.noGrowth) this.brilhoDoAdulto(lugar.cx, lugar.feet, h, larg, now);
-    this.bib?.desenhar(ctx, esc, UNIT, "frente", { livre: true, pixelFisico: this.scale, atrasDe: a.uid }); // os ossos que se erguem ficam atrás dele
+    this.bib?.desenhar(ctx, this.escalaDosEfeitosNoLugar(lugar, esc), UNIT, "frente", { livre: true, pixelFisico: this.scale, atrasDe: a.uid }); // os ossos que se erguem ficam atrás dele
     const escuro = lugar.fileira === "tras" && "filter" in ctx;
     if (comDica && indice >= 0 && this.game.mirando && this.game.miraEmAliados) {
       ctx.filter = "none";
@@ -2017,7 +2035,7 @@ export class Renderer {
     if (escuro) ctx.filter = "brightness(0.85)";
     anim.desenhar(ctx, lugar.cx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, flash: comDica && !!golpe && emFlash(now - golpe.t0, golpe.peso) });
     if (escuro) ctx.filter = "none";
-    this.bib?.desenhar(ctx, esc, UNIT, "frente", { livre: true, pixelFisico: this.scale, frenteDe: a.uid }); // a camada da frente da invocação
+    this.bib?.desenhar(ctx, this.escalaDosEfeitosNoLugar(lugar, esc), UNIT, "frente", { livre: true, pixelFisico: this.scale, frenteDe: a.uid }); // a camada da frente da invocação
     if (!comDica) return;
     this.sobre.push(() => this.barraDoAliado(a, lugar, visado, fator));
     if (visado > 0) text(ctx, `!${visado > 1 ? visado : ""}`, lugar.cx, lugar.feet - h - 10, { bold: true, align: "center", color: C.coral });

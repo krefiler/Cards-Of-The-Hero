@@ -93,9 +93,10 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
     rostoCombate: `${PASTA_ASSASSINO}retratos/assassino_rosto_expressoes_pixel_48.png`,
   },
   guardiao_silvestre: {
-    folha: `${PASTA_GUARDIAO}guardiao_silvestre_160_v3_80.json`,
-    escalaEfeitos: 0.8,
-    efeitos: `${PASTA_GUARDIAO}efeitos/guardiao_efeitos.json`,
+    folha: `${PASTA_GUARDIAO}guardiao_silvestre_288_v4.json`,
+    escalaDesenho: 1,
+    pontosPorPixel: 2.5, // corpo de 253 px (o chapéu incluído)
+    efeitos: `${PASTA_GUARDIAO}efeitos/288/guardiao_efeitos_288.json`,
     retratos: `${PASTA_GUARDIAO}retratos/guardiao_silvestre_retratos.json`,
     rostoCombate: `${PASTA_GUARDIAO}retratos/guardiao_silvestre_rosto_expressoes_pixel_48.png`,
   },
@@ -115,6 +116,8 @@ export interface SpriteDeAliado {
   altura: number;
   /** Largura visível do corpo parado (pixels do sprite): serve para dimensionar os efeitos que cercam o aliado. */
   largura: number;
+  /** Pixels internos por pixel da folha, quando ela é de 288 (1 = a 1 px por pixel); sem isso, a escala da arte (as folhas de 160). */
+  escalaDesenho?: number;
 }
 
 const PASTA_ALIADOS = "/assets/sprites/aliados/";
@@ -125,9 +128,10 @@ export const SPRITES_ALIADOS: Record<string, SpriteDeAliado> = {
   "cavaleiro-ossudo": { folha: `${PASTA_ALIADOS}cavaleiro_ossudo/aliado_cavaleiro_ossudo_160_v1.json`, altura: 114, largura: 69 },
   "espirito-do-veu": { folha: `${PASTA_ALIADOS}espirito_do_veu/aliado_espirito_do_veu_160_v1.json`, altura: 104, largura: 53 },
   // Aliados do Guardião (altura e largura do corpo parado, em pixels do sprite).
-  "cogumelo-aliado": { folha: `${PASTA_ALIADOS}cogumelo_aliado/aliado_cogumelo_aliado_160_v2.json`, altura: 56, largura: 62 },
-  "guardiao-de-musgo": { folha: `${PASTA_ALIADOS}guardiao_de_musgo/aliado_guardiao_de_musgo_160_v2.json`, altura: 84, largura: 63 },
-  "raiz-espinhosa": { folha: `${PASTA_ALIADOS}raiz_espinhosa/aliado_raiz_espinhosa_160_v2.json`, altura: 71, largura: 101 },
+  // Folhas de 288 (1 px por pixel): altura e largura do corpo parado em pixels do sprite.
+  "cogumelo-aliado": { folha: `${PASTA_ALIADOS}cogumelo_aliado/aliado_cogumelo_aliado_288_v3.json`, altura: 98, largura: 109, escalaDesenho: 1 },
+  "guardiao-de-musgo": { folha: `${PASTA_ALIADOS}guardiao_de_musgo/aliado_guardiao_de_musgo_288_v3.json`, altura: 151, largura: 118, escalaDesenho: 1 },
+  "raiz-espinhosa": { folha: `${PASTA_ALIADOS}raiz_espinhosa/aliado_raiz_espinhosa_288_v3.json`, altura: 115, largura: 180, escalaDesenho: 1 },
 };
 
 /**

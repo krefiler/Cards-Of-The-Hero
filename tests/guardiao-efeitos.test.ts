@@ -24,18 +24,20 @@ beforeEach(() => { limparCacheDeEfeitos(); limparCacheDeSprites(); });
 describe("arquivos e catálogo", () => {
   it("o catálogo aponta a folha, os efeitos e os retratos do Guardião", () => {
     expect(SPRITES["guardiao_silvestre"]).toEqual({
-      folha: "/assets/sprites/herois/guardiao_silvestre/guardiao_silvestre_160_v3_80.json",
-      efeitos: "/assets/sprites/herois/guardiao_silvestre/efeitos/guardiao_efeitos.json",
+      folha: "/assets/sprites/herois/guardiao_silvestre/guardiao_silvestre_288_v4.json",
+      efeitos: "/assets/sprites/herois/guardiao_silvestre/efeitos/288/guardiao_efeitos_288.json",
       retratos: "/assets/sprites/herois/guardiao_silvestre/retratos/guardiao_silvestre_retratos.json",
       rostoCombate: "/assets/sprites/herois/guardiao_silvestre/retratos/guardiao_silvestre_rosto_expressoes_pixel_48.png",
-      escalaEfeitos: 0.8,
+      escalaDesenho: 1,
+      pontosPorPixel: 2.5,
     });
   });
 
   it("as onze folhas existem com os quadros que o JSON declara", () => {
-    const j = lerJson("efeitos/guardiao_efeitos.json");
+    const j = lerJson("efeitos/288/guardiao_efeitos_288.json");
+    expect(j.frame).toBeUndefined(); // padrão 288: cada efeito traz o seu quadro
     expect(Object.keys(j.efeitos).sort()).toEqual(["aura_atras", "aura_frente", "brotar", "brotar_atras", "brotar_frente", "cura", "escudo_folha", "esporos", "impacto_folhas", "lancas_raiz", "rajada_folhas"]);
-    for (const e of Object.values(j.efeitos) as { arquivo: string; quadros: number[] }[]) expect(pngW(`efeitos/${e.arquivo}`)).toBe(e.quadros.length * 192);
+    for (const e of Object.values(j.efeitos) as { arquivo: string; quadros: number[]; frame: { largura: number } }[]) expect(pngW(`efeitos/288/${e.arquivo}`)).toBe(e.quadros.length * e.frame.largura);
   });
 
   it("cada carta tem o efeito pedido", () => {
@@ -62,13 +64,13 @@ async function combate() {
   g.state.enemies.forEach((e) => { e.hp = e.maxHp = 999; });
   g.view.enemies.forEach((e) => { e.hp = 999; });
   const sprite: DepsDeCarregamento = {
-    json: async () => lerJson("guardiao_silvestre_160_v3_80.json"),
-    imagem: async () => ({ width: 60 * 160, height: 160 } as unknown as Fonte),
+    json: async () => lerJson("guardiao_silvestre_288_v4.json"),
+    imagem: async () => ({ width: 54 * 288, height: 288 } as unknown as Fonte),
     criarCanvas: (w, h) => ({ width: w, height: h, getContext: () => fakeCtx() }) as never,
   };
   const fx: DepsDeCarregamento = {
-    json: async () => lerJson("efeitos/guardiao_efeitos.json"),
-    imagem: async () => ({ width: 10 * 192, height: 192 } as unknown as Fonte),
+    json: async () => lerJson("efeitos/288/guardiao_efeitos_288.json"),
+    imagem: async () => ({ width: 10 * 288, height: 288 } as unknown as Fonte),
   };
   const renderer = new Renderer(fakeCtx(), app, 1, (u) => carregarSprite(u, sprite), (u) => carregarEfeitos(u, fx));
   const frames = (n: number, ms = 16) => { for (let i = 0; i < n; i++) { app.update(ms); renderer.frame(); } };
@@ -136,8 +138,7 @@ describe("efeitos do Guardião no combate", () => {
     expect(c.ate(() => c.efeitos().includes("escudo_folha"))).toBe(true);
     expect(c.r.heroAnim!.nome).toBe("defesa");
     const e = c.r.bib!.ativos.find((x) => x.nome === "escudo_folha")!;
-    const p = ESCUDO_PX_POR_EFEITO["escudo_folha"]!;
-    expect([e.x, e.y]).toEqual([HERO_CX + (p.x * ESCALA_SPRITE) / 2, CHAO_Y + (p.y * ESCALA_SPRITE) / 2]);
+    expect([e.x, e.y]).toEqual([HERO_CX, CHAO_Y]); // padrão 288: o quadro ancora nos pés, como o herói
   });
 
   it("cura: no herói quando ele é curado (Ciclo Natural) e no aliado curado", async () => {

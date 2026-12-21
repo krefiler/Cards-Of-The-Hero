@@ -62,8 +62,8 @@ describe("layout dos aliados", () => {
     expect(Math.max(...Array.from({ length: 8 }, (_, i) => { const r = allyRect(i, 8); return r.x + r.w; }))).toBeGreaterThan(Math.ceil(W * 0.45));
   });
 
-  it("de 5 em diante: duas fileiras alternadas, a de trás 13 unidades acima e deslocada meio passo; escala 1,0 (até 4), 0,85 (5-6) e 0,75 (7-8)", () => {
-    expect([1, 4, 5, 6, 7, 8].map(fatorDoCampo)).toEqual([1, 1, 0.85, 0.85, 0.75, 0.75]);
+  it("de 5 em diante: duas fileiras alternadas, a de trás 13 unidades acima e deslocada meio passo; escala 1,0 (até 4), 0,75 (5-6) e 0,62 (7-8)", () => {
+    expect([1, 4, 5, 6, 7, 8].map(fatorDoCampo)).toEqual([1, 1, 0.75, 0.75, 0.62, 0.62]);
     for (const n of [5, 6, 7, 8]) {
       const ps = Array.from({ length: n }, (_, i) => allyPlace(i, n));
       expect(ps.map((p) => p.fileira)).toEqual(ps.map((_, i) => (i % 2 === 0 ? "frente" : "tras")));
@@ -171,7 +171,7 @@ describe("desenho", () => {
   it("crescimento visual: 100%, 110%, 120% e 120% de Adulto; os aliados que não crescem ficam em 100%", () => {
     expect([0, 1, 2, 3].map((e) => fatorDoAliado(e))).toEqual([1, 1.1, 1.2, 1.2]);
     expect(fatorDoAliado(3, true)).toBe(1);
-    expect(alturaDoAliado("guardiao-de-musgo", 1.2)).toBeCloseTo(84 * 1.2);
+    expect(alturaDoAliado("guardiao-de-musgo", 1.2)).toBeCloseTo(151 * 0.5 * 1.2); // folha de 288 a 1 px por pixel: metade dos pixels da arte de 160 (a 2x)
     expect(alturaDoAliado("esqueleto", 1.2)).toBeCloseTo(98.4); // (o fator vale para quem a gente passa; o Necromante manda 1)
   });
 

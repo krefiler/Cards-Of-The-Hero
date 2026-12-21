@@ -168,10 +168,10 @@ export const ALLY_PASSO_MAX = 40;
 /** A partir de quantos aliados o campo passa para duas fileiras (a de trás deslocada meio passo) e a escala encolhe. */
 export const ALLY_CAMPO_NORMAL = 5;
 /** Com 5 ou mais aliados a zona vai até 58% da largura da tela, deixando ao menos 120 px (60 unidades) livres antes do inimigo mais à esquerda. */
-export const ALLY_ZONA_PCT = 0.58;
-export const ALLY_FOLGA_INIMIGO = 60;
-/** Escala do sprite (e dos efeitos presos a ele) por quantidade de aliados: até 4 = 1,0; 5-6 = 0,85; 7 ou mais = 0,75. */
-export const fatorDoCampo = (total: number): number => (total >= 7 ? 0.75 : total >= ALLY_CAMPO_NORMAL ? 0.85 : 1);
+export const ALLY_ZONA_PCT = 0.62;
+export const ALLY_FOLGA_INIMIGO = 44;
+/** Escala do sprite (e dos efeitos presos a ele) por quantidade de aliados: até 4 = 1,0; 5-6 = 0,75; 7 ou mais = 0,62 (os aliados de 288 são largos: com 0,85/0,75 se sobrepunham demais). */
+export const fatorDoCampo = (total: number): number => (total >= 7 ? 0.62 : total >= ALLY_CAMPO_NORMAL ? 0.75 : 1);
 
 /** Tamanho do aliado do Guardião por estágio de crescimento (0 a 3; o Adulto, estágio 3, mantém os 120%). Os aliados que não crescem ficam em 100%. */
 export const FATOR_DE_CRESCIMENTO = [1, 1.1, 1.2, 1.2] as const;
@@ -179,8 +179,9 @@ export const fatorDoAliado = (stage: number, noGrowth?: boolean): number => (noG
 
 /** Altura do corpo (pixels da arte) do aliado `defId`: a do sprite (vezes o `fator` de crescimento), ou a da forma simples. */
 export const alturaDoAliado = (defId: string | undefined, fator = 1): number => {
-  const arte = defId !== undefined ? SPRITES_ALIADOS[defId]?.altura : undefined;
-  return arte !== undefined ? arte * fator : ALLY_ALTURA_FORMA;
+  const sprite = defId !== undefined ? SPRITES_ALIADOS[defId] : undefined;
+  // Em pixels da arte de 160 (a 2x): a folha de 288 a 1 px por pixel vale metade de pixels dela.
+  return sprite !== undefined ? sprite.altura * ((sprite.escalaDesenho ?? ESCALA_BASE) / ESCALA_BASE) * fator : ALLY_ALTURA_FORMA;
 };
 
 export type AllyPlace = Lugar;
