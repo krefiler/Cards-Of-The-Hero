@@ -386,7 +386,11 @@ export class BibliotecaDeEfeitos {
       const { largura, altura } = this.frameDe(e.nome);
       if (e.voo && e.ate) { this.desenharProjetil(ctx, e, k, snap, pixelsPorUnidade * fis); continue; }
       ctx.save();
-      ctx.imageSmoothingEnabled = false;
+      // Nítido (vizinho mais próximo) quando cada pixel do efeito cai em pixels de tela inteiros (a escala 1 continua 1:1); numa escala fracionária
+      // (o efeito escalado pelo corpo de quem recebe), suavizado, sem pixels tortos.
+      const emTela = k * pixelsPorUnidade * fis;
+      ctx.imageSmoothingEnabled = Math.abs(emTela - Math.round(emTela)) > 0.02;
+      if (ctx.imageSmoothingEnabled) ctx.imageSmoothingQuality = "high";
       ctx.globalCompositeOperation = "lighter";
       // Um efeito que viaja anda do ponto de partida ao de chegada na duração de uma volta (sempre em pixel inteiro).
       const andou = e.ate ? Math.min(1, e.tempo / this.duracaoMs(e.nome)) : 0;

@@ -49,6 +49,7 @@ import {
 import { bandaNoCorpo, passadaDoReflexo, type Banda } from "../render/reflexo";
 import { particulasDeStatus, type Elemento, type Rajada } from "../render/particulas";
 import { DISPERSAO_MS, PASTA_DOS_FLOCOS, configDoGelo, flocosDoGelo, type FlocoDesenhado } from "../render/gelo";
+import { escalaComOCorpo, fatorDoCorpo } from "../render/escala-corpo";
 import { ruido as ruidoDoMapa } from "../render/gelo";
 import { AFASTAMENTO_DO_PROP, MEIA_ESTRADA, pedrasDaTrilha, pegadasDaTrilha, pontoDaCurva, propsDoMapa, variacoesDeCombate, type Caixa, type Pedra, type Pegada, type Ponto as PontoDoMapa, type Prop } from "../render/mapa-ato";
 import { MARCO, definirMapaNovo, nodeCenterMundo, nodeTrilha, xDoAndar, TESOURO_MEDIDAS, aplicarLayoutDoEvento, restaurarLayoutDoEvento, aplicarLayoutDoTesouro, EVENT_COLUNA } from "./layout";
@@ -1293,10 +1294,11 @@ export class Renderer {
       const meioDoCorpo = p.feet - altura / this.scale / UNIT / 2;
       if (bib.escalaPropria) { // 288: o quadro inteiro ancora nos pés do aliado, a 1 px por pixel (vezes o campo)
         const escala = this.escalaDoHeroi() * this.campoDe(p);
+        const fator = fatorDoCorpo(altura / this.scale, escala); // pelo corpo DESTE aliado
         if (camadas) {
-          bib.tocarEfeito(camadas.atras, p.cx, p.feet, { escala, atrasDe: uid });
-          if (camadas.frente) bib.tocarEfeito(camadas.frente, p.cx, p.feet, { escala, frenteDe: uid });
-        } else bib.tocarEfeito(nome, p.cx, p.feet, { escala });
+          bib.tocarEfeito(camadas.atras, p.cx, p.feet, { escala, fator, atrasDe: uid });
+          if (camadas.frente) bib.tocarEfeito(camadas.frente, p.cx, p.feet, { escala, fator, frenteDe: uid });
+        } else bib.tocarEfeito(nome, p.cx, p.feet, { escala, fator });
       } else if (camadas) {
         const escala = this.escalaDoEfeito(ANEL_LARGURA * largura, TAMANHO_VISIVEL_POR_EFEITO[camadas.atras]!.w);
         bib.tocarEfeito(camadas.atras, p.cx, p.feet, { escala, atrasDe: uid });
@@ -1321,10 +1323,20 @@ export class Renderer {
     return nomes.includes("erguer_ossos") ? { atras: "erguer_ossos", frente: null } : null;
   }
 
+  /**
+   * O fator dos efeitos 288 que acontecem NO personagem: altura do corpo de quem recebe (a caixa `r` do corpo visível, em unidades) pela escala com que a
+   * biblioteca é desenhada, ÷ 240, entre 0,5 e 1,45. Projéteis, cortes em voo e os cristais do Congelado (que têm 3 tamanhos) ficam de fora.
+   * Bibliotecas que não são 288 (as antigas escalam por outros meios) não mudam.
+   */
+  private fatorNoAlvo(bib: BibliotecaDeEfeitos | null, nome: string, r: Rect, escalaDaBib = this.escalaDosEfeitos()): { fator?: number } {
+    if (!bib?.escalaPropria || !escalaComOCorpo(nome)) return {};
+    return { fator: fatorDoCorpo(r.h * UNIT, escalaDaBib) };
+  }
+
   /** Escala por alvo do impacto (só os que têm tamanho visível conhecido): do tamanho da caixa do inimigo. */
-  private opcoesDoImpacto(nome: string, alvo: Rect): { escala?: number } {
+  private opcoesDoImpacto(nome: string, alvo: Rect): { escala?: number; fator?: number } {
     const visivel = TAMANHO_VISIVEL_POR_EFEITO[nome];
-    if (this.bib?.escalaPropria) return {}; // 288: o impacto já vem do tamanho certo, a 1 px por pixel
+    if (this.bib?.escalaPropria) return this.fatorNoAlvo(this.bib, nome, alvo); // 288: 1 px por pixel, vezes o fator do corpo de quem recebe
     return visivel ? { escala: this.escalaDoEfeito(alvo.w * UNIT * this.scale, visivel.w) } : {};
   }
 
@@ -1443,13 +1455,13 @@ export class Renderer {
         if (!marcado || this.marcas.has(en.uid)) return;
         const r = this.game.areaDoInimigo(i);
         const escala = bib.escalaPropria ? undefined : this.escalaDoEfeito(r.h * UNIT * this.scale * 0.8, TAMANHO_VISIVEL_POR_EFEITO["marca"]!.h);
-        this.marcas.set(en.uid, bib.tocarEfeito("marca", r.x + r.w / 2, r.y + r.h / 2, { ...(escala !== undefined ? { escala } : {}), duracaoMs: 600_000 }));
+        this.marcas.set(en.uid, bib.tocarEfeito("marca", r.x + r.w / 2, r.y + r.h / 2, { ...(escala !== undefined ? { escala } : this.fatorNoAlvo(bib, "marca", r)), duracaoMs: 600_000 }));
       });
     }
     if (bib.nomes.includes("mira")) {
       const tem = this.game.view.player.hp > 0 && (this.game.view.player.statuses["mira"] ?? 0) > 0;
       if (this.miraAtiva && (!tem || this.miraAtiva.terminou)) { this.miraAtiva.parar(); this.miraAtiva = null; }
-      if (tem && !this.miraAtiva) { const { corpo, chao } = this.pontosDoHeroi(); const p = bib.escalaPropria ? chao : corpo; this.miraAtiva = bib.tocarEfeito("mira", p.x, p.y, { duracaoMs: 600_000 }); } // 288: o quadro ancora nos pés
+      if (tem && !this.miraAtiva) { const { corpo, chao } = this.pontosDoHeroi(); const p = bib.escalaPropria ? chao : corpo; this.miraAtiva = this.tocarNoHeroi("mira", p.x, p.y, { duracaoMs: 600_000 }); } // 288: o quadro ancora nos pés
     }
   }
 
@@ -1469,7 +1481,8 @@ export class Renderer {
       const r = this.game.areaDoInimigo(i);
       const ponto = this.pontoDoEfeito(this.bib, nome, r);
       // Efeito em loop (a singularidade) precisa de uma duração, senão giraria até o fim do combate.
-      this.bib.tocarEfeito(nome, ponto.x, ponto.y, this.bib.def(nome).loop ? { duracaoMs: DURACAO_LOOP_MS } : EFEITOS_NA_ESCALA_DO_ALVO.has(nome) ? this.opcoesDoImpacto(nome, r) : {});
+      const noCorpo = this.fatorNoAlvo(this.bib, nome, r);
+      this.bib.tocarEfeito(nome, ponto.x, ponto.y, this.bib.def(nome).loop ? { duracaoMs: DURACAO_LOOP_MS, ...noCorpo } : EFEITOS_NA_ESCALA_DO_ALVO.has(nome) ? this.opcoesDoImpacto(nome, r) : noCorpo);
     }
   }
 
@@ -1612,7 +1625,11 @@ export class Renderer {
 
   /** Toca um efeito preso ao corpo do herói, no tamanho certo para a folha dele. */
   private tocarNoHeroi(nome: string, x: number, y: number, opcoes: Parameters<BibliotecaDeEfeitos["tocarEfeito"]>[3] = {}): EfeitoAtivo {
-    return this.bib!.tocarEfeito(nome, x, y, { ...opcoes, fator: this.fatorDoHeroi() });
+    const bib = this.bib!;
+    const corpo = this.fatorNoAlvo(bib, nome, this.game.areaDoHeroi());
+    // A Maga: ressonância, barreira e auras centradas no corpo visível (não no centro do quadro).
+    const dx = bib.escalaPropria && escalaComOCorpo(nome) && this.app.run.character === "mago" ? this.game.areaDoHeroi().x + this.game.areaDoHeroi().w / 2 - (HERO.x + HERO.w / 2) : 0;
+    return bib.tocarEfeito(nome, x + dx, y, { ...opcoes, fator: corpo.fator ?? this.fatorDoHeroi() });
   }
 
   /** Efeito sobre o meio do corpo do herói (reforços e cartas de tempo): o que a carta pede, ou a aura (ou o que a biblioteca tem de parecido). */
@@ -1813,7 +1830,7 @@ export class Renderer {
     const nome = `impacto_${tipo}${forte ? "_forte" : ""}`;
     if (!bib.nomes.includes(nome)) return;
     const r = this.rectDoAlvo(alvo);
-    bib.tocarEfeito(nome, r.x + r.w / 2, r.y + r.h / 2);
+    bib.tocarEfeito(nome, r.x + r.w / 2, r.y + r.h / 2, this.fatorNoAlvo(bib, nome, r, this.pxDeTelaPorPixelDaArte("frente", 1) / this.scale)); // no tamanho de quem apanha
   }
 
   /** Faísca de impacto padrão no centro do alvo. */
@@ -1853,7 +1870,7 @@ export class Renderer {
     const g = this.game;
     const heroi = chave === "p";
     const r = heroi ? this.game.areaDoHeroi() : chave.startsWith("a") ? this.rectDoAlvo({ ally: Number(chave.slice(1)) }) : this.game.areaDoInimigo(Number(chave.slice(1)));
-    if (this.bib?.nomes.includes("impacto")) { const pt = this.pontoDoEfeito(this.bib, "impacto", r, heroi); this.bib.tocarEfeito("impacto", pt.x, pt.y, { espelhar: heroi }); } // (a Bruxa não tem impacto: ficam o flash e o tremor)
+    if (this.bib?.nomes.includes("impacto")) { const pt = this.pontoDoEfeito(this.bib, "impacto", r, heroi); this.bib.tocarEfeito("impacto", pt.x, pt.y, { espelhar: heroi, ...this.fatorNoAlvo(this.bib, "impacto", r) }); } // (a Bruxa não tem impacto: ficam o flash e o tremor)
     this.impactos.set(chave, { t0: g.time, dir: heroi || chave.startsWith("a") ? -1 : 1, peso });
     const par = IMPACTO_POR_PESO[peso];
     if (heroi && this.heroAnim) this.flashAte = g.time + par.flashMs;
