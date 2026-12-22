@@ -122,7 +122,7 @@ export function ajustarDescricao(medir: (t: string, px: number) => number, texto
   for (let px = base; px >= TAMANHO_MINIMO_DA_DESCRICAO; px--) {
     const passo = Math.max(px - 1, Math.round(passoBase * px / base));
     const linhas = wrapLines((t) => medir(t.replace(/[\u0001\u0002]/g, ""), px), texto, larg, 99);
-    const partida = linhas.join(" ").replace(/\s+/g, " ").trim() !== texto.replace(/[\u0001\u0002]/g, "").replace(/\s+/g, " ").trim(); // palavra partida com hífen = não coube
+    const partida = linhas.join(" ").replace(/[\u0001\u0002]/g, "").replace(/\s+/g, " ").trim() !== texto.replace(/[\u0001\u0002]/g, "").replace(/\s+/g, " ").trim(); // palavra partida com hífen = não coube
     r = { px, passo, linhas, cabe: !partida && (linhas.length - 1) * passo + px <= altura };
     if (r.cabe) break;
   }

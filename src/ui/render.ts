@@ -595,8 +595,29 @@ export class Renderer {
     }
   }
 
+  /** As caixinhas pequenas das palavras-chave ao lado da carta erguida da mão: à direita dela (ou à esquerda se não houver espaço), sem subir sobre os inimigos. */
+  private caixinhasDaMao(rect: Rect, termos: ReturnType<typeof termosDaCarta>): void {
+    const { ctx } = this;
+    if (termos.length === 0) return;
+    const alvo = previewRect(rect); // a carta erguida
+    const BOX_W = 84;
+    const direita = alvo.x + alvo.w + 3 + BOX_W <= END_TURN.x - 2;
+    const x = direita ? alvo.x + alvo.w + 3 : alvo.x - 3 - BOX_W;
+    let y = alvo.y;
+    const medir = measurer(ctx, 8, false, 7);
+    for (const t of termos) {
+      const linhas = wrapLines(medir, t.desc, BOX_W - 12, 99);
+      const h = 18 + linhas.length * 7.5;
+      if (y + h > H - 2) break;
+      this.painelPequeno({ x, y, w: BOX_W, h }, "");
+      text(ctx, t.nome, x + 6, y + 5, { size: 8, px: 8.5, bold: true, color: C.gold });
+      linhas.forEach((l, i) => text(ctx, l, x + 6, y + 15 + i * 7.5, { size: 8, px: 7, color: C.snow }));
+      y += h + 2;
+    }
+  }
+
   /**
-   * A prévia da carta sob o mouse (ou sob o dedo parado): a carta ampliada em 2x inteiro (cada pixel da arte vira 2 pixels internos, sem
+   * A prévia fora do combate (na mão só as caixinhas): a carta ampliada em 2x inteiro (cada pixel da arte vira 2 pixels internos, sem
    * borrar), com o texto completo, e ao lado as caixinhas que explicam as palavras-chave dela (Brasa, Gelado, Sublimação, Exaurir...).
    */
   private previaDaCarta(): void {
@@ -604,21 +625,19 @@ export class Renderer {
     if (app.screen === "shop" && !app.removing && app.mode === null) { this.previaDaLoja(); return; }
     const sel = app.cartaSobOMouse();
     if (!sel) return;
-    const ESC = 2, pw = CARD_COMBATE_W * ESC, ph = CARD_COMBATE_H * ESC, BOX_W = 100, GAP = 4;
-    const termos = termosDaCarta(sel.def, sel.texto);
-    const grupoW = pw + (termos.length > 0 ? GAP + BOX_W : 0);
     const emCombate = app.screen === "combat";
+    const termos = termosDaCarta(sel.def, sel.texto);
+    if (emCombate) { this.caixinhasDaMao(sel.rect, termos); return; } // na mão: só a carta erguida (como antes) e as caixinhas pequenas ao lado
+    const ESC = 2, pw = CARD_COMBATE_W * ESC, ph = CARD_COMBATE_H * ESC, BOX_W = 100, GAP = 4;
+    const grupoW = pw + (termos.length > 0 ? GAP + BOX_W : 0);
     const cx = sel.rect.x + sel.rect.w / 2;
-    let x0: number, y0: number;
-    if (emCombate) { x0 = Math.max(6, Math.min(cx - pw / 2, W - 6 - grupoW)); y0 = Math.max(4, sel.rect.y - ph - 8); }
-    else { x0 = cx < W / 2 ? W - 6 - grupoW : 6; y0 = Math.round((H - ph) / 2); }
+    const x0 = cx < W / 2 ? W - 6 - grupoW : 6, y0 = Math.round((H - ph) / 2);
     // Um véu leve atrás, para a prévia se separar da tela.
     ctx.save();
     ctx.fillStyle = "rgba(10,12,28,0.35)";
     ctx.fillRect(x0 - 4, y0 - 4, grupoW + 8, ph + 8);
     ctx.restore();
-    const cost = emCombate ? cardCostFor(sel.def, this.game.view.player) : undefined;
-    this.card(sel.def, x0, y0, { dim: false, selected: false, escala: ESC, ...(cost !== undefined ? { cost } : {}) });
+    this.card(sel.def, x0, y0, { dim: false, selected: false, escala: ESC });
     let y = y0;
     const medir = measurer(ctx, 8, false, 8);
     for (const t of termos) {

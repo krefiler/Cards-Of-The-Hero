@@ -27,9 +27,9 @@ export const CARD_COMBATE_W = 53;
 export const CARD_COMBATE_H = 77.5;
 export const HAND_CARD_W = CARD_COMBATE_W;
 export const HAND_CARD_H = CARD_COMBATE_H;
-/** Espaço entre as cartas da mão (12 px) e quanto a carta ampliada cresce (1,5x). */
+/** Espaço entre as cartas da mão (12 px) e quanto a carta erguida da mão cresce (1,3x). */
 export const HAND_GAP = 6;
-export const PREVIEW_ESCALA = 1.5;
+export const PREVIEW_ESCALA = 1.3;
 /** A mão fica inteira na tela, encostada embaixo (só a margem de 1 unidade), e cobre um pouco do piso. */
 export const HAND_Y = 179.5;
 /** (Em desuso) y dos contadores de classe: agora no andar da barra do herói. */
@@ -366,7 +366,7 @@ export function intentRect(index: number, total = 3, defId?: string, ids?: (stri
 export const PREVIEW_W = CARD_COMBATE_W * PREVIEW_ESCALA;
 export const PREVIEW_H = CARD_COMBATE_H * PREVIEW_ESCALA;
 /** Quanto a carta ampliada sobe além de encostar na base da tela (unidades; 6 = 12 pixels internos). */
-export const PREVIEW_RISE = 2;
+export const PREVIEW_RISE = 0;
 
 /** A carta ampliada da mão: centrada na carta sob o mouse, encostada na base da tela, sem passar do botão de encerrar o turno. */
 export function previewRect(card: Rect): Rect {

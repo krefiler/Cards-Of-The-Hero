@@ -60,7 +60,7 @@ describe("HUD enxuta", () => {
     expect(HAND_CARD_H + HAND_Y).toBeLessThanOrEqual(H);
     const p = previewRect(handRects(5, 2)[2]!);
     expect(p.w).toBe(PREVIEW_W);
-    expect(p.w).toBeGreaterThan(HAND_CARD_W * 1.4);
+    expect(p.w).toBeGreaterThan(HAND_CARD_W * 1.25);
     expect(p.y + PREVIEW_H).toBeLessThanOrEqual(H);
     expect(p.x).toBeGreaterThanOrEqual(0);
   });

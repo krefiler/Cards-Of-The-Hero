@@ -129,11 +129,11 @@ describe("mão de cartas", () => {
     for (const n of [1, 5, 10]) for (let i = 0; i < n; i++) {
       const base = handRects(n)[i]!;
       const zoom = handRects(n, i)[i]!;
-      expect(zoom.w / base.w).toBeGreaterThanOrEqual(1.5); // a ampliada (1,5x) é bem maior que a carta da mão
+      expect(zoom.w / base.w).toBeGreaterThanOrEqual(1.29); // a erguida (1,3x) é maior que a carta da mão
       expect(zoom.w).toBe(PREVIEW_W);
       expect(zoom.y).toBeLessThan(base.y);
       expect(zoom.y + zoom.h).toBeLessThanOrEqual(H);
-      expect(base.y - zoom.y).toBeGreaterThanOrEqual(26 - 1); // sobe além de só crescer
+      expect(base.y - zoom.y).toBeGreaterThanOrEqual(10); // sobe (encostada na base) além de só crescer
     }
   });
 
