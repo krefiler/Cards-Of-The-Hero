@@ -129,19 +129,21 @@ describe("carta jogada", () => {
 // ---------------------------------------------------------------- A carta ampliada
 
 describe("carta ampliada", () => {
-  it("só aparece com o mouse sobre uma carta da mão", () => {
+  it("a descrição inteira está na carta pequena; com o mouse em cima, a prévia ampliada repete o texto (e some ao tirar o mouse)", () => {
     const { app, texts, frames } = setup(["tiro-de-misericordia", "flecha"]);
     frames(3);
-    expect(texts.join("|")).not.toMatch(/triplo/i);
+    const conta = () => (texts.join("|").match(/triplo/gi) ?? []).length;
+    const parado = conta();
+    expect(parado).toBeGreaterThan(0); // a carta pequena já traz o texto completo
     const r = handRects(2)[0]!;
     app.pointerMove(r.x + 5, HAND_Y + 5);
     texts.length = 0;
     frames(12); // a ampliação leva ~100 ms
-    expect(texts.join("|")).toMatch(/triplo/i);
+    expect(conta()).toBeGreaterThan(parado);
     app.pointerMove(2, 2);
     texts.length = 0;
     frames(2);
-    expect(texts.join("|")).not.toMatch(/triplo/i);
+    expect(conta()).toBeLessThanOrEqual(parado);
   });
 
   it("fica na base da tela, por cima de tudo, mas sem cobrir o botão de encerrar o turno nem o do menu", () => {

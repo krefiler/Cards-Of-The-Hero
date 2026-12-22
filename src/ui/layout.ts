@@ -547,9 +547,9 @@ export const REWARD_CARD_W = CARD_COMBATE_W * REWARD_SCALE;
 export const REWARD_CARD_H = CARD_COMBATE_H * REWARD_SCALE;
 /** Recompensa: o painel, a placa do título, as três linhas de itens à esquerda (ouro, poção, relíquia) e os botões. */
 export const REWARD_PAINEL: Rect = { x: 52, y: 47, w: 376, h: 198 };
-export const REWARD_TITULO: Rect = { x: 160, y: 28, w: 160, h: 34 };
+export const REWARD_TITULO: Rect = { x: 145, y: 24, w: 190, h: 38 };
 export function rewardItemRect(i: number): Rect {
-  return { x: 65, y: 91 + i * 39.3, w: 103, h: 31.5 };
+  return { x: 61, y: 91 + i * 39.3, w: 111, h: 31.5 };
 }
 export const REWARD_SKIP: Rect = { x: 140, y: 211, w: 92, h: 22 };
 export const REWARD_CONTINUE: Rect = { x: 246, y: 211, w: 92, h: 22 };
@@ -608,7 +608,7 @@ export function maxScrollRows(deckSize: number): number {
 
 // ---------- Poções ----------
 
-export const REWARD_POTION: Rect = { x: 65, y: 130.3, w: 103, h: 31.5 }; // a linha da poção, no painel
+export const REWARD_POTION: Rect = { x: 61, y: 130.3, w: 111, h: 31.5 }; // a linha da poção, no painel
 /** Botão para pegar a poção que sobrou da recompensa, já no mapa. */
 export const MAP_POTION: Rect = { x: 366, y: 48, w: 108, h: 18 };
 
@@ -646,7 +646,7 @@ export function passoDoMapa(_floors = 12): number {
 /** Lado do medalhão do chefe (o último andar): 96 px da arte, 48 unidades. */
 export const BOSS_SIZE = 48;
 /** O mapa corre da esquerda (o início) para a direita (o chefe): x do medalhão de início, passo entre andares. */
-export const MAPA = { inicioX: 38, yMeio: 142, dy: 30 };
+export const MAPA = { inicioX: 38, yMeio: 142, dy: 35 };
 
 /** Rolagem horizontal do mapa (unidades), animada pelo App; as posições abaixo já descontam. */
 let mapaRolagem = 0;
@@ -695,14 +695,19 @@ export function mapNodeAt(floorSizes: number[], x: number, y: number): { floor: 
 
 export const RELIC_SIZE = 12;
 
-/** Relíquias na barra superior das telas fora do combate. */
+/** Relíquias nas telas fora do combate: uma fileira discreta logo abaixo da barra de cima, à esquerda (ícones de 32 px = 16 u). */
+export const RELIC_ROW_MAX = 6;
 export function relicBarRect(index: number): Rect {
-  return { x: 172 + index * 15, y: 4.5, w: RELIC_SIZE, h: RELIC_SIZE };
+  return { x: 6 + index * 17, y: 37, w: 16, h: 16 };
+}
+/** O "+N" que agrupa as relíquias que não cabem na fileira. */
+export function relicMaisRect(): Rect {
+  return { x: 6 + RELIC_ROW_MAX * 17, y: 37, w: 18, h: 16 };
 }
 
-/** Relíquias no combate: uma fileira de ícones pequenos na faixa do alto, à direita do "Turno N" (nunca na arena). */
+/** Relíquias no combate: uma fileira de ícones de 32 px na faixa do alto, à direita do "Turno N" (nunca na arena). */
 export function relicCombatRect(index: number): Rect {
-  return { x: 150 + index * 15, y: 4.5, w: RELIC_SIZE, h: RELIC_SIZE };
+  return { x: 112 + index * 17, y: 2.5, w: 16, h: 16 };
 }
 
 export function relicIndexAt(count: number, rectOf: (i: number) => Rect, x: number, y: number): number {
@@ -723,7 +728,7 @@ export function potionSlotAt(slots: number, held: number, x: number, y: number):
 }
 
 /** Relíquia que a elite deu, na tela de recompensa. */
-export const REWARD_RELIC: Rect = { x: 65, y: 169.6, w: 103, h: 31.5 }; // a linha da relíquia
+export const REWARD_RELIC: Rect = { x: 61, y: 169.6, w: 111, h: 31.5 }; // a linha da relíquia
 /** Botão "Pegar" da relíquia da recompensa (dentro do painel dela). */
 export const REWARD_RELIC_TAKE: Rect = REWARD_RELIC;
 /** Botão para pegar a relíquia que sobrou da recompensa, já no mapa (acima do da poção). */
@@ -732,7 +737,7 @@ export const MAP_RELIC: Rect = { x: 366, y: 26, w: 108, h: 18 };
 export const TREASURE_TAKE: Rect = { x: 343, y: 146, w: 98, h: 20 };
 /** Fim de run: o painel, a placa do título, o herói, as linhas de estatística, a barra de XP e os dois botões. */
 export const RESUMO_PAINEL: Rect = { x: 95, y: 72, w: 290, h: 176 };
-export const RESUMO_TITULO: Rect = { x: 155, y: 42, w: 170, h: 40 };
+export const RESUMO_TITULO: Rect = { x: 145, y: 47, w: 190, h: 38 };
 export const RESUMO_VOLTAR: Rect = { x: 125, y: 211, w: 108, h: 24 };
 export const RESUMO_NOVA: Rect = { x: 246, y: 211, w: 108, h: 24 };
 

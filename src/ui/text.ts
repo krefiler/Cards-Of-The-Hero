@@ -333,3 +333,32 @@ export function eventRewardHint(content: Content, reward: UnlockDef["reward"]): 
   if (reward.type !== "event") return "";
   return reward.ids.map((id) => { const e = content.events[id]; return e?.resumo ? `${e.name}: ${e.resumo}` : ""; }).filter(Boolean).join(" | ");
 }
+
+
+/** O que cada palavra-chave das cartas faz (as caixinhas ao lado da prévia ampliada). */
+export const KEYWORD_DESC: Record<Keyword, string> = {
+  exhaust: "Depois de jogada, a carta sai do baralho até o fim do combate.",
+  ethereal: "Se ainda estiver na mão no fim do turno, a carta é exaurida.",
+  innate: "Começa o combate na sua mão.",
+  retain: "Não é descartada no fim do turno.",
+  unplayable: "Não pode ser jogada.",
+  potion: "Carta de poção: o efeito vem de um frasco.",
+};
+
+export interface TermoDaCarta { nome: string; desc: string }
+
+/** As palavras do texto da carta que têm explicação: as palavras-chave dela e os status citados (Brasa, Gelado, Choque, Sublimação...). */
+export function termosDaCarta(def: CardDef, texto: string): TermoDaCarta[] {
+  const out: TermoDaCarta[] = [];
+  const visto = new Set<string>();
+  const add = (nome: string, desc: string) => { if (desc && !visto.has(nome)) { visto.add(nome); out.push({ nome, desc }); } };
+  for (const k of def.keywords ?? []) add(KEYWORD_NAMES[k], KEYWORD_DESC[k]);
+  const sem = semMarcas(texto);
+  const cita = (nome: string) => new RegExp(`(^|[^\\p{L}])${nome}`, "iu").test(sem);
+  for (const st of Object.values(STATUSES)) {
+    if (cita(st.name)) add(st.name, st.description);
+    else if (st.nomeNoInimigo && cita(st.nomeNoInimigo)) add(st.nomeNoInimigo, st.descricaoNoInimigo ?? st.description);
+  }
+  for (const k of Object.keys(KEYWORD_NAMES) as Keyword[]) if (cita(KEYWORD_NAMES[k])) add(KEYWORD_NAMES[k], KEYWORD_DESC[k]);
+  return out;
+}

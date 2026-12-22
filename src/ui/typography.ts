@@ -108,3 +108,23 @@ export function wrapLines(measure: Measure, text: string, maxW: number, maxLines
   }
   return lines;
 }
+
+/** O menor tamanho (px da carta) em que a descrição ainda se lê. */
+export const TAMANHO_MINIMO_DA_DESCRICAO = 7;
+
+/**
+ * Ajusta a descrição de uma carta à caixa dela sem cortar nem abreviar: primeiro diminui a fonte (e o espaço entre as linhas) até um mínimo
+ * legível, quebrando linhas por palavras; se mesmo assim não couber, `cabe` vem falso (e as linhas saem inteiras no menor tamanho).
+ * `medir(texto, px)` dá a largura do texto naquele tamanho; `altura` é a altura da caixa em pixels da carta.
+ */
+export function ajustarDescricao(medir: (t: string, px: number) => number, texto: string, larg: number, altura: number, base = TAMANHO_BASE_DAS_CARTAS, passoBase = 11): { px: number; passo: number; linhas: string[]; cabe: boolean } {
+  let r = { px: base, passo: passoBase, linhas: [] as string[], cabe: false };
+  for (let px = base; px >= TAMANHO_MINIMO_DA_DESCRICAO; px--) {
+    const passo = Math.max(px - 1, Math.round(passoBase * px / base));
+    const linhas = wrapLines((t) => medir(t.replace(/[\u0001\u0002]/g, ""), px), texto, larg, 99);
+    const partida = linhas.join(" ").replace(/\s+/g, " ").trim() !== texto.replace(/[\u0001\u0002]/g, "").replace(/\s+/g, " ").trim(); // palavra partida com hífen = não coube
+    r = { px, passo, linhas, cabe: !partida && (linhas.length - 1) * passo + px <= altura };
+    if (r.cabe) break;
+  }
+  return r;
+}

@@ -16,7 +16,7 @@ import {
   CARD_H, CARD_W, CARD_COMBATE_W, CARD_COMBATE_H, HAND_CARD_W, HAND_CARD_H, BARRA_HEROI, BARRA_INIMIGO_W, CHIPS_Y_HEROI, INTENCAO_Y, CAMP_REST, CAMP_UPGRADE, UPGRADE_CANCEL, UPGRADE_CONFIRM, UPGRADE_SCALE, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EVENT_CONTINUE, EXHAUST_PILE, GRID,
   H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, APRENDER_BUTTON, REFAZER_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
-  ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_ENCERRAR_RUN, OPCOES_RUN_BUTTON, opcSomRect, opcSomBarra, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, ARVORE_VIEW, ARVORE_PAINEL, ARV_UTIL, ARV_MOLDURA, ARV_VOLTAR, ARV_PAINEL_PAD, ARV_FAIXA_NOMES_H, ARV_ROW_H, ARV_COL_W, ARV_NUMEROS_X, arvCentroY, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, rolagemDoMapa, MAPA_INICIO, MAPA_PLACA, MAPA_LEGENDA, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
+  ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_ENCERRAR_RUN, OPCOES_RUN_BUTTON, opcSomRect, opcSomBarra, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, ARVORE_VIEW, ARVORE_PAINEL, ARV_UTIL, ARV_MOLDURA, ARV_VOLTAR, ARV_PAINEL_PAD, ARV_FAIXA_NOMES_H, ARV_ROW_H, ARV_COL_W, ARV_NUMEROS_X, arvCentroY, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, rolagemDoMapa, MAPA_INICIO, MAPA_PLACA, MAPA_LEGENDA, potionChipRect, potionSlotRect, relicBarRect, relicMaisRect, RELIC_ROW_MAX, relicCombatRect, rewardCardRect, shopCardRect,
   SANT_ALTAR, SANT_BOCA_Y, SANT_CENTRO_X, SANT_ALTERNAR, SANT_ESCALA, SANT_PAINEL, SANT_PEDESTAL, SANT_VOLTAR, santEmblemaCentro,
   shopPotionRect, shopRelicRect, intentRect, hudDoInimigo, enemyHit, handIndexAt, potionSlotRect as potionSlotRectDebug, allyRect, allyPlace, passoDosAliados, ESCALA_TRAS, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, INTENCAO_H, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
   HERANCA_SCALE, LOJA_CARTA_SCALE, REWARD_CONTINUE, REWARD_PAINEL, REWARD_TITULO, rewardItemRect, LOJA_CARTAS, LOJA_NEUTRAS, LOJA_CARTAS_DA_CLASSE, LOJA_RELIQUIAS, LOJA_POCOES, EVENT_PAINEL, EVENT_IMAGEM, TREASURE_PAINEL, RESUMO_PAINEL, RESUMO_TITULO, RESUMO_VOLTAR, RESUMO_NOVA,
@@ -40,14 +40,14 @@ import { TEXTO_DE_PRIVACIDADE } from "./conta";
 import { carregarRetratos, expressaoAgora, type Retratos } from "../render/retratos";
 import { QUADRO_EFEITO, QUADRO_IMPACTO, QUADRO_LANCAMENTO, TREMOR_DANO_PX, carregarSprite, type SpriteAnimado } from "../render/sprites";
 import { COR_DO_TRONCO, alternativasDe, caminhoDoSimbolo, corComAlfa, corDoRamo, ehSuporte, estadoVisual, letraDoSimbolo, misturar, simboloDe } from "./arvore";
-import { KEYWORD_NAMES, avisoDeFimDeTurno, cardSummary, intentInfo, novasReliquias, statusNameEm, statusDescEm, semMarcas, statusName, textoDaMelhoria, unlockRewardText } from "./text";
+import { KEYWORD_NAMES, termosDaCarta, avisoDeFimDeTurno, cardSummary, intentInfo, novasReliquias, statusNameEm, statusDescEm, semMarcas, statusName, textoDaMelhoria, unlockRewardText } from "./text";
 import {
   CHIP_H, CHIP_ICON, GLYPHS, PLAY_FLIGHT_MS, TooltipTimer, destinationOf, layoutChips, powerCounter, powerIcons, statusStyle, iconeDaFonte,
   type CardDestination, type StatusStyle,
 } from "./statusicons";
 import { construirTrelica, comprimento, pontoEm, type Pt as Ponto, type Trelica, type EstadoLigacao } from "./trelica";
 import { desenharTitulo, larguraDoTitulo, tamanhoDeTitulo, TAMANHOS_TITULO, type EstiloTitulo, type TamanhoTitulo } from "./titulo";
-import { FONTE_DAS_CARTAS, TAMANHO_BASE_DAS_CARTAS, baseDoTexto, ellipsize, fitLine, snapPos, snapSize, wrapLines, type Measure } from "./typography";
+import { FONTE_DAS_CARTAS, TAMANHO_BASE_DAS_CARTAS, ajustarDescricao, baseDoTexto, ellipsize, fitLine, snapPos, snapSize, wrapLines, type Measure } from "./typography";
 import type { TipoDano } from "../engine";
 import type { FxColor, FxTarget, ViewAlly, ViewEnemy, ViewEntity } from "./view";
 
@@ -529,6 +529,48 @@ export class Renderer {
   }
 
   private quadro(): void {
+    this.quadroBase();
+    if (this.app.screen !== "combat") this.dicaDaRelicDaRun(); // por cima de tudo
+    this.previaDaCarta();
+  }
+
+  /**
+   * A prévia da carta sob o mouse (ou sob o dedo parado): a carta ampliada em 2x inteiro (cada pixel da arte vira 2 pixels internos, sem
+   * borrar), com o texto completo, e ao lado as caixinhas que explicam as palavras-chave dela (Brasa, Gelado, Sublimação, Exaurir...).
+   */
+  private previaDaCarta(): void {
+    const { app, ctx } = this;
+    const sel = app.cartaSobOMouse();
+    if (!sel) return;
+    const ESC = 2, pw = CARD_COMBATE_W * ESC, ph = CARD_COMBATE_H * ESC, BOX_W = 100, GAP = 4;
+    const termos = termosDaCarta(sel.def, sel.texto);
+    const grupoW = pw + (termos.length > 0 ? GAP + BOX_W : 0);
+    const emCombate = app.screen === "combat";
+    const cx = sel.rect.x + sel.rect.w / 2;
+    let x0: number, y0: number;
+    if (emCombate) { x0 = Math.max(6, Math.min(cx - pw / 2, W - 6 - grupoW)); y0 = Math.max(4, sel.rect.y - ph - 8); }
+    else { x0 = cx < W / 2 ? W - 6 - grupoW : 6; y0 = Math.round((H - ph) / 2); }
+    // Um véu leve atrás, para a prévia se separar da tela.
+    ctx.save();
+    ctx.fillStyle = "rgba(10,12,28,0.35)";
+    ctx.fillRect(x0 - 4, y0 - 4, grupoW + 8, ph + 8);
+    ctx.restore();
+    const cost = emCombate ? cardCostFor(sel.def, this.game.view.player) : undefined;
+    this.card(sel.def, x0, y0, { dim: false, selected: false, escala: ESC, ...(cost !== undefined ? { cost } : {}) });
+    let y = y0;
+    const medir = measurer(ctx, 8, false, 8);
+    for (const t of termos) {
+      const linhas = wrapLines(medir, t.desc, BOX_W - 14);
+      const h = 22 + linhas.length * 9;
+      const x = x0 + pw + GAP;
+      this.painelPequeno({ x, y, w: BOX_W, h }, "");
+      text(ctx, t.nome, x + 7, y + 6, { size: 8, px: 9, bold: true, color: C.gold });
+      linhas.forEach((l, i) => text(ctx, l, x + 7, y + 17 + i * 9, { size: 8, px: 8, color: C.snow }));
+      y += h + 3;
+    }
+  }
+
+  private quadroBase(): void {
     const { ctx } = this;
     // O contexto perde a configuração quando o canvas muda de tamanho: refaz tudo a cada quadro.
     ctx.setTransform(this.scale * UNIT, 0, 0, this.scale * UNIT, 0, 0);
@@ -1874,20 +1916,46 @@ export class Renderer {
   private relicChip(r: Rect, def: RelicDef, hover: boolean): void {
     const { ctx } = this;
     outlined(ctx, r.x, r.y, r.w, r.h, RELIC_COLOR[def.rarity]);
-    const img = this.sprites.get(def.sprite ?? caminhoDaRelic(def));
+    const img = this.sprites.get(def.sprite ?? (r.w === 16 ? caminhoDaRelic32(def) : caminhoDaRelic(def)));
     // O ícone só é desenhado quando o tamanho dele é múltiplo (ou divisor) inteiro do espaço: sem suavização, outra razão serrilha.
     const alvoPx = r.w * UNIT;
     const razaoInteira = !!img && (img.naturalWidth % alvoPx === 0 || alvoPx % img.naturalWidth === 0) && r.w === r.h;
-    const reduzida = img && !razaoInteira && r.w === r.h ? this.reliquiaReduzida(def.sprite ?? caminhoDaRelic(def), img, Math.max(1, Math.round(r.w * UNIT * this.scale))) : null;
+    const reduzida = img && !razaoInteira && r.w === r.h ? this.reliquiaReduzida(def.sprite ?? (r.w === 16 ? caminhoDaRelic32(def) : caminhoDaRelic(def)), img, Math.max(1, Math.round(r.w * UNIT * this.scale))) : null;
     if (img && razaoInteira) ctx.drawImage(img, pxInterno(r.x), pxInterno(r.y), pxInterno(r.w), pxInterno(r.h));
     else if (reduzida) ctx.drawImage(reduzida, r.x, r.y, r.w, r.h);
     else text(ctx, def.name.charAt(0), r.x + r.w / 2, r.y + Math.floor((r.h - 8) / 2), { bold: true, align: "center", color: C.ink, shadow: false });
     if (hover) strokeRect(ctx, r.x - 2, r.y - 2, r.w + 4, r.h + 4, C.ice);
   }
 
+  /** A fileira das relíquias da run (ícones de 32 px) abaixo da barra de cima; com mais de RELIC_ROW_MAX, o resto vira "+N". Passar o mouse mostra nome e descrição. */
   private relicBar(): void {
-    const { app } = this;
-    app.run.relics.forEach((id, i) => this.relicChip(relicBarRect(i), app.content.relics[id]!, app.hoverRelic === i));
+    const { app, ctx } = this;
+    const ids = app.run.relics;
+    if (ids.length === 0) return;
+    ids.slice(0, RELIC_ROW_MAX).forEach((id, i) => this.relicChip(relicBarRect(i), app.content.relics[id]!, app.hoverRelic === i));
+    if (ids.length > RELIC_ROW_MAX) {
+      const m = relicMaisRect();
+      outlined(ctx, m.x, m.y, m.w, m.h, C.slate);
+      text(ctx, `+${ids.length - RELIC_ROW_MAX}`, m.x + m.w / 2, m.y + 3.5, { size: 8, px: 8.5, bold: true, align: "center", color: C.snow });
+    }
+  }
+
+  /** Nome e descrição da relíquia da fileira sob o mouse, por cima da tela. */
+  private dicaDaRelicDaRun(): void {
+    const { app, ctx } = this;
+    if (!app.telaDeRunComOpcoes || app.mode !== null) return;
+    const ids = app.run.relics;
+    const h = app.hoverRelic;
+    const def = h >= 0 ? app.content.relics[ids[h] ?? ""] : undefined;
+    if (def) {
+      const r = relicBarRect(h), maxW = 150;
+      const corpo = wrapLines(measurer(ctx, 8, false, 8), def.description ?? "", maxW - 8);
+      const alt = 16 + corpo.length * 9;
+      const x = Math.min(r.x, W - maxW - 4), y = r.y + r.h + 3;
+      outlined(ctx, x, y, maxW, alt, C.night);
+      text(ctx, def.name, x + 4, y + 4, { size: 8, px: 9, bold: true, color: C.gold });
+      corpo.forEach((l, i) => text(ctx, l, x + 4, y + 15 + i * 9, { size: 8, px: 8, color: C.snow }));
+    }
   }
 
   private entities(): void {
@@ -2988,10 +3056,27 @@ export class Renderer {
     this.infoAt(100, 172, 140); // no céu entre o herói e os inimigos, acima dos aliados
   }
 
+  /**
+   * Texto que sempre cabe em `maxW`: diminui a fonte (de `px` até `min`), depois quebra em duas linhas (centradas em `y`); nunca corta nem abrevia.
+   * `y` é o topo da linha única; com duas linhas elas ficam acima e abaixo dele. Devolve a largura ocupada.
+   */
+  private textoQueCabe(t: string, x: number, y: number, o: { maxW: number; px: number; min?: number; align?: "left" | "center" | "right"; color: string; bold?: boolean }): number {
+    const { ctx } = this;
+    const min = o.min ?? 7;
+    const alinhar = o.align ?? "left";
+    for (let px = o.px; px >= min; px -= 0.5) {
+      const w = larguraMista(ctx, t, 8, o.bold ?? false, px);
+      if (w <= o.maxW) { text(ctx, t, x, y, { size: 8, px, bold: o.bold, align: alinhar, color: o.color }); return w; }
+    }
+    const linhas = wrapLines(measurer(ctx, 8, o.bold ?? false, min), t, o.maxW, 3);
+    linhas.forEach((l, i) => text(ctx, l, x, y - 4 + (i - (linhas.length - 1) / 2) * (min + 1.5) + 4, { size: 8, px: min, bold: o.bold, align: alinhar, color: o.color }));
+    return o.maxW;
+  }
+
   private infoAt(y: number, cx: number, maxW = W - 12, n = 2): void {
     const lines = this.app.infoLines();
     lines.slice(0, n).forEach((l, i) => {
-      text(this.ctx, l, cx, y + i * 9, { align: "center", color: i === 0 ? C.gold : C.snow, maxW });
+      this.textoQueCabe(l, cx, y + i * 9, { align: "center", color: i === 0 ? C.gold : C.snow, maxW, px: 9, min: 7, bold: i === 0 });
     });
   }
 
@@ -3394,12 +3479,13 @@ export class Renderer {
     // Nome (700) e descrição (400): Heroi Texto, com a base das letras num pixel inteiro (baseline alfabética)
     ctx.textBaseline = "alphabetic";
     const T = TAMANHO_BASE_DAS_CARTAS;
+    let tDesc = T; // tamanho da descrição: encolhe até o texto inteiro caber (nunca abrevia)
     const medirMisto = (negrito: boolean) => (t: string) => {
-      ctx.font = fonteDaCarta(T, negrito);
+      ctx.font = fonteDaCarta(negrito ? T : tDesc, negrito);
       return ctx.measureText(t).width;
     };
     const escreverMisto = (t: string, x0: number, base: number, negrito: boolean, cor: string) => {
-      ctx.font = fonteDaCarta(T, negrito);
+      ctx.font = fonteDaCarta(negrito ? T : tDesc, negrito);
       ctx.fillStyle = cor;
       ctx.fillText(t, Math.round(x0), base);
     };
@@ -3437,12 +3523,14 @@ export class Renderer {
     // Na prévia de melhoria o texto já vem pronto, com as marcas verdes do que mudou.
     const texto = o.texto ?? (kws && !semMarcas(corpo).includes(kws) ? `${corpo} ${kws}.` : corpo);
     const larg = M.caixa.w - 8;
-    const MAX_LINHAS = 5, PASSO = 11;
-    const medirSemMarcas = (t: string) => medirTexto(semMarcas(t));
-    let linhas = wrapLines(medirSemMarcas, texto, larg, o.texto !== undefined ? MAX_LINHAS : 99);
-    if (o.texto === undefined && linhas.length > MAX_LINHAS) linhas = cardSummary(emCombate ? def : this.app.content.cards[def.id] ?? def).map((l) => fitLine(medirTexto, l, larg)).slice(0, MAX_LINHAS);
-    const altura = (linhas.length - 1) * PASSO + 7; // do topo das maiúsculas à base da última linha
-    const base0 = Math.round(M.caixa.y + (M.caixa.h - altura) / 2) + 7;
+    const medirSemMarcas = (t: string, px: number) => { ctx.font = fonteDaCarta(px, false); return ctx.measureText(semMarcas(t)).width; };
+    // Texto longo: fonte menor (e linhas mais juntas) até caber na caixa azul; o texto fica sempre inteiro.
+    const ajuste = ajustarDescricao(medirSemMarcas, texto, larg, M.caixa.h - 4, T);
+    tDesc = ajuste.px;
+    const PASSO = ajuste.passo;
+    const linhas = ajuste.linhas;
+    const altura = (linhas.length - 1) * PASSO + tDesc; // do topo das maiúsculas à base da última linha
+    const base0 = Math.round(M.caixa.y + (M.caixa.h - altura) / 2) + tDesc;
     const trechos = partirMarcas(emCombate ? destacarFases(linhas, this.game.view.fase, this.game.view.player.statuses, this.game.view.instabilidade) : linhas.map((l) => [{ texto: l, destaque: false }]));
     ctx.textAlign = "left";
     trechos.forEach((partes, i) => {
@@ -3467,9 +3555,10 @@ export class Renderer {
     if (img) ctx.drawImage(img, pxInterno(art.x), pxInterno(art.y), pxInterno(art.w), pxInterno(art.h));
     else {
       rect(ctx, art.x + 1, art.y + 1, art.w - 2, art.h - 2, C.dusk);
-      const lines = wrapLines(measurer(ctx, 8, false), def.name, art.w - 2, 2);
+      const nomePx = [8, 7, 6.5, 6].find((p) => def.name.split(" ").every((w) => measurer(ctx, 8, false, p)(w) <= art.w - 2)) ?? 6;
+      const lines = wrapLines(measurer(ctx, 8, false, nomePx), def.name, art.w - 2, 3);
       const top = art.y + Math.floor((art.h - lines.length * 9) / 2) + 1;
-      lines.forEach((l, i) => text(ctx, l, x + LEGADO_W / 2, top + i * 9, { align: "center", color: C.snow }));
+      lines.forEach((l, i) => text(ctx, l, x + LEGADO_W / 2, top + i * 9, { size: 8, px: nomePx, align: "center", color: C.snow }));
     }
     // Custo e tipo
     // O orbe do custo também leva a cor do tipo (e o roxo de Exaurir no contorno).
@@ -3479,23 +3568,20 @@ export class Renderer {
     text(ctx, `${o.cost ?? def.cost}`, x + 8, y + 3, { bold: true, align: "center", color: o.custoVerde ? C.lime : C.ink, shadow: false });
     text(ctx, TYPE_LABEL[def.type], x + LEGADO_W - 4, y + 3, { align: "right", color: C.snow });
     // Resumo dos efeitos
-    const fit = measurer(ctx, 8, false);
-    const emCombate = this.app.screen === "combat";
-    if (o.texto) {
-      const linhas = wrapLines((t) => fit(semMarcas(t)), o.texto, LEGADO_W - 4, 4);
-      const trechos = partirMarcas(linhas.map((l) => [{ texto: l, destaque: false }]));
-      trechos.forEach((partes, i) => {
-        let px = x + LEGADO_W / 2 - partes.reduce((t, p) => t + fit(p.texto), 0) / 2;
-        for (const p of partes) {
-          text(ctx, p.texto, px, y + 37 + i * 9, { color: p.verde ? C.lime : C.snow });
-          px += fit(p.texto);
-        }
-      });
-    } else cardSummary(def).slice(0, 4).forEach((l, i) => {
-      // Linha de fase da lua ("Cheia: 9"): em dourado quando a fase de agora é aquela.
-      const da = emCombate ? faseDaLinha(l) : null;
-      const ativa = da === -1 ? volatilAtivo(this.game.view.instabilidade) : da !== null && faseBate(this.game.view.fase, this.game.view.player.statuses, da);
-      text(ctx, fitLine(fit, l, LEGADO_W - 4), x + LEGADO_W / 2, y + 37 + i * 9, { align: "center", color: ativa ? C.gold : C.snow, maxW: LEGADO_W - 4 });
+    // Sem a arte nova carregada: o texto inteiro da carta (nunca o resumo abreviado), com a fonte diminuindo até as palavras caberem inteiras.
+    const corpo = o.texto ?? this.app.textoMarcadoDaCarta(def);
+    let pxD = 8, fit = measurer(ctx, 8, false, pxD), linhas = wrapLines((t) => fit(semMarcas(t)), corpo, LEGADO_W - 4, 99);
+    for (const p of [7.5, 7, 6.5, 6]) {
+      if (linhas.every((l) => !l.endsWith("-") || corpo.includes(l))) break;
+      pxD = p; fit = measurer(ctx, 8, false, pxD); linhas = wrapLines((t) => fit(semMarcas(t)), corpo, LEGADO_W - 4, 99);
+    }
+    const trechos = partirMarcas(linhas.map((l) => [{ texto: l, destaque: false }]));
+    trechos.forEach((partes, i) => {
+      let px = x + LEGADO_W / 2 - partes.reduce((t, p) => t + fit(p.texto), 0) / 2;
+      for (const p of partes) {
+        text(ctx, p.texto, px, y + 37 + i * (pxD + 1), { size: 8, px: pxD, color: p.verde ? C.lime : C.snow });
+        px += fit(p.texto);
+      }
     });
     if (o.dim) rect(ctx, x, y, LEGADO_W, LEGADO_H, "rgba(26,28,44,0.55)");
     if (o.index !== undefined && o.index < 9) text(ctx, `${o.index + 1}`, x + 3, y + LEGADO_H - 10, { color: C.mist });
@@ -3569,6 +3655,7 @@ export class Renderer {
       }
     }
     if (!comArte && app.telaDeRunComOpcoes) this.botaoDeOpcoesDaRun();
+    this.relicBar();
   }
 
   /** Botão de menu (três risquinhos) na barra de cima do mapa, da loja e da fogueira. */
@@ -5123,7 +5210,7 @@ export class Renderer {
     this.plainBackground(undefined, escolherCenario(app.run.act, "combate", app.run.seed) ?? undefined);
     rect(ctx, 0, 0, W, H, "rgba(10,12,28,0.3)");
     this.barraDoTopoDaRun();
-    this.placaTitulo({ x: 160, y: 32, w: 160, h: 38 }, "Herança", "ouro", 23);
+    this.placaTitulo({ x: 145, y: 24, w: 190, h: 38 }, "Herança", "ouro", 17);
     this.painelPequeno({ x: 179, y: 71, w: 122, h: 17 }, "Escolha 1 carta");
     // O herói, parado, à esquerda.
     this.animarHeroiDeTela(app.run.character);
@@ -5156,16 +5243,16 @@ export class Renderer {
   /** Um painel de 9 fatias com um título pequeno (ou, sem a arte, uma caixa lisa). */
   private painelPequeno(r: Rect, titulo: string, faixa = false): void {
     const { ctx } = this;
-    if (!this.painelGrande(r.x, r.y, r.w, r.h)) outlined(ctx, r.x, r.y, r.w, r.h, C.night);
+    if (!this.painelGrande(r.x, r.y, r.w, r.h, 1)) outlined(ctx, r.x, r.y, r.w, r.h, C.night);
     text(ctx, titulo, r.x + r.w / 2, r.y + r.h / 2 - (faixa ? 5 : 4.5), { size: 8, px: faixa ? 11 : undefined, bold: true, align: "center", color: faixa ? "#ffe7a8" : C.snow, maxW: r.w - 10 });
   }
 
   /** A placa do título (dourada ou vermelha) com o texto grande dentro. */
-  private placaTitulo(r: Rect, titulo: string, tipo: "ouro" | "vermelho", px = 19): void {
+  private placaTitulo(r: Rect, titulo: string, tipo: "ouro" | "vermelho", px = 15): void {
     const { ctx } = this;
     if (!this.peca(`paineis/painel_titulo_${tipo}`, r.x, r.y, r.w, r.h)) outlined(ctx, r.x, r.y, r.w, r.h, tipo === "ouro" ? C.dusk : C.coral);
     const grande = larguraMista(ctx, titulo, 12, true, px) <= r.w - 44;
-    text(ctx, titulo, r.x + r.w / 2, r.y + r.h / 2 - (grande ? 8 : 4.5), { size: grande ? 12 : 8, px: grande ? px : undefined, bold: true, align: "center", color: tipo === "ouro" ? C.gold : C.snow, contorno: true, maxW: r.w - 30 });
+    text(ctx, titulo, r.x + r.w / 2, r.y + r.h / 2 - (grande ? px * 0.5 : 4.5), { size: grande ? 12 : 8, px: grande ? px : undefined, bold: true, align: "center", color: tipo === "ouro" ? "#ffe6a0" : C.snow, contorno: true, maxW: r.w - 30 });
   }
 
   /** Botão largo (4 estados) com o texto no meio. */
@@ -5193,7 +5280,14 @@ export class Renderer {
       const r = rewardItemRect(i);
       this.botaoLargo(r, "", estado);
       this.peca(`icones/${icone}`, r.x + 5, r.y + 2.5, 26, 26);
-      text(ctx, label, r.x + 68 / 2 + 3, r.y + r.h / 2 - 5.5, { size: 8, px: 9, bold: true, color: C.snow, maxW: r.w - 34 });
+      // O nome sempre inteiro: encolhe a fonte até caber; se nem assim, quebra em duas linhas.
+      const maxW = r.w - 36, x0 = r.x + 37;
+      const px = [9, 8.5, 8, 7.5, 7].find((p) => larguraMista(ctx, label, 8, true, p) <= maxW);
+      if (px !== undefined) text(ctx, label, x0, r.y + r.h / 2 - px * 0.6, { size: 8, px, bold: true, color: C.snow });
+      else {
+        const l = wrapLines(measurer(ctx, 8, true, 7), label, maxW, 2);
+        l.forEach((t, k) => text(ctx, t, x0, r.y + r.h / 2 - 8 + k * 8, { size: 8, px: 7, bold: true, color: C.snow }));
+      }
     };
     linha(0, "ouro_pilha", `Ouro +${reward.gold}`, "off");
     if (reward.potion) {
@@ -5245,12 +5339,12 @@ export class Renderer {
     return true;
   }
 
-  /** Painel de 9 fatias (96x96 com borda de 16 px): os cantos ficam no tamanho, as bordas e o miolo esticam. */
-  private painelGrande(x: number, y: number, w: number, h: number): boolean {
+  /** Painel de 9 fatias (96x96 com borda de 16 px, desenhada a 2,5x como na imagem alvo): os cantos ficam no tamanho, as bordas e o miolo esticam. */
+  private painelGrande(x: number, y: number, w: number, h: number, esc = 2.5): boolean {
     const img = this.sprites.get("/assets/hud/telas/paineis/painel_grande.png");
     if (!img || img.naturalWidth === 0) return false;
     const { ctx } = this;
-    const b = 16, bu = b / UNIT, iw = img.naturalWidth, ih = img.naturalHeight;
+    const b = 16, bu = (b * esc) / UNIT, iw = img.naturalWidth, ih = img.naturalHeight;
     const suave = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false;
     const xs = [0, b, iw - b, iw], ys = [0, b, ih - b, ih];
@@ -5258,6 +5352,12 @@ export class Renderer {
     for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
       ctx.drawImage(img, xs[c]!, ys[r]!, xs[c + 1]! - xs[c]!, ys[r + 1]! - ys[r]!, dx[c]!, dy[r]!, dx[c + 1]! - dx[c]!, dy[r + 1]! - dy[r]!);
     }
+    // As bordas retas ficam mais grossas que a fatia (a moldura da imagem alvo é bem mais forte que a da arte em 1:1): refaz só as 4 linhas da moldura.
+    const e = 4, eu = (e * esc * 1.6) / UNIT, ed = eu;
+    ctx.drawImage(img, b, 0, iw - 2 * b, e, dx[1]!, y, dx[2]! - dx[1]!, eu);
+    ctx.drawImage(img, b, ih - e, iw - 2 * b, e, dx[1]!, y + h - eu, dx[2]! - dx[1]!, eu);
+    ctx.drawImage(img, 0, b, e, ih - 2 * b, x, dy[1]!, ed, dy[2]! - dy[1]!);
+    ctx.drawImage(img, iw - e, b, e, ih - 2 * b, x + w - ed, dy[1]!, ed, dy[2]! - dy[1]!);
     ctx.imageSmoothingEnabled = suave;
     return true;
   }
@@ -5628,14 +5728,14 @@ export class Renderer {
         const arte = `botoes/botao_opcao_evento_${blocked ? "desligado" : hover ? "hover" : "normal"}`;
         if (!this.peca(arte, r.x, r.y, r.w, r.h)) outlined(ctx, r.x, r.y, r.w, r.h, blocked ? C.slate : hover ? C.green : C.teal);
         const cy = r.y + r.h / 2 - 5;
-        text(ctx, o.text, r.x + 13, cy, { size: 8, px: 10.5, bold: true, color: blocked ? C.mist : C.snow, maxW: 130 });
-        if (blocked) { text(ctx, blocked, r.x + r.w - 14, cy + 1, { size: 8, px: 9, align: "right", color: C.coral, maxW: 130 }); return; }
+        this.textoQueCabe(o.text, r.x + 13, cy, { px: 10.5, bold: true, color: blocked ? C.mist : C.snow, maxW: 110 });
+        if (blocked) { this.textoQueCabe(blocked, r.x + r.w - 14, cy + 1, { px: 9, align: "right", color: C.coral, maxW: 130 }); return; }
         const { custo, ganho, neutro } = this.custoEGanho(o.description);
         const curto = (t: string, ganhoDoTexto: boolean) => t.replace(ganhoDoTexto ? /^(ganha|ganhe|recebe)\s+/i : /^(perde|perca|paga|sofre|gasta)\s+/i, ganhoDoTexto ? "+" : "−").replace(/\s+de ouro/i, " ouro").replace(/\.$/, "");
         let x = r.x + r.w - 14;
-        if (ganho) { const t = curto(ganho, true); text(ctx, t, x, cy + 1, { size: 8, px: 9.5, bold: true, align: "right", color: C.lime, maxW: 92 }); x -= Math.min(92, measurer(ctx, 8, true, 9.5)(t)) + 14; }
-        if (custo) text(ctx, curto(custo, false), x, cy + 1, { size: 8, px: 9.5, bold: true, align: "right", color: C.coral, maxW: 84 });
-        if (neutro) text(ctx, neutro.replace(/\.$/, ""), x, cy + 1, { size: 8, px: 9.5, bold: true, align: "right", color: C.mist, maxW: 110 });
+        if (ganho) { x -= this.textoQueCabe(curto(ganho, true), x, cy + 1, { px: 9.5, bold: true, align: "right", color: C.lime, maxW: 110 }) + 12; }
+        if (custo) this.textoQueCabe(curto(custo, false), x, cy + 1, { px: 9.5, bold: true, align: "right", color: C.coral, maxW: Math.max(60, x - (r.x + 13 + 110) - 4) });
+        if (neutro) this.textoQueCabe(neutro.replace(/\.$/, ""), x, cy + 1, { px: 9.5, bold: true, align: "right", color: C.mist, maxW: 120 });
       });
     } else if (prompt?.type === "pickCard") {
       this.painelPequeno({ x: 190, y: 114, w: 100, h: 14 }, "Escolha 1 carta");
@@ -5784,6 +5884,8 @@ const FONTE_NUNITO = '"Nunito", sans-serif';
 
 /** A arte de 64 px de cada relíquia (public/assets/reliquias/reliquia_<id>.png), se o dado não traz outra. */
 const caminhoDaRelic = (def: { id: string }): string => `/assets/reliquias/reliquia_${def.id}.png`;
+/** O ícone de 32 px da relíquia (fileira da run e do combate). */
+const caminhoDaRelic32 = (def: { id: string }): string => `/assets/reliquias/32/reliquia_${def.id}.png`;
 
 /** "da" ou "do" antes do nome do herói (Cartas da Maga, Cartas do Guerreiro). */
 const artigoDoHeroi = (nome: string): string => (/a$/i.test(nome) ? "da" : "do");
@@ -5821,7 +5923,8 @@ function avanco(ctx: CanvasRenderingContext2D, ch: string, fonte: string, pixel:
 }
 
 /** Largura do texto (cada caractere avança um número inteiro de pixels da fonte). */
-function larguraMista(ctx: CanvasRenderingContext2D, s: string, size: number, bold: boolean, px?: number): number {
+function larguraMista(ctx: CanvasRenderingContext2D, s: string, size: number, bold: boolean, px0?: number): number {
+  const px = nunito ? px0 : undefined; // o tamanho exato só vale na Nunito (a fonte pixelada só tem os tamanhos da grade)
   const fonte = fontFor(size, bold, px), pixel = (px ?? snapSize(size) * (nunito ? 0.9 : 1)) / 11;
   let w = 0;
   for (const ch of substituir(s)) w += avanco(ctx, ch, fonte, pixel);

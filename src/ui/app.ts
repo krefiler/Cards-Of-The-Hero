@@ -21,7 +21,7 @@ import type { RepositorioDeSaves, ServicoDeConta } from "../nuvem/tipos";
 import {
   CAMP_REST, CAMP_UPGRADE, UPGRADE_CANCEL, UPGRADE_CONFIRM, EVENT_CONTINUE, MAP_POTION, MAP_RELIC, REWARD_POTION, REWARD_RELIC, REWARD_RELIC_TAKE, TREASURE_TAKE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
   GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANT_VOLTAR, SANT_ALTERNAR, santEmblemaAt, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_ENCERRAR_RUN, OPCOES_RUN_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, opcSomAt, opcSomBarra, DECK_CLOSE, REWARD_DECK, REWARD_CONTINUE, RESUMO_VOLTAR, RESUMO_NOVA, APRENDER_BUTTON, REFAZER_BUTTON, ARV_VOLTAR, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, SELECT_PLAY_BUTTON, SELECT_BACK, SELECT_DECK, MENU_HEROI, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, SELECT_RELIC, SELECT_MECANICA, listRowIndexAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
-  inside, type Rect, mapNodeAt, rolagemAlvoDoMapa, rolagemDoMapa, definirRolagemDoMapa, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
+  inside, type Rect, gridRect, handRects, rewardCardRect, shopCardRect, mapNodeAt, rolagemAlvoDoMapa, rolagemDoMapa, definirRolagemDoMapa, maxScrollRows, potionChipAt, relicBarRect, RELIC_ROW_MAX, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
 import { faixaDoMomento, type MomentoDoJogo, type TipoDeCombate } from "../audio/faixas";
 import { MotorDeSom, contextoDoNavegador } from "../audio/motor";
@@ -84,7 +84,7 @@ export class App {
    */
   mode: "title" | "epilogo" | "diario" | "unlocks" | "summary" | "talents" | "workshop" | "conta" | "opcoes" | "select" | null;
   /** De onde a tela de Opções foi aberta (e para onde "Voltar" leva): a tela inicial ou o combate. */
-  private opcoesVoltaPara: "title" | null = null;
+  private opcoesVoltaPara: "title" | "summary" | null = null;
   /** Linha da tela de Opções sob o mouse (-1 se nenhuma) e o botão "Opções" (tela inicial e combate) sob o mouse. */
   hoverOpcao = -1;
   hoverBotaoOpcoes = false;
@@ -378,13 +378,57 @@ export class App {
 
   /** O mapa, a loja e a fogueira: telas da run com o botão de Opções na barra de cima. */
   get telaDeRunComOpcoes(): boolean {
-    return this.mode === null && this.active && (this.screen === "map" || this.screen === "shop" || this.screen === "campfire" || this.screen === "reward" || this.screen === "event" || this.screen === "treasure" || this.screen === "heritage");
+    return this.mode === "summary" || this.mode === null && this.active && (this.screen === "map" || this.screen === "shop" || this.screen === "campfire" || this.screen === "reward" || this.screen === "event" || this.screen === "treasure" || this.screen === "heritage");
+  }
+
+  /** A carta sob o mouse (ou sob o dedo parado) e onde ela está na tela: a prévia ampliada sai daqui. */
+  cartaSobOMouse(): { def: CardDef; rect: Rect; texto: string } | null {
+    const noBaralho = (i: number): { def: CardDef; rect: Rect; texto: string } | null => {
+      const card = this.run.deck[i];
+      const def = card ? this.content.cards[card.id] : undefined;
+      if (!def) return null;
+      const r = gridRect(i - this.scroll * GRID.cols);
+      return { def, rect: r, texto: this.textoMarcadoDaCarta(def) };
+    };
+    const com = (id: string | undefined, rect: Rect) => {
+      const def = id ? this.content.cards[id] : undefined;
+      return def ? { def, rect, texto: this.textoMarcadoDaCarta(def) } : null;
+    };
+    if (this.mode !== null) return null;
+    if (this.screen === "combat") {
+      const g = this.game;
+      if (!g || g.busy || g.hoverCard < 0) return null;
+      const card = g.view.hand[g.hoverCard];
+      return card ? com(card.id, handRects(g.view.hand.length)[g.hoverCard]!) : null;
+    }
+    const i = this.hoverCard;
+    switch (this.screen) {
+      case "reward":
+        if (this.viewingDeck) return noBaralho(i);
+        return i >= 0 ? com(this.run.reward!.cards[i], rewardCardRect(i, this.run.reward!.cards.length)) : null;
+      case "heritage":
+        if (this.viewingDeck) return noBaralho(i);
+        return i >= 0 ? com(this.run.heritage![i], rewardCardRect(i, this.run.heritage!.length, "heranca")) : null;
+      case "shop":
+        if (this.removing) return noBaralho(i);
+        return this.hoverShop?.kind === "card" ? com(this.run.shop!.cards[this.hoverShop.index]?.id, shopCardRect(this.hoverShop.index)) : null;
+      case "campfire":
+        return this.upgrading && i >= 0 ? noBaralho(i) : null;
+      case "event": {
+        const prompt = this.run.event?.prompt;
+        if (!prompt || i < 0) return null;
+        if (prompt.type === "pickCard") return com(prompt.cards[i], rewardCardRect(i, prompt.cards.length, "evento"));
+        return noBaralho(i);
+      }
+      default: return null;
+    }
   }
 
   /** Abre a tela de Opções, da tela inicial, do combate (que fica parado até voltar), do mapa, da loja ou da fogueira. */
   abrirOpcoes(): void {
     if (this.mode === "opcoes") return;
     if (this.mode === "title") this.opcoesVoltaPara = "title";
+    else if (this.mode === "summary") this.opcoesVoltaPara = "summary";
     else if (this.mode === null && this.screen === "combat" && !this.combatEnded) { this.opcoesVoltaPara = null; }
     else if (this.telaDeRunComOpcoes) { this.opcoesVoltaPara = null; }
     else return;
@@ -1168,6 +1212,8 @@ export class App {
     }
     if (this.mode === "summary") {
       this.hoverButton = inside(RESUMO_VOLTAR, x, y) ? "menu" : inside(RESUMO_NOVA, x, y) ? "newrun" : null;
+      this.hoverBotaoOpcoes = inside(OPCOES_RUN_BUTTON, x, y);
+      this.hoverTelaCheia = this.telaCheiaDisponivel && inside(TELA_CHEIA_BUTTON, x, y);
       return;
     }
     if (this.mode === "select") {
@@ -1179,7 +1225,7 @@ export class App {
     }
     this.hoverBotaoOpcoes = this.telaDeRunComOpcoes && inside(OPCOES_RUN_BUTTON, x, y);
     if (this.telaDeRunComOpcoes) this.hoverTelaCheia = this.telaCheiaDisponivel && inside(TELA_CHEIA_BUTTON, x, y);
-    this.hoverRelic = this.screen === "combat" ? -1 : relicIndexAt(this.run.relics.length, relicBarRect, x, y);
+    this.hoverRelic = this.screen === "combat" ? -1 : relicIndexAt(Math.min(this.run.relics.length, RELIC_ROW_MAX), relicBarRect, x, y);
     switch (this.screen) {
       case "combat":
         this.hoverBotaoOpcoes = inside(OPCOES_COMBAT_BUTTON, x, y);
@@ -1421,6 +1467,8 @@ export class App {
       return;
     }
     if (button === 0 && this.mode === "summary") {
+      if (inside(OPCOES_RUN_BUTTON, x, y)) { this.abrirOpcoes(); return; }
+      if (this.telaCheiaDisponivel && inside(TELA_CHEIA_BUTTON, x, y)) { this.onTelaCheia?.(); return; }
       if (inside(RESUMO_NOVA, x, y) && this.lastSummary) this.abrirHeroi(this.lastSummary.character, false);
       else if (inside(RESUMO_VOLTAR, x, y)) this.mode = "title";
       return;
