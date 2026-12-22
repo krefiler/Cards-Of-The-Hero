@@ -18,7 +18,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     },
     "impacto": {
       "arquivo": "espadachim_impacto.png",
@@ -35,7 +36,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "pes"
     },
     "redemoinho": {
       "arquivo": "espadachim_redemoinho.png",
@@ -54,7 +56,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     },
     "estocada": {
       "arquivo": "espadachim_estocada.png",
@@ -71,7 +74,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     },
     "corte_dimensional": {
       "arquivo": "espadachim_corte_dimensional.png",
@@ -90,7 +94,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     },
     "corte_em_arco": {
       "arquivo": "espadachim_corte_em_arco.png",
@@ -109,7 +114,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     },
     "golpe_final": {
       "arquivo": "espadachim_golpe_final.png",
@@ -128,7 +134,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     },
     "combo": {
       "arquivo": "espadachim_combo.png",
@@ -145,7 +152,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     },
     "escudo_arcano": {
       "arquivo": "espadachim_escudo_arcano.png",
@@ -164,7 +172,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     },
     "aura_atras": {
       "arquivo": "espadachim_aura_atras.png",
@@ -183,7 +192,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     },
     "aura_frente": {
       "arquivo": "espadachim_aura_frente.png",
@@ -202,7 +212,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     }
   }
 }

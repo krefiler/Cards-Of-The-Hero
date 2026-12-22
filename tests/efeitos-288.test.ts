@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { carregarEfeitos, PES_288, EFEITOS_NOS_PES_288 } from "../src/render/efeitos";
+import { carregarEfeitos, PES_288, EFEITOS_NOS_PES_288, nomeDoGelo } from "../src/render/efeitos";
 import { SPRITES } from "../src/render/catalogo";
 
 const RAIZ = new URL("../public", import.meta.url).pathname;
@@ -33,15 +33,26 @@ describe("bibliotecas de efeitos no padrão 288", () => {
     });
   }
 
-  it("projéteis de 144 têm o centro (72,72) por origem; impactos, o centro de 288; a estocada nasce à esquerda", async () => {
+  it("projéteis de 144 têm o centro (72,72) por origem; impactos com apoio pés, a linha dos pés (144,273); a estocada nasce à esquerda", async () => {
     const m = await carregarEfeitos(SPRITES["maga"]!.efeitos!, deps());
     expect(m.frameDe("projetil_fogo")).toEqual({ largura: 144, altura: 144 });
     m.tocarEfeito("projetil_fogo", 0, 0); m.tocarEfeito("impacto_fogo", 0, 0);
-    expect(m.ativos.map((e) => e.origem)).toEqual([{ x: 72, y: 72 }, { x: 144, y: 144 }]);
+    expect(m.ativos.map((e) => e.origem)).toEqual([{ x: 72, y: 72 }, { x: 144, y: 273 }]);
+    expect(m.apoioDe("impacto_fogo")).toBe("pes");
+    expect(m.apoioDe("projetil_fogo")).toBe("centro");
     const a = await carregarEfeitos(SPRITES["espadachim_arcano"]!.efeitos!, deps());
     a.tocarEfeito("estocada", 0, 0);
     expect(a.ativos[0]!.origem).toEqual({ x: 25, y: 144 });
-    expect(EFEITOS_NOS_PES_288.has("congelado")).toBe(true);
+    expect(EFEITOS_NOS_PES_288.has("congelado_g")).toBe(true);
+  });
+
+  it("o cristal de gelo vem do tamanho do corpo: até 150 = p, 151–260 = m, acima de 260 e chefes = g", () => {
+    expect(nomeDoGelo(80, false)).toBe("congelado_p");
+    expect(nomeDoGelo(150, false)).toBe("congelado_p");
+    expect(nomeDoGelo(151, false)).toBe("congelado_m");
+    expect(nomeDoGelo(260, false)).toBe("congelado_m");
+    expect(nomeDoGelo(261, false)).toBe("congelado_g");
+    expect(nomeDoGelo(100, true)).toBe("congelado_g");
   });
 
   it("a biblioteca antiga continua com frame no topo (escalaPropria falso)", async () => {

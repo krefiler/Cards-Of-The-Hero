@@ -114,7 +114,7 @@ describe("efeitos do Guardião no combate", () => {
     expect(c.ate(() => c.efeitos().includes("lancas_raiz"))).toBe(true);
     const e = c.r.bib!.ativos.find((x) => x.nome === "lancas_raiz")!;
     const alvo = c.g.areaDoInimigo(0);
-    expect([e.x, e.y]).toEqual([alvo.x + alvo.w / 2, alvo.y + alvo.h / 2]);
+    expect([e.x, e.y]).toEqual([alvo.x + alvo.w / 2, alvo.y + alvo.h]); // "pes": a base do corpo
   });
 
   it("Raízes Presas: o mesmo efeito de Enraizamento, com o herói em habilidade", async () => {

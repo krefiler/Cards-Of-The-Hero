@@ -16,7 +16,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     },
     "corte_furia": {
       "arquivo": "guerreiro_corte_furia.png",
@@ -33,7 +34,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     },
     "impacto_escudo": {
       "arquivo": "guerreiro_impacto_escudo.png",
@@ -50,7 +52,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "pes"
     },
     "escudo": {
       "arquivo": "guerreiro_escudo.png",
@@ -67,7 +70,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     },
     "armadura": {
       "arquivo": "guerreiro_armadura.png",
@@ -86,7 +90,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     },
     "furia": {
       "arquivo": "guerreiro_furia.png",
@@ -105,7 +110,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     },
     "explosao_furia": {
       "arquivo": "guerreiro_explosao_furia.png",
@@ -124,7 +130,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     },
     "aura_atras": {
       "arquivo": "guerreiro_aura_atras.png",
@@ -143,7 +150,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     },
     "aura_frente": {
       "arquivo": "guerreiro_aura_frente.png",
@@ -162,7 +170,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     }
   }
 }

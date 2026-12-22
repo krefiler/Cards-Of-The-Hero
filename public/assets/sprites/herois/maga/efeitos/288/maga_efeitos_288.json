@@ -16,7 +16,8 @@
       "frame": {
         "largura": 144,
         "altura": 144
-      }
+      },
+      "apoio": "centro"
     },
     "impacto_fogo": {
       "arquivo": "maga_impacto_fogo.png",
@@ -33,7 +34,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "pes"
     },
     "projetil_gelo": {
       "arquivo": "maga_projetil_gelo.png",
@@ -50,7 +52,8 @@
       "frame": {
         "largura": 144,
         "altura": 144
-      }
+      },
+      "apoio": "centro"
     },
     "impacto_gelo": {
       "arquivo": "maga_impacto_gelo.png",
@@ -67,7 +70,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "pes"
     },
     "raio": {
       "arquivo": "maga_raio.png",
@@ -84,7 +88,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "pes"
     },
     "congelado": {
       "arquivo": "maga_congelado.png",
@@ -103,7 +108,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "pes"
     },
     "reacao_vapor": {
       "arquivo": "maga_reacao_vapor.png",
@@ -122,7 +128,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "pes"
     },
     "reacao_explosao": {
       "arquivo": "maga_reacao_explosao.png",
@@ -141,7 +148,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "pes"
     },
     "reacao_estilhaco": {
       "arquivo": "maga_reacao_estilhaco.png",
@@ -160,7 +168,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "pes"
     },
     "barreira": {
       "arquivo": "maga_barreira.png",
@@ -177,7 +186,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     },
     "ressonancia": {
       "arquivo": "maga_ressonancia.png",
@@ -194,7 +204,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     },
     "aura_atras": {
       "arquivo": "maga_aura_atras.png",
@@ -213,7 +224,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     },
     "aura_frente": {
       "arquivo": "maga_aura_frente.png",
@@ -232,7 +244,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     }
   }
 }

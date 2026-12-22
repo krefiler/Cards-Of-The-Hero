@@ -26,7 +26,7 @@ import { emblemaDe, escalaDoFogo, estadoDoEmblema, marcosDoSantuario, totalDoSan
 import { SpriteStore } from "./sprites";
 import { tipoDeJogada } from "../render/animacao";
 import { corDaFita, corDoTipo, desenharAnelDeExaurir, tingirFaixaDoNome, trocarPaletaDoOrbe } from "../render/tipos-de-carta";
-import { EFEITOS_NOS_PES_288, TAMANHO_VISIVEL_POR_EFEITO, carregarEfeitos, type BibliotecaDeEfeitos, type EfeitoAtivo } from "../render/efeitos";
+import { EFEITOS_NOS_PES_288, nomeDoGelo, TAMANHO_VISIVEL_POR_EFEITO, carregarEfeitos, type BibliotecaDeEfeitos, type EfeitoAtivo } from "../render/efeitos";
 import { camadasDoGolpe, somDoTique } from "../audio/sons";
 import { volumesDe } from "./opcoes";
 import { PROJETIL_DE_ACAO, TIPO_DO_PROJETIL_DO_HEROI, VOO_PADRAO_MS, desenharProjetil, desenharProjetilFisico } from "../render/rastro";
@@ -794,12 +794,12 @@ export class Renderer {
     this.sincronizarCongelados();
     this.sincronizarMarcaEMira();
     // A contagem para encerrar o turno sozinho espera as cartas voarem, o herói parar de animar e os efeitos acabarem.
-    g.telaOcupada = () => this.flying.length > 0 || (this.heroAnim !== null && this.heroAnim.nome !== "parado") || (this.bib?.ativos.some((e) => e.nome !== "congelado" && e.nome !== "marca" && e.nome !== "mira") ?? false) || this.agendados.length > 0;
+    g.telaOcupada = () => this.flying.length > 0 || (this.heroAnim !== null && this.heroAnim.nome !== "parado") || (this.bib?.ativos.some((e) => !/^congelado_[pmg]$/.test(e.nome) && e.nome !== "marca" && e.nome !== "mira") ?? false) || this.agendados.length > 0;
     // O herói voltou à vida (Segunda Chance, Imortalidade, cura) com o sprite deitado no "morrer": levanta (toca o "dano" e volta ao "parado").
     if (this.heroAnim?.nome === "morrer" && g.view.player.hp > 0) { this.rostoMorto = false; this.heroAnim.tocar(this.heroAnim.tem("dano") ? "dano" : "parado"); }
     this.heroAnim?.atualizar(dt);
     for (const s of this.aliadoAnims.values()) s.atualizar(dt);
-    for (const s of this.inimigoAnims.values()) s.atualizar(dt);
+    for (const [uid, s] of this.inimigoAnims) { if (s.nome === "parado" && this.inimigoCongelado(uid)) continue; s.atualizar(dt); } // congelado: a animação para no quadro atual
     for (const f of this.fantasmas) f.anim?.atualizar(dt);
     this.bib?.atualizar(dt);
     this.garantirEfeitosDosInimigos();
@@ -1390,18 +1390,24 @@ export class Renderer {
 
   /** O gelo em loop sobre cada inimigo Congelado, na altura dele; some quando o Congelado acaba. */
   private congelados = new Map<number, EfeitoAtivo>();
+  private inimigoCongelado(uid: number): boolean {
+    const en = this.game.view.enemies.find((e) => e.uid === uid);
+    return !!en && !en.dead && (en.statuses["frozen"] ?? 0) > 0;
+  }
   private sincronizarCongelados(): void {
     const bib = this.bib;
-    if (!bib || !bib.nomes.includes("congelado")) return;
+    if (!bib) return;
     this.game.view.enemies.forEach((en, i) => {
       const congelado = !en.dead && (en.statuses["frozen"] ?? 0) > 0;
       const ativo = this.congelados.get(en.uid);
       if (ativo && (!congelado || ativo.terminou)) { ativo.parar(); this.congelados.delete(en.uid); }
       if (!congelado || this.congelados.has(en.uid)) return;
+      const arte = SPRITES_INIMIGOS[en.defId];
+      const chefe = this.app.content.acts.some((a) => a.boss === en.defId);
+      const nome = nomeDoGelo(arte?.altura ?? 0, chefe);
+      if (!bib.nomes.includes(nome)) return; // sem a arte dos cristais, fica só o tom de gelo no sprite
       const r = this.game.areaDoInimigo(i);
-      if (bib.escalaPropria) { this.congelados.set(en.uid, bib.tocarEfeito("congelado", r.x + r.w / 2, r.y + r.h, { duracaoMs: 600_000 })); return; } // 288: nos pés do inimigo
-      const escala = this.escalaDoEfeito(r.h * UNIT * this.scale * 1.15, TAMANHO_VISIVEL_POR_EFEITO["congelado"]!.h);
-      this.congelados.set(en.uid, bib.tocarEfeito("congelado", r.x + r.w / 2, r.y + r.h / 2, { escala, duracaoMs: 600_000 }));
+      this.congelados.set(en.uid, bib.tocarEfeito(nome, r.x + r.w / 2, r.y + r.h, { duracaoMs: 600_000 })); // preso nos pés (a base do corpo, nos voadores)
     });
   }
 
@@ -1430,12 +1436,22 @@ export class Renderer {
   }
 
   /** Um efeito (corte_arcano, impacto, corte_dimensional...) com o centro sobre cada inimigo alvo (o herói que não o tem não mostra nada). */
+  /**
+   * Onde pôr o efeito `nome` num alvo de caixa `r`: com `apoio` "pes", a base do corpo (os pés; nos voadores a base dele, não o chão) no meio do corpo;
+   * senão o centro da caixa. `heroi`: a caixa do herói vai 2 unidades abaixo dos pés.
+   */
+  private pontoDoEfeito(bib: BibliotecaDeEfeitos, nome: string, r: Rect, heroi = false): Pt {
+    const x = r.x + r.w / 2;
+    return bib.nomes.includes(nome) && bib.apoioDe(nome) === "pes" ? { x, y: r.y + r.h - (heroi ? 2 : 0) } : { x, y: r.y + r.h / 2 };
+  }
+
   private efeitoSobreAlvos(alvos: number[], nome: string): void {
     if (!this.bib?.nomes.includes(nome)) return;
     for (const i of alvos) {
       const r = this.game.areaDoInimigo(i);
+      const ponto = this.pontoDoEfeito(this.bib, nome, r);
       // Efeito em loop (a singularidade) precisa de uma duração, senão giraria até o fim do combate.
-      this.bib.tocarEfeito(nome, r.x + r.w / 2, r.y + r.h / 2, this.bib.def(nome).loop ? { duracaoMs: DURACAO_LOOP_MS } : EFEITOS_NA_ESCALA_DO_ALVO.has(nome) ? this.opcoesDoImpacto(nome, r) : {});
+      this.bib.tocarEfeito(nome, ponto.x, ponto.y, this.bib.def(nome).loop ? { duracaoMs: DURACAO_LOOP_MS } : EFEITOS_NA_ESCALA_DO_ALVO.has(nome) ? this.opcoesDoImpacto(nome, r) : {});
     }
   }
 
@@ -1501,7 +1517,7 @@ export class Renderer {
         ...(impacto !== undefined ? {
           ...(perfil ? {} : { duracaoMs: bib.duracaoMs(nome) }), // o frasco e o toque espectral rodam em loop: uma volta é a viagem
           // O impacto cai sobre o inimigo na escala DELE (~a largura da caixa), não na do herói.
-          aoTerminar: () => { if (bib.nomes.includes(impacto)) bib.tocarEfeito(impacto, alvo.x, alvo.y, this.opcoesDoImpacto(impacto, r)); },
+          aoTerminar: () => { if (bib.nomes.includes(impacto)) { const pt = this.pontoDoEfeito(bib, impacto, r); bib.tocarEfeito(impacto, pt.x, pt.y, this.opcoesDoImpacto(impacto, r)); } },
         } : {}),
       });
     }
@@ -1819,7 +1835,7 @@ export class Renderer {
     const g = this.game;
     const heroi = chave === "p";
     const r = heroi ? this.game.areaDoHeroi() : chave.startsWith("a") ? this.rectDoAlvo({ ally: Number(chave.slice(1)) }) : this.game.areaDoInimigo(Number(chave.slice(1)));
-    if (this.bib?.nomes.includes("impacto")) this.bib.tocarEfeito("impacto", r.x + r.w / 2, r.y + r.h / 2, { espelhar: heroi }); // (a Bruxa não tem impacto: ficam o flash e o tremor)
+    if (this.bib?.nomes.includes("impacto")) { const pt = this.pontoDoEfeito(this.bib, "impacto", r, heroi); this.bib.tocarEfeito("impacto", pt.x, pt.y, { espelhar: heroi }); } // (a Bruxa não tem impacto: ficam o flash e o tremor)
     this.impactos.set(chave, { t0: g.time, dir: heroi || chave.startsWith("a") ? -1 : 1, peso });
     const par = IMPACTO_POR_PESO[peso];
     if (heroi && this.heroAnim) this.flashAte = g.time + par.flashMs;
@@ -2224,7 +2240,7 @@ export class Renderer {
       const golpe = this.impactos.get(`e${i}`);
       const anim = arte ? this.animDoInimigo(en, arte) : null;
       if (arte && anim) {
-        this.inimigoComArte(pos, lugar, arte, anim, golpe !== undefined && emFlash(now - golpe.t0, golpe.peso), r, game.isTargetable(i) ? this.contornoDeMira(game.mira === i) : undefined);
+        this.inimigoComArte(pos, lugar, arte, anim, golpe !== undefined && emFlash(now - golpe.t0, golpe.peso), r, game.isTargetable(i) ? this.contornoDeMira(game.mira === i) : undefined, (en.statuses["frozen"] ?? 0) > 0);
       } else {
         const color = ENEMY_COLORS[(en.defId.length + en.defId.charCodeAt(0)) % ENEMY_COLORS.length]!;
         this.sprite(pos, color, en.name, def.sprite, game.isTargetable(i), game.mira === i);
@@ -2236,6 +2252,7 @@ export class Renderer {
         const espaco = Math.min(...view.enemies.map((_, k) => (k === i ? Infinity : Math.abs(enemyPlace(k, n, ids).cx - lugar.cx))));
         const hud = hudDoInimigo(i, n, en.defId, ids); // a barra de 141 px (90 px no mínimo), o selo e os status; o chefe, ao lado do corpo
         this.barraDoTopo(hud.cx, { ...en, bw: hud.barra.w, inimigo: true, owner: `e${i}`, espaco, rect: hud.barra, chipsY: hud.chipsY });
+        if ((en.statuses["frozen"] ?? 0) > 0) return; // congelado: sem intenção; o aviso é o ícone na fileira de status (com dica)
         if (!en.intentHidden) this.intent(intentRect(i, n, en.defId, ids), intentInfo(content, state, i));
         else { const ir = intentRect(i, n, en.defId, ids); this.seloDeIntencao(ir); this.hud.desenhar(ctx, "intencao_desconhecido", ir.x + ir.w / 2 - 4.5, ir.y + (ir.h - 9) / 2, 9, 9); } // intenção escondida: só com arte
       });
@@ -2605,16 +2622,17 @@ export class Renderer {
   }
 
   /** O inimigo com arte: sombra no chão, o sprite na escala única do jogo (pés na linha do chão; a fileira de trás escurecida) e o flash do golpe. */
-  private inimigoComArte(pos: Rect, lugar: Lugar, arte: SpriteDeInimigo, anim: SpriteAnimado, flash: boolean, base: Rect, contorno?: ContornoDeMira): void {
+  private inimigoComArte(pos: Rect, lugar: Lugar, arte: SpriteDeInimigo, anim: SpriteAnimado, flash: boolean, base: Rect, contorno?: ContornoDeMira, congelado = false): void {
     const { ctx } = this;
     const esc = this.escalaDoInimigo(arte, lugar.fileira);
     const dx = pos.x - base.x; // tremor, recuo e investida
+    const gelo = congelado ? { pulso: 0.5 + 0.5 * Math.sin(this.game.time / 450) } : undefined;
     const larg = Math.round(arte.largura * esc / UNIT);
     this.sombraOval(lugar.cx + dx, lugar.feet, larg * 1.1, lugar.fileira);
     if (contorno) anim.desenhar(ctx, lugar.cx + dx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, ...(arte.espelhar ? { espelhar: true } : {}), contorno: { ...contorno, soContorno: true } }); // por baixo do sprite, sem o escurecimento da fileira de trás
     const escuro = lugar.fileira === "tras" && "filter" in ctx;
     if (escuro) ctx.filter = "brightness(0.8)";
-    anim.desenhar(ctx, lugar.cx + dx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, ...(arte.espelhar ? { espelhar: true } : {}), flash });
+    anim.desenhar(ctx, lugar.cx + dx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, ...(arte.espelhar ? { espelhar: true } : {}), flash, ...(gelo ? { gelo } : {}) });
     if (escuro) ctx.filter = "none";
   }
 

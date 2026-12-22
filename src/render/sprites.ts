@@ -200,7 +200,15 @@ export interface OpcoesDeDesenho {
    * 8 direções, por baixo do sprite. `soContorno` desenha só ele (o sprite vem depois, em outra chamada). Sem canvas de apoio, não faz nada.
    */
   contorno?: { cor: string; px: number; alfa?: number; soContorno?: boolean };
+  /**
+   * Congelado: tom azul-gelo por cima da silhueta (só onde há pixel, ~45%), borda clara de 1 px e um brilho por fora, que pulsa com `pulso`
+   * (0 a 1). Sem canvas de apoio, só a borda e o brilho. O flash branco de dano tem prioridade sobre o tom.
+   */
+  gelo?: { pulso: number };
 }
+
+export const COR_DO_GELO = "#9fdcff";
+export const COR_DA_BORDA_DO_GELO = "#e6f8ff";
 
 export class SpriteAnimado {
   private atual: string;
@@ -397,6 +405,40 @@ function desenharQuadro(
       origem = t as unknown as CanvasImageSource;
       sx = 0; sy = 0;
     }
+  }
+  if (opcoes.gelo) {
+    const { pulso } = opcoes.gelo;
+    if (!opcoes.flash) {
+      const t = tinta();
+      const c = t?.getContext("2d");
+      if (t && c) {
+        c.clearRect(0, 0, largura, altura);
+        c.globalCompositeOperation = "source-over";
+        c.drawImage(imagem, pos.sx, pos.sy, largura, altura, 0, 0, largura, altura);
+        c.globalCompositeOperation = "source-atop";
+        c.globalAlpha = 0.45;
+        c.fillStyle = COR_DO_GELO;
+        c.fillRect(0, 0, largura, altura);
+        c.globalAlpha = 1;
+        c.globalCompositeOperation = "source-over";
+        origem = t as unknown as CanvasImageSource;
+        sx = 0; sy = 0;
+      }
+    }
+    const brilho = silhueta(r, imagem, n, largura, altura, COR_DO_GELO, pos);
+    const borda = silhueta(r, imagem, n, largura, altura, COR_DA_BORDA_DO_GELO, pos);
+    const antes = ctx.globalAlpha;
+    if (brilho) {
+      const d = 2.5 / ppu;
+      ctx.globalAlpha = antes * (0.18 + 0.27 * pulso);
+      for (const [ox, oy] of OITO_DIRECOES) ctx.drawImage(brilho as unknown as CanvasImageSource, 0, 0, largura, altura, destino.x + ox * d, destino.y + oy * d, destino.w, destino.h);
+    }
+    if (borda) {
+      const d = 1 / ppu;
+      ctx.globalAlpha = antes * (0.65 + 0.35 * pulso);
+      for (const [ox, oy] of OITO_DIRECOES) ctx.drawImage(borda as unknown as CanvasImageSource, 0, 0, largura, altura, destino.x + ox * d, destino.y + oy * d, destino.w, destino.h);
+    }
+    ctx.globalAlpha = antes;
   }
   if (opcoes.contorno) {
     const { cor, px: espessura, alfa = 1 } = opcoes.contorno;

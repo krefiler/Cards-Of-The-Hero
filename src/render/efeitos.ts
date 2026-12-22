@@ -15,6 +15,11 @@ export interface DefEfeitoDaBiblioteca {
   loop: boolean;
   /** Quadro próprio deste efeito, quando difere do `frame` da biblioteca (os sopros do Vharzul têm 384x192). */
   frame?: { largura: number; altura: number };
+  /**
+   * Onde o efeito se apoia no alvo: "pes" = a linha y=273 do quadro de 288 fica nos pés do alvo (efeitos com base no chão), centrada no corpo;
+   * "centro" (padrão) = o centro do quadro fica no meio do alvo.
+   */
+  apoio?: "pes" | "centro";
 }
 
 export interface DefBibliotecaDeEfeitos {
@@ -29,6 +34,7 @@ export const PES_288 = { x: 144, y: 273 } as const;
 export const EFEITOS_NOS_PES_288: ReadonlySet<string> = new Set([
   "aura_atras", "aura_frente", "escudo", "barreira", "ressonancia", "armadura", "furia", "congelado", "escudo_arcano",
   "redemoinho", "esquiva", "fumaca", "emboscada", "escudo_alquimico", "aura_alquimica", "salto", "mira", "cura", "brotar", "escudo_folha",
+  "congelado_p", "congelado_m", "congelado_g", // os cristais de gelo na base do inimigo, por tamanho do corpo
 ]);
 const ORIGEM_288_POR_EFEITO: Record<string, { x: number; y: number }> = {
   ...Object.fromEntries([...EFEITOS_NOS_PES_288].map((n) => [n, PES_288])),
@@ -168,6 +174,7 @@ function validar(def: unknown, url: string): DefBibliotecaDeEfeitos {
   if (!d.efeitos || Object.keys(d.efeitos).length === 0) fail("efeitos é obrigatório");
   for (const [nome, e] of Object.entries(d.efeitos!)) {
     if (!medidaOk(e.frame ?? d.frame)) fail(`o efeito "${nome}" não tem frame (nem o da biblioteca)`);
+    if (e.apoio !== undefined && e.apoio !== "pes" && e.apoio !== "centro") fail(`o efeito "${nome}" tem "apoio" inválido (use "pes" ou "centro")`);
     if (typeof e.arquivo !== "string" || !Array.isArray(e.quadros) || e.quadros.length === 0 || !(e.fps > 0) || typeof e.loop !== "boolean") {
       fail(`o efeito "${nome}" está incompleto`);
     }
@@ -236,6 +243,11 @@ export class BibliotecaDeEfeitos {
     return e;
   }
 
+  /** Onde o efeito se apoia no alvo: nos pés ou no centro (padrão). */
+  apoioDe(nome: string): "pes" | "centro" {
+    return this.recursos.def.efeitos[nome]?.apoio ?? "centro";
+  }
+
   /** Efeitos que estão tocando agora. */
   get ativos(): readonly EfeitoAtivo[] {
     return this.tocando;
@@ -257,7 +269,7 @@ export class BibliotecaDeEfeitos {
     const efeito: EfeitoAtivo = {
       nome, x, y, tempo: 0, espelhar: opcoes.espelhar ?? false,
       duracaoMs: opcoes.voo && opcoes.ate ? duracaoTotal(opcoes.voo.perfil, { x, y }, opcoes.ate, opcoes.voo.reduzir ?? false) : opcoes.duracaoMs,
-      origem: opcoes.origem ?? (this.escalaPropria ? ORIGEM_288_POR_EFEITO[nome] : ORIGEM_POR_EFEITO[nome]) ?? { x: f.largura / 2, y: f.altura / 2 },
+      origem: opcoes.origem ?? (this.escalaPropria ? ORIGEM_288_POR_EFEITO[nome] ?? (def.apoio === "pes" ? PES_288 : undefined) : ORIGEM_POR_EFEITO[nome]) ?? { x: f.largura / 2, y: f.altura / 2 },
       ...(opcoes.ate ? { ate: opcoes.ate } : {}),
       ...(opcoes.voo && opcoes.ate ? { voo: { perfil: opcoes.voo.perfil, reduzir: opcoes.voo.reduzir ?? false } } : {}),
       ...(opcoes.aoTerminar ? { aoTerminar: opcoes.aoTerminar } : {}),
@@ -370,4 +382,10 @@ export class BibliotecaDeEfeitos {
       ctx.restore();
     }
   }
+}
+
+/** Os cristais de gelo na base do inimigo Congelado, pelo tamanho do corpo: até 150 px de altura = p, 151–260 = m, acima de 260 e chefes = g. */
+export function nomeDoGelo(altura: number, chefe: boolean): "congelado_p" | "congelado_m" | "congelado_g" {
+  if (chefe || altura > 260) return "congelado_g";
+  return altura > 150 ? "congelado_m" : "congelado_p";
 }

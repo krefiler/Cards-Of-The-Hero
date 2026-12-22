@@ -16,7 +16,8 @@
       "frame": {
         "largura": 144,
         "altura": 144
-      }
+      },
+      "apoio": "centro"
     },
     "impacto_flecha": {
       "arquivo": "elfa_impacto_flecha.png",
@@ -33,7 +34,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     },
     "flecha_carregada": {
       "arquivo": "elfa_flecha_carregada.png",
@@ -50,7 +52,8 @@
       "frame": {
         "largura": 144,
         "altura": 144
-      }
+      },
+      "apoio": "centro"
     },
     "impacto_carregado": {
       "arquivo": "elfa_impacto_carregado.png",
@@ -69,7 +72,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "pes"
     },
     "chuva": {
       "arquivo": "elfa_chuva.png",
@@ -88,7 +92,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "pes"
     },
     "marca": {
       "arquivo": "elfa_marca.png",
@@ -107,7 +112,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     },
     "detonar_marca": {
       "arquivo": "elfa_detonar_marca.png",
@@ -126,7 +132,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "pes"
     },
     "mira": {
       "arquivo": "elfa_mira.png",
@@ -143,7 +150,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     },
     "salto": {
       "arquivo": "elfa_salto.png",
@@ -160,7 +168,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     },
     "aura_atras": {
       "arquivo": "elfa_aura_atras.png",
@@ -179,7 +188,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     },
     "aura_frente": {
       "arquivo": "elfa_aura_frente.png",
@@ -198,7 +208,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     }
   }
 }

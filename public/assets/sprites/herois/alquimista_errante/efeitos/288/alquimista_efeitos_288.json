@@ -16,7 +16,8 @@
       "frame": {
         "largura": 144,
         "altura": 144
-      }
+      },
+      "apoio": "centro"
     },
     "impacto_pocao": {
       "arquivo": "alquimista_impacto_pocao.png",
@@ -35,7 +36,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "pes"
     },
     "nuvem_toxica": {
       "arquivo": "alquimista_nuvem_toxica.png",
@@ -54,7 +56,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "pes"
     },
     "detonacao": {
       "arquivo": "alquimista_detonacao.png",
@@ -73,7 +76,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "pes"
     },
     "escudo_alquimico": {
       "arquivo": "alquimista_escudo_alquimico.png",
@@ -92,7 +96,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     },
     "aura_alquimica": {
       "arquivo": "alquimista_aura_alquimica.png",
@@ -111,7 +116,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "centro"
     },
     "sublimar": {
       "arquivo": "alquimista_sublimar.png",
@@ -130,7 +136,8 @@
       "frame": {
         "largura": 288,
         "altura": 288
-      }
+      },
+      "apoio": "pes"
     }
   }
 }

@@ -990,7 +990,9 @@ describe("os efeitos do Alquimista Errante", () => {
     expect(c.efeitos()).toContain("impacto_pocao");
     expect(c.efeitos()).not.toContain("pocao_arremessada");
     const imp = c.bib()!.ativos.find((e) => e.nome === "impacto_pocao")!;
-    expect([imp.x, imp.y]).toEqual([voo.ate!.x, voo.ate!.y]);
+    expect(imp.x).toBe(voo.ate!.x);
+    const area = (c.g as unknown as { areaDoInimigo: (i: number) => { y: number; h: number } }).areaDoInimigo(0);
+    expect(imp.y).toBe(area.y + area.h); // impacto_pocao se apoia nos pés do alvo
     for (let i = 0; i < 60 && c.g.view.enemies[0]!.hp === 999; i++) c.frames(1);
     expect(c.g.view.enemies[0]!.hp).toBeLessThan(999);
   });
