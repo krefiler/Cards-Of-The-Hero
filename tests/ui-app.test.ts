@@ -643,6 +643,15 @@ describe("tela da loja", () => {
     expect(app.infoLines()[0]).toContain("Remover Golpe por 75");
     const uid = app.run.deck[0]!.uid;
     app.pointerDown(...at(gridRect(0)));
+    // O clique só abre a confirmação (a carta e o preço); nada sai ainda.
+    expect(app.removing).toBe(true);
+    expect(app.upgradeAlvo).toBe(0);
+    expect(app.run.deck).toHaveLength(10);
+    app.pointerDown(...at(UPGRADE_CANCEL));
+    expect(app.upgradeAlvo).toBeNull();
+    expect(app.run.deck).toHaveLength(10);
+    app.pointerDown(...at(gridRect(0)));
+    app.pointerDown(...at(UPGRADE_CONFIRM));
     expect(app.removing).toBe(false);
     expect(app.run.deck).toHaveLength(9);
     expect(app.run.deck.some((c) => c.uid === uid)).toBe(false);
@@ -657,6 +666,7 @@ describe("tela da loja", () => {
     app.run.gold = 74;
     app.keyDown("r");
     app.pointerDown(...at(gridRect(1)));
+    app.pointerDown(...at(UPGRADE_CONFIRM));
     expect(app.infoLines()[0]).toMatch(/Ouro insuficiente \(custa 75/);
     expect(app.run.deck).toHaveLength(10);
     app.keyDown("r");

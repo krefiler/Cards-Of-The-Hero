@@ -16,7 +16,7 @@ import {
   CARD_H, CARD_W, CARD_COMBATE_W, CARD_COMBATE_H, HAND_CARD_W, HAND_CARD_H, BARRA_HEROI, BARRA_INIMIGO_W, CHIPS_Y_HEROI, INTENCAO_Y, CAMP_REST, CAMP_UPGRADE, UPGRADE_CANCEL, UPGRADE_CONFIRM, UPGRADE_SCALE, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EVENT_CONTINUE, EXHAUST_PILE, GRID,
   H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, APRENDER_BUTTON, REFAZER_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
-  ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_ENCERRAR_RUN, OPCOES_RUN_BUTTON, opcSomRect, opcSomBarra, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, ARVORE_VIEW, ARVORE_PAINEL, ARV_UTIL, ARV_MOLDURA, ARV_VOLTAR, ARV_PAINEL_PAD, ARV_FAIXA_NOMES_H, ARV_ROW_H, ARV_COL_W, ARV_NUMEROS_X, arvCentroY, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, rolagemDoMapa, MAPA_INICIO, MAPA_PLACA, MAPA_LEGENDA, potionChipRect, potionSlotRect, LISTA_PAINEL, LISTA_VISAO, relicBarRect, RELIC_ROW_MAX, relicCombatRect, rewardCardRect, shopCardRect,
+  ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_ENCERRAR_RUN, OPCOES_RUN_BUTTON, opcSomRect, opcSomBarra, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, ARVORE_VIEW, ARVORE_PAINEL, ARV_UTIL, ARV_MOLDURA, ARV_VOLTAR, ARV_PAINEL_PAD, ARV_FAIXA_NOMES_H, ARV_ROW_H, ARV_COL_W, ARV_NUMEROS_X, arvCentroY, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, rolagemDoMapa, MAPA_INICIO, MAPA_PLACA, MAPA_LEGENDA, potionChipRect, potionSlotRect, UPGRADE_PAINEL, LISTA_PAINEL, LISTA_VISAO, relicBarRect, RELIC_ROW_MAX, relicCombatRect, rewardCardRect, shopCardRect,
   SANT_ALTAR, SANT_BOCA_Y, SANT_CENTRO_X, SANT_ALTERNAR, SANT_ESCALA, SANT_PAINEL, SANT_PEDESTAL, SANT_VOLTAR, santEmblemaCentro,
   shopPotionRect, shopRelicRect, intentRect, hudDoInimigo, enemyHit, handIndexAt, potionSlotRect as potionSlotRectDebug, allyRect, allyPlace, passoDosAliados, ESCALA_TRAS, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, INTENCAO_H, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
   HERANCA_SCALE, LOJA_CARTA_SCALE, REWARD_CONTINUE, REWARD_PAINEL, REWARD_TITULO, rewardItemRect, LOJA_CARTAS, LOJA_RELIQUIAS, LOJA_POCOES, EVENT_PAINEL, EVENT_IMAGEM, TREASURE_PAINEL, RESUMO_PAINEL, RESUMO_TITULO, RESUMO_VOLTAR, RESUMO_NOVA,
@@ -603,11 +603,11 @@ export class Renderer {
   }
 
   /** Uma carta fora do combate: sob o mouse, sobe um pouco, ganha um leve zoom (1,1x) e o brilho dourado na borda, sem cobrir as vizinhas. */
-  private cartaComHover(def: CardDef, r: Rect, hover: boolean, o: { dim?: boolean; selected?: boolean; escala?: number } = {}): void {
+  private cartaComHover(def: CardDef, r: Rect, hover: boolean, o: { dim?: boolean; selected?: boolean; escala?: number; texto?: string; custoVerde?: boolean } = {}): void {
     const base = o.escala ?? r.w / CARD_COMBATE_W;
-    if (!hover) { this.card(def, r.x, r.y, { dim: o.dim ?? false, selected: o.selected ?? false, escala: base }); return; }
+    if (!hover) { this.card(def, r.x, r.y, { dim: o.dim ?? false, selected: o.selected ?? false, escala: base, texto: o.texto, custoVerde: o.custoVerde }); return; }
     const z = base * 1.1;
-    this.card(def, r.x - (r.w * 0.05), r.y - r.h * 0.05 - 2, { dim: false, selected: true, escala: z });
+    this.card(def, r.x - (r.w * 0.05), r.y - r.h * 0.05 - 2, { dim: false, selected: true, escala: z, texto: o.texto, custoVerde: o.custoVerde });
   }
 
   /**
@@ -3421,22 +3421,33 @@ export class Renderer {
     if (i === null) return;
     const inst = app.run.deck[i];
     const base = inst ? app.content.cards[inst.id] : undefined;
-    const upId = base ? upgradedId(app.content, base.id) : null;
+    if (!base) return;
+    const remocao = app.screen === "shop";
+    const upId = remocao ? null : upgradedId(app.content, base.id);
     const up = upId ? app.content.cards[upId] : undefined;
-    if (!base || !up) return;
-    rect(ctx, 0, 0, W, H, "rgba(14,15,26,0.78)");
-    const esc = UPGRADE_SCALE;
-    const cw = CARD_W * esc, ch = CARD_H * esc, gap = 40;
-    const x0 = Math.round((W - (cw * 2 + gap)) / 2);
-    const y0 = 28;
-    this.bigCard(base, x0, y0, esc, { dim: false, selected: false });
-    this.setasDeMelhoria(x0 + cw + 6, y0 + ch / 2);
-    this.bigCard(up, Math.round(x0 + cw + gap), y0, esc, {
-      dim: false, selected: false, custoVerde: up.cost !== base.cost,
-      texto: textoDaMelhoria(base, up, app.run.modifiers),
-    });
-    this.button(UPGRADE_CANCEL, "Cancelar", app.hoverUpgrade === "cancel" ? "hover" : "normal");
-    this.button(UPGRADE_CONFIRM, "Confirmar", app.hoverUpgrade === "confirm" ? "hover" : "normal");
+    if (!remocao && !up) return;
+    rect(ctx, 0, 0, W, H, "rgba(10,12,28,0.85)");
+    const P = UPGRADE_PAINEL;
+    if (!this.painelGrande(P.x, P.y, P.w, P.h)) outlined(ctx, P.x, P.y, P.w, P.h, C.night);
+    this.placaTitulo({ x: P.x + P.w / 2 - 80, y: P.y - 8, w: 160, h: 32 }, remocao ? "Remover carta" : "Melhorar carta", "ouro", 11);
+    const esc = remocao ? 1.8 : UPGRADE_SCALE;
+    const cw = CARD_COMBATE_W * esc, ch = CARD_COMBATE_H * esc, gap = 52;
+    const y0 = P.y + 34;
+    if (remocao) {
+      this.bigCard(base, Math.round(W / 2 - cw / 2), y0, esc, { dim: false, selected: false });
+      const preco = removalPrice(app.content, app.run);
+      text(ctx, `${preco} de ouro`, W / 2, y0 + ch + 8, { size: 12, bold: true, align: "center", color: app.run.gold >= preco ? C.gold : C.coral, contorno: true });
+    } else if (up) {
+      const x0 = Math.round((W - (cw * 2 + gap)) / 2);
+      this.bigCard(base, x0, y0, esc, { dim: false, selected: false });
+      this.setasDeMelhoria(x0 + cw + gap / 2 - 11, y0 + ch / 2);
+      this.bigCard(up, Math.round(x0 + cw + gap), y0, esc, {
+        dim: false, selected: false, custoVerde: up.cost !== base.cost,
+        texto: textoDaMelhoria(base, up, app.run.modifiers),
+      });
+    }
+    this.botaoLargo(UPGRADE_CANCEL, "Voltar", app.hoverUpgrade === "cancel" ? "hover" : "normal");
+    this.botaoLargo(UPGRADE_CONFIRM, remocao ? "Remover" : "Melhorar", app.hoverUpgrade === "confirm" ? "hover" : "normal");
   }
 
   /** Três chevrons dourados apontando para a carta melhorada. */
@@ -5342,8 +5353,11 @@ export class Renderer {
     if (botao) this.botaoLargo(DECK_CLOSE, botao, hover ? "hover" : "normal");
   }
 
-  /** As cartas visíveis do baralho na grade do painel; as que `pickable` recusa ficam apagadas. */
-  private gradeDoBaralho(pickable: (id: string) => boolean): void {
+  /**
+   * As cartas visíveis do baralho na grade do painel; as que `pickable` recusa ficam apagadas (sem hover). Em `melhoria`, a carta sob o mouse
+   * vira a versão melhorada, no mesmo lugar (zoom leve e borda dourada), com o que muda em verde.
+   */
+  private gradeDoBaralho(pickable: (id: string) => boolean, melhoria = false): void {
     const { app } = this;
     const visible = GRID.cols * GRID.rows;
     for (let slot = 0; slot < visible; slot++) {
@@ -5351,8 +5365,12 @@ export class Renderer {
       const card = app.run.deck[index];
       if (!card) break;
       const r = gridRect(slot), def = app.content.cards[card.id]!;
-      if (pickable(card.id)) this.cartaComHover(def, r, app.hoverCard === index);
-      else this.card(def, r.x, r.y, { dim: true, selected: false });
+      if (!pickable(card.id)) { this.card(def, r.x, r.y, { dim: true, selected: false }); continue; }
+      const hover = app.hoverCard === index;
+      const upId = melhoria && hover ? upgradedId(app.content, def.id) : null;
+      const up = upId ? app.content.cards[upId] : undefined;
+      if (up) this.cartaComHover(up, r, true, { texto: textoDaMelhoria(def, up, app.run.modifiers), custoVerde: up.cost !== def.cost });
+      else this.cartaComHover(def, r, hover);
     }
   }
 
@@ -5709,8 +5727,7 @@ export class Renderer {
     // A lista do baralho só aparece ao escolher Melhorar, num painel que cobre os botões da fogueira.
     if (app.upgrading) {
       this.moldeDaLista("Melhorar uma carta", "Cancelar", app.hoverButton === "skip");
-      this.gradeDoBaralho((id) => !!upgradedId(app.content, id));
-      this.versaoMelhoradaAoLado();
+      this.gradeDoBaralho((id) => !!upgradedId(app.content, id), true);
     }
     this.previaDeMelhoria();
   }
@@ -5832,35 +5849,15 @@ export class Renderer {
   private removeOverlay(): void {
     const { app } = this;
     this.deckPicker("Remover uma carta", () => true, true);
-    text(this.ctx, `${removalPrice(app.content, app.run)} de ouro`, LISTA_PAINEL.x + 12, DECK_CLOSE.y + 7, { color: C.gold });
+    if (app.upgradeAlvo === null) text(this.ctx, `${removalPrice(app.content, app.run)} de ouro`, LISTA_PAINEL.x + 12, DECK_CLOSE.y + 7, { color: C.gold });
+    this.previaDeMelhoria(); // a confirmação, depois do clique numa carta
   }
 
   /** Grade do baralho para escolher uma carta; as que `pickable` recusa ficam apagadas. */
-  private deckPicker(title: string, pickable: (id: string) => boolean, cancelavel = false): void {
+  private deckPicker(title: string, pickable: (id: string) => boolean, cancelavel = false, melhoria = false): void {
     const { app } = this;
     this.moldeDaLista(title, cancelavel ? "Cancelar" : null, app.hoverButton === "skip");
-    this.gradeDoBaralho(pickable);
-    if (title.startsWith("Melhorar")) this.versaoMelhoradaAoLado();
-  }
-
-  /** Com o mouse numa carta da lista de melhoria: a versão melhorada ao lado dela (antes → depois). */
-  private versaoMelhoradaAoLado(): void {
-    const { ctx, app } = this;
-    if (app.upgradeAlvo !== null || app.hoverCard < 0) return;
-    const inst = app.run.deck[app.hoverCard];
-    const base = inst ? app.content.cards[inst.id] : undefined;
-    const upId = base ? upgradedId(app.content, base.id) : null;
-    const up = upId ? app.content.cards[upId] : undefined;
-    if (!base || !up) return;
-    const slot = app.hoverCard - app.scroll * GRID.cols;
-    const r = gridRect(slot);
-    const k = 1.1, w = r.w * k;
-    const direita = r.x + r.w + 14 + w <= LISTA_PAINEL.x + LISTA_PAINEL.w - 4;
-    const x = direita ? r.x + r.w + 14 : r.x - 14 - w;
-    const y = Math.max(LISTA_PAINEL.y + 4, r.y - r.h * 0.05 - 2);
-    rect(ctx, x - 3, y - 3, w + 6, r.h * k + 6, "rgba(10,12,28,0.92)");
-    this.cartaComHover(up, { x: x + (w - r.w) / 2 + r.w * 0.05, y: y + r.h * 0.05 + 2, w: r.w, h: r.h }, true);
-    this.setasDeMelhoria(direita ? r.x + r.w + 4 : r.x - 12, r.y + r.h / 2);
+    this.gradeDoBaralho(pickable, melhoria);
   }
 
   /** Quebra o texto em linhas que cabem em `maxW` e desenha; devolve quantas linhas saíram. */
@@ -5926,7 +5923,7 @@ export class Renderer {
     } else if (prompt) {
       const left = prompt.type === "removeCard" && prompt.left > 1 ? ` (${prompt.left} cartas)` : "";
       const upgradable = prompt.type === "upgradeCard";
-      this.deckPicker(upgradable ? "Melhorar uma carta" : `Remover uma carta${left}`, (id) => !upgradable || !!upgradedId(content, id));
+      this.deckPicker(upgradable ? "Melhorar uma carta" : `Remover uma carta${left}`, (id) => !upgradable || !!upgradedId(content, id), false, upgradable);
     } else {
       ev.log.forEach((l, i) => text(ctx, l, W / 2, 152 + i * 13, { align: "center", color: C.snow, maxW: 270 }));
       this.botaoLargo(EVENT_CONTINUE, "Continuar", app.hoverButton === "skip" ? "hover" : "normal");

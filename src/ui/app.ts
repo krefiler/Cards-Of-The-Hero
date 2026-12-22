@@ -1287,6 +1287,12 @@ export class App {
         break;
       case "shop": {
         const shop = this.run.shop!;
+        if (this.removing && this.upgradeAlvo !== null) {
+          this.hoverShop = null; this.hoverCard = -1; this.hoverButton = null; this.hoverPotion = -1;
+          this.hoverUpgrade = inside(UPGRADE_CONFIRM, x, y) ? "confirm" : inside(UPGRADE_CANCEL, x, y) ? "cancel" : null;
+          break;
+        }
+        this.hoverUpgrade = null;
         this.hoverShop = this.removing ? null : shopHitAt({ cards: shop.cards.length, relics: shop.relics.length, potions: shop.potions.length }, x, y);
         this.hoverCard = this.removing ? gridIndexAt(this.run.deck.length, this.scroll, x, y) : -1;
         this.hoverButton = this.removing && inside(DECK_CLOSE, x, y) ? "skip" : null;
@@ -1582,14 +1588,19 @@ export class App {
         return;
       case "shop": {
         if (button !== 0) {
-          this.removing = false;
+          if (this.upgradeAlvo !== null) this.upgradeAlvo = null; else this.removing = false;
+          return;
+        }
+        if (this.removing && this.upgradeAlvo !== null) {
+          // A confirmação da remoção: a carta e o preço; só ao confirmar a carta sai.
+          if (inside(UPGRADE_CONFIRM, x, y)) this.confirmarRemocao();
+          else if (inside(UPGRADE_CANCEL, x, y)) this.upgradeAlvo = null;
           return;
         }
         if (this.removing) {
           if (inside(DECK_CLOSE, x, y)) { this.removing = false; return; }
           const i = gridIndexAt(this.run.deck.length, this.scroll, x, y);
-          if (i >= 0) this.attempt(() => buyRemoval(this.content, this.run, this.run.deck[i]!.uid));
-          this.removing = false; // com a compra feita ou recusada (o aviso aparece na loja), volta ao estoque
+          if (i >= 0) this.upgradeAlvo = i;
           return;
         }
         const chip = potionChipAt(this.run.potions.length, "shop", x, y, potionSlotsOf(this.content, this.run));
@@ -1957,6 +1968,11 @@ export class App {
   private shopKey(key: string): void {
     const shop = this.run.shop!;
     const k = key.toLowerCase();
+    if (this.removing && this.upgradeAlvo !== null) {
+      if (key === "Enter" || key === " ") this.confirmarRemocao();
+      else if (key === "Escape") this.upgradeAlvo = null;
+      return;
+    }
     if (this.removing) {
       if (key === "Escape") this.removing = false;
       else if (key === "ArrowDown" || key === "PageDown") this.wheel(1);
@@ -2074,6 +2090,15 @@ export class App {
   }
 
   /** Abre a prévia (antes/depois) se a carta pode ser melhorada; senão, o aviso do motor. */
+  /** Confirma a remoção da carta escolhida na loja (compra e volta ao estoque; o aviso aparece na loja). */
+  private confirmarRemocao(): void {
+    const i = this.upgradeAlvo;
+    const card = i !== null ? this.run.deck[i] : undefined;
+    this.upgradeAlvo = null;
+    this.removing = false;
+    if (card) this.attempt(() => buyRemoval(this.content, this.run, card.uid));
+  }
+
   private escolherMelhoria(i: number): void {
     const card = this.run.deck[i];
     if (!card) return;
