@@ -556,7 +556,10 @@ export const REWARD_CONTINUE: Rect = { x: 246, y: 211, w: 92, h: 22 };
 /** Abre a lista das cartas do baralho na hora de escolher a recompensa. */
 export const REWARD_DECK: Rect = { x: 62, y: 211, w: 72, h: 22 };
 /** Fecha a lista do baralho. */
-export const DECK_CLOSE: Rect = { x: 396, y: 22, w: 80, h: 18 };
+export const DECK_CLOSE: Rect = { x: 190, y: 231, w: 100, h: 22 };
+/** O painel das listas de cartas (baralho, melhorar, remover): a grade de cartas cabe dentro dele, com a barra de rolagem na lateral e o botão no rodapé. */
+export const LISTA_PAINEL: Rect = { x: 4, y: 37, w: 472, h: 221 };
+
 
 /** Cartas da escolha, lado a lado: na recompensa dentro do painel (à direita dos itens); na herança, à direita do herói. */
 export type TelaDeCartas = "recompensa" | "heranca" | "evento";
@@ -591,6 +594,9 @@ export function gridRect(slot: number): Rect {
     h: CARD_COMBATE_H,
   };
 }
+
+/** A área da grade de cartas, para a barra de rolagem. */
+export const LISTA_VISAO: Rect = { x: GRID.x0, y: GRID.y0, w: GRID.dx * GRID.cols - 6, h: GRID.dy * GRID.rows - 6 };
 
 /** Índice (no baralho) da carta sob o ponto, considerando a linha rolada; -1 se nenhuma. */
 export function gridIndexAt(deckSize: number, scrollRows: number, x: number, y: number): number {

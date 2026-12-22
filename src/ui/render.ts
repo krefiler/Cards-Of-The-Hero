@@ -16,7 +16,7 @@ import {
   CARD_H, CARD_W, CARD_COMBATE_W, CARD_COMBATE_H, HAND_CARD_W, HAND_CARD_H, BARRA_HEROI, BARRA_INIMIGO_W, CHIPS_Y_HEROI, INTENCAO_Y, CAMP_REST, CAMP_UPGRADE, UPGRADE_CANCEL, UPGRADE_CONFIRM, UPGRADE_SCALE, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EVENT_CONTINUE, EXHAUST_PILE, GRID,
   H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, APRENDER_BUTTON, REFAZER_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
-  ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_ENCERRAR_RUN, OPCOES_RUN_BUTTON, opcSomRect, opcSomBarra, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, ARVORE_VIEW, ARVORE_PAINEL, ARV_UTIL, ARV_MOLDURA, ARV_VOLTAR, ARV_PAINEL_PAD, ARV_FAIXA_NOMES_H, ARV_ROW_H, ARV_COL_W, ARV_NUMEROS_X, arvCentroY, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, rolagemDoMapa, MAPA_INICIO, MAPA_PLACA, MAPA_LEGENDA, potionChipRect, potionSlotRect, relicBarRect, RELIC_ROW_MAX, relicCombatRect, rewardCardRect, shopCardRect,
+  ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_ENCERRAR_RUN, OPCOES_RUN_BUTTON, opcSomRect, opcSomBarra, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, ARVORE_VIEW, ARVORE_PAINEL, ARV_UTIL, ARV_MOLDURA, ARV_VOLTAR, ARV_PAINEL_PAD, ARV_FAIXA_NOMES_H, ARV_ROW_H, ARV_COL_W, ARV_NUMEROS_X, arvCentroY, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, rolagemDoMapa, MAPA_INICIO, MAPA_PLACA, MAPA_LEGENDA, potionChipRect, potionSlotRect, LISTA_PAINEL, LISTA_VISAO, relicBarRect, RELIC_ROW_MAX, relicCombatRect, rewardCardRect, shopCardRect,
   SANT_ALTAR, SANT_BOCA_Y, SANT_CENTRO_X, SANT_ALTERNAR, SANT_ESCALA, SANT_PAINEL, SANT_PEDESTAL, SANT_VOLTAR, santEmblemaCentro,
   shopPotionRect, shopRelicRect, intentRect, hudDoInimigo, enemyHit, handIndexAt, potionSlotRect as potionSlotRectDebug, allyRect, allyPlace, passoDosAliados, ESCALA_TRAS, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, INTENCAO_H, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
   HERANCA_SCALE, LOJA_CARTA_SCALE, REWARD_CONTINUE, REWARD_PAINEL, REWARD_TITULO, rewardItemRect, LOJA_CARTAS, LOJA_RELIQUIAS, LOJA_POCOES, EVENT_PAINEL, EVENT_IMAGEM, TREASURE_PAINEL, RESUMO_PAINEL, RESUMO_TITULO, RESUMO_VOLTAR, RESUMO_NOVA,
@@ -59,6 +59,11 @@ const C = {
   blue: "#3b5dc9", sky: "#41a6f6", ice: "#73eff7", plum: "#5d275d", rose: "#ff6b81", floor: "#3a3358",
   sky1: "#1d2146", sky2: "#232a5c", sky3: "#2c3a7a",
 };
+/** O círculo de custo na cor do tipo da carta. */
+export function circuloDoTipo(tipo: CardDef["type"]): string {
+  const nome = { attack: "ataque", skill: "habilidade", power: "poder", status: "estado", curse: "maldicao" }[tipo];
+  return `/assets/hud/combate/circulo_custo_${nome}.png`;
+}
 const TYPE_NAME: Record<CardDef["type"], string> = { attack: "Ataque", skill: "Habilidade", power: "Poder", status: "Estado", curse: "Maldição" };
 const RARITY_NAME: Record<CardDef["rarity"], string> = { basic: "inicial", common: "comum", uncommon: "incomum", rare: "rara" };
 const RARITY: Record<CardDef["rarity"], string> = { basic: C.mist, common: C.snow, uncommon: C.sky, rare: C.gold };
@@ -668,6 +673,7 @@ export class Renderer {
     const sel = app.cartaSobOMouse();
     if (!sel) return;
     const emCombate = app.screen === "combat";
+    if ((app.screen === "campfire" && app.upgrading) || (app.screen === "event" && app.run.event?.prompt?.type === "upgradeCard")) return; // aí a dica é a versão melhorada ao lado
     const termos = termosDaCarta(sel.def, sel.texto);
     if (emCombate) { this.caixinhasDaMao(sel.rect, termos); return; } // na mão: só a carta erguida (como antes) e as caixinhas pequenas ao lado
     this.caixinhasFora(sel.rect, sel.fila, termos, app.screen === "shop" ? 79 : H - 4);
@@ -3488,7 +3494,7 @@ export class Renderer {
    */
   private cartaDeCombate(def: CardDef, x: number, y: number, o: OpcoesDaCarta): void {
     const { ctx } = this;
-    const moldura = this.hdDe("/assets/hud/combate/moldura_carta.png")!, circulo = this.hdDe("/assets/hud/combate/circulo_custo.png")!;
+    const moldura = this.hdDe("/assets/hud/combate/moldura_carta.png")!, circulo = this.hdDe(circuloDoTipo(def.type)) ?? this.hdDe("/assets/hud/combate/circulo_custo.png")!;
     const z = o.escala ?? 1;
     ctx.save();
     ctx.translate(Math.round(x * UNIT) / UNIT, Math.round(y * UNIT) / UNIT);
@@ -5310,21 +5316,44 @@ export class Renderer {
 
   /** Lista das cartas do baralho, aberta na hora de escolher uma carta (reward e Herança). */
   private deckScreen(): void {
-    const { ctx, app } = this;
+    const { app } = this;
     const run = app.run;
     this.plainBackground();
-    tituloEmFonte(ctx, `SEU BARALHO (${run.deck.length} cartas)`, 6, 22, { size: 12, color: C.gold });
-    this.button(DECK_CLOSE, "Fechar (D)", app.hoverButton === "skip" ? "hover" : "normal");
+    this.moldeDaLista(`Seu baralho (${run.deck.length})`, "Fechar", app.hoverButton === "skip");
+    this.gradeDoBaralho(() => true);
+  }
+
+  /**
+   * O quadro das listas de cartas (baralho, melhorar, remover): o cenário escurecido, o painel grande com a placa do título, a barra de rolagem
+   * discreta na lateral e, no rodapé, o botão (Cancelar/Fechar; sem ele quando a escolha é obrigatória). Cobre tudo o que estava por baixo.
+   */
+  private moldeDaLista(titulo: string, botao: string | null, hover: boolean): void {
+    const { ctx, app } = this;
+    rect(ctx, 0, 0, W, H, "rgba(10,12,28,0.78)");
+    this.barraDoTopoDaRun();
+    const P = LISTA_PAINEL;
+    if (!this.painelGrande(P.x, P.y, P.w, P.h)) outlined(ctx, P.x, P.y, P.w, P.h, C.night);
+    this.placaTitulo({ x: P.x + P.w / 2 - 105, y: 18, w: 210, h: 36 }, titulo, "ouro", 11);
+    const rolagem = barraDeRolagem(LISTA_VISAO, Math.ceil(app.run.deck.length / GRID.cols) * GRID.dy, app.scroll * GRID.dy);
+    if (rolagem) {
+      rect(ctx, rolagem.trilha.x, rolagem.trilha.y, rolagem.trilha.w, rolagem.trilha.h, "rgba(255,255,255,0.12)");
+      rect(ctx, rolagem.polegar.x, rolagem.polegar.y, rolagem.polegar.w, rolagem.polegar.h, "#b98b3e");
+    }
+    if (botao) this.botaoLargo(DECK_CLOSE, botao, hover ? "hover" : "normal");
+  }
+
+  /** As cartas visíveis do baralho na grade do painel; as que `pickable` recusa ficam apagadas. */
+  private gradeDoBaralho(pickable: (id: string) => boolean): void {
+    const { app } = this;
     const visible = GRID.cols * GRID.rows;
     for (let slot = 0; slot < visible; slot++) {
       const index = app.scroll * GRID.cols + slot;
-      const card = run.deck[index];
+      const card = app.run.deck[index];
       if (!card) break;
-      const r = gridRect(slot);
-      this.cartaComHover(app.content.cards[card.id]!, r, app.hoverCard === index);
+      const r = gridRect(slot), def = app.content.cards[card.id]!;
+      if (pickable(card.id)) this.cartaComHover(def, r, app.hoverCard === index);
+      else this.card(def, r.x, r.y, { dim: true, selected: false });
     }
-    this.scrollHint(run.deck.length);
-    if (app.hoverCard < 0) this.infoAt(248, W / 2);
   }
 
   /** Herança: escolher 1 entre algumas cartas no início da run. */
@@ -5677,32 +5706,13 @@ export class Renderer {
     botao(CAMP_REST, "descansar", "Descansar", `Recupera ${Math.round(campfireHealRate(app.content, app.run) * 100)}% da vida`, app.hoverButton === "rest" ? "hover" : "normal");
     botao(CAMP_UPGRADE, "melhorar", "Melhorar", "Melhora uma carta", app.upgrading ? "active" : app.hoverButton === "upgrade" ? "hover" : "normal");
     this.potionUi("campfire");
-    // O baralho só aparece ao escolher Melhorar (para não cobrir a fogueira).
+    // A lista do baralho só aparece ao escolher Melhorar, num painel que cobre os botões da fogueira.
     if (app.upgrading) {
-      rect(ctx, 0, 0, W, H, "rgba(10,12,28,0.7)");
-      this.barraDoTopoDaRun();
-      const visible = GRID.cols * GRID.rows;
-      for (let slot = 0; slot < visible; slot++) {
-        const index = app.scroll * GRID.cols + slot;
-        const card = run.deck[index];
-        if (!card) break;
-        const def = app.content.cards[card.id]!;
-        const r = gridRect(slot);
-        const blocked = !upgradedId(app.content, def.id);
-        const hover = app.hoverCard === index;
-        if (blocked) this.card(def, r.x, r.y, { dim: true, selected: false }); else this.cartaComHover(def, r, hover);
-      }
-      this.scrollHint(run.deck.length);
+      this.moldeDaLista("Melhorar uma carta", "Cancelar", app.hoverButton === "skip");
+      this.gradeDoBaralho((id) => !!upgradedId(app.content, id));
+      this.versaoMelhoradaAoLado();
     }
-    if (app.upgradeAlvo === null && app.upgrading && app.hoverCard < 0) this.infoAt(248, W / 2);
     this.previaDeMelhoria();
-  }
-
-  /** Aviso de rolagem do baralho (só quando o baralho não cabe na grade). */
-  private scrollHint(deckSize: number): void {
-    if (maxScrollRows(deckSize) <= 0) return;
-    const { app } = this;
-    text(this.ctx, `linhas ${app.scroll + 1}-${app.scroll + GRID.rows} de ${Math.ceil(deckSize / GRID.cols)} (rolar)`, W - 6, 48, { align: "right", color: C.mist });
   }
 
   /** A etiqueta de preço (moeda e valor) centrada em `cx`; em vermelho quando o herói não tem ouro. */
@@ -5821,26 +5831,36 @@ export class Renderer {
   /** Grade do baralho para escolher a carta a remover (loja). */
   private removeOverlay(): void {
     const { app } = this;
-    this.deckPicker(`REMOVER CARTA (${removalPrice(app.content, app.run)} de ouro)`, () => true);
-    text(this.ctx, `Ouro ${app.run.gold}`, W - 6, 24, { align: "right", color: C.gold });
+    this.deckPicker("Remover uma carta", () => true, true);
+    text(this.ctx, `${removalPrice(app.content, app.run)} de ouro`, LISTA_PAINEL.x + 12, DECK_CLOSE.y + 7, { color: C.gold });
   }
 
   /** Grade do baralho para escolher uma carta; as que `pickable` recusa ficam apagadas. */
-  private deckPicker(title: string, pickable: (id: string) => boolean): void {
+  private deckPicker(title: string, pickable: (id: string) => boolean, cancelavel = false): void {
+    const { app } = this;
+    this.moldeDaLista(title, cancelavel ? "Cancelar" : null, app.hoverButton === "skip");
+    this.gradeDoBaralho(pickable);
+    if (title.startsWith("Melhorar")) this.versaoMelhoradaAoLado();
+  }
+
+  /** Com o mouse numa carta da lista de melhoria: a versão melhorada ao lado dela (antes → depois). */
+  private versaoMelhoradaAoLado(): void {
     const { ctx, app } = this;
-    rect(ctx, 0, 0, W, H, C.sky1);
-    this.barraDoTopoDaRun();
-    tituloEmFonte(ctx, title, W / 2, 30, { size: 12, align: "center", color: C.gold });
-    const visible = GRID.cols * GRID.rows;
-    for (let slot = 0; slot < visible; slot++) {
-      const index = app.scroll * GRID.cols + slot;
-      const card = app.run.deck[index];
-      if (!card) break;
-      const r = gridRect(slot);
-      const ok = pickable(card.id);
-      if (ok) this.cartaComHover(app.content.cards[card.id]!, r, app.hoverCard === index); else this.card(app.content.cards[card.id]!, r.x, r.y, { dim: true, selected: false });
-    }
-    this.scrollHint(app.run.deck.length);
+    if (app.upgradeAlvo !== null || app.hoverCard < 0) return;
+    const inst = app.run.deck[app.hoverCard];
+    const base = inst ? app.content.cards[inst.id] : undefined;
+    const upId = base ? upgradedId(app.content, base.id) : null;
+    const up = upId ? app.content.cards[upId] : undefined;
+    if (!base || !up) return;
+    const slot = app.hoverCard - app.scroll * GRID.cols;
+    const r = gridRect(slot);
+    const k = 1.1, w = r.w * k;
+    const direita = r.x + r.w + 14 + w <= LISTA_PAINEL.x + LISTA_PAINEL.w - 4;
+    const x = direita ? r.x + r.w + 14 : r.x - 14 - w;
+    const y = Math.max(LISTA_PAINEL.y + 4, r.y - r.h * 0.05 - 2);
+    rect(ctx, x - 3, y - 3, w + 6, r.h * k + 6, "rgba(10,12,28,0.92)");
+    this.cartaComHover(up, { x: x + (w - r.w) / 2 + r.w * 0.05, y: y + r.h * 0.05 + 2, w: r.w, h: r.h }, true);
+    this.setasDeMelhoria(direita ? r.x + r.w + 4 : r.x - 12, r.y + r.h / 2);
   }
 
   /** Quebra o texto em linhas que cabem em `maxW` e desenha; devolve quantas linhas saíram. */
@@ -5906,7 +5926,7 @@ export class Renderer {
     } else if (prompt) {
       const left = prompt.type === "removeCard" && prompt.left > 1 ? ` (${prompt.left} cartas)` : "";
       const upgradable = prompt.type === "upgradeCard";
-      this.deckPicker(upgradable ? "ESCOLHA A CARTA A MELHORAR" : `ESCOLHA A CARTA A REMOVER${left}`, (id) => !upgradable || !!upgradedId(content, id));
+      this.deckPicker(upgradable ? "Melhorar uma carta" : `Remover uma carta${left}`, (id) => !upgradable || !!upgradedId(content, id));
     } else {
       ev.log.forEach((l, i) => text(ctx, l, W / 2, 152 + i * 13, { align: "center", color: C.snow, maxW: 270 }));
       this.botaoLargo(EVENT_CONTINUE, "Continuar", app.hoverButton === "skip" ? "hover" : "normal");

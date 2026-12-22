@@ -1289,6 +1289,7 @@ export class App {
         const shop = this.run.shop!;
         this.hoverShop = this.removing ? null : shopHitAt({ cards: shop.cards.length, relics: shop.relics.length, potions: shop.potions.length }, x, y);
         this.hoverCard = this.removing ? gridIndexAt(this.run.deck.length, this.scroll, x, y) : -1;
+        this.hoverButton = this.removing && inside(DECK_CLOSE, x, y) ? "skip" : null;
         this.hoverPotion = potionChipAt(this.run.potions.length, "shop", x, y, potionSlotsOf(this.content, this.run));
         break;
       }
@@ -1303,7 +1304,7 @@ export class App {
         this.hoverUpgrade = null;
         this.hoverCard = this.upgrading ? gridIndexAt(this.run.deck.length, this.scroll, x, y) : -1;
         this.hoverPotion = potionChipAt(this.run.potions.length, "campfire", x, y, potionSlotsOf(this.content, this.run));
-        this.hoverButton = inside(CAMP_REST, x, y) ? "rest" : inside(CAMP_UPGRADE, x, y) ? "upgrade" : null;
+        this.hoverButton = this.upgrading ? (inside(DECK_CLOSE, x, y) ? "skip" : null) : inside(CAMP_REST, x, y) ? "rest" : inside(CAMP_UPGRADE, x, y) ? "upgrade" : null;
         break;
     }
   }
@@ -1585,6 +1586,7 @@ export class App {
           return;
         }
         if (this.removing) {
+          if (inside(DECK_CLOSE, x, y)) { this.removing = false; return; }
           const i = gridIndexAt(this.run.deck.length, this.scroll, x, y);
           if (i >= 0) this.attempt(() => buyRemoval(this.content, this.run, this.run.deck[i]!.uid));
           this.removing = false; // com a compra feita ou recusada (o aviso aparece na loja), volta ao estoque
@@ -1611,12 +1613,13 @@ export class App {
           this.upgrading = false;
           return;
         }
+        if (this.upgrading && inside(DECK_CLOSE, x, y)) { this.upgrading = false; return; }
         const chip = potionChipAt(this.run.potions.length, "campfire", x, y, potionSlotsOf(this.content, this.run));
         const carta = this.upgrading ? gridIndexAt(this.run.deck.length, this.scroll, x, y) : -1;
         if (carta >= 0) this.escolherMelhoria(carta);
         else if (chip >= 0) this.dropPotion(chip);
-        else if (inside(CAMP_REST, x, y)) this.rest();
-        else if (inside(CAMP_UPGRADE, x, y)) { this.upgrading = !this.upgrading; this.upgradeAlvo = null; }
+        else if (!this.upgrading && inside(CAMP_REST, x, y)) this.rest();
+        else if (!this.upgrading && inside(CAMP_UPGRADE, x, y)) { this.upgrading = !this.upgrading; this.upgradeAlvo = null; }
         else {
           const i = gridIndexAt(this.run.deck.length, this.scroll, x, y);
           if (i >= 0 && this.upgrading) this.escolherMelhoria(i);
