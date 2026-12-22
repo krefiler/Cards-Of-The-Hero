@@ -50,6 +50,7 @@ import { bandaNoCorpo, passadaDoReflexo, type Banda } from "../render/reflexo";
 import { raiosDoChoque, type PontoPx } from "../render/raios";
 import { particulasDeStatus, type Elemento, type Rajada } from "../render/particulas";
 import { DISPERSAO_MS, PASTA_DOS_FLOCOS, configDoGelo, flocosDoGelo, type FlocoDesenhado } from "../render/gelo";
+import { fadeDaOrbita, orbitasDoMarco, type OrbitaDesenhada } from "../render/orbitas";
 import { escalaComOCorpo, fatorDoCorpo } from "../render/escala-corpo";
 import { ruido as ruidoDoMapa } from "../render/gelo";
 import { AFASTAMENTO_DO_PROP, MEIA_ESTRADA, pedrasDaTrilha, pegadasDaTrilha, pontoDaCurva, propsDoMapa, variacoesDeCombate, type Caixa, type Pedra, type Pegada, type Ponto as PontoDoMapa, type Prop } from "../render/mapa-ato";
@@ -6293,7 +6294,10 @@ export class Renderer {
       const sobMouse = !!hover && hover.floor === node.floor && hover.index === node.index;
       const nome = chefe ? `marco_chefe_${CHEFE_DO_ATO[run.act] ?? "rei_ogro"}` : node.type === "combat" && mapa.combates.get(key) !== 1 ? `marco_combate_${mapa.combates.get(key) ?? 1}` : `marco_${MEDALHAO_DA_SALA[node.type]}`;
       itens.push({ y: c.y + MARCO.peDy, desenhar: () => {
+        const orb = this.orbitasDaSala(`${run.seed}|${run.act}|${key}`, key, estado === "disponivel", chefe ? MARCO.chefe : MARCO.lado);
+        this.desenharOrbitas(orb, c.x, c.y + MARCO.peDy, true);
         this.marcoDoMapa(nome, c.x, c.y + MARCO.peDy, estado, sobMouse, isHere);
+        this.desenharOrbitas(orb, c.x, c.y + MARCO.peDy, false);
         this.tufosDeFrente(key, c.x, c.y + MARCO.peDy, chefe ? MARCO.chefe : MARCO.lado, estado === "visitado");
         if (isHere) this.heroiFlutuando(c.x, c.y + MARCO.peDy - (chefe ? MARCO.chefe : MARCO.lado));
       } });
@@ -6309,6 +6313,44 @@ export class Renderer {
         this.dicaDeItem(r, ROOM_NAMES[node.type]!, `Andar ${node.floor}`, ROOM_COLOR[node.type], alcance ? "Clique para entrar." : "Fora de alcance.");
       }
     }
+  }
+
+  /** Quando cada sala disponível passou a estar (ini) ou deixou de estar (fim) disponível: as partículas entram e saem com fade. */
+  private orbitasPorSala = new Map<string, { ini: number; fim?: number }>();
+
+  /** As partículas desta sala agora (com o fade de entrada/saída); vazio se não está disponível nem saindo. */
+  private orbitasDaSala(semente: string, chave: string, disponivel: boolean, lado: number): OrbitaDesenhada[] {
+    const agora = this.app.time;
+    let e = this.orbitasPorSala.get(chave);
+    if (disponivel) {
+      if (!e) e = { ini: agora };
+      else if (e.fim !== undefined) { e = { ini: agora - Math.min(1, fadeDaOrbita(agora, e.ini, e.fim)) * 450, }; } // voltou: retoma de onde o fade estava
+      this.orbitasPorSala.set(chave, e);
+    } else if (e && e.fim === undefined) { e.fim = agora; }
+    if (!e) return [];
+    const fade = fadeDaOrbita(agora, e.ini, e.fim);
+    if (e.fim !== undefined && fade <= 0) { this.orbitasPorSala.delete(chave); return []; }
+    const hash = semente.split("").reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 7);
+    return orbitasDoMarco(this.app.run.act, Math.abs(hash) % 100000, agora, { largura: lado, altura: lado }, fade, this.app.opcoes.reduzirMovimento);
+  }
+
+  /** As partículas de órbita de um marco com o pé em (cx, pe): as de trás (antes do marco, mais apagadas) ou as da frente; 1 pixel da arte por pixel. */
+  private desenharOrbitas(lista: OrbitaDesenhada[], cx: number, pe: number, atras: boolean): void {
+    if (lista.length === 0) return;
+    const { ctx } = this;
+    const antes = ctx.globalAlpha, suave = ctx.imageSmoothingEnabled;
+    const snap = (v: number) => Math.round(v * UNIT * this.scale) / (UNIT * this.scale);
+    for (const o of lista) {
+      if (o.atras !== atras) continue;
+      const d = this.pecaDoAto(`orbita_${o.tipo}`);
+      if (!d) continue;
+      const w = d.img.naturalWidth / d.f / UNIT, h = d.img.naturalHeight / d.f / UNIT;
+      ctx.imageSmoothingEnabled = false;
+      ctx.globalAlpha = antes * Math.max(0, Math.min(1, o.alfa));
+      ctx.drawImage(d.img, snap(cx + o.x - w / 2), snap(pe - o.y - h / 2), w, h);
+    }
+    ctx.globalAlpha = antes;
+    ctx.imageSmoothingEnabled = suave;
   }
 
   /** Um prop (rocha, toco, carroça...) com o pé em (x, y). */
