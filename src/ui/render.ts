@@ -201,6 +201,88 @@ function calcularContorno(moldura: HTMLImageElement, circulo: HTMLImageElement, 
   };
 }
 
+/**
+ * A ilustração da carta de combate já pronta para ir por baixo da moldura: preenche a janela (x 7-98, y 8-68) mais 3 px de sangria de cada lado
+ * (x 4-101, y 5-71) no ajuste "cover" (cobre a área mantendo a proporção; o excesso de cima e de baixo é cortado, com o centro do corte a ~40% da altura,
+ * para não cortar rostos) e recortada na silhueta interna da moldura: nada vaza pelos cantos recortados nem por baixo do círculo de custo.
+ * O resultado fica em cache por (arte, moldura, círculo) no tamanho da moldura (normal ou HD).
+ */
+export const SANGRIA_DA_ARTE = { x: 4, y: 5, w: 97, h: 66 };
+const CENTRO_DO_CORTE = 0.4;
+/** O retângulo da arte que cobre `destino` (cover): ajusta a escala pela maior razão, corta o excesso e centra o corte vertical a `CENTRO_DO_CORTE` da altura. */
+export function recorteCover(larg: number, alt: number, destino: { w: number; h: number }, centroV = CENTRO_DO_CORTE): { sx: number; sy: number; sw: number; sh: number } {
+  const k = Math.max(destino.w / larg, destino.h / alt);
+  const sw = destino.w / k, sh = destino.h / k;
+  const sx = Math.min(Math.max(0, (larg - sw) / 2), larg - sw);
+  const sy = Math.min(Math.max(0, centroV * alt - sh / 2), alt - sh);
+  return { sx, sy, sw, sh };
+}
+const artesDaCarta = new Map<string, HTMLCanvasElement | null>();
+const mascarasDaCarta = new Map<string, HTMLCanvasElement | null>();
+
+/** A silhueta interna: tudo que a moldura (com o círculo de custo) cerca, janela e caixa de texto incluídas, menos o círculo (a arte nunca fica sob ele). */
+function mascaraDaCarta(moldura: HTMLImageElement, circulo: HTMLImageElement, f: number): HTMLCanvasElement | null {
+  const chave = `${moldura.src}|${circulo.src}|${f}`;
+  const guardada = mascarasDaCarta.get(chave);
+  if (guardada !== undefined) return guardada;
+  let out: HTMLCanvasElement | null = null;
+  if (typeof document !== "undefined" && moldura.naturalWidth > 0) {
+    const W2 = moldura.naturalWidth, H2 = moldura.naturalHeight;
+    const nova = () => { const c = document.createElement("canvas"); c.width = W2; c.height = H2; return c; };
+    const tmp = nova();
+    const t = tmp.getContext("2d", { willReadFrequently: true });
+    if (t) {
+      t.drawImage(moldura, 0, 0);
+      const mold = t.getImageData(0, 0, W2, H2).data;
+      const solido = new Uint8Array(W2 * H2);
+      for (let i = 0; i < solido.length; i++) solido[i] = mold[i * 4 + 3]! >= 128 ? 1 : 0;
+      const fora = new Uint8Array(W2 * H2);
+      const pilha: number[] = [];
+      const entra = (x: number, y: number) => { const i = y * W2 + x; if (!solido[i] && !fora[i]) { fora[i] = 1; pilha.push(i); } };
+      for (let x = 0; x < W2; x++) { entra(x, 0); entra(x, H2 - 1); }
+      for (let y = 0; y < H2; y++) { entra(0, y); entra(W2 - 1, y); }
+      while (pilha.length > 0) {
+        const i = pilha.pop()!, x = i % W2, y = (i / W2) | 0;
+        if (x > 0) entra(x - 1, y); if (x < W2 - 1) entra(x + 1, y); if (y > 0) entra(x, y - 1); if (y < H2 - 1) entra(x, y + 1);
+      }
+      // O círculo (opaco) cobre o canto: sai da máscara, para a arte não aparecer por baixo dele.
+      t.clearRect(0, 0, W2, H2);
+      t.drawImage(circulo, -Math.round(4 * f), -Math.round(4 * f), circulo.naturalWidth, circulo.naturalHeight);
+      const circ = t.getImageData(0, 0, W2, H2).data;
+      out = nova();
+      const o = out.getContext("2d")!;
+      const im = o.createImageData(W2, H2);
+      for (let i = 0; i < fora.length; i++) if (!fora[i] && circ[i * 4 + 3]! < 128) im.data[i * 4 + 3] = 255;
+      o.putImageData(im, 0, 0);
+    }
+  }
+  mascarasDaCarta.set(chave, out);
+  return out;
+}
+
+/** A arte `arte` da carta, em cover na janela com sangria, recortada na silhueta interna (no tamanho da moldura em HD ou normal); null sem canvas. */
+function arteRecortadaDaCarta(arte: HTMLImageElement, moldura: HTMLImageElement, circulo: HTMLImageElement, f: number): HTMLCanvasElement | null {
+  const chave = `${arte.src}|${moldura.src}|${circulo.src}|${f}`;
+  const guardada = artesDaCarta.get(chave);
+  if (guardada !== undefined) return guardada;
+  const mascara = mascaraDaCarta(moldura, circulo, f);
+  let out: HTMLCanvasElement | null = null;
+  if (mascara && typeof document !== "undefined" && arte.naturalWidth > 0) {
+    out = document.createElement("canvas");
+    out.width = moldura.naturalWidth; out.height = moldura.naturalHeight;
+    const c = out.getContext("2d")!;
+    const r = SANGRIA_DA_ARTE;
+    const { sx, sy, sw, sh } = recorteCover(arte.naturalWidth, arte.naturalHeight, r);
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = "high";
+    c.drawImage(arte, sx, sy, sw, sh, r.x * f, r.y * f, r.w * f, r.h * f);
+    c.globalCompositeOperation = "destination-in";
+    c.drawImage(mascara, 0, 0);
+  }
+  artesDaCarta.set(chave, out);
+  return out;
+}
+
 /** Largura máxima da placa do título (unidades); passando disso, a fonte diminui. */
 const LARGURA_MAX_DA_PLACA = 230;
 
@@ -3858,12 +3940,13 @@ export class Renderer {
     ctx.imageSmoothingEnabled = false;
     this.contornoDaCarta(moldura, circulo, o.contorno ?? (o.selected ? "hover" : undefined)); // atrás da carta: só aparece pelas bordas e cantos recortados
     // Janela da ilustração: o fundo escuro e a arte atual, cortada ao meio (92x60) ou esticada se for menor.
-    ctx.fillStyle = "#101226";
-    ctx.fillRect(7, 8, 92, 60);
+    // A ilustração vai ANTES da moldura (a moldura fica por cima): cobre a janela inteira mais 3 px de sangria, recortada na silhueta interna da moldura.
     const arte = this.sprites.get(arteDaCarta(def));
-    if (arte) {
-      const sw = Math.min(92, arte.naturalWidth), sh = Math.min(60, arte.naturalHeight);
-      ctx.drawImage(arte, Math.round((arte.naturalWidth - sw) / 2), Math.round((arte.naturalHeight - sh) / 2), sw, sh, 7 + Math.round((92 - sw) / 2), 8 + Math.round((60 - sh) / 2), sw, sh);
+    const pronta = arte ? arteRecortadaDaCarta(arte, moldura.img, circulo.img, moldura.f) : null;
+    if (!pronta) { ctx.fillStyle = "#101226"; ctx.fillRect(7, 8, 92, 60); } // sem a arte (ainda): o fundo escuro da janela
+    else {
+      ctx.imageSmoothingEnabled = this.suavizarHd(moldura.img.naturalWidth, (moldura.img.naturalWidth / moldura.f / UNIT) * z);
+      ctx.drawImage(pronta, 0, 0, moldura.img.naturalWidth / moldura.f, moldura.img.naturalHeight / moldura.f);
     }
     // A moldura e o círculo de custo em HD (2x) quando existem: suavizados ao reduzir, nítidos ao ampliar em inteiro.
     ctx.imageSmoothingEnabled = this.suavizarHd(moldura.img.naturalWidth, (moldura.img.naturalWidth / moldura.f / UNIT) * z);
