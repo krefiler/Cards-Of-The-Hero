@@ -36,7 +36,8 @@ export function ruido(semente: number, i: number): number {
 
 /** Um floco a desenhar: posição relativa ao corpo (x: -1 a 1 da largura da caixa; y: 0 pés a 1 topo), camada, opacidade e giro. */
 export interface FlocoDesenhado {
-  tipo: TipoDeFloco;
+  /** O sprite (um `TipoDeFloco`, ou o de outra partícula de status, ver `particulas.ts`). */
+  tipo: string;
   /** Em unidades da caixa do corpo: x de -0,5 a 0,5 (centro 0), y de 0 (pés/base) a 1 (topo). Pode passar disso (órbita +15%, rajada). */
   x: number; y: number;
   atras: boolean;
@@ -70,7 +71,9 @@ function orbita(cfg: ConfigDoGelo, semente: number, t: number, reduzido: boolean
   return r;
 }
 
-function queda(cfg: ConfigDoGelo, semente: number, t: number): FlocoDesenhado[] {
+/** Flocos pequenos (floco_4 e cristal) caindo da cabeça aos pés, `n` ao mesmo tempo (o Gelado, antes de congelar, usa 2 ou 3). */
+export function quedaDeFlocos(n: number, semente: number, t: number): FlocoDesenhado[] {
+  const cfg = { queda: n };
   const r: FlocoDesenhado[] = [];
   for (let i = 0; i < cfg.queda; i++) {
     const tipo: TipoDeFloco = ruido(semente, i * 7 + 11) < 0.6 ? "floco_4" : "cristal";
@@ -102,7 +105,7 @@ function rajada(semente: number, tDesdeAplicar: number): FlocoDesenhado[] {
  */
 export function flocosDoGelo(cfg: ConfigDoGelo, semente: number, t: number, opcoes: { reduzido?: boolean; desdeDescongelar?: number } = {}): FlocoDesenhado[] {
   const reduzido = !!opcoes.reduzido;
-  const base = [...orbita(cfg, semente, t, reduzido), ...(reduzido ? [] : queda(cfg, semente, t)), ...(reduzido ? [] : rajada(semente, t))];
+  const base = [...orbita(cfg, semente, t, reduzido), ...(reduzido ? [] : quedaDeFlocos(cfg.queda, semente, t)), ...(reduzido ? [] : rajada(semente, t))];
   const d = opcoes.desdeDescongelar;
   if (d === undefined) return base;
   if (d >= DISPERSAO_MS) return [];

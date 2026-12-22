@@ -7,6 +7,7 @@
 // O quadro N de cada folha fica em x = N × frame.largura, e o centro do quadro (96, 96) é o ponto em que o efeito é posto.
 import { depsDoNavegador, type DepsDeCarregamento, type Fonte } from "./sprites";
 import { duracaoTotal, estadoDoProjetil, pontosDoRastroFisico, type PerfilDeProjetil } from "./projeteis";
+import { faixaRecortadaPor, type Banda } from "./reflexo";
 
 export interface DefEfeitoDaBiblioteca {
   arquivo: string;
@@ -146,6 +147,8 @@ export interface EfeitoAtivo {
   readonly fator?: number;
   readonly atrasDe?: number;
   readonly frenteDe?: number;
+  /** O reflexo de luz (ver `reflexo.ts`) a somar por cima do efeito agora, ou null: os cristais da base do Congelado levam a mesma faixa do corpo. */
+  banda?: () => Banda | null;
   /** O efeito acabou (sem loop, no último quadro) ou foi parado. */
   terminou: boolean;
   /** Pára agora (para efeitos em loop, como o redemoinho da vitória). */
@@ -289,6 +292,21 @@ export class BibliotecaDeEfeitos {
     return efeito;
   }
 
+  private apoioDaFaixa: HTMLCanvasElement | null = null;
+
+  /** Soma (por cima, em "lighter") a faixa de luz recortada pelo quadro do efeito: o contexto já está em coordenadas do efeito (translate e espelho feitos). */
+  private somarFaixa(ctx: CanvasRenderingContext2D, e: EfeitoAtivo, img: CanvasImageSource, largura: number, altura: number, k: number, xs: number, ys: number, banda: Banda): void {
+    if (typeof document === "undefined") return;
+    const c = (this.apoioDaFaixa ??= document.createElement("canvas"));
+    if (c.width !== largura || c.height !== altura) { c.width = largura; c.height = altura; }
+    const g = c.getContext("2d");
+    if (!g) return;
+    const sx = e.espelhar ? -1 : 1;
+    const q = { wx0: xs + sx * (-e.origem.x * k), wy0: ys - e.origem.y * k, k, sx: sx as 1 | -1 };
+    faixaRecortadaPor(g, largura, altura, q, banda, (gg) => gg.drawImage(img, this.quadroDe(e) * largura, 0, largura, altura, 0, 0, largura, altura));
+    ctx.drawImage(c, 0, 0, largura, altura, -e.origem.x * k, -e.origem.y * k, largura * k, altura * k);
+  }
+
   /** Avança o relógio dos efeitos e tira os que acabaram. */
   atualizar(dtMs: number): void {
     const acabaram: (() => void)[] = [];
@@ -379,6 +397,8 @@ export class BibliotecaDeEfeitos {
       const px = pixelsPorUnidade * fis; // pixels de tela por unidade: a altura esticada cai em pixels inteiros
       const topo = Math.round(-e.origem.y * ky * px) / px, alto = Math.max(1 / px, Math.round(altura * ky * px) / px);
       ctx.drawImage(img, this.quadroDe(e) * largura, 0, largura, altura, -e.origem.x * k, e.escalaY ? topo : -e.origem.y * k, largura * k, e.escalaY ? alto : altura * k);
+      const banda = e.banda?.();
+      if (banda && !e.escalaY) this.somarFaixa(ctx, e, img, largura, altura, k, snap(e.x), snap(e.y), banda);
       ctx.restore();
     }
   }

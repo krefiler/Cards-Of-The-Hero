@@ -5,6 +5,7 @@
 //   frame { largura, altura } · ancora { x, y } · animacoes { nome: { quadros[], fps, loop } } · efeito { arquivo, quadros[], fps, loop }
 // O quadro N da folha fica em x = N × frame.largura (folha de uma linha) ou, com `colunas`, na grade: coluna N % colunas, linha ⌊N / colunas⌋
 // (para folhas largas demais para a textura de alguns celulares, 16384 px). A âncora é o ponto do quadro que vai para o chão do personagem.
+import { pintarFaixaNaSilhueta, type Banda } from "./reflexo";
 
 export interface DefAnimacao {
   /** Índices (na folha) dos quadros, em ordem. */
@@ -204,7 +205,7 @@ export interface OpcoesDeDesenho {
    * Congelado: tom azul-gelo por cima da silhueta (só onde há pixel, ~45%), borda clara de 1 px e um brilho por fora, que pulsa com `pulso`
    * (0 a 1). Sem canvas de apoio, só a borda e o brilho. O flash branco de dano tem prioridade sobre o tom.
    */
-  gelo?: { pulso: number };
+  gelo?: { pulso: number; /** O reflexo de luz passando pelo corpo (em coordenadas do mundo, ver `reflexo.ts`); sem ele, só o tom. */ banda?: Banda };
 }
 
 export const COR_DO_GELO = "#9fdcff";
@@ -384,7 +385,8 @@ function desenharQuadro(
   const k = escala * px;
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  ctx.translate(snap(x), snap(y));
+  const xs = snap(x), ys = snap(y);
+  ctx.translate(xs, ys);
   if (opcoes.espelhar) ctx.scale(-1, 1);
   const destino = { x: -r.def.ancora.x * k, y: -r.def.ancora.y * k, w: largura * k, h: altura * k };
   let origem: CanvasImageSource = imagem;
@@ -421,6 +423,8 @@ function desenharQuadro(
         c.fillRect(0, 0, largura, altura);
         c.globalAlpha = 1;
         c.globalCompositeOperation = "source-over";
+        // O reflexo de luz: a faixa só dentro da silhueta, por cima do tom de gelo.
+        if (opcoes.gelo.banda) pintarFaixaNaSilhueta(c as CanvasRenderingContext2D, { wx0: xs + (opcoes.espelhar ? -1 : 1) * destino.x, wy0: ys + destino.y, k, sx: opcoes.espelhar ? -1 : 1 }, opcoes.gelo.banda);
         origem = t as unknown as CanvasImageSource;
         sx = 0; sy = 0;
       }

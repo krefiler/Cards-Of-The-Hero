@@ -46,6 +46,8 @@ import {
   CHIP_H, CHIP_ICON, GLYPHS, PLAY_FLIGHT_MS, TooltipTimer, destinationOf, layoutChips, powerCounter, powerIcons, statusStyle, iconeDaFonte,
   type CardDestination, type StatusStyle,
 } from "./statusicons";
+import { bandaNoCorpo, passadaDoReflexo, type Banda } from "../render/reflexo";
+import { particulasDeStatus, type Elemento, type Rajada } from "../render/particulas";
 import { DISPERSAO_MS, PASTA_DOS_FLOCOS, configDoGelo, flocosDoGelo, type FlocoDesenhado } from "../render/gelo";
 import { TESOURO_MEDIDAS, aplicarLayoutDoEvento, restaurarLayoutDoEvento, aplicarLayoutDoTesouro, EVENT_COLUNA } from "./layout";
 import { contornoDaImagem, type EstadoDoDestaque } from "./destaque";
@@ -799,6 +801,7 @@ export class Renderer {
     this.rodarAgendados(g.time);
     this.sincronizarCongelados();
     this.sincronizarFlocos();
+    this.sincronizarElementais();
     this.sincronizarMarcaEMira();
     // A contagem para encerrar o turno sozinho espera as cartas voarem, o herói parar de animar e os efeitos acabarem.
     g.telaOcupada = () => this.flying.length > 0 || (this.heroAnim !== null && this.heroAnim.nome !== "parado") || (this.bib?.ativos.some((e) => !/^congelado_[pmg]$/.test(e.nome) && e.nome !== "marca" && e.nome !== "mira") ?? false) || this.agendados.length > 0;
@@ -1059,7 +1062,7 @@ export class Renderer {
           break;
         }
         case "cartaPisca": this.cartasPiscando.set(fx.uid, g.time); break;
-        case "faisca": this.faiscaEm(fx.target, faiscaDoTipo(fx.tipo)); break;
+        case "faisca": this.faiscaEm(fx.target, faiscaDoTipo(fx.tipo)); if (fx.reacao) this.rajadaDeReacao(fx.reacao, fx.target); break;
         case "shake":
           // Dano que passou (o golpe acertou): impacto no alvo, com parada, flash, tremor de tela e recuo.
           if (fx.target === "player") this.rostoDanoT0 = g.time;
@@ -1414,7 +1417,9 @@ export class Renderer {
       const nome = nomeDoGelo(arte?.altura ?? 0, chefe);
       if (!bib.nomes.includes(nome)) return; // sem a arte dos cristais, fica só o tom de gelo no sprite
       const r = this.game.areaDoInimigo(i);
-      this.congelados.set(en.uid, bib.tocarEfeito(nome, r.x + r.w / 2, r.y + r.h, { duracaoMs: 600_000 })); // preso nos pés (a base do corpo, nos voadores)
+      const cristais = bib.tocarEfeito(nome, r.x + r.w / 2, r.y + r.h, { duracaoMs: 600_000 }); // preso nos pés (a base do corpo, nos voadores)
+      cristais.banda = () => this.bandaDoCongelado(en.uid); // a mesma faixa do corpo, sincronizada
+      this.congelados.set(en.uid, cristais);
     });
   }
 
@@ -2633,7 +2638,11 @@ export class Renderer {
     const { ctx } = this;
     const esc = this.escalaDoInimigo(arte, lugar.fileira);
     const dx = pos.x - base.x; // tremor, recuo e investida
-    const gelo = congelado ? { pulso: 0.5 + 0.5 * Math.sin(this.game.time / 450) } : undefined;
+    // A caixa do corpo no mundo (unidades), para a faixa de luz do reflexo no gelo (a mesma que passa pelos cristais da base).
+    const kc = esc / UNIT, cw = arte.largura * kc, ch = arte.altura * kc, pesY = lugar.feet - (arte.baixo ?? 0) * kc;
+    if (congelado) this.caixasDoCorpo.set(uid, { x0: lugar.cx + dx - cw / 2, x1: lugar.cx + dx + cw / 2, y0: pesY - ch, y1: pesY });
+    const banda = congelado ? this.bandaDoCongelado(uid) : null;
+    const gelo = congelado ? { pulso: 0.5 + 0.5 * Math.sin(this.game.time / 450), ...(banda ? { banda } : {}) } : undefined;
     const larg = Math.round(arte.largura * esc / UNIT);
     this.sombraOval(lugar.cx + dx, lugar.feet, larg * 1.1, lugar.fileira);
     if (contorno) anim.desenhar(ctx, lugar.cx + dx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, ...(arte.espelhar ? { espelhar: true } : {}), contorno: { ...contorno, soContorno: true } }); // por baixo do sprite, sem o escurecimento da fileira de trás
@@ -2644,6 +2653,16 @@ export class Renderer {
     anim.desenhar(ctx, lugar.cx + dx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, ...(arte.espelhar ? { espelhar: true } : {}), flash, ...(gelo ? { gelo } : {}) });
     if (escuro) ctx.filter = "none";
     for (const f of flocos) if (!f.atras) this.desenharFloco(f, lugar, arte, esc, dx);
+  }
+
+  private caixasDoCorpo = new Map<number, { x0: number; y0: number; x1: number; y1: number }>();
+
+  /** A faixa de luz agora sobre o inimigo congelado `uid` (ou null): a passada imediata e forte ao congelar, depois uma a cada 2-3 s. Sem "reduzir movimento". */
+  private bandaDoCongelado(uid: number): Banda | null {
+    const f = this.flocos.get(uid), caixa = this.caixasDoCorpo.get(uid);
+    if (!f || f.fim !== undefined || !caixa || this.app.opcoes.reduzirMovimento) return null;
+    const passada = passadaDoReflexo(this.game.time - f.t0, uid);
+    return passada ? bandaNoCorpo(passada.p, passada.forca, caixa) : null;
   }
 
   /** Os flocos de neve de cada inimigo congelado: quando congelou e quando descongelou (para a dispersão). */
@@ -2661,20 +2680,68 @@ export class Renderer {
     for (const uid of [...this.flocos.keys()]) if (!vivos.has(uid)) this.flocos.delete(uid);
   }
 
-  private flocosDoInimigo(uid: number, arte: SpriteDeInimigo, lugar: Lugar, esc: number, dx: number): FlocoDesenhado[] {
-    const f = this.flocos.get(uid);
-    if (!f) return [];
-    const en = this.game.view.enemies.find((e) => e.uid === uid);
-    const chefe = !!en && this.app.content.acts.some((a) => a.boss === en.defId);
+  /** Os acúmulos que o inimigo tinha no último quadro e as rajadas em andamento (tique da Brasa, Choque consumido, reação). */
+  private elementais = new Map<number, { burn: number; shock: number; reacaoT?: number; rajadas: Rajada[] }>();
+
+  private sincronizarElementais(): void {
     const t = this.game.time;
-    return flocosDoGelo(configDoGelo(arte.altura, chefe), uid, (f.fim ?? t) - f.t0, {
-      reduzido: this.app.opcoes.reduzirMovimento,
-      ...(f.fim !== undefined ? { desdeDescongelar: t - f.fim } : {}),
+    const vivos = new Set<number>();
+    for (const en of this.game.view.enemies) {
+      if (en.dead) continue;
+      vivos.add(en.uid);
+      const burn = en.statuses["burn"] ?? 0, shock = en.statuses["shock"] ?? 0;
+      const e = this.elementais.get(en.uid) ?? { burn, shock, rajadas: [] };
+      const reagiu = e.reacaoT !== undefined && t - e.reacaoT < 500;
+      if (!reagiu && burn < e.burn) e.rajadas.push({ elementos: ["burn"], t0: t }); // o tique de dano da Brasa no fim do turno
+      if (!reagiu && e.shock > 0 && shock < e.shock) e.rajadas.push({ elementos: ["shock"], t0: t, piscar: true }); // o Choque consumido pelo golpe extra
+      e.burn = burn; e.shock = shock;
+      e.rajadas = e.rajadas.filter((r) => t - r.t0 < 700);
+      this.elementais.set(en.uid, e);
+    }
+    for (const uid of [...this.elementais.keys()]) if (!vivos.has(uid)) this.elementais.delete(uid);
+  }
+
+  /** Uma reação elemental consumiu os acúmulos: rajada nas cores dos dois elementos (em todos os inimigos vivos se a reação acerta todos). */
+  private rajadaDeReacao(id: string, alvo: FxTarget): void {
+    const def = this.app.content.reactions[id];
+    if (!def) return;
+    const elementos = def.elements.filter((e): e is Elemento => e === "burn" || e === "shock" || e === "chill");
+    const t = this.game.time;
+    this.game.view.enemies.forEach((en, i) => {
+      if (en.dead || !(def.target === "allEnemies" || alvo === i)) return;
+      const e = this.elementais.get(en.uid) ?? { burn: en.statuses["burn"] ?? 0, shock: en.statuses["shock"] ?? 0, rajadas: [] };
+      e.reacaoT = t;
+      e.rajadas.push({ elementos, t0: t });
+      this.elementais.set(en.uid, e);
     });
   }
 
+  /** Os flocos do Congelado e as partículas de Brasa, Choque e Gelado do inimigo (o mesmo sistema, juntos). */
+  private flocosDoInimigo(uid: number, arte: SpriteDeInimigo, lugar: Lugar, esc: number, dx: number): FlocoDesenhado[] {
+    const en = this.game.view.enemies.find((e) => e.uid === uid);
+    const t = this.game.time;
+    const reduzido = this.app.opcoes.reduzirMovimento;
+    const f = this.flocos.get(uid);
+    const lista: FlocoDesenhado[] = [];
+    if (f) {
+      const chefe = !!en && this.app.content.acts.some((a) => a.boss === en.defId);
+      lista.push(...flocosDoGelo(configDoGelo(arte.altura, chefe), uid, (f.fim ?? t) - f.t0, {
+        reduzido,
+        ...(f.fim !== undefined ? { desdeDescongelar: t - f.fim } : {}),
+      }));
+    }
+    if (en && !en.dead) {
+      const congelado = (en.statuses["frozen"] ?? 0) > 0;
+      lista.push(...particulasDeStatus(
+        { brasa: en.statuses["burn"] ?? 0, choque: en.statuses["shock"] ?? 0, gelado: congelado ? 0 : en.statuses["chill"] ?? 0 },
+        uid, t, arte.altura, { reduzido, rajadas: this.elementais.get(uid)?.rajadas ?? [] },
+      ));
+    }
+    return lista;
+  }
+
   /** Um floco, 1 pixel da arte por pixel (sem borrar), centrado no ponto; gira em passos para não suavizar. */
-  private desenharFloco(f: FlocoDesenhado, lugar: Lugar, arte: SpriteDeInimigo, esc: number, dx: number): void {
+  private desenharFloco(f: { tipo: string; x: number; y: number; alfa: number; giro: number }, lugar: Lugar, arte: SpriteDeInimigo, esc: number, dx: number): void {
     const d = this.hdDe(`${PASTA_DOS_FLOCOS}${f.tipo}.png`);
     if (!d || d.img.naturalWidth === 0) return;
     const { ctx } = this;
