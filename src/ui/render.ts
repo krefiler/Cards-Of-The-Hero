@@ -49,7 +49,7 @@ import {
 import { bandaNoCorpo, passadaDoReflexo, type Banda } from "../render/reflexo";
 import { particulasDeStatus, type Elemento, type Rajada } from "../render/particulas";
 import { DISPERSAO_MS, PASTA_DOS_FLOCOS, configDoGelo, flocosDoGelo, type FlocoDesenhado } from "../render/gelo";
-import { pedrasDaTrilha, pegadasDaTrilha, pontoDaCurva, propsDoMapa, type Caixa, type Pedra, type Pegada, type Ponto as PontoDoMapa, type Prop } from "../render/mapa-ato";
+import { AFASTAMENTO_DO_PROP, MEIA_ESTRADA, pedrasDaTrilha, pegadasDaTrilha, pontoDaCurva, propsDoMapa, type Caixa, type Pedra, type Pegada, type Ponto as PontoDoMapa, type Prop } from "../render/mapa-ato";
 import { MARCO, definirMapaNovo, nodeCenterMundo, nodeTrilha, xDoAndar, TESOURO_MEDIDAS, aplicarLayoutDoEvento, restaurarLayoutDoEvento, aplicarLayoutDoTesouro, EVENT_COLUNA } from "./layout";
 import { contornoDaImagem, type EstadoDoDestaque } from "./destaque";
 import { construirTrelica, comprimento, pontoEm, type Pt as Ponto, type Trelica, type EstadoLigacao } from "./trelica";
@@ -281,6 +281,10 @@ const FX_COLOR: Record<FxColor, string> = {
 };
 /** Nome do medalhão (arquivo) de cada tipo de sala, e o chefe de cada ato. */
 const MEDALHAO_DA_SALA: Record<RoomType, string> = { combat: "combate", elite: "elite", rest: "fogueira", shop: "loja", event: "evento", treasure: "tesouro", boss: "chefe" };
+/** O fundo e os props do mapa novo recuam; os marcos ficam com brilho e saturação cheios. */
+const FILTRO_DO_CENARIO = "brightness(0.7) saturate(0.75)";
+/** A cor da luz de palco sob cada marco, por ato: quente no 1, azul no 2, laranja no 3 (r, g, b). */
+const LUZ_DO_ATO: Record<number, [number, number, number]> = { 1: [255, 224, 160], 2: [140, 185, 255], 3: [255, 140, 60] };
 const CHEFE_DO_ATO: Record<number, string> = { 1: "rei_ogro", 2: "senhor_da_cripta", 3: "dragao_do_cume" };
 const ROOM_COLOR: Record<RoomType, string> = {
   combat: C.red, elite: C.coral, rest: C.green, shop: C.blue, event: C.teal, treasure: C.gold, boss: C.plum,
@@ -4007,7 +4011,7 @@ export class Renderer {
    * Fundo das telas fora do combate. `cenario`: o tipo de sala (fogueira, loja, evento) cuja imagem fica por baixo da interface,
    * escurecida para os textos continuarem legíveis; sem imagem, a cor lisa de antes.
    */
-  private plainBackground(cenario?: TipoDeCenario, arquivo?: string): void {
+  private plainBackground(cenario?: TipoDeCenario, arquivo?: string, recuar = false): void {
     const { ctx } = this;
     const run0 = this.app.run;
     const caminho = arquivo ?? (cenario ? escolherCenario(run0.act, cenario, run0.seed + run0.fights) : null);
@@ -4016,8 +4020,17 @@ export class Renderer {
     if (img) {
       const suave = ctx.imageSmoothingEnabled;
       ctx.imageSmoothingEnabled = this.suavizarHd(img.naturalWidth, W);
+      // O fundo do mapa novo recua: brilho ~70% e saturação ~75% (sem filtro no contexto, uma camada escura), mais a vinheta nas bordas.
       ctx.drawImage(img, 0, 0, W, H);
       ctx.imageSmoothingEnabled = suave;
+      if (recuar) { // sem filtro (caro a cada quadro): uma camada escura e uma de "saturação" cinza
+        rect(ctx, 0, 0, W, H, "rgba(0,0,0,0.3)");
+        ctx.save();
+        ctx.globalCompositeOperation = "saturation";
+        rect(ctx, 0, 0, W, H, "rgba(128,128,128,0.25)");
+        ctx.restore();
+        this.vinheta();
+      }
       if (!arquivo) { // o mapa já vem com a arte pronta: sem escurecer
         rect(ctx, 0, 0, W, H, cenario ? "rgba(10,12,28,0.2)" : "rgba(10,12,28,0.38)"); // fogueira, loja e evento: o elemento central fica mais claro
         this.vinheta();
@@ -5929,9 +5942,9 @@ export class Renderer {
     const { ctx, app } = this;
     const run = app.run;
     const map = run.map;
-    this.plainBackground(undefined, `/assets/hud/telas/mapa/mapa_fundo_ato${run.act}.png`);
     const novo = this.mapaNovoDoAto(run.act);
     definirMapaNovo(novo);
+    this.plainBackground(undefined, `/assets/hud/telas/mapa/mapa_fundo_ato${run.act}.png`, novo);
     const sizes = map.floors.map((f) => f.length);
     const visited = new Set(run.path.map((p) => `${p.floor}:${p.index}`));
     const here = run.position;
@@ -5989,7 +6002,7 @@ export class Renderer {
     return this.hdDe(`/assets/hud/telas/mapa/ato${a}/${nome}_ato${a}.png`);
   }
 
-  private cacheDoMapa: { chave: string; trilhas: { de: string; para: string; pedras: Pedra[]; pegadas: Pegada[] }[]; props: Prop[] } | null = null;
+  private cacheDoMapa: { chave: string; trilhas: { de: string; para: string; a: PontoDoMapa; b: PontoDoMapa; pedras: Pedra[]; pegadas: Pegada[] }[]; props: Prop[] } | null = null;
 
   /** Trilhas carimbadas e props do mapa (sorteados pela semente do mapa), recalculados só quando o mapa muda. */
   private construirMapaDoAto(sizes: number[]): NonNullable<typeof this.cacheDoMapa> {
@@ -6003,10 +6016,11 @@ export class Renderer {
     const arestas: { de: string; para: string; a: PontoDoMapa; b: PontoDoMapa; id: number }[] = [];
     for (let j = 0; j < sizes[0]!; j++) arestas.push({ de: "0:0", para: `1:${j}`, a: ini, b: noMundo(1, j), id: j });
     for (const fl of run.map.floors) for (const n of fl) for (const j of n.next) arestas.push({ de: `${n.floor}:${n.index}`, para: `${n.floor + 1}:${j}`, a: noMundo(n.floor, n.index), b: noMundo(n.floor + 1, j), id: (n.floor * 10 + n.index) * 10 + j + 100 });
-    const trilhas = arestas.map((e) => ({ de: e.de, para: e.para, pedras: pedrasDaTrilha(e.id, semente, e.a, e.b), pegadas: pegadasDaTrilha(e.id, semente, e.a, e.b) }));
+    const trilhas = arestas.map((e) => ({ de: e.de, para: e.para, a: e.a, b: e.b, pedras: pedrasDaTrilha(e.id, semente, e.a, e.b), pegadas: pegadasDaTrilha(e.id, semente, e.a, e.b) }));
     // Onde os props NÃO podem cair: os marcos (com folga em cima para o herói flutuando) e a estrada.
     const proibidas: Caixa[] = [];
-    const marco = (c: PontoDoMapa, lado: number): Caixa => ({ x: c.x - lado / 2, y: c.y + MARCO.peDy - lado - 18, w: lado, h: lado + 18 });
+    // Um prop nunca fica a menos de ~40 px (20 unidades) de uma sala: a caixa do marco (com o herói flutuando em cima) engordada.
+    const marco = (c: PontoDoMapa, lado: number): Caixa => ({ x: c.x - lado / 2 - AFASTAMENTO_DO_PROP, y: c.y + MARCO.peDy - lado - 18 - AFASTAMENTO_DO_PROP, w: lado + 2 * AFASTAMENTO_DO_PROP, h: lado + 18 + 2 * AFASTAMENTO_DO_PROP });
     proibidas.push(marco({ x: MAPA_INICIO.x, y: MAPA_INICIO.y }, MARCO.lado));
     for (let f = 1; f <= floors; f++) for (let i = 0; i < sizes[f - 1]!; i++) proibidas.push(marco(nodeCenterMundo(f, i, sizes[f - 1]!, floors), f === floors ? MARCO.chefe : MARCO.lado));
     const pontos: PontoDoMapa[] = [];
@@ -6042,15 +6056,44 @@ export class Renderer {
     const rol = rolagemDoMapa();
     const suave = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false;
-    // 1. A estrada: pedras carimbadas; as que saem da sala atual, um pouco mais claras; as percorridas, com pegadas e brilho dourado.
+    // 1. A estrada: uma borda escura fina de cada lado; as pedras um pouco mais claras que o chão; as que saem da sala atual com um brilho
+    // dourado fraco (e pedras ainda mais claras); as percorridas, com pegadas.
     for (const t of mapa.trilhas) {
+      if (Math.max(t.a.x, t.b.x) - rol < -20 || Math.min(t.a.x, t.b.x) - rol > W + 20) continue;
       const de = t.de === "0:0" ? (here ? true : false) : visited.has(t.de);
       const andada = (t.de === "0:0" ? visited.has(t.para) : de && visited.has(t.para));
       const aberta = reachable.has(t.para) && (here ? t.de === `${here.floor}:${here.index}` : t.de === "0:0");
-      const claro = aberta && !andada && "filter" in ctx;
-      if (claro) ctx.filter = "brightness(1.3)";
+      const margem = (lado: number) => Array.from({ length: 25 }, (_, k) => {
+        const p = pontoDaCurva(t.a, t.b, k / 24), q = pontoDaCurva(t.a, t.b, Math.min(1, k / 24 + 0.01)), r = pontoDaCurva(t.a, t.b, Math.max(0, k / 24 - 0.01));
+        const ang = Math.atan2(q.y - r.y, q.x - r.x);
+        return { x: p.x - rol - Math.sin(ang) * (MEIA_ESTRADA + 0.6) * lado, y: p.y + Math.cos(ang) * (MEIA_ESTRADA + 0.6) * lado };
+      });
+      const traco = (pts: { x: number; y: number }[], larg: number, cor: string) => {
+        ctx.beginPath();
+        pts.forEach((q, k) => (k === 0 ? ctx.moveTo(q.x, q.y) : ctx.lineTo(q.x, q.y)));
+        ctx.lineWidth = larg; ctx.strokeStyle = cor; ctx.stroke();
+      };
+      ctx.save();
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      if (aberta && !andada) { // o brilho dourado fraco no trecho que leva às salas disponíveis
+        const pulso = app.opcoes.reduzirMovimento ? 1 : 0.8 + 0.2 * Math.sin(app.time / 600);
+        const meio = Array.from({ length: 25 }, (_, k) => { const p = pontoDaCurva(t.a, t.b, k / 24); return { x: p.x - rol, y: p.y }; });
+        ctx.globalCompositeOperation = "lighter";
+        traco(meio, MEIA_ESTRADA * 2 + 5, `rgba(255,200,90,${0.05 * pulso})`);
+        traco(meio, MEIA_ESTRADA * 2 + 1.5, `rgba(255,205,110,${0.09 * pulso})`);
+        ctx.globalCompositeOperation = "source-over";
+      }
+      traco(margem(-1), 0.9, "rgba(18,10,6,0.6)");
+      traco(margem(1), 0.9, "rgba(18,10,6,0.6)");
+      ctx.restore();
+      ctx.imageSmoothingEnabled = false;
       for (const p of t.pedras) this.carimbo(`pedra_trilha_${p.tipo}`, p.x - rol, p.y, p.rot);
-      if (claro) ctx.filter = "none";
+      // as pedras mais claras que o chão (as das saídas da sala atual, ainda mais): a mesma pedra de novo, somando luz
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = aberta && !andada ? 0.4 : 0.16;
+      for (const p of t.pedras) this.carimbo(`pedra_trilha_${p.tipo}`, p.x - rol, p.y, p.rot);
+      ctx.restore();
       if (andada) {
         const pulso = app.opcoes.reduzirMovimento ? 1 : 0.85 + 0.15 * Math.sin(app.time / 500);
         ctx.save();
@@ -6070,9 +6113,9 @@ export class Renderer {
     ctx.imageSmoothingEnabled = suave;
     // 2. Marcos e props juntos, do mais alto para o mais baixo na tela (quem está mais embaixo fica na frente).
     type Item = { y: number; desenhar: () => void };
-    const itens: Item[] = mapa.props.map((p) => ({ y: p.y, desenhar: () => { this.pecaNoMundo(p.tipo, p.x - rol, p.y); } }));
+    const itens: Item[] = mapa.props.map((p) => ({ y: p.y, desenhar: () => { this.pecaNoMundo(p.tipo, p.x - rol, p.y, true); } }));
     const ini = { x: MAPA_INICIO.x - rol, y: MAPA_INICIO.y };
-    itens.push({ y: ini.y + MARCO.peDy, desenhar: () => { this.marcoDoMapa("marco_inicio", ini.x, ini.y + MARCO.peDy, here ? "visitado" : "normal"); if (!here) this.heroiFlutuando(ini.x, ini.y + MARCO.peDy - MARCO.lado); } });
+    itens.push({ y: ini.y + MARCO.peDy, desenhar: () => { this.marcoDoMapa("marco_inicio", ini.x, ini.y + MARCO.peDy, "normal"); if (!here) this.heroiFlutuando(ini.x, ini.y + MARCO.peDy - MARCO.lado); } }); // a bandeira fica normal depois que o herói saiu
     const hover = app.hoverRoom;
     for (const fl of run.map.floors) for (const node of fl) {
       const c = nodeCenter(node.floor, node.index, sizes[node.floor - 1]!, floors);
@@ -6083,7 +6126,7 @@ export class Renderer {
       const sobMouse = !!hover && hover.floor === node.floor && hover.index === node.index;
       const nome = chefe ? `marco_chefe_${CHEFE_DO_ATO[run.act] ?? "rei_ogro"}` : `marco_${MEDALHAO_DA_SALA[node.type]}`;
       itens.push({ y: c.y + MARCO.peDy, desenhar: () => {
-        this.marcoDoMapa(nome, c.x, c.y + MARCO.peDy, estado, sobMouse);
+        this.marcoDoMapa(nome, c.x, c.y + MARCO.peDy, estado, sobMouse, isHere);
         if (isHere) this.heroiFlutuando(c.x, c.y + MARCO.peDy - (chefe ? MARCO.chefe : MARCO.lado));
       } });
     }
@@ -6101,7 +6144,7 @@ export class Renderer {
   }
 
   /** Um prop (rocha, toco, carroça...) com o pé em (x, y). */
-  private pecaNoMundo(nome: string, x: number, y: number): void {
+  private pecaNoMundo(nome: string, x: number, y: number, cenario = false): void {
     const d = this.pecaDoAto(nome);
     if (!d) return;
     const { ctx } = this;
@@ -6109,20 +6152,82 @@ export class Renderer {
     if (x < -w || x > W + w) return;
     const suave = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = this.suavizarHd(d.img.naturalWidth, w);
+    // Os props são cenário: um pouco escurecidos e transparentes (~85%), para não parecerem salas.
+    const comFiltro: boolean = "filter" in ctx;
+    const alfa = ctx.globalAlpha;
+    if (cenario) { ctx.globalAlpha = alfa * 0.85; if (comFiltro) ctx.filter = FILTRO_DO_CENARIO; }
     ctx.drawImage(d.img, Math.round((x - w / 2) * UNIT * this.scale) / (UNIT * this.scale), Math.round((y - h) * UNIT * this.scale) / (UNIT * this.scale), w, h);
+    if (cenario) { ctx.globalAlpha = alfa; if (comFiltro) ctx.filter = "none"; }
     ctx.imageSmoothingEnabled = suave;
   }
 
+  /** O contorno escuro fino (1–2 px) da silhueta, em cache por imagem: o `fino` do destaque pintado de escuro. */
+  private contornosEscuros = new WeakMap<HTMLImageElement, { canvas: HTMLCanvasElement; margem: number } | null>();
+  private contornoEscuro(img: HTMLImageElement, w: number): { canvas: HTMLCanvasElement; margem: number } | null {
+    if (this.contornosEscuros.has(img)) return this.contornosEscuros.get(img) ?? null;
+    const c = contornoDaImagem(img, img.naturalWidth / (w * UNIT));
+    let out: { canvas: HTMLCanvasElement; margem: number } | null = null;
+    if (c && typeof document !== "undefined") {
+      const cv = document.createElement("canvas");
+      cv.width = c.fino.width; cv.height = c.fino.height;
+      const g = cv.getContext("2d");
+      if (g) {
+        g.drawImage(c.fino, 0, 0);
+        g.globalCompositeOperation = "source-in";
+        g.fillStyle = "rgba(14,9,6,0.92)";
+        g.fillRect(0, 0, cv.width, cv.height);
+        out = { canvas: cv, margem: c.margem };
+      }
+    }
+    this.contornosEscuros.set(img, out);
+    return out;
+  }
+
+  /** A base de luz no chão sob o marco: uma elipse achatada, clara e suave, na cor do ato (uma luz de palco). */
+  private baseDeLuz(cx: number, pe: number, largura: number, forca: number): void {
+    const { ctx } = this;
+    const [r, g, b] = LUZ_DO_ATO[this.app.run.act] ?? LUZ_DO_ATO[1]!;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.translate(cx, pe - 1);
+    ctx.scale(1, 0.34);
+    const rad = largura * 0.78;
+    const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, rad);
+    grad.addColorStop(0, `rgba(${r},${g},${b},${0.85 * forca})`);
+    grad.addColorStop(0.6, `rgba(${r},${g},${b},${0.4 * forca})`);
+    grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(-rad, -rad, rad * 2, rad * 2);
+    ctx.restore();
+  }
+
   /**
-   * Um marco com o pé em (cx, pe). Disponível: contorno pela silhueta pulsando; visitado: escurecido e dessaturado; sob o mouse: contorno.
+   * Um marco com o pé em (cx, pe), em brilho e saturação cheios, com o contorno escuro fino pela silhueta e uma base de luz no chão.
+   * Disponível: contorno dourado pulsando, base de luz mais forte e flutuação leve; fora de alcance: normal; visitado: escurecido e dessaturado;
+   * sob o mouse: contorno; sala atual: sombra no chão.
    */
-  private marcoDoMapa(nome: string, cx: number, pe: number, estado: "normal" | "disponivel" | "visitado", sobMouse = false): void {
+  private marcoDoMapa(nome: string, cx: number, pe: number, estado: "normal" | "disponivel" | "visitado", sobMouse = false, atual = false): void {
     const d = this.pecaDoAto(nome);
     if (!d) return;
     const { ctx } = this;
     const w = d.img.naturalWidth / d.f / UNIT, h = d.img.naturalHeight / d.f / UNIT;
     if (cx < -w || cx > W + w) return;
-    const x = cx - w / 2, y = pe - h;
+    const sobe = estado === "disponivel" && !this.app.opcoes.reduzirMovimento ? (0.5 + 0.5 * Math.sin(this.app.time / 520 + cx * 0.07)) * 1.4 : 0; // 2–3 px
+    const x = cx - w / 2, y = pe - h - sobe;
+    this.baseDeLuz(cx, pe, w, estado === "disponivel" ? 1 : estado === "visitado" ? 0.35 : 0.6);
+    if (atual) { // a sombra do herói no chão
+      ctx.save();
+      ctx.translate(cx, pe - 1);
+      ctx.scale(1, 0.3);
+      ctx.fillStyle = "rgba(6,4,10,0.45)";
+      ctx.beginPath(); ctx.arc(0, 0, w * 0.34, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    const escuro = this.contornoEscuro(d.img, w);
+    if (escuro) {
+      const ux = w / d.img.naturalWidth, uy = h / d.img.naturalHeight;
+      ctx.drawImage(escuro.canvas, x - escuro.margem * ux, y - escuro.margem * uy, (d.img.naturalWidth + 2 * escuro.margem) * ux, (d.img.naturalHeight + 2 * escuro.margem) * uy);
+    }
     if (estado === "disponivel") this.destaqueDaImagem(d.img, x, y, w, h, "selecionado");
     else if (sobMouse) this.destaqueDaImagem(d.img, x, y, w, h, "hover");
     const suave = ctx.imageSmoothingEnabled;
@@ -6134,10 +6239,32 @@ export class Renderer {
     ctx.imageSmoothingEnabled = suave;
   }
 
-  /** O retrato do herói, pequeno, flutuando acima do marco onde ele está (`topo` = o alto do marco). */
+  /** O retrato do herói, pequeno, flutuando acima do marco onde ele está (`topo` = o alto do marco), com moldura dourada e uma sombra no chão. */
   private heroiFlutuando(cx: number, topo: number): void {
+    const { ctx } = this;
     const bob = this.app.opcoes.reduzirMovimento ? 0 : Math.sin(this.app.time / 380) * 1.5;
-    this.heroiNoMedalhao(cx, topo - 4 + bob);
+    let cy = topo - 4 + bob;
+    const pl = MAPA_PLACA;
+    if (cx > pl.x - 12 && cx < pl.x + pl.w + 12) cy = Math.max(cy, pl.y + pl.h + 12); // sob a placa do título, o retrato desce para não ficar atrás dela
+    // a moldura: um anel escuro por fora, o dourado e um fio claro por dentro
+    ctx.save();
+    ctx.strokeStyle = "rgba(14,9,6,0.9)"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(cx, cy, 11.2, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    this.heroiNoMedalhao(cx, cy);
+    ctx.save();
+    ctx.strokeStyle = C.gold; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cx, cy, 10.4, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,240,180,0.7)"; ctx.lineWidth = 0.4;
+    ctx.beginPath(); ctx.arc(cx, cy, 9.6, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    // a sombra do retrato no marco, bem pequena
+    ctx.save();
+    ctx.translate(cx, cy + 14);
+    ctx.scale(1, 0.3);
+    ctx.fillStyle = "rgba(6,4,10,0.35)";
+    ctx.beginPath(); ctx.arc(0, 0, 8 - Math.min(2, Math.max(-2, bob)) * 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
   }
 
   /** A legenda de baixo: o ícone de cada tipo de sala e o nome, em fila, dentro do painel. */

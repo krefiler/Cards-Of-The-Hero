@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { MEIA_ESTRADA, amostrarCurva, caixaDoProp, pedrasDaTrilha, pegadasDaTrilha, pontoDaCurva, propsDoMapa, type Caixa, type Ponto } from "../src/render/mapa-ato";
+import { AFASTAMENTO_DO_PROP, MEIA_ESTRADA, TIPOS_DE_PROP, TAMANHO_DO_PROP, amostrarCurva, caixaDoProp, pedrasDaTrilha, pegadasDaTrilha, pontoDaCurva, propsDoMapa, type Caixa, type Ponto } from "../src/render/mapa-ato";
 import { MARCO, definirMapaNovo, mapNodeAt, nodeCenter, nodeRect, nodeTrilha, tamanhoDoChefe } from "../src/ui/layout";
 
 const a: Ponto = { x: 40, y: 100 }, b: Ponto = { x: 94, y: 160 };
@@ -68,5 +68,21 @@ describe("mapa novo: marcos na tela", () => {
     definirMapaNovo(false);
     expect(nodeRect(3, 1, 3).w).toBe(24); // o mapa de antes continua para os atos sem as peças
     expect(tamanhoDoChefe()).toBe(48);
+  });
+
+  it("o marco é 1,5x (64 px da arte = 48 unidades) e nenhum prop é maior que um marco", () => {
+    expect(MARCO.lado).toBe(48);
+    expect(MARCO.chefe).toBe(96);
+    for (const t of TIPOS_DE_PROP) { const [w, h] = TAMANHO_DO_PROP[t]; expect(w / 2).toBeLessThanOrEqual(MARCO.lado); expect(h / 2).toBeLessThanOrEqual(MARCO.lado); }
+  });
+
+  it("props respeitam o afastamento de uma sala (a caixa proibida já vem engordada)", () => {
+    const sala: Caixa = { x: 100 - AFASTAMENTO_DO_PROP, y: 100 - AFASTAMENTO_DO_PROP, w: 48 + 2 * AFASTAMENTO_DO_PROP, h: 48 + 2 * AFASTAMENTO_DO_PROP };
+    const area: Caixa = { x: 0, y: 60, w: 300, h: 160 };
+    for (const p of propsDoMapa(11, 2, area, [sala], [])) {
+      const c = caixaDoProp(p, 2);
+      const dx = Math.max(100 - (c.x + c.w), c.x - 148, 0), dy = Math.max(100 - (c.y + c.h), c.y - 148, 0);
+      expect(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(AFASTAMENTO_DO_PROP);
+    }
   });
 });

@@ -646,8 +646,8 @@ export function floorStep(floors: number): number {
 let mapaNovo = false;
 export const definirMapaNovo = (v: boolean): void => { mapaNovo = v; };
 export const mapaNovoAtivo = (): boolean => mapaNovo;
-/** Os marcos do mapa novo: 64 px da arte a 1,25x (40 unidades), o do chefe 128 px (80); o pé da peça fica `peDy` unidades abaixo da posição da sala. */
-export const MARCO = { lado: 40, chefe: 80, peDy: 8 };
+/** Os marcos do mapa novo: 64 px da arte a 1,5x (48 unidades), o do chefe 128 px (96); o pé da peça fica `peDy` unidades abaixo da posição da sala. */
+export const MARCO = { lado: 48, chefe: 96, peDy: 8 };
 
 /** Lado do medalhão de sala (unidades): 48 px da arte, 24 unidades (o marco novo, 32). */
 export function nodeSize(_floors = 12): number {

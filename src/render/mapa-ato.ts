@@ -9,6 +9,8 @@ export interface Caixa { x: number; y: number; w: number; h: number }
 
 /** Meia largura da estrada (unidades) e o espaçamento entre carimbos (unidades; 10-14 px = 5-7 un.). */
 export const MEIA_ESTRADA = 5.5;
+/** Distância mínima (unidades; 20 px internos, 40 px numa tela de 1920) entre um prop e a caixa de uma sala. */
+export const AFASTAMENTO_DO_PROP = 10;
 export const PASSO_MIN = 5, PASSO_MAX = 6.5;
 
 /** O ponto da curva de Bézier (tangentes horizontais) em `t`. */
@@ -104,7 +106,7 @@ const cruza = (a: Caixa, b: Caixa, m = 0) => a.x < b.x + b.w + m && a.x + a.w + 
 export function propsDoMapa(semente: number, unid: number, area: Caixa, proibidas: Caixa[], trilhas: Ponto[]): Prop[] {
   const alvo = 15 + Math.floor(ruido(semente, 1) * 11);
   const out: Prop[] = [];
-  for (let tentativa = 0; tentativa < 900 && out.length < alvo; tentativa++) {
+  for (let tentativa = 0; tentativa < 2500 && out.length < alvo; tentativa++) {
     const tipo = TIPOS_DE_PROP[Math.floor(ruido(semente, 10 + tentativa * 4) * TIPOS_DE_PROP.length)]!;
     const [w, h] = TAMANHO_DO_PROP[tipo];
     const cw = w / unid, ch = h / unid;
