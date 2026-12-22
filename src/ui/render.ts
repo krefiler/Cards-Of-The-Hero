@@ -2054,21 +2054,27 @@ export class Renderer {
 
   /** Nome e descrição da relíquia da fileira sob o mouse, por cima da tela. */
   private dicaDaRelicDaRun(): void {
-    const { app, ctx } = this;
+    const { app } = this;
     if (!app.telaDeRunComOpcoes || app.mode !== null) return;
-    const ids = app.run.relics;
     const h = app.hoverRelic;
-    const def = h >= 0 ? app.content.relics[ids[h] ?? ""] : undefined;
-    if (def) {
-      const r = relicBarRect(h), maxW = 150;
-      const corpo = wrapLines(measurer(ctx, 8, false, 8), def.description ?? "", maxW - 8);
-      const alt = 25 + corpo.length * 9;
-      const x = Math.min(r.x, W - maxW - 4), y = r.y + r.h + 3;
-      outlined(ctx, x, y, maxW, alt, C.night);
-      text(ctx, def.name, x + 4, y + 4, { size: 8, px: 9, bold: true, color: C.gold });
-      text(ctx, RARIDADE_DA_RELIC[def.rarity], x + 4, y + 14, { size: 8, px: 8, bold: true, color: RELIC_COLOR[def.rarity] });
-      corpo.forEach((l, i) => text(ctx, l, x + 4, y + 24 + i * 9, { size: 8, px: 8, color: C.snow }));
-    }
+    const def = h >= 0 ? app.content.relics[app.run.relics[h] ?? ""] : undefined;
+    if (def) { this.dicaDeItem(relicBarRect(h), def.name, RARIDADE_DA_RELIC[def.rarity], RELIC_COLOR[def.rarity], def.description ?? ""); return; }
+    const p = app.hoverPotion;
+    const pot = p >= 0 ? app.content.potions[app.run.potions[p] ?? ""] : undefined;
+    if (pot && app.screen !== "combat") this.dicaDeItem(potionChipRect(p, "reward", potionSlotsOf(app.content, app.run)), pot.name, "Poção", C.teal, pot.description ?? "");
+  }
+
+  /** A dica de um item (relíquia ou poção) sob o mouse: painel azul-marinho com borda dourada, logo abaixo do item; só enquanto o mouse está nele. */
+  private dicaDeItem(r: Rect, nome: string, sub: string, corSub: string, descricao: string): void {
+    const { ctx } = this;
+    const maxW = 150;
+    const corpo = wrapLines(measurer(ctx, 8, false, 8), descricao, maxW - 14);
+    const alt = 30 + corpo.length * 9;
+    const x = Math.max(4, Math.min(r.x, W - maxW - 4)), y = r.y + r.h + 3;
+    if (!this.painelGrande(x, y, maxW, alt, 1)) outlined(ctx, x, y, maxW, alt, C.night);
+    text(ctx, nome, x + 7, y + 7, { size: 8, px: 9, bold: true, color: C.gold });
+    text(ctx, sub, x + 7, y + 17, { size: 8, px: 8, bold: true, color: corSub });
+    corpo.forEach((l, i) => text(ctx, l, x + 7, y + 27 + i * 9, { size: 8, px: 8, color: C.snow }));
   }
 
   private entities(): void {
@@ -3803,10 +3809,12 @@ export class Renderer {
       const full = app.run.potions.length >= potionSlotsOf(content, app.run);
       this.button(REWARD_POTION, `Pegar: ${name} (P)`, full ? "off" : app.hoverButton === "potion" ? "hover" : "normal");
     }
-    app.run.potions.forEach((id, i) => {
-      const r = potionChipRect(i, screen);
-      outlined(ctx, r.x, r.y, r.w, r.h, app.hoverPotion === i ? C.coral : C.teal);
-      text(ctx, content.potions[id]!.name, r.x + 2, r.y + 2, { color: C.snow, maxW: r.w - 4, shadow: false });
+    // As poções já estão nos espaços da barra do topo: aqui só o realce do que está sob o mouse.
+    const slots = potionSlotsOf(content, app.run);
+    app.run.potions.forEach((_, i) => {
+      if (app.hoverPotion !== i) return;
+      const r = potionChipRect(i, screen, slots);
+      strokeRect(ctx, r.x - 1, r.y - 1, r.w + 2, r.h + 2, C.gold);
     });
   }
 
@@ -5660,7 +5668,8 @@ export class Renderer {
     const botao = (r: Rect, icone: string, titulo: string, desc: string, estado: "normal" | "hover" | "off" | "active") => {
       const nome = { normal: "normal", hover: "hover", active: "pressionado", off: "desligado" }[estado];
       if (!this.peca(`botoes/botao_grande_fogueira_${nome}`, r.x, r.y, r.w, r.h)) { this.button(r, titulo, estado); return; }
-      this.peca(`icones/${icone}`, r.x + 12, r.y + r.h / 2 - 23, 46, 46);
+      // A arte nova (fogueira_<ação>) quando existir; até lá, a de antes.
+      if (!this.peca(`icones/fogueira_${icone}`, r.x + 12, r.y + r.h / 2 - 23, 46, 46)) this.peca(`icones/${icone}`, r.x + 12, r.y + r.h / 2 - 23, 46, 46);
       rect(ctx, r.x + 62, r.y + 10, 0.6, r.h - 20, "#b98b3e");
       text(ctx, titulo, r.x + 72, r.y + 12, { size: 12, px: 16.5, bold: true, color: "#ffe7a8", maxW: r.w - 78 });
       text(ctx, desc, r.x + 72, r.y + 38, { size: 8, px: 9, bold: true, color: C.snow, maxW: r.w - 78 });

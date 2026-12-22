@@ -1258,7 +1258,7 @@ export class App {
           break;
         }
         this.hoverCard = rewardIndexAt(this.run.reward!.cards.length, x, y);
-        this.hoverPotion = potionChipAt(this.run.potions.length, "reward", x, y);
+        this.hoverPotion = potionChipAt(this.run.potions.length, "reward", x, y, potionSlotsOf(this.content, this.run));
         this.hoverButton = inside(REWARD_SKIP, x, y) ? "skip"
           : inside(REWARD_CONTINUE, x, y) ? "continue"
           : inside(REWARD_DECK, x, y) ? "deck"
@@ -1289,7 +1289,7 @@ export class App {
         const shop = this.run.shop!;
         this.hoverShop = this.removing ? null : shopHitAt({ cards: shop.cards.length, relics: shop.relics.length, potions: shop.potions.length }, x, y);
         this.hoverCard = this.removing ? gridIndexAt(this.run.deck.length, this.scroll, x, y) : -1;
-        this.hoverPotion = potionChipAt(this.run.potions.length, "shop", x, y);
+        this.hoverPotion = potionChipAt(this.run.potions.length, "shop", x, y, potionSlotsOf(this.content, this.run));
         break;
       }
       case "campfire":
@@ -1302,7 +1302,7 @@ export class App {
         }
         this.hoverUpgrade = null;
         this.hoverCard = this.upgrading ? gridIndexAt(this.run.deck.length, this.scroll, x, y) : -1;
-        this.hoverPotion = potionChipAt(this.run.potions.length, "campfire", x, y);
+        this.hoverPotion = potionChipAt(this.run.potions.length, "campfire", x, y, potionSlotsOf(this.content, this.run));
         this.hoverButton = inside(CAMP_REST, x, y) ? "rest" : inside(CAMP_UPGRADE, x, y) ? "upgrade" : null;
         break;
     }
@@ -1563,7 +1563,7 @@ export class App {
         if (button !== 0) return;
         const count = this.run.reward!.cards.length;
         const i = rewardIndexAt(count, x, y);
-        const chip = potionChipAt(this.run.potions.length, "reward", x, y);
+        const chip = potionChipAt(this.run.potions.length, "reward", x, y, potionSlotsOf(this.content, this.run));
         if (i >= 0) this.attempt(() => claimCard(this.run, i));
         else if (inside(REWARD_SKIP, x, y) || inside(REWARD_CONTINUE, x, y)) this.attempt(() => skipCard(this.run));
         else if (inside(REWARD_POTION, x, y)) this.takePotion();
@@ -1590,7 +1590,7 @@ export class App {
           this.removing = false; // com a compra feita ou recusada (o aviso aparece na loja), volta ao estoque
           return;
         }
-        const chip = potionChipAt(this.run.potions.length, "shop", x, y);
+        const chip = potionChipAt(this.run.potions.length, "shop", x, y, potionSlotsOf(this.content, this.run));
         if (chip >= 0) {
           this.dropPotion(chip);
           return;
@@ -1611,7 +1611,7 @@ export class App {
           this.upgrading = false;
           return;
         }
-        const chip = potionChipAt(this.run.potions.length, "campfire", x, y);
+        const chip = potionChipAt(this.run.potions.length, "campfire", x, y, potionSlotsOf(this.content, this.run));
         const carta = this.upgrading ? gridIndexAt(this.run.deck.length, this.scroll, x, y) : -1;
         if (carta >= 0) this.escolherMelhoria(carta);
         else if (chip >= 0) this.dropPotion(chip);

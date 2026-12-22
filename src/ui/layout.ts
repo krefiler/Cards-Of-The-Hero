@@ -614,15 +614,13 @@ export const MAP_POTION: Rect = { x: 366, y: 48, w: 108, h: 18 };
 
 export type PotionScreen = "reward" | "campfire" | "shop";
 
-/** Poções carregadas: coluna à esquerda na recompensa, fileira sob os botões na fogueira e na loja. */
-export function potionChipRect(index: number, screen: PotionScreen): Rect {
-  if (screen === "reward") return { x: 6 + index * 104, y: 254, w: 100, h: 11 };
-  if (screen === "campfire") return { x: 6 + index * 104, y: 46, w: 100, h: 11 };
-  return { x: 176 + index * 100, y: 31, w: 96, h: 11 }; // loja: no alto, à direita do ouro
+/** Poções carregadas: os próprios espaços de poção da barra do topo (nada de etiqueta solta por cima das relíquias). */
+export function potionChipRect(index: number, _screen: PotionScreen, slots = 3): Rect {
+  return potionSlotRect(index, slots);
 }
 
-export function potionChipAt(count: number, screen: PotionScreen, x: number, y: number): number {
-  for (let i = 0; i < count; i++) if (inside(potionChipRect(i, screen), x, y)) return i;
+export function potionChipAt(count: number, screen: PotionScreen, x: number, y: number, slots = 3): number {
+  for (let i = 0; i < count; i++) if (inside(potionChipRect(i, screen, slots), x, y)) return i;
   return -1;
 }
 
@@ -705,7 +703,7 @@ export const RELIC_POR_LINHA = 6;
 export const RELIC_ROW_MAX = 24;
 export function relicBarRect(index: number): Rect {
   const col = index % RELIC_POR_LINHA, lin = Math.floor(index / RELIC_POR_LINHA);
-  return { x: 6 + col * 19.5, y: 37 + lin * 19.5, w: 16.5, h: 16.5 };
+  return { x: 6 + col * 19.5, y: 39 + lin * 19.5, w: 16.5, h: 16.5 };
 }
 
 /** Relíquias no combate: uma fileira de ícones de 32 px na faixa do alto, à direita do "Turno N" (nunca na arena). */
