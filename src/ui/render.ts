@@ -1698,11 +1698,11 @@ export class Renderer {
 
   private background(): void {
     const { ctx } = this;
-    const img = this.cenarioPath ? this.sprites.get(this.cenarioPath) : null;
+    const img = this.cenarioPath ? this.imagemHd(this.cenarioPath) : null;
     if (img) {
       // O cenário já tem o chão nas alturas dos pés (CHAO_Y e a fileira de trás): sem faixas nem juntas desenhadas por cima.
       const suave = ctx.imageSmoothingEnabled;
-      ctx.imageSmoothingEnabled = true; // é uma pintura, não pixel art: a escala fracionária do celular não pode serrilhar
+      ctx.imageSmoothingEnabled = this.suavizarHd(img.naturalWidth, W); // é uma pintura: suaviza ao reduzir ou em escala fracionária, nítida em inteiro
       ctx.drawImage(img, 0, 0, W, H);
       ctx.imageSmoothingEnabled = suave;
     } else {
@@ -1835,12 +1835,13 @@ export class Renderer {
 
   /** Desenha a peça nova em (x, y), em unidades: no tamanho dela (1 px por pixel) ou esticada para `w` x `h`. false se ainda não carregou. */
   private nova(nome: string, x: number, y: number, w?: number, h?: number): boolean {
-    const img = this.novaPeca(nome);
-    if (!img) return false;
+    const d = this.hdDe(`/assets/hud/combate/${nome}.png`);
+    if (!d) return false;
     const { ctx } = this;
     const suave = ctx.imageSmoothingEnabled;
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(img, x, y, w ?? img.naturalWidth / UNIT, h ?? img.naturalHeight / UNIT);
+    const dw = w ?? d.img.naturalWidth / d.f / UNIT, dh = h ?? d.img.naturalHeight / d.f / UNIT;
+    ctx.imageSmoothingEnabled = this.suavizarHd(d.img.naturalWidth, dw);
+    ctx.drawImage(d.img, x, y, dw, dh);
     ctx.imageSmoothingEnabled = suave;
     return true;
   }
@@ -1850,17 +1851,18 @@ export class Renderer {
    * cheia aparece até a fração da vida, dentro da moldura (4 px de cada lado). false se as imagens ainda não carregaram.
    */
   private barraDeVida(x: number, y: number, w: number, h: number, cheia: "barra_vida_heroi" | "barra_vida_inimigo", hp: number, maxHp: number): boolean {
-    const vazia = this.novaPeca("barra_vida_vazia"), c = this.novaPeca(cheia);
+    const vazia = this.hdDe("/assets/hud/combate/barra_vida_vazia.png"), c = this.hdDe(`/assets/hud/combate/${cheia}.png`);
     if (!vazia || !c) return false;
     const { ctx } = this;
-    const Wn = c.naturalWidth, Hn = c.naturalHeight, k = w / Wn, kh = h / Hn;
+    const f = c.f; // pixels HD por pixel da arte original
+    const Wn = c.img.naturalWidth / f, Hn = c.img.naturalHeight / f, k = w / Wn, kh = h / Hn;
     const suave = ctx.imageSmoothingEnabled;
-    ctx.imageSmoothingEnabled = false;
-    const meio = vazia.naturalWidth / 2;
-    ctx.drawImage(vazia, 0, 0, meio, Hn, x, y, meio * k, h);
-    ctx.drawImage(vazia, meio, 0, meio, Hn, x + (Wn - meio) * k, y, meio * k, h);
+    ctx.imageSmoothingEnabled = this.suavizarHd(c.img.naturalWidth, w);
+    const meio = (vazia.img.naturalWidth / vazia.f) / 2;
+    ctx.drawImage(vazia.img, 0, 0, meio * vazia.f, Hn * vazia.f, x, y, meio * k, h);
+    ctx.drawImage(vazia.img, meio * vazia.f, 0, meio * vazia.f, Hn * vazia.f, x + (Wn - meio) * k, y, meio * k, h);
     const cheio = maxHp > 0 && hp > 0 ? Math.max(1, Math.round(((Wn - 8) * hp) / maxHp)) : 0;
-    if (cheio > 0) ctx.drawImage(c, 0, 0, 4 + cheio, Hn, x, y, (4 + cheio) * k, Hn * kh);
+    if (cheio > 0) ctx.drawImage(c.img, 0, 0, (4 + cheio) * f, Hn * f, x, y, (4 + cheio) * k, Hn * kh);
     ctx.imageSmoothingEnabled = suave;
     return true;
   }
@@ -3432,7 +3434,7 @@ export class Renderer {
    */
   private cartaDeCombate(def: CardDef, x: number, y: number, o: OpcoesDaCarta): void {
     const { ctx } = this;
-    const moldura = this.novaPeca("moldura_carta")!, circulo = this.novaPeca("circulo_custo")!;
+    const moldura = this.hdDe("/assets/hud/combate/moldura_carta.png")!, circulo = this.hdDe("/assets/hud/combate/circulo_custo.png")!;
     const z = o.escala ?? 1;
     ctx.save();
     ctx.translate(Math.round(x * UNIT) / UNIT, Math.round(y * UNIT) / UNIT);
@@ -3447,8 +3449,11 @@ export class Renderer {
       const sw = Math.min(92, arte.naturalWidth), sh = Math.min(60, arte.naturalHeight);
       ctx.drawImage(arte, Math.round((arte.naturalWidth - sw) / 2), Math.round((arte.naturalHeight - sh) / 2), sw, sh, 7 + Math.round((92 - sw) / 2), 8 + Math.round((60 - sh) / 2), sw, sh);
     }
-    ctx.drawImage(moldura, 0, 0);
-    ctx.drawImage(circulo, -4, -4);
+    // A moldura e o círculo de custo em HD (2x) quando existem: suavizados ao reduzir, nítidos ao ampliar em inteiro.
+    ctx.imageSmoothingEnabled = this.suavizarHd(moldura.img.naturalWidth, (moldura.img.naturalWidth / moldura.f / UNIT) * z);
+    ctx.drawImage(moldura.img, 0, 0, moldura.img.naturalWidth / moldura.f, moldura.img.naturalHeight / moldura.f);
+    ctx.drawImage(circulo.img, -4, -4, circulo.img.naturalWidth / circulo.f, circulo.img.naturalHeight / circulo.f);
+    ctx.imageSmoothingEnabled = false;
     this.textoDaCarta(def, o, { orbe: { x: 9, y: 9 }, fita: { x: 11, y: 67, w: 84 }, caixa: { x: 9, y: 86, w: 88, h: 58 } });
     ctx.textBaseline = "top";
     if (o.dim) {
@@ -5399,32 +5404,38 @@ export class Renderer {
     return razao < 1 || Math.abs(razao - Math.round(razao)) > 0.01;
   }
 
-  /** O caminho da versão HD (sufixo _hd, 2x) de uma imagem, se existir e já tiver carregado; senão a atual. */
-  private imagemHd(caminho: string): HTMLImageElement | null {
+  /** A imagem a desenhar: a versão HD (sufixo _hd, 2x) se existir e já tiver carregado; `f` é quantos pixels dela valem 1 pixel da original (1 ou 2). */
+  private hdDe(caminho: string): { img: HTMLImageElement; f: number } | null {
+    const orig = this.sprites.get(caminho);
     const hd = this.sprites.get(caminho.replace(/(\.\w+)$/, "_hd$1"));
-    return hd && hd.naturalWidth > 0 ? hd : this.sprites.get(caminho);
+    if (orig && hd && hd.naturalWidth > 0) return { img: hd, f: Math.max(1, Math.round(hd.naturalWidth / orig.naturalWidth)) };
+    return orig ? { img: orig, f: 1 } : null;
+  }
+
+  private imagemHd(caminho: string): HTMLImageElement | null {
+    return this.hdDe(caminho)?.img ?? null;
   }
 
   /** Desenha uma peça de `/assets/hud/telas/<caminho>.png` (no tamanho dela, ou esticada para `w` x `h`). false se ainda não carregou. */
   private peca(caminho: string, x: number, y: number, w?: number, h?: number): boolean {
-    const img = this.imagemHd(`/assets/hud/telas/${caminho}.png`);
-    if (!img || img.naturalWidth === 0) return false;
+    const d = this.hdDe(`/assets/hud/telas/${caminho}.png`);
+    if (!d || d.img.naturalWidth === 0) return false;
     const { ctx } = this;
     const suave = ctx.imageSmoothingEnabled;
-    const hd = img.naturalWidth > (this.sprites.get(`/assets/hud/telas/${caminho}.png`)?.naturalWidth ?? img.naturalWidth);
-    const dw = w ?? img.naturalWidth / UNIT / (hd ? 2 : 1), dh = h ?? img.naturalHeight / UNIT / (hd ? 2 : 1);
-    ctx.imageSmoothingEnabled = this.suavizarHd(img.naturalWidth, dw);
-    ctx.drawImage(img, x, y, dw, dh);
+    const dw = w ?? d.img.naturalWidth / d.f / UNIT, dh = h ?? d.img.naturalHeight / d.f / UNIT;
+    ctx.imageSmoothingEnabled = this.suavizarHd(d.img.naturalWidth, dw);
+    ctx.drawImage(d.img, x, y, dw, dh);
     ctx.imageSmoothingEnabled = suave;
     return true;
   }
 
   /** Painel de 9 fatias (96x96 com borda de 16 px, desenhada a 2,5x como na imagem alvo): os cantos ficam no tamanho, as bordas e o miolo esticam. */
   private painelGrande(x: number, y: number, w: number, h: number, esc = 2.5): boolean {
-    const img = this.sprites.get("/assets/hud/telas/paineis/painel_grande.png");
-    if (!img || img.naturalWidth === 0) return false;
+    const d = this.hdDe("/assets/hud/telas/paineis/painel_grande.png");
+    if (!d || d.img.naturalWidth === 0) return false;
+    const img = d.img;
     const { ctx } = this;
-    const b = 16, bu = (b * esc) / UNIT, iw = img.naturalWidth, ih = img.naturalHeight;
+    const b = 16 * d.f, bu = (16 * esc) / UNIT, iw = img.naturalWidth, ih = img.naturalHeight;
     const suave = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = this.suavizarHd(b, bu);
     const xs = [0, b, iw - b, iw], ys = [0, b, ih - b, ih];
@@ -5433,7 +5444,7 @@ export class Renderer {
       ctx.drawImage(img, xs[c]!, ys[r]!, xs[c + 1]! - xs[c]!, ys[r + 1]! - ys[r]!, dx[c]!, dy[r]!, dx[c + 1]! - dx[c]!, dy[r + 1]! - dy[r]!);
     }
     // As bordas retas ficam mais grossas que a fatia (a moldura da imagem alvo é bem mais forte que a da arte em 1:1): refaz só as 4 linhas da moldura.
-    const e = 4, eu = (e * esc * 1.6) / UNIT, ed = eu;
+    const e = 4 * d.f, eu = (4 * esc * 1.6) / UNIT, ed = eu;
     ctx.drawImage(img, b, 0, iw - 2 * b, e, dx[1]!, y, dx[2]! - dx[1]!, eu);
     ctx.drawImage(img, b, ih - e, iw - 2 * b, e, dx[1]!, y + h - eu, dx[2]! - dx[1]!, eu);
     ctx.drawImage(img, 0, b, e, ih - 2 * b, x, dy[1]!, ed, dy[2]! - dy[1]!);
@@ -5667,7 +5678,7 @@ export class Renderer {
     const { ctx, app } = this;
     const { run, content } = app;
     const shop = run.shop!;
-    this.plainBackground("loja");
+    this.plainBackground(undefined, `/assets/cenarios/ato${this.app.run.act}/ato${this.app.run.act}_loja_tela.webp`);
     const cor = (preco: number, vendido: boolean) => (vendido ? C.mist : preco > run.gold ? C.coral : C.snow);
     const nomeDoHeroi = content.characters[run.character]?.name ?? "";
 
