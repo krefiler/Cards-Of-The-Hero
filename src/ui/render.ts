@@ -46,6 +46,7 @@ import {
   CHIP_H, CHIP_ICON, GLYPHS, PLAY_FLIGHT_MS, TooltipTimer, destinationOf, layoutChips, powerCounter, powerIcons, statusStyle, iconeDaFonte,
   type CardDestination, type StatusStyle,
 } from "./statusicons";
+import { DISPERSAO_MS, PASTA_DOS_FLOCOS, configDoGelo, flocosDoGelo, type FlocoDesenhado } from "../render/gelo";
 import { aplicarLayoutDoEvento, restaurarLayoutDoEvento, aplicarLayoutDoTesouro, EVENT_COLUNA } from "./layout";
 import { contornoDaImagem, type EstadoDoDestaque } from "./destaque";
 import { construirTrelica, comprimento, pontoEm, type Pt as Ponto, type Trelica, type EstadoLigacao } from "./trelica";
@@ -797,6 +798,7 @@ export class Renderer {
     this.consumeFx();
     this.rodarAgendados(g.time);
     this.sincronizarCongelados();
+    this.sincronizarFlocos();
     this.sincronizarMarcaEMira();
     // A contagem para encerrar o turno sozinho espera as cartas voarem, o herói parar de animar e os efeitos acabarem.
     g.telaOcupada = () => this.flying.length > 0 || (this.heroAnim !== null && this.heroAnim.nome !== "parado") || (this.bib?.ativos.some((e) => !/^congelado_[pmg]$/.test(e.nome) && e.nome !== "marca" && e.nome !== "mira") ?? false) || this.agendados.length > 0;
@@ -940,7 +942,7 @@ export class Renderer {
     this.bib = null;
     for (const b of this.bibsDosInimigos.values()) b.limpar();
     this.ultimaGarra = null;
-    this.congelados.clear();
+    this.congelados.clear(); this.flocos.clear();
     this.marcas.clear();
     this.miraAtiva = null;
     this.salvas = null;
@@ -2245,7 +2247,7 @@ export class Renderer {
       const golpe = this.impactos.get(`e${i}`);
       const anim = arte ? this.animDoInimigo(en, arte) : null;
       if (arte && anim) {
-        this.inimigoComArte(pos, lugar, arte, anim, golpe !== undefined && emFlash(now - golpe.t0, golpe.peso), r, game.isTargetable(i) ? this.contornoDeMira(game.mira === i) : undefined, (en.statuses["frozen"] ?? 0) > 0);
+        this.inimigoComArte(pos, lugar, arte, anim, golpe !== undefined && emFlash(now - golpe.t0, golpe.peso), r, game.isTargetable(i) ? this.contornoDeMira(game.mira === i) : undefined, (en.statuses["frozen"] ?? 0) > 0, en.uid);
       } else {
         const color = ENEMY_COLORS[(en.defId.length + en.defId.charCodeAt(0)) % ENEMY_COLORS.length]!;
         this.sprite(pos, color, en.name, def.sprite, game.isTargetable(i), game.mira === i);
@@ -2627,7 +2629,7 @@ export class Renderer {
   }
 
   /** O inimigo com arte: sombra no chão, o sprite na escala única do jogo (pés na linha do chão; a fileira de trás escurecida) e o flash do golpe. */
-  private inimigoComArte(pos: Rect, lugar: Lugar, arte: SpriteDeInimigo, anim: SpriteAnimado, flash: boolean, base: Rect, contorno?: ContornoDeMira, congelado = false): void {
+  private inimigoComArte(pos: Rect, lugar: Lugar, arte: SpriteDeInimigo, anim: SpriteAnimado, flash: boolean, base: Rect, contorno?: ContornoDeMira, congelado = false, uid = -1): void {
     const { ctx } = this;
     const esc = this.escalaDoInimigo(arte, lugar.fileira);
     const dx = pos.x - base.x; // tremor, recuo e investida
@@ -2636,9 +2638,61 @@ export class Renderer {
     this.sombraOval(lugar.cx + dx, lugar.feet, larg * 1.1, lugar.fileira);
     if (contorno) anim.desenhar(ctx, lugar.cx + dx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, ...(arte.espelhar ? { espelhar: true } : {}), contorno: { ...contorno, soContorno: true } }); // por baixo do sprite, sem o escurecimento da fileira de trás
     const escuro = lugar.fileira === "tras" && "filter" in ctx;
+    const flocos = this.flocosDoInimigo(uid, arte, lugar, esc, dx);
+    for (const f of flocos) if (f.atras) this.desenharFloco(f, lugar, arte, esc, dx); // os de trás, atrás do sprite (mais apagados)
     if (escuro) ctx.filter = "brightness(0.8)";
     anim.desenhar(ctx, lugar.cx + dx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, ...(arte.espelhar ? { espelhar: true } : {}), flash, ...(gelo ? { gelo } : {}) });
     if (escuro) ctx.filter = "none";
+    for (const f of flocos) if (!f.atras) this.desenharFloco(f, lugar, arte, esc, dx);
+  }
+
+  /** Os flocos de neve de cada inimigo congelado: quando congelou e quando descongelou (para a dispersão). */
+  private flocos = new Map<number, { t0: number; fim?: number }>();
+
+  private sincronizarFlocos(): void {
+    const t = this.game.time;
+    const vivos = new Set<number>();
+    for (const en of this.game.view.enemies) {
+      const congelado = !en.dead && (en.statuses["frozen"] ?? 0) > 0;
+      const f = this.flocos.get(en.uid);
+      if (congelado) { vivos.add(en.uid); if (!f) this.flocos.set(en.uid, { t0: t }); else if (f.fim !== undefined) { f.t0 = t; delete f.fim; } }
+      else if (f) { if (f.fim === undefined && !en.dead) f.fim = t; if (!en.dead && t - (f.fim ?? t) < DISPERSAO_MS) vivos.add(en.uid); }
+    }
+    for (const uid of [...this.flocos.keys()]) if (!vivos.has(uid)) this.flocos.delete(uid);
+  }
+
+  private flocosDoInimigo(uid: number, arte: SpriteDeInimigo, lugar: Lugar, esc: number, dx: number): FlocoDesenhado[] {
+    const f = this.flocos.get(uid);
+    if (!f) return [];
+    const en = this.game.view.enemies.find((e) => e.uid === uid);
+    const chefe = !!en && this.app.content.acts.some((a) => a.boss === en.defId);
+    const t = this.game.time;
+    return flocosDoGelo(configDoGelo(arte.altura, chefe), uid, (f.fim ?? t) - f.t0, {
+      reduzido: this.app.opcoes.reduzirMovimento,
+      ...(f.fim !== undefined ? { desdeDescongelar: t - f.fim } : {}),
+    });
+  }
+
+  /** Um floco, 1 pixel da arte por pixel (sem borrar), centrado no ponto; gira em passos para não suavizar. */
+  private desenharFloco(f: FlocoDesenhado, lugar: Lugar, arte: SpriteDeInimigo, esc: number, dx: number): void {
+    const d = this.hdDe(`${PASTA_DOS_FLOCOS}${f.tipo}.png`);
+    if (!d || d.img.naturalWidth === 0) return;
+    const { ctx } = this;
+    const k = esc / UNIT; // unidades por pixel da arte do inimigo
+    const larguraDoCorpo = arte.largura * k, alturaDoCorpo = arte.altura * k, base = lugar.feet - (arte.baixo ?? 0) * k;
+    const snap = (v: number) => Math.round(v * UNIT * this.scale) / (UNIT * this.scale);
+    const w = d.img.naturalWidth / d.f / UNIT, x = snap(lugar.cx + dx + f.x * larguraDoCorpo), y = snap(base - f.y * alturaDoCorpo);
+    const antes = ctx.globalAlpha, suave = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = false;
+    ctx.globalAlpha = antes * Math.max(0, Math.min(1, f.alfa));
+    ctx.save();
+    ctx.translate(x, y);
+    const passo = (Math.PI / 8);
+    ctx.rotate(Math.round((f.giro * Math.PI) / 180 / passo) * passo);
+    ctx.drawImage(d.img, -w / 2, -w / 2, w, w);
+    ctx.restore();
+    ctx.imageSmoothingEnabled = suave;
+    ctx.globalAlpha = antes;
   }
 
   /** O inimigo com arte que morreu: toca o "morrer" inteiro (e segura o último quadro por um instante) e só então some. Se fugiu, some na hora. */
