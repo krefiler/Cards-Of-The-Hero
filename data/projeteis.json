@@ -1,0 +1,74 @@
+{
+  "_ajuda": "Física dos projéteis (heróis, aliados e inimigos à distância). Cada perfil descreve a carga (ms), o voo (de vooMinMs a vooMaxMs conforme a distância, até 'distanciaMaxima' unidades), a aceleração (posição = t^curva: 1 = constante, >1 = sai devagar e acelera), o arco para cima, a ondulação/espiral que some ao acelerar, o giro, o esticar e o rastro. 'projeteis' liga o nome do projétil de arte a um perfil; 'tipoDeDano' liga o tipo do golpe dos inimigos a um perfil.",
+  "perfis": {
+    "fogo": {
+      "cargaMs": 170, "vooMinMs": 380, "vooMaxMs": 540, "distanciaMaxima": 260,
+      "curva": 2.5, "onda": { "amp": 5, "ciclos": 1.5 }, "giro": "seguir", "estica": 0.3,
+      "rastro": { "max": 6, "espaco": 0.05 }, "brasas": 1, "cargaEscala": 0.3
+    },
+    "gelo": {
+      "cargaMs": 120, "vooMinMs": 350, "vooMaxMs": 470, "distanciaMaxima": 260,
+      "curva": 1.6, "giro": "seguir", "estica": 0.25,
+      "rastro": { "max": 5, "espaco": 0.045 }, "cristais": 1, "cargaEscala": 0.35
+    },
+    "raio": {
+      "cargaMs": 80, "instantaneo": true, "tremulaMs": 110, "tremulaQuadros": 3, "vooMinMs": 0, "vooMaxMs": 0,
+      "curva": 1, "giro": "fixo", "cargaEscala": 0.4
+    },
+    "flecha": {
+      "cargaMs": 130, "vooMinMs": 350, "vooMaxMs": 450, "distanciaMaxima": 260,
+      "curva": 1.5, "arco": 14, "giro": "seguir", "estica": 0.2,
+      "rastro": { "max": 3, "espaco": 0.04 }, "cargaEscala": 0.6
+    },
+    "flecha_carregada": {
+      "cargaMs": 180, "vooMinMs": 380, "vooMaxMs": 500, "distanciaMaxima": 260,
+      "curva": 2.0, "arco": 10, "giro": "seguir", "estica": 0.35,
+      "rastro": { "max": 6, "espaco": 0.05 }, "brasas": 1, "cargaEscala": 0.5, "brilho": 1.3
+    },
+    "pocao": {
+      "cargaMs": 150, "vooMinMs": 450, "vooMaxMs": 550, "distanciaMaxima": 260,
+      "curva": 1.1, "arco": 46, "giro": "rodar", "giroVoltas": 2.5,
+      "rastro": { "max": 2, "espaco": 0.03 }, "cargaEscala": 0.6
+    },
+    "adaga": {
+      "cargaMs": 90, "vooMinMs": 350, "vooMaxMs": 400, "distanciaMaxima": 260,
+      "curva": 1.2, "giro": "rodar", "giroVoltas": 5,
+      "rastro": { "max": 2, "espaco": 0.03 }, "cargaEscala": 0.7
+    },
+    "estelar": {
+      "cargaMs": 160, "vooMinMs": 400, "vooMaxMs": 550, "distanciaMaxima": 260,
+      "curva": 2.2, "espiral": { "amp": 11, "voltas": 1.25 }, "giro": "seguir", "estica": 0.2,
+      "rastro": { "max": 5, "espaco": 0.045 }, "cargaEscala": 0.35
+    },
+    "sombra": {
+      "cargaMs": 140, "vooMinMs": 360, "vooMaxMs": 500, "distanciaMaxima": 260,
+      "curva": 2.0, "onda": { "amp": 3, "ciclos": 1 }, "giro": "seguir", "estica": 0.2,
+      "rastro": { "max": 5, "espaco": 0.045 }, "cargaEscala": 0.4
+    },
+    "natureza": {
+      "cargaMs": 130, "vooMinMs": 360, "vooMaxMs": 480, "distanciaMaxima": 260,
+      "curva": 1.8, "onda": { "amp": 3, "ciclos": 1.5 }, "giro": "seguir", "estica": 0.15,
+      "rastro": { "max": 4, "espaco": 0.045 }, "cargaEscala": 0.5
+    },
+    "fisico": {
+      "cargaMs": 120, "vooMinMs": 350, "vooMaxMs": 450, "distanciaMaxima": 260,
+      "curva": 1.7, "giro": "seguir", "estica": 0.15,
+      "rastro": { "max": 3, "espaco": 0.04 }, "cargaEscala": 0.5
+    }
+  },
+  "projeteis": {
+    "projetil_fogo": "fogo",
+    "projetil_gelo": "gelo",
+    "flecha": "flecha",
+    "flecha_carregada": "flecha_carregada",
+    "pocao_arremessada": "pocao",
+    "adaga_arremessada": "adaga",
+    "projetil_estelar": "estelar",
+    "toque_espectral": "sombra",
+    "rajada_folhas": "natureza"
+  },
+  "tipoDeDano": {
+    "fogo": "fogo", "gelo": "gelo", "raio": "raio", "sombra": "sombra", "natureza": "natureza", "fisico": "fisico"
+  },
+  "reduzirMovimento": { "fatorDoVoo": 0.7 }
+}

@@ -213,6 +213,8 @@ export interface Temporizacao {
   morteMs: number;
   /** Efeitos de carta que viajam até o alvo (o frasco): quanto o dano espera, depois do impacto acima, pela chegada deles (ms). */
   voosMs?: Record<string, number>;
+  /** Projéteis com física: da carga ao contato (ms) do efeito `efeito` até os alvos (a posição deles muda o voo); manda sobre `voosMs`. */
+  vooDe?: (efeito: string, alvos: number[]) => number | undefined;
 }
 
 /** O que se sabe de um golpe olhando o lote de eventos inteiro: parte de uma salva, ou o golpe que mata. */
@@ -295,7 +297,7 @@ export function applyEvent(view: View, ev: CombatEvent, content: Content, tempo:
       // Com o herói animado, o ataque espera a estocada: o dano (e os números) só aparecem nesse quadro.
       return {
         delay: tempo && content.cards[ev.card.id]?.type === "attack"
-          ? Math.max(220, tempo.impactoMs + (tempo.voosMs?.[content.cards[ev.card.id]!.efeito ?? ""] ?? 0))
+          ? Math.max(220, tempo.impactoMs + (tempo.vooDe?.(content.cards[ev.card.id]!.efeito ?? "", view.alvosDaCarta) ?? tempo.voosMs?.[content.cards[ev.card.id]!.efeito ?? ""] ?? 0))
           : 220,
         fx: [{
           type: "cardPlay", card: ev.card, ...(content.cards[ev.card.id]?.tipoDano ? { tipoDano: content.cards[ev.card.id]!.tipoDano! } : {}), ...(ev.targetIndex !== undefined ? { target: ev.targetIndex } : {}),

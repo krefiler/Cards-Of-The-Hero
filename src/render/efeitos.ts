@@ -6,6 +6,7 @@
 //
 // O quadro N de cada folha fica em x = N × frame.largura, e o centro do quadro (96, 96) é o ponto em que o efeito é posto.
 import { depsDoNavegador, type DepsDeCarregamento, type Fonte } from "./sprites";
+import { duracaoTotal, estadoDoProjetil, pontosDoRastroFisico, type PerfilDeProjetil } from "./projeteis";
 
 export interface DefEfeitoDaBiblioteca {
   arquivo: string;
@@ -99,6 +100,11 @@ export interface OpcoesDoEfeito {
   duracaoMs?: number;
   /** O efeito viaja de (x, y) até este ponto durante a volta dele (um projétil indo do herói ao alvo). */
   ate?: { x: number; y: number };
+  /**
+   * O efeito é um projétil com física (carga na mão, voo que acelera, rastro e esticar pela velocidade; veja `render/projeteis.ts`): precisa de `ate`.
+   * Dura `duracaoTotal` (carga + voo) e termina no contato, não no fim da animação (que toca em loop).
+   */
+  voo?: { perfil: PerfilDeProjetil; reduzir?: boolean };
   /** O projétil gira para apontar da partida à chegada (os horizontais da Maga: a bola de fogo e a lança de gelo). */
   girar?: boolean;
   /** Roda uma vez quando o efeito chega ao fim sozinho (acabou a volta ou o tempo); `parar()` não dispara. Um projétil usa para tocar o impacto. */
@@ -127,6 +133,7 @@ export interface EfeitoAtivo {
   /** Ponto de chegada, se o efeito viaja (o ponto (x, y) é a partida). */
   readonly ate?: { x: number; y: number };
   readonly aoTerminar?: () => void;
+  readonly voo?: { perfil: PerfilDeProjetil; reduzir: boolean };
   readonly girar?: boolean;
   readonly escala?: number;
   readonly escalaY?: number;
@@ -248,9 +255,11 @@ export class BibliotecaDeEfeitos {
     const def = this.def(nome);
     const f = this.frameDe(nome);
     const efeito: EfeitoAtivo = {
-      nome, x, y, tempo: 0, espelhar: opcoes.espelhar ?? false, duracaoMs: opcoes.duracaoMs,
+      nome, x, y, tempo: 0, espelhar: opcoes.espelhar ?? false,
+      duracaoMs: opcoes.voo && opcoes.ate ? duracaoTotal(opcoes.voo.perfil, { x, y }, opcoes.ate, opcoes.voo.reduzir ?? false) : opcoes.duracaoMs,
       origem: opcoes.origem ?? (this.escalaPropria ? ORIGEM_288_POR_EFEITO[nome] : ORIGEM_POR_EFEITO[nome]) ?? { x: f.largura / 2, y: f.altura / 2 },
       ...(opcoes.ate ? { ate: opcoes.ate } : {}),
+      ...(opcoes.voo && opcoes.ate ? { voo: { perfil: opcoes.voo.perfil, reduzir: opcoes.voo.reduzir ?? false } } : {}),
       ...(opcoes.aoTerminar ? { aoTerminar: opcoes.aoTerminar } : {}),
       ...(opcoes.girar ? { girar: true } : {}),
       ...(opcoes.escala !== undefined ? { escala: opcoes.escala } : {}),
@@ -277,7 +286,7 @@ export class BibliotecaDeEfeitos {
         e.tempo += dtMs;
         const def = this.recursos.def.efeitos[e.nome]!;
         if (e.duracaoMs !== undefined && e.tempo >= e.duracaoMs) e.terminou = true;
-        else if (!def.loop && quadros(e.tempo, def.fps) >= def.quadros.length) e.terminou = true;
+        else if (!e.voo && !def.loop && quadros(e.tempo, def.fps) >= def.quadros.length) e.terminou = true;
         if (e.terminou && e.aoTerminar) acabaram.push(e.aoTerminar);
       }
     }
@@ -289,12 +298,40 @@ export class BibliotecaDeEfeitos {
   quadroDe(e: EfeitoAtivo): number {
     const def = this.recursos.def.efeitos[e.nome]!;
     const n = quadros(e.tempo, def.fps);
-    return def.quadros[def.loop ? n % def.quadros.length : Math.min(n, def.quadros.length - 1)]!;
+    return def.quadros[def.loop || e.voo ? n % def.quadros.length : Math.min(n, def.quadros.length - 1)]!;
   }
 
   /** Para todos os efeitos (ao trocar de combate). */
   limpar(): void {
     this.tocando = [];
+  }
+
+  /** Um projétil com física: rastro (cópias que somem), depois o corpo, com a escala da carga, o esticar e o giro do instante. */
+  private desenharProjetil(ctx: CanvasRenderingContext2D, e: EfeitoAtivo, k: number, snap: (v: number) => number, _px: number): void {
+    const v = e.voo!;
+    const de = { x: e.x, y: e.y }, ate = e.ate!;
+    const img = this.recursos.imagens[e.nome]!;
+    const { largura, altura } = this.frameDe(e.nome);
+    const quadro = this.quadroDe(e) * largura;
+    const um = (pos: { x: number; y: number }, ang: number, sx: number, sy: number, alfa: number) => {
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = Math.min(1, alfa);
+      ctx.translate(snap(pos.x), snap(pos.y));
+      ctx.rotate(ang);
+      if (e.espelhar) ctx.scale(-1, 1);
+      ctx.scale(sx, sy);
+      ctx.drawImage(img, quadro, 0, largura, altura, -e.origem.x * k, -e.origem.y * k, largura * k, altura * k);
+      ctx.restore();
+    };
+    const est = estadoDoProjetil(v.perfil, de, ate, e.tempo, v.reduzir);
+    if (est.fase === "voo" || est.fase === "carga") {
+      for (const r of pontosDoRastroFisico(v.perfil, de, ate, e.tempo, v.reduzir)) um(r.pos, est.angulo, est.escala * (0.9 - 0.4 * r.k), est.escala * (0.9 - 0.4 * r.k), 0.55 * (1 - r.k));
+    }
+    um(est.pos, est.angulo, est.escala * est.estica, est.escala, 1);
+    if (est.brilho > 1) um(est.pos, est.angulo, est.escala * est.estica, est.escala, est.brilho - 1); // brilho extra: soma luz de novo
+    else if (est.fase === "carga") um(est.pos, est.angulo, est.escala * 1.25, est.escala * 1.25, 0.35 * est.u); // a carga brilha mais a cada instante
   }
 
   /**
@@ -317,6 +354,7 @@ export class BibliotecaDeEfeitos {
       const k = ((e.escala ?? escala) * (e.fator ?? 1)) / pixelsPorUnidade;
       const img = this.recursos.imagens[e.nome]!;
       const { largura, altura } = this.frameDe(e.nome);
+      if (e.voo && e.ate) { this.desenharProjetil(ctx, e, k, snap, pixelsPorUnidade * fis); continue; }
       ctx.save();
       ctx.imageSmoothingEnabled = false;
       ctx.globalCompositeOperation = "lighter";

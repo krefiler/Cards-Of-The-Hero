@@ -29,7 +29,8 @@ import { corDaFita, corDoTipo, desenharAnelDeExaurir, tingirFaixaDoNome, trocarP
 import { EFEITOS_NOS_PES_288, TAMANHO_VISIVEL_POR_EFEITO, carregarEfeitos, type BibliotecaDeEfeitos, type EfeitoAtivo } from "../render/efeitos";
 import { camadasDoGolpe, somDoTique } from "../audio/sons";
 import { volumesDe } from "./opcoes";
-import { PROJETIL_DE_ACAO, TIPO_DO_PROJETIL_DO_HEROI, VOO_PADRAO_MS, desenharProjetil } from "../render/rastro";
+import { PROJETIL_DE_ACAO, TIPO_DO_PROJETIL_DO_HEROI, VOO_PADRAO_MS, desenharProjetil, desenharProjetilFisico } from "../render/rastro";
+import { duracaoTotal, perfilComVoo, perfilDoProjetil, perfilDoTipo, tempoAteOContato, type PerfilDeProjetil } from "../render/projeteis";
 import { FAISCA_MS, desenharFaisca, faiscaDoTipo, type TipoDeDano } from "../render/faiscas";
 import { FLASH_ALVO_MS, IMPACTO_POR_PESO, emFlash, recuoDoAlvo, tremorDeTela, type PesoDoGolpe } from "../render/impacto";
 import { ArteDaHud } from "../render/hud";
@@ -493,7 +494,7 @@ export class Renderer {
   /** O último ataque de inimigo: quem atacou, a ação e quando (para o impacto no alvo). */
   private ultimoAtaqueInimigo: { enemy: number; acao: string | undefined; t: number } | null = null;
   /** Projéteis simples com rastro (ataques à distância sem projétil de arte). */
-  private projeteisSimples: { de: Ponto; ate: Ponto; t0: number; dur: number; tipo: TipoDeDano }[] = [];
+  private projeteisSimples: { de: Ponto; ate: Ponto; t0: number; dur: number; tipo: TipoDeDano; perfil?: PerfilDeProjetil; seed?: number }[] = [];
   /** Escudos (efeito da defesa) abertos sobre o herói: quando começaram. */
   private escudos: number[] = [];
   private flashAte = 0;
@@ -1404,26 +1405,47 @@ export class Renderer {
     const adaga = nome === "adaga_arremessada"; // voa da mão até o alvo, sem impacto próprio (o corte do dano vem do golpe)
     if (!this.bib.nomes.includes(nome) && TIPO_DO_PROJETIL_DO_HEROI[nome]) { // sem projétil de arte: um projétil simples com rastro
       const mao = this.pontosDoHeroi().mao;
-      for (const i of alvos) { const r = this.game.areaDoInimigo(i); this.projetilSimples(mao, { x: r.x + r.w / 2, y: r.y + r.h / 2 }, TIPO_DO_PROJETIL_DO_HEROI[nome]!); }
+      const perfil = perfilDoProjetil(nome);
+      const vooMs = perfil ? tempoAteOContato(perfil, mao, this.centrosDosInimigos(alvos), this.app.opcoes.reduzirMovimento) - perfil.cargaMs : 0;
+      for (const i of alvos) { const r = this.game.areaDoInimigo(i); this.projetilSimples(mao, { x: r.x + r.w / 2, y: r.y + r.h / 2 }, TIPO_DO_PROJETIL_DO_HEROI[nome]!, 0, VOO_PADRAO_MS, perfil && perfilComVoo(perfil, vooMs, this.app.opcoes.reduzirMovimento)); }
       return;
     }
     if ((nome !== "projetil_estelar" && impacto === undefined && !adaga) || !this.bib.nomes.includes(nome)) return this.efeitoSobreAlvos(alvos, nome);
     const bib = this.bib;
     const mao = frasco ? this.maoDoArremesso() : this.pontosDoHeroi().mao;
+    // Com perfil de física (data/projeteis.json): carga, voo que acelera e rastro; todos os projéteis da salva chegam juntos (o dano espera por isso).
+    const perfil = perfilDoProjetil(nome);
+    const reduzir = this.app.opcoes.reduzirMovimento;
+    const vooMs = perfil ? tempoAteOContato(perfil, mao, this.centrosDosInimigos(alvos), reduzir) - perfil.cargaMs : 0;
     for (const i of alvos) {
       const r = this.game.areaDoInimigo(i);
       const alvo = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
       bib.tocarEfeito(nome, mao.x, mao.y, {
         ate: alvo,
-        ...(adaga ? { duracaoMs: bib.duracaoMs(nome) } : {}),
-        ...(PROJETEIS_QUE_GIRAM.has(nome) ? { girar: true } : {}),
+        ...(perfil ? { voo: { perfil: perfilComVoo(perfil, vooMs, reduzir), reduzir } } : {
+          ...(adaga ? { duracaoMs: bib.duracaoMs(nome) } : {}),
+          ...(PROJETEIS_QUE_GIRAM.has(nome) ? { girar: true } : {}),
+        }),
         ...(impacto !== undefined ? {
-          duracaoMs: bib.duracaoMs(nome), // o frasco e o toque espectral rodam em loop: uma volta é a viagem
+          ...(perfil ? {} : { duracaoMs: bib.duracaoMs(nome) }), // o frasco e o toque espectral rodam em loop: uma volta é a viagem
           // O impacto cai sobre o inimigo na escala DELE (~a largura da caixa), não na do herói.
           aoTerminar: () => { if (bib.nomes.includes(impacto)) bib.tocarEfeito(impacto, alvo.x, alvo.y, this.opcoesDoImpacto(impacto, r)); },
         } : {}),
       });
     }
+  }
+
+  /** Os centros dos inimigos `alvos` (pontos de chegada dos projéteis). */
+  private centrosDosInimigos(alvos: number[]): Ponto[] {
+    return alvos.map((i) => { const r = this.game.areaDoInimigo(i); return { x: r.x + r.w / 2, y: r.y + r.h / 2 }; });
+  }
+
+  /** Da carga ao contato do projétil da carta `efeito` até `alvos` (ms): o dano espera por isso; undefined se o efeito não é um projétil com física. */
+  private vooMsDaCarta(efeito: string, alvos: number[]): number | undefined {
+    const perfil = perfilDoProjetil(efeito);
+    if (!perfil || !this.bib?.nomes.includes(efeito) || alvos.length === 0) return undefined;
+    const mao = efeito === "pocao_arremessada" ? this.maoDoArremesso() : this.pontosDoHeroi().mao;
+    return tempoAteOContato(perfil, mao, this.centrosDosInimigos(alvos), this.app.opcoes.reduzirMovimento);
   }
 
   /** De onde o frasco sai: a mão esticada no quadro de lançamento, em unidades. */
@@ -1450,6 +1472,7 @@ export class Renderer {
       impactoMs: s.duracaoMs("atacar", s.quadroDe("atacar", frasco ? QUADRO_LANCAMENTO : QUADRO_IMPACTO)),
       morteMs: s.duracaoMs("morrer"),
       ...(voos.length > 0 ? { voosMs: Object.fromEntries(voos) } : {}),
+      vooDe: (efeito, alvos) => this.vooMsDaCarta(efeito, alvos),
     };
   }
 
@@ -1651,8 +1674,10 @@ export class Renderer {
   }
 
   /** Um projétil simples com rastro de `de` a `ate`. */
-  private projetilSimples(de: Ponto, ate: Ponto, tipo: TipoDeDano, atrasoMs = 0, dur = VOO_PADRAO_MS): void {
-    this.projeteisSimples.push({ de, ate, t0: this.game.time + atrasoMs, dur, tipo });
+  private projetilSimples(de: Ponto, ate: Ponto, tipo: TipoDeDano, atrasoMs = 0, dur = VOO_PADRAO_MS, perfil?: PerfilDeProjetil): void {
+    const reduzir = this.app.opcoes.reduzirMovimento;
+    const p = perfil ?? perfilDoTipo(tipo);
+    this.projeteisSimples.push({ de, ate, t0: this.game.time + atrasoMs, dur: p ? duracaoTotal(p, de, ate, reduzir) : dur, tipo, ...(p ? { perfil: p } : {}), seed: ++this.faiscaSeq });
   }
 
   /** O inimigo `i` atira (ação à distância): um projétil com rastro até o herói. */
@@ -1694,7 +1719,11 @@ export class Renderer {
   private desenharFaiscas(): void {
     const { ctx, game } = this;
     this.projeteisSimples = this.projeteisSimples.filter((p) => game.time - p.t0 < p.dur);
-    for (const p of this.projeteisSimples) desenharProjetil((x, y, w, h, cor, alfa) => { ctx.globalAlpha = alfa; rect(ctx, x, y, w, h, cor); }, p.de, p.ate, game.time - p.t0, p.dur, p.tipo);
+    for (const p of this.projeteisSimples) {
+      const quad = (x: number, y: number, w: number, h: number, cor: string, alfa: number) => { ctx.globalAlpha = alfa; rect(ctx, x, y, w, h, cor); };
+      if (p.perfil) desenharProjetilFisico(quad, p.perfil, p.de, p.ate, game.time - p.t0, p.tipo, this.app.opcoes.reduzirMovimento, p.seed);
+      else desenharProjetil(quad, p.de, p.ate, game.time - p.t0, p.dur, p.tipo);
+    }
     this.faiscas = this.faiscas.filter((f) => game.time - f.t0 < FAISCA_MS);
     for (const f of this.faiscas) {
       desenharFaisca((x, y, w, h, cor, alfa) => { ctx.globalAlpha = alfa; rect(ctx, x, y, w, h, cor); }, f.x, f.y, game.time - f.t0, f.tipo, f.seed);

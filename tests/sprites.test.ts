@@ -1,4 +1,5 @@
 // Sprite animado (Espadachim Arcano): carregamento com cache, animações, âncora, efeito do golpe e a integração no combate.
+import { duracaoTotal } from "../src/render/projeteis";
 import { readFileSync, existsSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import { fullProfile } from "../src/engine";
@@ -979,7 +980,10 @@ describe("os efeitos do Alquimista Errante", () => {
     expect(c.anim()!.quadro).toBeLessThan(19);
     const voo = c.bib()!.ativos.find((e) => e.nome === "pocao_arremessada")!;
     expect(voo.ate).toBeDefined();
-    expect(voo.duracaoMs).toBe(c.bib()!.duracaoMs("pocao_arremessada"));
+    // Com a física: carga + voo, que acelera/arqueia; o efeito dura exatamente o que o combate espera para o dano.
+    expect(voo.voo).toBeDefined();
+    expect(voo.duracaoMs).toBe(duracaoTotal(voo.voo!.perfil, { x: voo.x, y: voo.y }, voo.ate!, false));
+    expect((c.g.tempo as unknown as { vooDe: (e: string, a: number[]) => number }).vooDe("pocao_arremessada", [0])).toBe(voo.duracaoMs);
     expect(c.g.view.enemies[0]!.hp).toBe(999); // ainda voando: sem dano
     expect(c.efeitos()).not.toContain("impacto_pocao");
     for (let i = 0; i < 80 && !c.efeitos().includes("impacto_pocao"); i++) c.frames(1);
