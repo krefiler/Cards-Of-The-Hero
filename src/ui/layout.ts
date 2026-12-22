@@ -542,14 +542,14 @@ export function toGameCoords(
 
 /** Telas de escolha de carta: a carta de combate (53x77,5) ampliada: 1,35x na recompensa, 1,5x na herança. */
 export const REWARD_SCALE = 1.35;
-export const HERANCA_SCALE = 1.5;
+export const HERANCA_SCALE = 1.6;
 export const REWARD_CARD_W = CARD_COMBATE_W * REWARD_SCALE;
 export const REWARD_CARD_H = CARD_COMBATE_H * REWARD_SCALE;
 /** Recompensa: o painel, a placa do título, as três linhas de itens à esquerda (ouro, poção, relíquia) e os botões. */
 export const REWARD_PAINEL: Rect = { x: 52, y: 47, w: 376, h: 198 };
 export const REWARD_TITULO: Rect = { x: 160, y: 28, w: 160, h: 34 };
 export function rewardItemRect(i: number): Rect {
-  return { x: 62, y: 88 + i * 39, w: 118, h: 32 };
+  return { x: 65, y: 91 + i * 39.3, w: 103, h: 31.5 };
 }
 export const REWARD_SKIP: Rect = { x: 140, y: 211, w: 92, h: 22 };
 export const REWARD_CONTINUE: Rect = { x: 246, y: 211, w: 92, h: 22 };
@@ -562,10 +562,10 @@ export const DECK_CLOSE: Rect = { x: 396, y: 22, w: 80, h: 18 };
 export type TelaDeCartas = "recompensa" | "heranca" | "evento";
 export function rewardCardRect(index: number, count: number, tela: TelaDeCartas = "recompensa"): Rect {
   const k = tela === "heranca" ? HERANCA_SCALE : tela === "evento" ? 1.1 : REWARD_SCALE;
-  const w = CARD_COMBATE_W * k, h = CARD_COMBATE_H * k, gap = tela === "heranca" ? 12 : tela === "evento" ? 10 : 6;
+  const w = CARD_COMBATE_W * k, h = CARD_COMBATE_H * k, gap = tela === "heranca" ? 11 : tela === "evento" ? 10 : 6;
   const total = count * w + (count - 1) * gap;
-  const cx = tela === "heranca" ? 275 : tela === "evento" ? 240 : 301;
-  return { x: Math.round((cx - total / 2) * 2) / 2 + index * (w + gap), y: tela === "heranca" ? 104 : tela === "evento" ? 150 : 93, w, h };
+  const cx = tela === "heranca" ? 285 : tela === "evento" ? 240 : 301;
+  return { x: Math.round((cx - total / 2) * 2) / 2 + index * (w + gap), y: tela === "heranca" ? 102 : tela === "evento" ? 150 : 93, w, h };
 }
 
 export function rewardIndexAt(count: number, x: number, y: number, tela: TelaDeCartas = "recompensa"): number {
@@ -608,7 +608,7 @@ export function maxScrollRows(deckSize: number): number {
 
 // ---------- Poções ----------
 
-export const REWARD_POTION: Rect = { x: 62, y: 127, w: 118, h: 32 }; // a linha da poção, no painel
+export const REWARD_POTION: Rect = { x: 65, y: 130.3, w: 103, h: 31.5 }; // a linha da poção, no painel
 /** Botão para pegar a poção que sobrou da recompensa, já no mapa. */
 export const MAP_POTION: Rect = { x: 366, y: 48, w: 108, h: 18 };
 
@@ -633,25 +633,39 @@ export function floorStep(floors: number): number {
   return Math.min(22, Math.floor(232 / (floors - 1)));
 }
 
-/** Lado do medalhão de sala (unidades): 44 px na tela de 960. */
-export function nodeSize(floors = 12): number {
-  return Math.min(22, Math.floor(passoDoMapa(floors)) - 4);
+/** Lado do medalhão de sala (unidades): 48 px da arte, 24 unidades. */
+export function nodeSize(_floors = 12): number {
+  return 24;
 }
 
-/** Espaço horizontal entre andares: 32 até 12 andares; com mais (atos 2 e 3), o que couber entre o início e o chefe. */
-export function passoDoMapa(floors: number): number {
-  return Math.min(32, (MAPA.chefeX - 45 - MAPA.inicioX) / Math.max(1, floors - 1));
+/** Espaço horizontal entre andares (unidades): ~108 px na imagem alvo, 54 unidades; o mapa rola para caber todos. */
+export function passoDoMapa(_floors = 12): number {
+  return 54;
 }
 
-/** Lado do medalhão do chefe (o último andar). */
-export const BOSS_SIZE = 52;
-/** O mapa corre da esquerda (o início) para a direita (o chefe): x do medalhão de início, passo entre andares e x do chefe. */
-export const MAPA = { inicioX: 36, chefeX: 440, yMeio: 142, dy: 30 };
+/** Lado do medalhão do chefe (o último andar): 96 px da arte, 48 unidades. */
+export const BOSS_SIZE = 48;
+/** O mapa corre da esquerda (o início) para a direita (o chefe): x do medalhão de início, passo entre andares. */
+export const MAPA = { inicioX: 38, yMeio: 142, dy: 30 };
+
+/** Rolagem horizontal do mapa (unidades), animada pelo App; as posições abaixo já descontam. */
+let mapaRolagem = 0;
+export const rolagemDoMapa = (): number => mapaRolagem;
+export function definirRolagemDoMapa(v: number): void { mapaRolagem = v; }
+/** x do centro do andar `floor` (0 = o início) sem a rolagem. */
+export const xDoAndar = (floor: number, floors = 12): number => MAPA.inicioX + floor * passoDoMapa(floors);
+/** Rolagem máxima: até o chefe (com meia largura do medalhão e uma folga) caber na tela de 480. */
+export function rolagemMaximaDoMapa(floors: number): number {
+  return Math.max(0, xDoAndar(floors, floors) + BOSS_SIZE / 2 + 12 - 480);
+}
+/** Rolagem de repouso: a sala atual (ou o início) a ~1/3 da tela, sempre visível. */
+export function rolagemAlvoDoMapa(floors: number, andarAtual: number): number {
+  return Math.min(rolagemMaximaDoMapa(floors), Math.max(0, xDoAndar(andarAtual, floors) - 130));
+}
 
 /** Centro da sala no mapa: o andar 1 fica à esquerda e o chefe à direita; as salas do andar se empilham na vertical. */
 export function nodeCenter(floor: number, index: number, count: number, floors = 12): { x: number; y: number } {
-  const x = floor >= floors ? MAPA.chefeX : MAPA.inicioX + floor * passoDoMapa(floors);
-  return { x, y: Math.round(MAPA.yMeio + (index - (count - 1) / 2) * MAPA.dy) };
+  return { x: xDoAndar(floor, floors) - mapaRolagem, y: Math.round(MAPA.yMeio + (index - (count - 1) / 2) * MAPA.dy) };
 }
 
 export function nodeRect(floor: number, index: number, count: number, floors = 12): Rect {
@@ -661,10 +675,10 @@ export function nodeRect(floor: number, index: number, count: number, floors = 1
 }
 
 /** O medalhão de início (a bandeira), à esquerda do andar 1: só enfeite, de onde saem as trilhas. */
-export const MAPA_INICIO = { x: MAPA.inicioX, y: MAPA.yMeio, size: 22 };
+export const MAPA_INICIO = { x: MAPA.inicioX, y: MAPA.yMeio, size: 24 };
 /** Placa do ato, no topo, e a legenda embaixo (unidades). */
 export const MAPA_PLACA: Rect = { x: 126, y: 31, w: 229, h: 24 };
-export const MAPA_LEGENDA: Rect = { x: 14, y: 234, w: 452, h: 22 };
+export const MAPA_LEGENDA: Rect = { x: 65, y: 232, w: 350, h: 25 };
 
 /** Sala sob o ponto (com uma folga de 2 unidades), ou null. `floorSizes[f-1]` é o número de salas do andar f. */
 export function mapNodeAt(floorSizes: number[], x: number, y: number): { floor: number; index: number } | null {
@@ -709,40 +723,46 @@ export function potionSlotAt(slots: number, held: number, x: number, y: number):
 }
 
 /** Relíquia que a elite deu, na tela de recompensa. */
-export const REWARD_RELIC: Rect = { x: 62, y: 166, w: 118, h: 32 }; // a linha da relíquia
+export const REWARD_RELIC: Rect = { x: 65, y: 169.6, w: 103, h: 31.5 }; // a linha da relíquia
 /** Botão "Pegar" da relíquia da recompensa (dentro do painel dela). */
 export const REWARD_RELIC_TAKE: Rect = REWARD_RELIC;
 /** Botão para pegar a relíquia que sobrou da recompensa, já no mapa (acima do da poção). */
 export const MAP_RELIC: Rect = { x: 366, y: 26, w: 108, h: 18 };
 /** Botão para pegar a relíquia do baú aberto. */
-export const TREASURE_TAKE: Rect = { x: 331, y: 142, w: 122, h: 22 };
+export const TREASURE_TAKE: Rect = { x: 343, y: 146, w: 98, h: 20 };
 /** Fim de run: o painel, a placa do título, o herói, as linhas de estatística, a barra de XP e os dois botões. */
 export const RESUMO_PAINEL: Rect = { x: 95, y: 72, w: 290, h: 176 };
-export const RESUMO_TITULO: Rect = { x: 170, y: 50, w: 140, h: 34 };
+export const RESUMO_TITULO: Rect = { x: 155, y: 42, w: 170, h: 40 };
 export const RESUMO_VOLTAR: Rect = { x: 125, y: 211, w: 108, h: 24 };
 export const RESUMO_NOVA: Rect = { x: 246, y: 211, w: 108, h: 24 };
 
 // ---------- Loja ----------
 
 // A loja: o cenário (a carroça, a barraca) fica no alto; embaixo, o painel das cartas, o das relíquias e o das poções, e os botões à direita.
-export const LOJA_CARTAS: Rect = { x: 20, y: 76, w: 342, h: 120 };
-export const LOJA_RELIQUIAS: Rect = { x: 20, y: 202, w: 170, h: 62 };
-export const LOJA_POCOES: Rect = { x: 196, y: 202, w: 166, h: 62 };
-export const SHOP_REMOVE: Rect = { x: 370, y: 84, w: 96, h: 40 };
-export const SHOP_LEAVE: Rect = { x: 370, y: 132, w: 96, h: 24 };
-export const LOJA_CARTA_SCALE = 1.14;
+export const LOJA_CARTAS: Rect = { x: 21, y: 86, w: 314, h: 98 }; // cartas da classe
+export const LOJA_NEUTRAS: Rect = { x: 338, y: 86, w: 122, h: 98 };
+export const LOJA_RELIQUIAS: Rect = { x: 21.5, y: 194, w: 181, h: 69 };
+export const LOJA_POCOES: Rect = { x: 207.5, y: 194, w: 155, h: 69 };
+export const SHOP_REMOVE: Rect = { x: 371.5, y: 196, w: 87.5, h: 31 };
+export const SHOP_LEAVE: Rect = { x: 373, y: 234, w: 85, h: 22.5 };
+export const LOJA_CARTA_SCALE = 1;
+/** Quantas cartas da classe cabem no primeiro painel (as demais vão para o painel das neutras). */
+export const LOJA_CARTAS_DA_CLASSE = 5;
 
+/** A carta `index` da loja: as 5 primeiras no painel da classe (passo de 61), as seguintes no das neutras (passo de 59). */
 export function shopCardRect(index: number): Rect {
-  return { x: 26 + index * 66, y: 94, w: CARD_COMBATE_W * LOJA_CARTA_SCALE, h: CARD_COMBATE_H * LOJA_CARTA_SCALE };
+  const w = CARD_COMBATE_W * LOJA_CARTA_SCALE, h = CARD_COMBATE_H * LOJA_CARTA_SCALE;
+  const cx = index < LOJA_CARTAS_DA_CLASSE ? 56 + index * 61 : 369.5 + (index - LOJA_CARTAS_DA_CLASSE) * 59;
+  return { x: cx - w / 2, y: 94, w, h };
 }
 
-/** Relíquias e poções à venda, cada uma num pedestal (ícone, pedestal e preço): duas por painel. */
+/** Relíquias e poções à venda, cada uma num pedestal (ícone, pedestal e preço). */
 export function shopRelicRect(index: number): Rect {
-  return { x: 30 + index * 70, y: 218, w: 62, h: 44 };
+  return { x: 59 + index * 54 - 21, y: 200, w: 42, h: 58 };
 }
 
 export function shopPotionRect(index: number): Rect {
-  return { x: 204 + index * 70, y: 218, w: 62, h: 44 };
+  return { x: 238 + index * 47 - 21, y: 200, w: 42, h: 58 };
 }
 
 export type ShopHit =
@@ -772,11 +792,11 @@ export function eventOptionAt(count: number, x: number, y: number): number {
 }
 
 export const EVENT_PAINEL: Rect = { x: 92, y: 38, w: 296, h: 222 };
-export const EVENT_IMAGEM: Rect = { x: 99, y: 45, w: 282, h: 62 };
+export const EVENT_IMAGEM: Rect = { x: 96, y: 41, w: 288, h: 80 };
 export const EVENT_CONTINUE: Rect = { x: 170, y: 228, w: 140, h: 22 };
-export const TREASURE_CHEST: Rect = { x: 148, y: 106, w: 120, h: 98 };
-export const TREASURE_PAINEL: Rect = { x: 317, y: 62, w: 150, h: 136 };
-export const TREASURE_BUTTON: Rect = { x: 331, y: 168, w: 122, h: 22 };
+export const TREASURE_CHEST: Rect = { x: 132, y: 110, w: 120, h: 98 };
+export const TREASURE_PAINEL: Rect = { x: 317, y: 60, w: 150, h: 134 };
+export const TREASURE_BUTTON: Rect = { x: 343, y: 168, w: 98, h: 20 };
 
 // ---------- Escolha de personagem ----------
 

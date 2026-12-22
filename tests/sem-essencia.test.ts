@@ -173,7 +173,7 @@ describe("resumo da run e telas sem Essência", () => {
     const app = resumo({ ...createProfile(), xp: { [H]: 90 } });
     const t = textos(app).join(" | ");
         expect(t).toContain("XP ganho");
-    expect(t).toContain("Andares vencidos");
+    expect(t).toContain("Andar alcançado");
     expect(t).toMatch(/Nível \d/);
     expect(t).not.toMatch(/ess[eê]ncia/i);
     expect(JSON.parse(store.getItem(PROFILE_KEY)!).profile).not.toHaveProperty("essence");

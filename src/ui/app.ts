@@ -21,7 +21,7 @@ import type { RepositorioDeSaves, ServicoDeConta } from "../nuvem/tipos";
 import {
   CAMP_REST, CAMP_UPGRADE, UPGRADE_CANCEL, UPGRADE_CONFIRM, EVENT_CONTINUE, MAP_POTION, MAP_RELIC, REWARD_POTION, REWARD_RELIC, REWARD_RELIC_TAKE, TREASURE_TAKE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE,
   GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANT_VOLTAR, SANT_ALTERNAR, santEmblemaAt, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_ENCERRAR_RUN, OPCOES_RUN_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, opcSomAt, opcSomBarra, DECK_CLOSE, REWARD_DECK, REWARD_CONTINUE, RESUMO_VOLTAR, RESUMO_NOVA, APRENDER_BUTTON, REFAZER_BUTTON, ARV_VOLTAR, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, SELECT_PLAY_BUTTON, SELECT_BACK, SELECT_DECK, MENU_HEROI, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, SELECT_RELIC, SELECT_MECANICA, listRowIndexAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
-  inside, type Rect, mapNodeAt, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
+  inside, type Rect, mapNodeAt, rolagemAlvoDoMapa, rolagemDoMapa, definirRolagemDoMapa, maxScrollRows, potionChipAt, relicBarRect, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
 import { faixaDoMomento, type MomentoDoJogo, type TipoDeCombate } from "../audio/faixas";
 import { MotorDeSom, contextoDoNavegador } from "../audio/motor";
@@ -221,6 +221,7 @@ export class App {
     },
     private nextSeed: () => number = () => Date.now() >>> 0,
   ) {
+    definirRolagemDoMapa(0);
     this.armazenamento = opts.storage ?? null;
     this.opcoes = carregarOpcoes(this.armazenamento, opts.prefereMenosMovimento ?? false);
     this.ascensoes = carregarAscensoes(this.armazenamento);
@@ -345,6 +346,12 @@ export class App {
 
   update(dtMs: number): void {
     this.time += dtMs;
+    if (this.screen === "map" && this.active) {
+      // A rolagem do mapa acompanha a sala atual, devagar (sem animação com "reduzir movimento").
+      const alvo = rolagemAlvoDoMapa(this.run.map.floors.length, this.run.position?.floor ?? 0);
+      const atual = rolagemDoMapa();
+      definirRolagemDoMapa(this.opcoes.reduzirMovimento || Math.abs(alvo - atual) < 0.25 ? alvo : atual + (alvo - atual) * Math.min(1, dtMs * 0.006));
+    }
     if (this.screen === "combat") {
       this.game.autoEncerrar = encerrarTurnoAuto(this.profile); // só a interface encerra sozinha; os robôs não passam por aqui
       this.game.update(dtMs);

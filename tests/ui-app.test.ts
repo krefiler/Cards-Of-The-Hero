@@ -5,7 +5,7 @@ import { chooseAction } from "../src/tools/bot";
 import { App } from "../src/ui/app";
 import {
   CAMP_REST, CAMP_UPGRADE, UPGRADE_CANCEL, UPGRADE_CONFIRM, DECK_CLOSE, REWARD_DECK, EVENT_CONTINUE, GRID, MAP_POTION, MAP_RELIC, REWARD_RELIC_TAKE, TREASURE_TAKE, TREASURE_BUTTON, TREASURE_CHEST, eventOptionRect, REWARD_POTION, REWARD_RELIC, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, gridRect,
-  maxScrollRows, mapNodeAt, nodeCenter, nodeRect, potionChipRect, relicBarRect, rewardCardRect, shopCardRect, shopPotionRect,
+  maxScrollRows, mapNodeAt, nodeCenter, definirRolagemDoMapa, rolagemAlvoDoMapa, nodeRect, potionChipRect, relicBarRect, rewardCardRect, shopCardRect, shopPotionRect,
   shopRelicRect,
 } from "../src/ui/layout";
 const HP_GUERREIRO = content.characters["guerreiro"]!.maxHp;
@@ -505,15 +505,20 @@ describe("rolagem do baralho na fogueira", () => {
 describe("layout do mapa", () => {
   const sizes = [3, 2, 4, 3, 2, 3, 4, 2, 3, 3, 2, 1];
 
-  it("o andar 1 fica à esquerda e o chefe à direita, tudo dentro da tela", () => {
+  it("o andar 1 fica à esquerda e o chefe à direita; com a rolagem, a sala atual e a próxima sempre aparecem", () => {
     expect(nodeCenter(1, 0, 2).x).toBeLessThan(nodeCenter(12, 0, 1).x);
-    for (let f = 1; f <= 12; f++) for (let i = 0; i < sizes[f - 1]!; i++) {
-      const r = nodeRect(f, i, sizes[f - 1]!);
-      expect(r.x).toBeGreaterThanOrEqual(0);
-      expect(r.x + r.w).toBeLessThanOrEqual(480);
-      expect(r.y).toBeGreaterThanOrEqual(16); // abaixo da barra de status
-      expect(r.y + r.h).toBeLessThanOrEqual(270);
+    for (let atual = 0; atual < 12; atual++) {
+      definirRolagemDoMapa(rolagemAlvoDoMapa(12, atual));
+      for (const f of [atual, atual + 1]) {
+        if (f < 1) continue;
+        const r = nodeRect(f, 0, sizes[f - 1]!);
+        expect(r.x, `andar ${f} (atual ${atual})`).toBeGreaterThanOrEqual(0);
+        expect(r.x + r.w).toBeLessThanOrEqual(480);
+        expect(r.y).toBeGreaterThanOrEqual(16); // abaixo da barra de status
+        expect(r.y + r.h).toBeLessThanOrEqual(270);
+      }
     }
+    definirRolagemDoMapa(0);
   });
 
   it("as salas de um andar não se sobrepõem e os andares estão separados", () => {
@@ -997,15 +1002,17 @@ describe("tela de tesouro", () => {
 });
 
 describe("mapa dos atos 2 e 3 na tela", () => {
-  it("14 e 15 andares cabem na tela, sem sobrepor salas", () => {
+  it("14 e 15 andares rolam na horizontal, sem sobrepor salas, e o chefe aparece no fim", () => {
     for (const floors of [12, 14, 15]) {
       const sizes = Array.from({ length: floors }, (_, i) => (i === floors - 1 ? 1 : 4));
       expect(nodeCenter(1, 0, 4, floors).x).toBeLessThan(nodeCenter(floors, 0, 1, floors).x);
+      definirRolagemDoMapa(rolagemAlvoDoMapa(floors, floors - 1));
+      expect(nodeRect(floors, 0, 1, floors).x + nodeRect(floors, 0, 1, floors).w).toBeLessThanOrEqual(480);
+      definirRolagemDoMapa(0);
       for (let f = 1; f <= floors; f++) {
         const r = nodeRect(f, 0, sizes[f - 1]!, floors);
         expect(r.y).toBeGreaterThanOrEqual(16);
         expect(r.y + r.h).toBeLessThanOrEqual(270);
-        expect(r.x + r.w).toBeLessThanOrEqual(480);
         if (f > 1) expect(r.x - (nodeRect(f - 1, 0, sizes[f - 2]!, floors).x + nodeRect(f - 1, 0, sizes[f - 2]!, floors).w)).toBeGreaterThanOrEqual(1); // sem sobrepor a sala do andar anterior
       }
     }

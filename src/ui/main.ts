@@ -316,6 +316,8 @@ void Promise.all([
   document.fonts.load('400 11px "Heroi Texto"'),
   document.fonts.load('700 11px "Heroi Texto"'),
   document.fonts.load('700 13px "Heroi Titulo"'),
+  document.fonts.load('800 11px "Nunito"'),
+  document.fonts.load('900 11px "Nunito"'),
 ]).catch(() => undefined).then(() => {
   let last = performance.now();
   function loop(now: number): void {

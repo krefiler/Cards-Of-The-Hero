@@ -16,10 +16,10 @@ import {
   CARD_H, CARD_W, CARD_COMBATE_W, CARD_COMBATE_H, HAND_CARD_W, HAND_CARD_H, BARRA_HEROI, BARRA_INIMIGO_W, CHIPS_Y_HEROI, INTENCAO_Y, CAMP_REST, CAMP_UPGRADE, UPGRADE_CANCEL, UPGRADE_CONFIRM, UPGRADE_SCALE, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EVENT_CONTINUE, EXHAUST_PILE, GRID,
   H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, APRENDER_BUTTON, REFAZER_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
-  ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_ENCERRAR_RUN, OPCOES_RUN_BUTTON, opcSomRect, opcSomBarra, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, ARVORE_VIEW, ARVORE_PAINEL, ARV_UTIL, ARV_MOLDURA, ARV_VOLTAR, ARV_PAINEL_PAD, ARV_FAIXA_NOMES_H, ARV_ROW_H, ARV_COL_W, ARV_NUMEROS_X, arvCentroY, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, MAPA_INICIO, MAPA_PLACA, MAPA_LEGENDA, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
+  ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_ENCERRAR_RUN, OPCOES_RUN_BUTTON, opcSomRect, opcSomBarra, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, ARVORE_VIEW, ARVORE_PAINEL, ARV_UTIL, ARV_MOLDURA, ARV_VOLTAR, ARV_PAINEL_PAD, ARV_FAIXA_NOMES_H, ARV_ROW_H, ARV_COL_W, ARV_NUMEROS_X, arvCentroY, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, rolagemDoMapa, MAPA_INICIO, MAPA_PLACA, MAPA_LEGENDA, potionChipRect, potionSlotRect, relicBarRect, relicCombatRect, rewardCardRect, shopCardRect,
   SANT_ALTAR, SANT_BOCA_Y, SANT_CENTRO_X, SANT_ALTERNAR, SANT_ESCALA, SANT_PAINEL, SANT_PEDESTAL, SANT_VOLTAR, santEmblemaCentro,
   shopPotionRect, shopRelicRect, intentRect, hudDoInimigo, enemyHit, handIndexAt, potionSlotRect as potionSlotRectDebug, allyRect, allyPlace, passoDosAliados, ESCALA_TRAS, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, INTENCAO_H, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
-  HERANCA_SCALE, LOJA_CARTA_SCALE, REWARD_CONTINUE, REWARD_PAINEL, REWARD_TITULO, rewardItemRect, LOJA_CARTAS, LOJA_RELIQUIAS, LOJA_POCOES, EVENT_PAINEL, EVENT_IMAGEM, TREASURE_PAINEL, RESUMO_PAINEL, RESUMO_TITULO, RESUMO_VOLTAR, RESUMO_NOVA,
+  HERANCA_SCALE, LOJA_CARTA_SCALE, REWARD_CONTINUE, REWARD_PAINEL, REWARD_TITULO, rewardItemRect, LOJA_CARTAS, LOJA_NEUTRAS, LOJA_CARTAS_DA_CLASSE, LOJA_RELIQUIAS, LOJA_POCOES, EVENT_PAINEL, EVENT_IMAGEM, TREASURE_PAINEL, RESUMO_PAINEL, RESUMO_TITULO, RESUMO_VOLTAR, RESUMO_NOVA,
 } from "./layout";
 import { maxAscension } from "../engine";
 import { emblemaDe, escalaDoFogo, estadoDoEmblema, marcosDoSantuario, totalDoSantuario, type EstadoDoEmblema } from "./santuario";
@@ -536,6 +536,7 @@ export class Renderer {
     ctx.imageSmoothingEnabled = false;
     if ("fontKerning" in ctx) (ctx as unknown as { fontKerning: string }).fontKerning = "none";
     const app = this.app;
+    nunito = ["summary", "reward", "heritage", "campfire", "shop", "event", "treasure", "map", "won", "combat"].includes(app.screen);
     this.garantirRetratos();
     if (app.screen !== "combat" && this.auraVitoria.length > 0) {
       this.pararAuraVitoria();
@@ -1873,11 +1874,11 @@ export class Renderer {
   private relicChip(r: Rect, def: RelicDef, hover: boolean): void {
     const { ctx } = this;
     outlined(ctx, r.x, r.y, r.w, r.h, RELIC_COLOR[def.rarity]);
-    const img = this.sprites.get(def.sprite);
+    const img = this.sprites.get(def.sprite ?? caminhoDaRelic(def));
     // O ícone só é desenhado quando o tamanho dele é múltiplo (ou divisor) inteiro do espaço: sem suavização, outra razão serrilha.
     const alvoPx = r.w * UNIT;
     const razaoInteira = !!img && (img.naturalWidth % alvoPx === 0 || alvoPx % img.naturalWidth === 0) && r.w === r.h;
-    const reduzida = img && !razaoInteira && r.w === r.h ? this.reliquiaReduzida(def.sprite!, img, Math.max(1, Math.round(r.w * UNIT * this.scale))) : null;
+    const reduzida = img && !razaoInteira && r.w === r.h ? this.reliquiaReduzida(def.sprite ?? caminhoDaRelic(def), img, Math.max(1, Math.round(r.w * UNIT * this.scale))) : null;
     if (img && razaoInteira) ctx.drawImage(img, pxInterno(r.x), pxInterno(r.y), pxInterno(r.w), pxInterno(r.h));
     else if (reduzida) ctx.drawImage(reduzida, r.x, r.y, r.w, r.h);
     else text(ctx, def.name.charAt(0), r.x + r.w / 2, r.y + Math.floor((r.h - 8) / 2), { bold: true, align: "center", color: C.ink, shadow: false });
@@ -3543,10 +3544,10 @@ export class Renderer {
       else this.nova("moldura_retrato", ROSTO_X, ROSTO_Y);
       const b = { ...BARRA_HEROI, y: 9.5 }; // nas telas da run a barra sobe: o ouro fica ao lado dela, na mesma linha
       this.barraDeVida(b.x, b.y, b.w, b.h, "barra_vida_heroi", run.hp, run.maxHp);
-      text(ctx, `${run.hp}/${run.maxHp}`, b.x + b.w / 2, b.y + b.h / 2 - 4.5, { size: 8, align: "center", bold: true, color: C.snow, contorno: true, maxW: b.w - 4 });
+      text(ctx, `${run.hp}/${run.maxHp}`, b.x + b.w / 2, b.y + b.h / 2 - 4, { size: 8, px: 8.5, align: "center", bold: true, color: C.snow, contorno: true, maxW: b.w - 4 });
       // Ouro ao lado da vida: a moeda e o número.
       this.nova("icone_ouro", b.x + b.w + 7, b.y - 0.5);
-      text(ctx, `${run.gold}`, b.x + b.w + 7 + 15, b.y + b.h / 2 - 5.5, { size: 12, bold: true, color: C.snow, contorno: true });
+      text(ctx, `${run.gold}`, b.x + b.w + 7 + 15, b.y + b.h / 2 - 4.5, { size: 12, px: 11.5, bold: true, color: C.gold, contorno: true });
       // Os espaços de poção (a inicial de cada poção que o herói leva).
       const slots = potionSlotsOf(content, run);
       for (let i = 0; i < slots; i++) {
@@ -3568,7 +3569,6 @@ export class Renderer {
       }
     }
     if (!comArte && app.telaDeRunComOpcoes) this.botaoDeOpcoesDaRun();
-    this.relicBar();
   }
 
   /** Botão de menu (três risquinhos) na barra de cima do mapa, da loja e da fogueira. */
@@ -4017,7 +4017,7 @@ export class Renderer {
   }
 
   /** O herói do título e das páginas: o sprite "parado" animado (escala inteira em pixels de tela, pés no chão) ou, sem sprite, o card de seleção. */
-  private heroiGrande(id: string, cx: number, pes: number, altMax: number, silhueta = false): void {
+  private heroiGrande(id: string, cx: number, pes: number, altMax: number, silhueta = false, real: boolean | number = false): void {
     const { ctx } = this;
     ctx.fillStyle = "rgba(8,10,24,0.42)";
     ctx.beginPath();
@@ -4030,7 +4030,7 @@ export class Renderer {
       // Todos os heróis com a mesma altura na tela: a escala (inteira, em pixels de tela por pixel da arte) sai da altura visível do desenho.
       const vis = ALTURA_VISIVEL_HEROI[this.app.content.characters[id]?.spriteAnimado ?? ""] ?? s.def.ancora.y - 8;
       const k = Math.max(1, Math.min(Math.floor((altMax * UNIT * this.scale) / vis), Math.round((ALTURA_HEROI_TELA * UNIT * this.scale) / vis)));
-      s.desenhar(ctx, cx, pes, k / this.scale, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale });
+      s.desenhar(ctx, cx, pes, real ? this.escalaDoHeroi() * (real === true ? 1 : real) : k / this.scale, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale });
     } else {
       const ret = this.retratos.get(id);
       if (ret) {
@@ -4378,7 +4378,6 @@ export class Renderer {
     rect(ctx, 0, 0, W, H, "rgba(10,12,28,0.35)");
     this.barraDoTopoDaRun();
     if (!s) return;
-    const ch = app.content.characters[s.character]!;
     const P = RESUMO_PAINEL;
     if (!this.painelGrande(P.x, P.y, P.w, P.h)) outlined(ctx, P.x, P.y, P.w, P.h, C.night);
     this.placaTitulo(RESUMO_TITULO, s.won ? "Vitória!" : "Derrota", s.won ? "ouro" : "vermelho");
@@ -4386,29 +4385,26 @@ export class Renderer {
     this.animarHeroiDeTela(s.character);
     ctx.save();
     if (!s.won) (ctx as unknown as { filter: string }).filter = "brightness(0.55) saturate(0.6)";
-    this.heroiGrande(s.character, 145, 170, 80);
+    this.heroiGrande(s.character, 146, 181, 80, false, true);
     ctx.restore();
-    text(ctx, `${ch.name}${s.ascension ? ` · Ascensão ${s.ascension}` : ""}`, 145, 175, { size: 8, align: "center", color: C.mist, maxW: 90 });
     // As linhas de estatística (arte: linha_estatistica), com o valor à direita.
-    const e = s.runXp;
-    const rows: [string, string][] = s.balanced
-      ? [["Modo Equilibrado", "sem XP"], ["Andares vencidos", `${s.floors}`], ["Elites derrotados", `${s.elites}`], ["Chefes derrotados", `${s.bosses}`]]
-      : [
-        ["Andares vencidos", `${s.floors}`], ["Elites derrotados", `${s.elites}`], ["Chefes derrotados", `${s.bosses}`],
-        ["XP andares/elites", `+${e.floors + e.elites}`], ["XP chefes/vitória", `+${e.bosses + e.victory}`],
-        [`XP ganho (x${(Math.round(e.multiplier * 10) / 10).toFixed(1)})`, `+${s.xp}`],
-      ];
+    const rows: [string, string][] = [
+      ["Andar alcançado", `${s.floors}`], ["Elites", `${s.elites}`], ["Chefes", `${s.bosses}`], ["Ouro", `${app.run.gold}`],
+      s.balanced ? ["XP ganho", "sem XP"] : ["XP ganho", `+${s.xp}`],
+    ];
+    if (s.pointsGained > 0) rows.push(["Pontos de Talento", `+${s.pointsGained}`]);
     rows.forEach(([a, b], k) => {
-      const y = 92 + k * 15;
-      if (!this.peca("paineis/linha_estatistica", 199, y, 160, 12)) outlined(ctx, 199, y, 160, 12, C.night);
-      text(ctx, a, 204, y + 2.5, { size: 8, color: C.snow, maxW: 120 });
-      text(ctx, b, 354, y + 2.5, { size: 8, bold: true, align: "right", color: C.gold });
+      const y = 90 + k * 15;
+      if (!this.peca("paineis/linha_estatistica", 199, y, 160, 13.5)) outlined(ctx, 199, y, 160, 13.5, C.night);
+      text(ctx, a, 208, y + 2.2, { size: 8, px: 9.5, bold: true, color: C.snow, maxW: 110 });
+      text(ctx, b, 352, y + 2.2, { size: 8, px: 10, bold: true, align: "right", color: "#ffe7a8" });
     });
     // A barra de XP do herói com o nível.
     const xp = characterXp(app.profile, s.character);
     const lp = levelProgress(app.content, xp);
     const frac = lp.needed ? Math.min(1, lp.into / lp.needed) : 1;
-    const bx = 150, by = 192, bw = 210, bh = 11;
+    const bx = 171, by = 189, bw = 189, bh = 13.5;
+    this.peca("paineis/linha_estatistica", 119, by, 52, bh);
     this.peca("icones/barra_xp_vazia", bx, by, bw, bh);
     const cheia = this.sprites.get("/assets/hud/telas/icones/barra_xp_cheia.png");
     if (cheia && cheia.naturalWidth > 0) {
@@ -4416,13 +4412,12 @@ export class Renderer {
       ctx.drawImage(cheia, 0, 0, Math.max(1, Math.round(cheia.naturalWidth * frac)), cheia.naturalHeight, bx, by, bw * frac, bh);
     } else rect(ctx, bx, by, bw * frac, bh, C.gold);
     const subiu = s.levelAfter > s.levelBefore;
-    text(ctx, `Nível ${s.levelAfter}`, 102, by + 1.5, { size: 8, bold: true, color: subiu ? C.lime : C.snow, maxW: 46 });
-    if (subiu) text(ctx, `+${s.levelAfter - s.levelBefore}`, 364, by + 1.5, { size: 8, bold: true, color: C.lime, maxW: 20 });
+    text(ctx, `Nível ${s.levelAfter}`, 145, by + 2.2, { size: 8, px: 9.5, bold: true, align: "center", color: subiu ? C.lime : C.snow, maxW: 48 });
+    if (subiu) text(ctx, `+${s.levelAfter - s.levelBefore}`, 364, by + 2.2, { size: 8, px: 9.5, bold: true, color: C.lime, maxW: 20 });
     this.botaoLargo(RESUMO_VOLTAR, "Voltar ao menu", app.hoverButton === "menu" ? "hover" : "normal");
     this.botaoLargo(RESUMO_NOVA, "Nova run", app.hoverButton === "newrun" ? "hover" : "normal");
     // Avisos extras (feitos, relíquia nova, Santuário, teto de XP, pontos de talento) numa linha embaixo do painel.
     const extras: string[] = [];
-    if (s.pointsGained > 0) extras.push(`+${s.pointsGained} Ponto${s.pointsGained > 1 ? "s" : ""} de Talento`);
     if (s.xpCapped) extras.push("O XP máximo para essa ascensão foi alcançado");
     const unlocked = app.lastUnlocked.map((u) => u.name);
     if (unlocked.length > 0) extras.push(`Feito: ${unlocked.join(", ")}`);
@@ -5121,16 +5116,6 @@ export class Renderer {
     this.infoAt(248, W / 2);
   }
 
-  /** Selo "Você tem N" na base da carta oferecida, quando já há cópias no baralho da run. */
-  private ownedBadge(r: Rect, id: string): void {
-    const n = this.app.ownedCount(id);
-    if (n === 0) return;
-    const { ctx } = this;
-    rect(ctx, r.x + 2, r.y + r.h, r.w - 4, 12, C.ink);
-    strokeRect(ctx, r.x + 2, r.y + r.h, r.w - 4, 12, C.gold);
-    text(ctx, `Você tem ${n}`, r.x + r.w / 2, r.y + r.h + 1.5, { align: "center", color: C.gold, maxW: r.w - 8, shadow: false });
-  }
-
   /** Herança: escolher 1 entre algumas cartas no início da run. */
   private heritageScreen(): void {
     const { ctx, app } = this;
@@ -5138,35 +5123,49 @@ export class Renderer {
     this.plainBackground(undefined, escolherCenario(app.run.act, "combate", app.run.seed) ?? undefined);
     rect(ctx, 0, 0, W, H, "rgba(10,12,28,0.3)");
     this.barraDoTopoDaRun();
-    this.placaTitulo({ x: 160, y: 20, w: 160, h: 38 }, "Herança", "ouro");
-    this.painelPequeno({ x: 175, y: 62, w: 130, h: 16 }, "Escolha 1 carta");
+    this.placaTitulo({ x: 160, y: 32, w: 160, h: 38 }, "Herança", "ouro", 23);
+    this.painelPequeno({ x: 179, y: 71, w: 122, h: 17 }, "Escolha 1 carta");
     // O herói, parado, à esquerda.
     this.animarHeroiDeTela(app.run.character);
-    this.heroiGrande(app.run.character, 88, 222, 120);
+    this.heroiGrande(app.run.character, 83, 226, 120, false, true);
     cards.forEach((id, i) => {
       const r = rewardCardRect(i, cards.length, "heranca");
       const hover = app.hoverCard === i;
       const y = hover ? r.y - 4 : r.y;
       this.card(app.content.cards[id]!, r.x, y, { dim: false, selected: hover, escala: HERANCA_SCALE });
-      this.ownedBadge({ ...r, y }, id);
     });
-    this.botaoLargo({ ...REWARD_DECK, x: 8, y: 244, w: 84 }, "Baralho", app.hoverButton === "deck" ? "hover" : "normal");
     if (app.hoverCard >= 0) this.infoAt(236, W / 2, W - 12, 1);
   }
 
+  /** "◆ Escolha 1 carta ◆" com filetes dourados dos lados (a tela de recompensa, de herança e de evento). */
+  private cabecalhoDeEscolha(cx: number, y: number, _n: number, titulo = "Escolha 1 carta", px = 13, cor: string = C.snow): void {
+    const { ctx } = this;
+    const larg = larguraMista(ctx, titulo, 8, true, px);
+    text(ctx, titulo, cx, y, { size: 8, px, bold: true, align: "center", color: cor });
+    for (const lado of [-1, 1]) {
+      const x0 = cx + lado * (larg / 2 + 7);
+      const lf = titulo === "Escolha 1 carta" ? 62 : 34;
+      const x1 = cx + lado * (larg / 2 + 7 + lf);
+      rect(ctx, Math.min(x0, x1), y + 6.5, lf, 0.5, C.gold);
+      ctx.fillStyle = C.gold;
+      const dx = cx + lado * (larg / 2 + 5);
+      ctx.beginPath(); ctx.moveTo(dx, y + 4); ctx.lineTo(dx + 2, y + 6.75); ctx.lineTo(dx, y + 9.5); ctx.lineTo(dx - 2, y + 6.75); ctx.fill();
+    }
+  }
+
   /** Um painel de 9 fatias com um título pequeno (ou, sem a arte, uma caixa lisa). */
-  private painelPequeno(r: Rect, titulo: string): void {
+  private painelPequeno(r: Rect, titulo: string, faixa = false): void {
     const { ctx } = this;
     if (!this.painelGrande(r.x, r.y, r.w, r.h)) outlined(ctx, r.x, r.y, r.w, r.h, C.night);
-    text(ctx, titulo, r.x + r.w / 2, r.y + r.h / 2 - 4.5, { size: 8, bold: true, align: "center", color: C.snow, maxW: r.w - 10 });
+    text(ctx, titulo, r.x + r.w / 2, r.y + r.h / 2 - (faixa ? 5 : 4.5), { size: 8, px: faixa ? 11 : undefined, bold: true, align: "center", color: faixa ? "#ffe7a8" : C.snow, maxW: r.w - 10 });
   }
 
   /** A placa do título (dourada ou vermelha) com o texto grande dentro. */
-  private placaTitulo(r: Rect, titulo: string, tipo: "ouro" | "vermelho"): void {
+  private placaTitulo(r: Rect, titulo: string, tipo: "ouro" | "vermelho", px = 19): void {
     const { ctx } = this;
     if (!this.peca(`paineis/painel_titulo_${tipo}`, r.x, r.y, r.w, r.h)) outlined(ctx, r.x, r.y, r.w, r.h, tipo === "ouro" ? C.dusk : C.coral);
-    const grande = larguraMista(ctx, titulo, 12, true) <= r.w - 40;
-    text(ctx, titulo, r.x + r.w / 2, r.y + r.h / 2 - (grande ? 5.5 : 4.5), { size: grande ? 12 : 8, bold: true, align: "center", color: tipo === "ouro" ? C.gold : C.snow, contorno: true, maxW: r.w - 30 });
+    const grande = larguraMista(ctx, titulo, 12, true, px) <= r.w - 44;
+    text(ctx, titulo, r.x + r.w / 2, r.y + r.h / 2 - (grande ? 8 : 4.5), { size: grande ? 12 : 8, px: grande ? px : undefined, bold: true, align: "center", color: tipo === "ouro" ? C.gold : C.snow, contorno: true, maxW: r.w - 30 });
   }
 
   /** Botão largo (4 estados) com o texto no meio. */
@@ -5187,13 +5186,14 @@ export class Renderer {
     const P = REWARD_PAINEL;
     if (!this.painelGrande(P.x, P.y, P.w, P.h)) outlined(ctx, P.x, P.y, P.w, P.h, C.night);
     this.placaTitulo(REWARD_TITULO, boss ? "Chefe derrotado!" : "Vitória!", "ouro");
-    this.painelPequeno({ x: 190, y: 66, w: 232, h: 18 }, "Escolha 1 carta");
+    this.cabecalhoDeEscolha(299, 69, 1);
+    rect(ctx, 177, 76, 1, 125, C.gold); // a divisória entre as recompensas e as cartas
     // Os itens à esquerda: ouro (já entra na bolsa), poção e relíquia (clique para pegar).
     const linha = (i: number, icone: string, label: string, estado: "normal" | "hover" | "off") => {
       const r = rewardItemRect(i);
       this.botaoLargo(r, "", estado);
-      this.peca(`icones/${icone}`, r.x + 6, r.y + 5, 22, 22);
-      text(ctx, label, r.x + 31, r.y + r.h / 2 - 4.5, { size: 8, bold: true, color: estado === "off" ? C.mist : C.snow, maxW: r.w - 34 });
+      this.peca(`icones/${icone}`, r.x + 5, r.y + 2.5, 26, 26);
+      text(ctx, label, r.x + 68 / 2 + 3, r.y + r.h / 2 - 5.5, { size: 8, px: 9, bold: true, color: C.snow, maxW: r.w - 34 });
     };
     linha(0, "ouro_pilha", `Ouro +${reward.gold}`, "off");
     if (reward.potion) {
@@ -5210,13 +5210,11 @@ export class Renderer {
       const hover = app.hoverCard === i;
       const y = hover ? r.y - 4 : r.y;
       this.card(app.content.cards[id]!, r.x, y, { dim: false, selected: hover, escala: REWARD_SCALE });
-      this.ownedBadge({ ...r, y }, id);
     });
-    this.botaoLargo(REWARD_DECK, "Baralho", app.hoverButton === "deck" ? "hover" : "normal");
-    this.botaoLargo(REWARD_SKIP, "Pular (S)", app.hoverButton === "skip" ? "hover" : "normal");
+    this.botaoLargo(REWARD_SKIP, "Pular", app.hoverButton === "skip" ? "hover" : "normal");
     this.botaoLargo(REWARD_CONTINUE, "Continuar", app.hoverButton === "continue" ? "hover" : "normal");
     this.potionUi("reward");
-    this.infoAt(250, W / 2, W - 12, 1);
+    if (app.hoverCard >= 0 || app.hoverButton === "relic" || app.hoverButton === "potion") this.infoAt(250, W / 2, W - 12, 1);
   }
 
   /** O cenário da luta que acabou de terminar (a recompensa o mostra escurecido). */
@@ -5306,7 +5304,7 @@ export class Renderer {
     const visited = new Set(run.path.map((p) => `${p.floor}:${p.index}`));
     const here = run.position;
     const reachable = new Set(availableRooms(run).map((n) => `${n.floor}:${n.index}`));
-    const inicio = { x: MAPA_INICIO.x, y: MAPA_INICIO.y };
+    const inicio = { x: MAPA_INICIO.x - rolagemDoMapa(), y: MAPA_INICIO.y };
 
     // Trilhas: as já percorridas e as que saem da sala atual (ou do início) em dourado; as outras, na cor do chão.
     for (let j = 0; j < sizes[0]!; j++) {
@@ -5334,14 +5332,13 @@ export class Renderer {
     const pl = MAPA_PLACA;
     if (!this.peca("mapa/placa_titulo_ato", pl.x, pl.y, pl.w, pl.h)) outlined(ctx, pl.x, pl.y, pl.w, pl.h, C.gold);
     const titulo = `Ato ${run.act} · ${app.content.acts[run.act - 1]!.name}`;
-    const grande = larguraMista(ctx, titulo, 12, true) <= pl.w - 34; // o título grande quando cabe na placa; senão, o menor
-    text(ctx, titulo, pl.x + pl.w / 2, pl.y + pl.h / 2 - (grande ? 5.5 : 4), { size: grande ? 12 : 8, bold: true, align: "center", color: C.snow, contorno: true, maxW: pl.w - 30 });
+    const grande = larguraMista(ctx, titulo, 12, true, 14) <= pl.w - 34; // o título grande quando cabe na placa; senão, o menor
+    text(ctx, titulo, pl.x + pl.w / 2, pl.y + pl.h / 2 - (grande ? 7 : 4), { size: grande ? 12 : 8, px: grande ? 14 : undefined, bold: true, align: "center", color: "#ffe7a8", contorno: true, maxW: pl.w - 30 });
     this.legendaDoMapa();
     if (app.potionOffered) this.button(MAP_POTION, "Pegar poção (P)", app.hoverButton === "potion" ? "hover" : "normal");
     if (app.relicOffered) this.button(MAP_RELIC, "Pegar relíquia (R)", app.hoverButton === "relic" ? "hover" : "normal");
     // A dica da vez (a escolha da próxima sala etc.), logo acima da legenda.
-    const dica = app.infoLines()[0];
-    if (dica) text(ctx, dica, W / 2, MAPA_LEGENDA.y - 12, { align: "center", color: C.snow, contorno: true, maxW: W - 20 });
+    if (app.hoverRoom) text(ctx, app.infoLines()[0] ?? "", W / 2, MAPA_LEGENDA.y - 12, { align: "center", color: C.snow, contorno: true, maxW: W - 20 });
     if (run.phase === "won") this.wonOverlay();
   }
 
@@ -5351,15 +5348,15 @@ export class Renderer {
     const l = MAPA_LEGENDA;
     if (!this.peca("mapa/painel_legenda", l.x, l.y, l.w, l.h)) outlined(ctx, l.x, l.y, l.w, l.h, C.slate);
     const itens = (["combat", "elite", "rest", "shop", "event", "treasure"] as const).map((t) => ({ t, nome: ROOM_NAMES[t]! }));
-    const medir = measurer(ctx, 8, false);
-    const icone = 13, folga = 3;
-    const larguras = itens.map((i) => icone + folga + Math.ceil(medir(i.nome) * 1.2));
+    const medir = measurer(ctx, 8, true, 9);
+    const icone = 14, folga = 3;
+    const larguras = itens.map((i) => icone + folga + Math.ceil(medir(i.nome)));
     const gap = Math.max(3, (l.w - 24 - larguras.reduce((a, b) => a + b, 0)) / (itens.length - 1));
     let x = l.x + 12;
     itens.forEach((it, k) => {
       const r = { x, y: l.y + (l.h - icone) / 2, w: icone, h: icone };
-      if (!this.medalhao(it.t, "normal", r)) outlined(ctx, r.x, r.y, r.w, r.h, ROOM_COLOR[it.t]);
-      text(ctx, it.nome, x + icone + folga, l.y + l.h / 2 - 5.5, { size: 8, color: C.snow, contorno: true });
+      if (!this.peca(`mapa/legenda_${MEDALHAO_DA_SALA[it.t]}`, r.x, r.y, r.w, r.h)) outlined(ctx, r.x, r.y, r.w, r.h, ROOM_COLOR[it.t]);
+      text(ctx, it.nome, x + icone + folga, l.y + l.h / 2 - 4.5, { size: 8, px: 9, bold: true, color: C.snow, contorno: true });
       x += larguras[k]! + gap;
     });
   }
@@ -5422,13 +5419,14 @@ export class Renderer {
     this.plainBackground("fogueira");
     // O herói, parado junto ao fogo (ainda não há pose sentada).
     this.animarHeroiDeTela(run.character);
-    this.heroiGrande(run.character, 150, 168, 100);
+    this.heroiGrande(run.character, 152, 167, 92, false, 0.62);
     const botao = (r: Rect, icone: string, titulo: string, desc: string, estado: "normal" | "hover" | "off" | "active") => {
       const nome = { normal: "normal", hover: "hover", active: "pressionado", off: "desligado" }[estado];
       if (!this.peca(`botoes/botao_grande_fogueira_${nome}`, r.x, r.y, r.w, r.h)) { this.button(r, titulo, estado); return; }
-      this.peca(`icones/${icone}`, r.x + 14, r.y + r.h / 2 - 16, 32, 32);
-      text(ctx, titulo, r.x + 56, r.y + 14, { size: 12, bold: true, color: C.gold, contorno: true, maxW: r.w - 62 });
-      text(ctx, desc, r.x + 56, r.y + 38, { size: 8, color: C.snow, maxW: r.w - 62 });
+      this.peca(`icones/${icone}`, r.x + 12, r.y + r.h / 2 - 23, 46, 46);
+      rect(ctx, r.x + 62, r.y + 10, 0.6, r.h - 20, "#b98b3e");
+      text(ctx, titulo, r.x + 72, r.y + 12, { size: 12, px: 16.5, bold: true, color: "#ffe7a8", maxW: r.w - 78 });
+      text(ctx, desc, r.x + 72, r.y + 38, { size: 8, px: 9, bold: true, color: C.snow, maxW: r.w - 78 });
     };
     botao(CAMP_REST, "descansar", "Descansar", `Recupera ${Math.round(campfireHealRate(app.content, app.run) * 100)}% da vida`, app.hoverButton === "rest" ? "hover" : "normal");
     botao(CAMP_UPGRADE, "melhorar", "Melhorar", "Melhora uma carta", app.upgrading ? "active" : app.hoverButton === "upgrade" ? "hover" : "normal");
@@ -5450,7 +5448,7 @@ export class Renderer {
       }
       this.scrollHint(run.deck.length);
     }
-    if (app.upgradeAlvo === null) this.infoAt(app.upgrading ? 248 : 172, W / 2);
+    if (app.upgradeAlvo === null && app.upgrading) this.infoAt(248, W / 2);
     this.previaDeMelhoria();
   }
 
@@ -5462,12 +5460,25 @@ export class Renderer {
   }
 
   /** A etiqueta de preço (moeda e valor) centrada em `cx`; em vermelho quando o herói não tem ouro. */
+  /** A arte da relíquia (sem caixa), centrada em `cx` com o topo em `y` e `tam` unidades de lado; sem arte, o quadradinho de antes. */
+  private iconeDeRelic(def: RelicDef, cx: number, y: number, tam: number): void {
+    const img = this.sprites.get(def.sprite ?? caminhoDaRelic(def));
+    if (img && img.naturalWidth > 0) {
+      const px = Math.max(1, Math.round(tam * UNIT * this.scale));
+      const c = this.reliquiaReduzida(def.sprite ?? caminhoDaRelic(def), img, px);
+      if (c) { this.ctx.drawImage(c, cx - tam / 2, y, tam, tam); return; }
+      this.ctx.drawImage(img, cx - tam / 2, y, tam, tam);
+      return;
+    }
+    this.relicChip({ x: cx - 7, y: y + 7, w: 14, h: 14 }, def, false);
+  }
+
   private etiquetaDePreco(cx: number, y: number, texto: string, cor: string, w = 38): void {
     const { ctx } = this;
     if (!this.peca("loja/etiqueta_preco", cx - w / 2, y, w, 11.5)) rect(ctx, cx - w / 2, y, w, 11.5, C.ink);
     const moeda = texto !== "VENDIDO";
     if (moeda) this.peca("icones/ouro_pilha", cx - w / 2 + 3, y + 0.5, 10.5, 10.5);
-    text(ctx, texto, cx + (moeda ? 4 : 0), y + 2.2, { size: 8, bold: true, align: "center", color: cor, contorno: true, maxW: w - 18 });
+    text(ctx, texto, cx + (moeda ? 4 : 0), y + 2.2, { size: 8, px: moeda ? 10.5 : 8, bold: true, align: "center", color: cor, contorno: true, maxW: w - 12 });
   }
 
   private shopScreen(): void {
@@ -5478,43 +5489,46 @@ export class Renderer {
     const cor = (preco: number, vendido: boolean) => (vendido ? C.mist : preco > run.gold ? C.coral : C.snow);
     const nomeDoHeroi = content.characters[run.character]?.name ?? "";
 
-    // Cartas: as da classe e as neutras no mesmo painel, com a etiqueta de preço embaixo de cada uma.
-    const pc = LOJA_CARTAS;
-    if (!this.painelGrande(pc.x, pc.y, pc.w, pc.h)) outlined(ctx, pc.x, pc.y, pc.w, pc.h, C.night);
-    text(ctx, `Cartas de ${nomeDoHeroi} e neutras`, pc.x + pc.w / 2, pc.y + 6, { size: 8, bold: true, align: "center", color: C.gold, maxW: pc.w - 30 });
+    // Dois painéis de cartas (a classe do herói e as neutras), cada um com a faixa de título; o preço fica embaixo de cada carta.
+    const faixa = (r: Rect, titulo: string, w: number) => {
+      const fx = r.x + r.w / 2 - w / 2;
+      if (!this.painelGrande(r.x, r.y, r.w, r.h)) outlined(ctx, r.x, r.y, r.w, r.h, C.night);
+      this.painelPequeno({ x: fx, y: r.y - 7, w, h: 14 }, titulo, true);
+    };
+    const nCartas = shop.cards.length;
+    faixa(LOJA_CARTAS, `Cartas ${artigoDoHeroi(nomeDoHeroi)} ${nomeDoHeroi}`, 185);
+    if (nCartas > LOJA_CARTAS_DA_CLASSE) faixa(LOJA_NEUTRAS, "Neutras", 99);
     shop.cards.forEach((item, i) => {
       const r = shopCardRect(i);
       const hover = app.hoverShop?.kind === "card" && app.hoverShop.index === i;
       const y = hover && !item.sold ? r.y - 3 : r.y;
       this.card(content.cards[item.id]!, r.x, y, { dim: item.sold, selected: hover && !item.sold, escala: LOJA_CARTA_SCALE });
-      this.etiquetaDePreco(r.x + r.w / 2, r.y + r.h + 1, item.sold ? "VENDIDO" : `${item.price}`, cor(item.price, item.sold));
+      this.etiquetaDePreco(r.x + r.w / 2, r.y + r.h + 1.5, item.sold ? "VENDIDO" : `${item.price}`, cor(item.price, item.sold), 37.5);
     });
 
     // Relíquias e poções, cada uma num pedestal.
-    const pedestal = (r: Rect, hover: boolean, sold: boolean, preco: number, n: number, icone: (cx: number, y: number) => void) => {
+    const pedestal = (r: Rect, hover: boolean, sold: boolean, preco: number, icone: (cx: number, y: number) => void) => {
       const cx = r.x + r.w / 2;
       if (hover && !sold) strokeRect(ctx, r.x, r.y - 2, r.w, r.h + 2, C.gold);
       ctx.globalAlpha = sold ? 0.4 : 1;
+      this.peca("loja/pedestal", cx - 18, r.y + 26, 36, 30.5);
       icone(cx, r.y);
-      this.peca("loja/pedestal", cx - 10, r.y + 15, 20, 17);
       ctx.globalAlpha = 1;
-      this.etiquetaDePreco(cx, r.y + 31, sold ? "VENDIDO" : `${preco}`, cor(preco, sold));
+      this.etiquetaDePreco(cx, r.y + 45.5, sold ? "VENDIDO" : `${preco}`, cor(preco, sold), 37.5);
     };
     const rl = LOJA_RELIQUIAS, po = LOJA_POCOES;
-    for (const p of [rl, po]) if (!this.painelGrande(p.x, p.y, p.w, p.h)) outlined(ctx, p.x, p.y, p.w, p.h, C.night);
-    text(ctx, "Relíquias", rl.x + rl.w / 2, rl.y + 6, { size: 8, bold: true, align: "center", color: C.gold });
-    text(ctx, "Poções", po.x + po.w / 2, po.y + 6, { size: 8, bold: true, align: "center", color: C.gold });
+    for (const [p, t, w] of [[rl, "Relíquias", 106], [po, "Poções", 94]] as const) faixa(p, t, w);
     shop.relics.forEach((item, i) => {
       const def = content.relics[item.id]!;
       const hover = app.hoverShop?.kind === "relic" && app.hoverShop.index === i;
-      pedestal(shopRelicRect(i), hover, item.sold, item.price, shop.cards.length + i + 1, (cx, y) => this.relicChip({ x: cx - 7, y: y - 1, w: 14, h: 14 }, def, hover));
+      pedestal(shopRelicRect(i), hover, item.sold, item.price, (cx, y) => this.iconeDeRelic(def, cx, y - 1, 34));
     });
     shop.potions.forEach((item, i) => {
       const def = content.potions[item.id]!;
       const hover = app.hoverShop?.kind === "potion" && app.hoverShop.index === i;
       const full = run.potions.length >= potionSlotsOf(content, run) && !item.sold;
-      pedestal(shopPotionRect(i), hover, item.sold || full, item.price, shop.cards.length + shop.relics.length + i + 1, (cx, y) => {
-        if (!this.peca("icones/pocao_cura", cx - 7, y - 1, 14, 14)) outlined(ctx, cx - 5, y, 10, 14, POTION_COLOR[def.target]);
+      pedestal(shopPotionRect(i), hover, item.sold || full, item.price, (cx, y) => {
+        if (!this.peca("icones/pocao_cura", cx - 14, y + 2, 28, 28)) outlined(ctx, cx - 5, y, 10, 14, POTION_COLOR[def.target]);
       });
     });
 
@@ -5526,12 +5540,12 @@ export class Renderer {
     const hoverRm = app.hoverShop?.kind === "remove" || app.removing;
     if (!this.peca("loja/painel_remover", rr.x, rr.y, rr.w, rr.h)) outlined(ctx, rr.x, rr.y, rr.w, rr.h, C.night);
     if (hoverRm) strokeRect(ctx, rr.x, rr.y, rr.w, rr.h, C.gold);
-    text(ctx, esgotada ? "Remoção esgotada" : "Remover carta", rr.x + rr.w / 2, rr.y + 8, { size: 8, bold: true, align: "center", color: semOuro ? C.mist : C.snow, maxW: rr.w - 8 });
+    text(ctx, esgotada ? "Remoção esgotada" : "Remover carta", rr.x + rr.w / 2, rr.y + 5.5, { size: 8, px: 9.5, bold: true, align: "center", color: semOuro ? C.mist : C.snow, maxW: rr.w - 8 });
     if (!esgotada) {
-      this.peca("icones/ouro_pilha", rr.x + rr.w / 2 - 16, rr.y + 21, 11, 11);
-      text(ctx, `${rm}`, rr.x + rr.w / 2 - 3, rr.y + 22.5, { size: 8, bold: true, color: run.gold < rm ? C.coral : C.snow, contorno: true });
+      this.peca("icones/ouro_pilha", rr.x + rr.w / 2 - 14, rr.y + 16.5, 11, 11);
+      text(ctx, `${rm}`, rr.x + rr.w / 2 - 1, rr.y + 17.5, { size: 8, px: 10.5, bold: true, color: run.gold < rm ? C.coral : C.snow, contorno: true });
     }
-    this.botaoLargo(SHOP_LEAVE, "Sair (Esc)", app.hoverShop?.kind === "leave" ? "hover" : "normal");
+    this.botaoLargo(SHOP_LEAVE, "Sair", app.hoverShop?.kind === "leave" ? "hover" : "normal");
 
     this.potionUi("shop");
     if (run.potions.length > 0) text(ctx, "Suas poções (clique para descartar)", 176, 21, { color: C.mist, contorno: true });
@@ -5603,51 +5617,25 @@ export class Renderer {
       ctx.drawImage(img, 0, Math.round((img.naturalHeight - sh) * 0.3), sw, sh, im.x, im.y, im.w, im.h);
     } else rect(ctx, im.x, im.y, im.w, im.h, C.ink);
     strokeRect(ctx, im.x, im.y, im.w, im.h, C.gold);
-    tituloEmFonte(ctx, def.name, W / 2, 112, { size: 12, align: "center", color: C.gold });
+    this.cabecalhoDeEscolha(W / 2, 125, 0, def.name, 14.5, "#ffe7a8");
 
     if (ev.chosen === null) {
-      this.paragraph(def.text, W / 2, 127, 270, C.snow);
+      this.paragraph(def.text, W / 2, 142, 270, C.snow);
       def.options.forEach((o, i) => {
         const r = eventOptionRect(i);
         const blocked = eventOptionBlocked(content, run, o);
         const hover = app.hoverOption === i && !blocked;
         const arte = `botoes/botao_opcao_evento_${blocked ? "desligado" : hover ? "hover" : "normal"}`;
         if (!this.peca(arte, r.x, r.y, r.w, r.h)) outlined(ctx, r.x, r.y, r.w, r.h, blocked ? C.slate : hover ? C.green : C.teal);
-        const cy = r.y + r.h / 2 - 4.5;
-        if (blocked) text(ctx, `${i + 1}. ${o.text}`, r.x + 9, cy, { size: 8, bold: true, color: C.mist, maxW: 112 });
-        if (blocked) { text(ctx, blocked, r.x + r.w - 9, cy, { size: 8, align: "right", color: C.coral, maxW: 130 }); return; }
+        const cy = r.y + r.h / 2 - 5;
+        text(ctx, o.text, r.x + 13, cy, { size: 8, px: 10.5, bold: true, color: blocked ? C.mist : C.snow, maxW: 130 });
+        if (blocked) { text(ctx, blocked, r.x + r.w - 14, cy + 1, { size: 8, px: 9, align: "right", color: C.coral, maxW: 130 }); return; }
         const { custo, ganho, neutro } = this.custoEGanho(o.description);
-        const medir = measurer(ctx, 8, false);
-        const rotulo = medir(`${i + 1}. ${o.text}`) * 1.55;
-        const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-        const partes: [string, string][] = [];
-        if (custo) partes.push([cap(custo), C.coral]);
-        if (ganho) partes.push([cap(ganho), C.lime]);
-        if (neutro) partes.push([neutro, C.mist]);
-        const larg = partes.map(([t]) => medir(t) * 1.55);
-        const total = larg.reduce((a, b) => a + b, 0) + 8 * Math.max(0, partes.length - 1);
-        const livre = r.w - 32 - rotulo - 8;
-        if (total <= livre) {
-          text(ctx, `${i + 1}. ${o.text}`, r.x + 16, cy, { size: 8, bold: true, color: C.snow, maxW: rotulo + 4 });
-          let x = r.x + r.w - 16;
-          for (let n = partes.length - 1; n >= 0; n--) {
-            text(ctx, partes[n]![0], x, cy, { size: 8, align: "right", color: partes[n]![1], maxW: larg[n]! + 2 });
-            x -= larg[n]! + 8;
-          }
-        } else {
-          // Não cabe numa linha: o texto da opção sobe e custo e ganho vão para a linha de baixo.
-          text(ctx, `${i + 1}. ${o.text}`, r.x + 16, r.y + 3.5, { size: 8, bold: true, color: C.snow, maxW: r.w - 32 });
-          const ate = r.x + r.w - 16;
-          let x = r.x + 16;
-          partes.forEach(([t, cor], n) => {
-            if (n === partes.length - 1 && partes.length > 1) {
-              text(ctx, t, ate, r.y + 12.5, { size: 8, align: "right", color: cor, maxW: Math.max(20, ate - x - 6) });
-            } else {
-              text(ctx, t, x, r.y + 12.5, { size: 8, color: cor, maxW: larg[n]! + 2 });
-              x += larg[n]! + 8;
-            }
-          });
-        }
+        const curto = (t: string, ganhoDoTexto: boolean) => t.replace(ganhoDoTexto ? /^(ganha|ganhe|recebe)\s+/i : /^(perde|perca|paga|sofre|gasta)\s+/i, ganhoDoTexto ? "+" : "−").replace(/\s+de ouro/i, " ouro").replace(/\.$/, "");
+        let x = r.x + r.w - 14;
+        if (ganho) { const t = curto(ganho, true); text(ctx, t, x, cy + 1, { size: 8, px: 9.5, bold: true, align: "right", color: C.lime, maxW: 92 }); x -= Math.min(92, measurer(ctx, 8, true, 9.5)(t)) + 14; }
+        if (custo) text(ctx, curto(custo, false), x, cy + 1, { size: 8, px: 9.5, bold: true, align: "right", color: C.coral, maxW: 84 });
+        if (neutro) text(ctx, neutro.replace(/\.$/, ""), x, cy + 1, { size: 8, px: 9.5, bold: true, align: "right", color: C.mist, maxW: 110 });
       });
     } else if (prompt?.type === "pickCard") {
       this.painelPequeno({ x: 190, y: 114, w: 100, h: 14 }, "Escolha 1 carta");
@@ -5662,9 +5650,9 @@ export class Renderer {
       this.deckPicker(upgradable ? "ESCOLHA A CARTA A MELHORAR" : `ESCOLHA A CARTA A REMOVER${left}`, (id) => !upgradable || !!upgradedId(content, id));
     } else {
       ev.log.forEach((l, i) => text(ctx, l, W / 2, 152 + i * 13, { align: "center", color: C.snow, maxW: 270 }));
-      this.botaoLargo(EVENT_CONTINUE, "Continuar (Enter)", app.hoverButton === "skip" ? "hover" : "normal");
+      this.botaoLargo(EVENT_CONTINUE, "Continuar", app.hoverButton === "skip" ? "hover" : "normal");
     }
-    if (app.upgradeAlvo === null) this.infoAt(ev.chosen === null ? 254 : 262, W / 2);
+    if (app.upgradeAlvo === null && app.hoverCard >= 0) this.infoAt(262, W / 2);
     if (prompt?.type === "upgradeCard") this.previaDeMelhoria();
   }
 
@@ -5672,7 +5660,7 @@ export class Renderer {
     const { ctx, app } = this;
     const { run, content } = app;
     const t = run.treasure!;
-    this.plainBackground("loja", escolherCenario(run.act, "evento", run.seed + run.fights) ?? undefined);
+    this.plainBackground("tesouro");
     const c = TREASURE_CHEST;
     // O baú (fecha ou abre, brilhando) e, aberto, a relíquia flutuando acima dele.
     const hoverBau = app.hoverButton === "skip" && !t.opened;
@@ -5684,33 +5672,34 @@ export class Renderer {
     if (t.opened && t.relic) {
       const def = content.relics[t.relic]!;
       const flutua = app.opcoes.reduzirMovimento ? 0 : Math.sin(app.time / 400) * 2;
-      ctx.fillStyle = "rgba(255,205,117,0.25)";
-      ctx.beginPath();
-      ctx.arc(c.x + c.w / 2, c.y - 4 + flutua, 18, 0, Math.PI * 2);
-      ctx.fill();
-      this.relicChip({ x: c.x + c.w / 2 - 12, y: c.y - 16 + flutua, w: 24, h: 24 }, def, false);
+      const g = ctx.createRadialGradient(c.x + c.w / 2, c.y - 4 + flutua, 4, c.x + c.w / 2, c.y - 4 + flutua, 34);
+      g.addColorStop(0, "rgba(255,205,117,0.55)"); g.addColorStop(1, "rgba(255,205,117,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(c.x + c.w / 2 - 36, c.y - 42 + flutua, 72, 76);
+      this.iconeDeRelic(def, c.x + c.w / 2, c.y - 34 + flutua, 52);
     }
     // O painel à direita: título, a relíquia (ou o ouro) e o botão.
     const P = TREASURE_PAINEL;
     if (!this.painelGrande(P.x, P.y, P.w, P.h)) outlined(ctx, P.x, P.y, P.w, P.h, C.night);
-    this.placaTitulo({ x: P.x + 5, y: P.y - 16, w: 140, h: 32 }, "Tesouro", "ouro");
+    this.placaTitulo({ x: P.x - 5, y: P.y - 19, w: 160, h: 34 }, "Tesouro", "ouro");
     const cx = P.x + P.w / 2;
     if (!t.opened) {
-      this.paragraph("Um baú misterioso. O que haverá dentro?", cx, P.y + 40, P.w - 24, C.snow);
-      this.botaoLargo(TREASURE_BUTTON, "Abrir (Enter)", app.hoverButton === "skip" ? "hover" : "normal");
+      this.botaoLargo(TREASURE_BUTTON, "Abrir", app.hoverButton === "skip" ? "hover" : "normal");
     } else {
       const def = t.relic ? content.relics[t.relic]! : null;
       if (def) {
-        this.relicChip({ x: P.x + 10, y: P.y + 20, w: 20, h: 20 }, def, false);
-        text(ctx, def.name, P.x + 36, P.y + 26, { size: 8, bold: true, color: C.gold, maxW: P.w - 46 });
-        this.paragraph(def.description ?? "", cx, P.y + 50, P.w - 20, C.snow);
+        outlined(ctx, P.x + 9, P.y + 15, 24, 24, C.gold);
+        this.iconeDeRelic(def, P.x + 21, P.y + 16, 22);
+        text(ctx, def.name, P.x + 38, P.y + 21, { size: 8, px: 11, bold: true, color: "#ffe7a8", maxW: P.w - 46 });
+        rect(ctx, P.x + 12, P.y + 46, P.w - 24, 0.5, C.gold);
+        this.paragraph(def.description ?? "", cx, P.y + 53, P.w - 20, C.snow);
       } else text(ctx, `+${t.gold} de ouro!`, cx, P.y + 40, { size: 12, bold: true, align: "center", color: C.gold, contorno: true });
       if (app.relicOffered) {
-        this.botaoLargo(TREASURE_TAKE, "Pegar relíquia (R)", app.hoverButton === "relic" ? "hover" : "normal");
+        this.botaoLargo(TREASURE_TAKE, "Pegar relíquia", app.hoverButton === "relic" ? "hover" : "normal");
         this.botaoLargo(TREASURE_BUTTON, "Seguir sem a relíquia", app.hoverButton === "skip" ? "hover" : "normal");
-      } else this.botaoLargo(TREASURE_BUTTON, "Continuar (Enter)", app.hoverButton === "skip" ? "hover" : "normal");
+      } else this.botaoLargo(TREASURE_BUTTON, "Continuar", app.hoverButton === "skip" ? "hover" : "normal");
     }
-    this.infoAt(254, W / 2);
+    if (app.hoverButton === "relic") this.infoAt(254, W / 2);
   }
 
   private wonOverlay(): void {
@@ -5786,8 +5775,18 @@ function disc(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, 
 
 /** Fonte do jogo em pixels da carta montada (8 e 16 px ficam nítidos: a fonte é desenhada numa grade de 8). */
 /** Fonte do texto das cartas (nome em negrito). */
-const fonteDaCarta = (px: number, negrito: boolean) => `${negrito ? "700 " : "400 "}${px}px ${FONTE_DAS_CARTAS}`;
-const fontFor = (size: number, bold: boolean) => `${bold ? "700 " : "400 "}${snapSize(size)}px ${FONTE_DAS_CARTAS}`;
+const fonteDaCarta = (px: number, negrito: boolean) => nunito ? `${negrito ? 900 : 800} ${px}px ${FONTE_NUNITO}` : `${negrito ? "700 " : "400 "}${px}px ${FONTE_DAS_CARTAS}`;
+const fontFor = (size: number, bold: boolean, px?: number) => nunito ? `${bold ? 900 : 800} ${px ?? snapSize(size) * 0.9}px ${FONTE_NUNITO}` : `${bold ? "700 " : "400 "}${snapSize(size)}px ${FONTE_DAS_CARTAS}`;
+
+/** Nas telas da run e no combate a fonte é a Nunito (800 e 900, contorno escuro e sombra leve); no resto, a Heroi Texto. */
+let nunito = false;
+const FONTE_NUNITO = '"Nunito", sans-serif';
+
+/** A arte de 64 px de cada relíquia (public/assets/reliquias/reliquia_<id>.png), se o dado não traz outra. */
+const caminhoDaRelic = (def: { id: string }): string => `/assets/reliquias/reliquia_${def.id}.png`;
+
+/** "da" ou "do" antes do nome do herói (Cartas da Maga, Cartas do Guerreiro). */
+const artigoDoHeroi = (nome: string): string => (/a$/i.test(nome) ? "da" : "do");
 
 /** Medidor de largura de texto no tamanho e peso dados. */
 /** Leva uma medida em unidades de tela ao pixel interno inteiro mais próximo (1 unidade = UNIT pixels internos). */
@@ -5815,15 +5814,15 @@ function avanco(ctx: CanvasRenderingContext2D, ch: string, fonte: string, pixel:
   let v = m.get(k);
   if (v === undefined) {
     ctx.font = fonte;
-    v = Math.max(pixel, Math.round(ctx.measureText(ch).width / pixel) * pixel);
+    v = nunito ? ctx.measureText(ch).width : Math.max(pixel, Math.round(ctx.measureText(ch).width / pixel) * pixel);
     m.set(k, v);
   }
   return v;
 }
 
 /** Largura do texto (cada caractere avança um número inteiro de pixels da fonte). */
-function larguraMista(ctx: CanvasRenderingContext2D, s: string, size: number, bold: boolean): number {
-  const fonte = fontFor(size, bold), pixel = snapSize(size) / 11;
+function larguraMista(ctx: CanvasRenderingContext2D, s: string, size: number, bold: boolean, px?: number): number {
+  const fonte = fontFor(size, bold, px), pixel = (px ?? snapSize(size) * (nunito ? 0.9 : 1)) / 11;
   let w = 0;
   for (const ch of substituir(s)) w += avanco(ctx, ch, fonte, pixel);
   return w;
@@ -5833,8 +5832,8 @@ function larguraMista(ctx: CanvasRenderingContext2D, s: string, size: number, bo
 const SUBSTITUTOS: Readonly<Record<string, string>> = { "º": "°", "ª": "a" };
 const substituir = (s: string): string => s.replace(/[ºª]/g, (c) => SUBSTITUTOS[c]!);
 
-function measurer(ctx: CanvasRenderingContext2D, size: number, bold: boolean): Measure {
-  return (s) => larguraMista(ctx, s, size, bold);
+function measurer(ctx: CanvasRenderingContext2D, size: number, bold: boolean, px?: number): Measure {
+  return (s) => larguraMista(ctx, s, size, bold, px);
 }
 
 /**
@@ -5918,29 +5917,40 @@ const CONTORNO: readonly (readonly [number, number])[] = [[-0.5, 0], [0.5, 0], [
 
 function text(
   ctx: CanvasRenderingContext2D, s: string, x: number, y: number,
-  o: { size?: number; color?: string; align?: CanvasTextAlign; bold?: boolean; shadow?: boolean; maxW?: number; contorno?: boolean },
+  o: { size?: number; color?: string; align?: CanvasTextAlign; bold?: boolean; shadow?: boolean; maxW?: number; contorno?: boolean; px?: number },
 ): void {
   if (!s) return;
   const size = o.size ?? 8;
-  const bold = o.bold ?? snapSize(size) > 11; // títulos e subtítulos em 700; o texto corrido em 400, salvo pedido
-  const str = substituir(o.maxW !== undefined ? ellipsize((t) => larguraMista(ctx, t, size, bold), s, o.maxW) : s);
-  const total = larguraMista(ctx, str, size, bold);
-  const px = snapPos(x), py = snapPos(y);
-  const x0 = o.align === "center" ? px - total / 2 : o.align === "right" || o.align === "end" ? px - total : px;
+  const px = nunito ? o.px : undefined; // tamanho exato em unidades (só na Nunito)
+  const bold = o.bold ?? (nunito ? true : snapSize(size) > 11); // títulos e subtítulos em 700; o texto corrido em 400, salvo pedido
+  const str = substituir(o.maxW !== undefined ? ellipsize((t) => larguraMista(ctx, t, size, bold, px), s, o.maxW) : s);
+  const total = larguraMista(ctx, str, size, bold, px);
+  const sx = snapPos(x), sy = snapPos(y);
+  const x0 = o.align === "center" ? sx - total / 2 : o.align === "right" || o.align === "end" ? sx - total : sx;
   // Linha de base num pixel interno inteiro: o topo pedido mais um pixel de respiro e as maiúsculas da fonte.
-  const base = py + baseDoTexto(snapSize(size) * UNIT) / UNIT;
+  const base = nunito ? snapPos(sy + (px ?? snapSize(size) * 0.9) * 0.8) : sy + baseDoTexto(snapSize(size) * UNIT) / UNIT;
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
-  const passe = (dx: number, cor: string, dy = dx) => {
+  const fonte = fontFor(size, bold, px), pixel = (px ?? snapSize(size) * (nunito ? 0.9 : 1)) / 11;
+  const passe = (dx: number, cor: string, dy = dx, traco = false) => {
     ctx.fillStyle = cor;
+    ctx.strokeStyle = cor;
     let cx = x0 + dx;
-    const fonte = fontFor(size, bold), pixel = snapSize(size) / 11;
     ctx.font = fonte;
     for (const ch of str) {
-      ctx.fillText(ch, cx, base + dy);
+      if (traco) ctx.strokeText(ch, cx, base + dy); else ctx.fillText(ch, cx, base + dy);
       cx += avanco(ctx, ch, fonte, pixel);
     }
   };
+  if (nunito) {
+    // Sombra leve, contorno escuro de ~2 px e o preenchimento (os traços de todas as letras antes dos preenchimentos).
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 1;
+    if (o.shadow !== false) { ctx.globalAlpha *= 0.35; passe(0.5, "#000000", 1); ctx.globalAlpha /= 0.35; }
+    passe(0, C.ink, 0, true);
+    passe(0, o.color ?? C.snow);
+    return;
+  }
   // Contorno escuro de 1 pixel interno em volta das letras (os textos grandes da tela de combate), no lugar da sombra.
   if (o.contorno) for (const [dx, dy] of CONTORNO) passe(dx, C.ink, dy);
   else if (o.shadow !== false) passe(0.5, C.ink);

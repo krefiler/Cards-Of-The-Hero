@@ -2,7 +2,7 @@
 // e a luz ambiente. Nada aqui desenha o herói, os inimigos nem a interface: é só o que fica atrás deles.
 import type { EncounterKind } from "../engine/types";
 
-export type TipoDeCenario = "combate" | "elite" | "chefe" | "fogueira" | "loja" | "evento";
+export type TipoDeCenario = "combate" | "elite" | "chefe" | "fogueira" | "loja" | "evento" | "tesouro";
 
 /**
  * Quantas imagens existem em public/assets/cenarios/ato<N>/ (ato<N>_combate_<n>.webp, n de 1 até a contagem; os outros tipos
@@ -10,9 +10,9 @@ export type TipoDeCenario = "combate" | "elite" | "chefe" | "fogueira" | "loja" 
  * explícita para o jogo saber, sem pedir arquivos que não existem; o teste `cenario.test.ts` confere com o disco.
  */
 export const CENARIOS_DISPONIVEIS: Readonly<Record<number, Partial<Record<TipoDeCenario, number>>>> = {
-  1: { combate: 3, elite: 1, chefe: 1, fogueira: 1, loja: 1, evento: 1 },
-  2: { combate: 3, elite: 1, chefe: 1, fogueira: 1, loja: 1, evento: 1 },
-  3: { combate: 3, elite: 1, chefe: 1, fogueira: 1, loja: 1, evento: 1 },
+  1: { combate: 3, elite: 1, chefe: 1, fogueira: 1, loja: 1, evento: 1, tesouro: 1 },
+  2: { combate: 3, elite: 1, chefe: 1, fogueira: 1, loja: 1, evento: 1, tesouro: 1 },
+  3: { combate: 3, elite: 1, chefe: 1, fogueira: 1, loja: 1, evento: 1, tesouro: 1 },
 };
 
 /** Se não há imagem do tipo pedido, tenta estes, em ordem (chefe → elite → combate). */
@@ -23,6 +23,7 @@ const ALTERNATIVAS: Record<TipoDeCenario, readonly TipoDeCenario[]> = {
   fogueira: ["combate"],
   loja: ["combate"],
   evento: ["combate"],
+  tesouro: ["evento", "combate"],
 };
 
 export const caminhoDoCenario = (ato: number, tipo: TipoDeCenario, n: number): string =>
