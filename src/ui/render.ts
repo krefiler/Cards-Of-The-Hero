@@ -595,6 +595,46 @@ export class Renderer {
     }
   }
 
+  /** Uma carta fora do combate: sob o mouse, sobe um pouco, ganha um leve zoom (1,1x) e o brilho dourado na borda, sem cobrir as vizinhas. */
+  private cartaComHover(def: CardDef, r: Rect, hover: boolean, o: { dim?: boolean; selected?: boolean; escala?: number } = {}): void {
+    const base = o.escala ?? r.w / CARD_COMBATE_W;
+    if (!hover) { this.card(def, r.x, r.y, { dim: o.dim ?? false, selected: o.selected ?? false, escala: base }); return; }
+    const z = base * 1.1;
+    this.card(def, r.x - (r.w * 0.05), r.y - r.h * 0.05 - 2, { dim: false, selected: true, escala: z });
+  }
+
+  /**
+   * As caixinhas das palavras-chave ao lado da carta erguida, fora do combate: pequenas (a fonte do texto da carta, ~180 px de largura), do lado da
+   * fileira que tiver espaço, sem cobrir as outras cartas nem os títulos; sem espaço dos lados, numa faixa livre (`yFaixa` é o fim dela).
+   */
+  private caixinhasFora(rect: Rect, fila: Rect[], termos: ReturnType<typeof termosDaCarta>, yFaixa: number): void {
+    const { ctx } = this;
+    if (termos.length === 0) return;
+    const BOX_W = 90, px = 5.5, passo = 6.5;
+    const medir = measurer(ctx, 8, false, px);
+    const caixas = termos.map((t) => { const l = wrapLines(medir, t.desc, BOX_W - 12, 99); return { t, l, h: 15 + l.length * passo }; });
+    const esq = Math.min(...fila.map((r) => r.x)), dir = Math.max(...fila.map((r) => r.x + r.w));
+    const desenhar = (x: number, y: number, c: (typeof caixas)[number]) => {
+      this.painelPequeno({ x, y, w: BOX_W, h: c.h }, "");
+      text(ctx, c.t.nome, x + 6, y + 4, { size: 8, px: 7, bold: true, color: C.gold });
+      c.l.forEach((l, i) => text(ctx, l, x + 6, y + 13 + i * passo, { size: 8, px, color: C.snow }));
+    };
+    const direita = W - dir - 4 >= BOX_W, esquerda = esq - 4 >= BOX_W;
+    if (direita || esquerda) {
+      // Do lado da fileira que tem espaço (o do meio da tela, se os dois têm), alinhadas ao topo da carta.
+      const lado = direita && (!esquerda || rect.x + rect.w / 2 < W / 2) ? "d" : "e";
+      const x = lado === "d" ? dir + 4 : esq - 4 - BOX_W;
+      let y = Math.max(4, rect.y);
+      for (const c of caixas) { if (y + c.h > H - 2) break; desenhar(x, y, c); y += c.h + 2; }
+      return;
+    }
+    // Sem espaço dos lados: uma faixa de caixinhas lado a lado, na faixa livre.
+    const total = caixas.length * BOX_W + (caixas.length - 1) * 3;
+    let x = Math.max(4, Math.min(W - 4 - total, rect.x + rect.w / 2 - total / 2));
+    const hmax = Math.max(...caixas.map((c) => c.h));
+    for (const c of caixas) { desenhar(x, yFaixa - hmax, c); x += BOX_W + 3; }
+  }
+
   /** As caixinhas pequenas das palavras-chave ao lado da carta erguida da mão: à direita dela (ou à esquerda se não houver espaço), sem subir sobre os inimigos. */
   private caixinhasDaMao(rect: Rect, termos: ReturnType<typeof termosDaCarta>): void {
     const { ctx } = this;
@@ -622,33 +662,13 @@ export class Renderer {
    */
   private previaDaCarta(): void {
     const { app, ctx } = this;
-    if (app.screen === "shop" && !app.removing && app.mode === null) { this.previaDaLoja(); return; }
+    if (app.screen === "shop" && !app.removing && app.mode === null && app.hoverShop?.kind !== "card") { this.previaDaLoja(); return; }
     const sel = app.cartaSobOMouse();
     if (!sel) return;
     const emCombate = app.screen === "combat";
     const termos = termosDaCarta(sel.def, sel.texto);
     if (emCombate) { this.caixinhasDaMao(sel.rect, termos); return; } // na mão: só a carta erguida (como antes) e as caixinhas pequenas ao lado
-    const ESC = 2, pw = CARD_COMBATE_W * ESC, ph = CARD_COMBATE_H * ESC, BOX_W = 100, GAP = 4;
-    const grupoW = pw + (termos.length > 0 ? GAP + BOX_W : 0);
-    const cx = sel.rect.x + sel.rect.w / 2;
-    const x0 = cx < W / 2 ? W - 6 - grupoW : 6, y0 = Math.round((H - ph) / 2);
-    // Um véu leve atrás, para a prévia se separar da tela.
-    ctx.save();
-    ctx.fillStyle = "rgba(10,12,28,0.35)";
-    ctx.fillRect(x0 - 4, y0 - 4, grupoW + 8, ph + 8);
-    ctx.restore();
-    this.card(sel.def, x0, y0, { dim: false, selected: false, escala: ESC });
-    let y = y0;
-    const medir = measurer(ctx, 8, false, 8);
-    for (const t of termos) {
-      const linhas = wrapLines(medir, t.desc, BOX_W - 14);
-      const h = 22 + linhas.length * 9;
-      const x = x0 + pw + GAP;
-      this.painelPequeno({ x, y, w: BOX_W, h }, "");
-      text(ctx, t.nome, x + 7, y + 6, { size: 8, px: 9, bold: true, color: C.gold });
-      linhas.forEach((l, i) => text(ctx, l, x + 7, y + 17 + i * 9, { size: 8, px: 8, color: C.snow }));
-      y += h + 3;
-    }
+    this.caixinhasFora(sel.rect, sel.fila, termos, app.screen === "shop" ? 79 : H - 4);
   }
 
   private quadroBase(): void {
@@ -5284,10 +5304,10 @@ export class Renderer {
       const card = run.deck[index];
       if (!card) break;
       const r = gridRect(slot);
-      this.card(app.content.cards[card.id]!, r.x, r.y, { dim: false, selected: app.hoverCard === index });
+      this.cartaComHover(app.content.cards[card.id]!, r, app.hoverCard === index);
     }
     this.scrollHint(run.deck.length);
-    this.infoAt(248, W / 2);
+    if (app.hoverCard < 0) this.infoAt(248, W / 2);
   }
 
   /** Herança: escolher 1 entre algumas cartas no início da run. */
@@ -5304,11 +5324,8 @@ export class Renderer {
     this.heroiGrande(app.run.character, 83, 226, 120, false, true);
     cards.forEach((id, i) => {
       const r = rewardCardRect(i, cards.length, "heranca");
-      const hover = app.hoverCard === i;
-      const y = hover ? r.y - 4 : r.y;
-      this.card(app.content.cards[id]!, r.x, y, { dim: false, selected: hover, escala: HERANCA_SCALE });
+      this.cartaComHover(app.content.cards[id]!, r, app.hoverCard === i, { escala: HERANCA_SCALE });
     });
-    if (app.hoverCard >= 0) this.infoAt(236, W / 2, W - 12, 1);
   }
 
   /** "◆ Escolha 1 carta ◆" com filetes dourados dos lados (a tela de recompensa, de herança e de evento). */
@@ -5388,14 +5405,12 @@ export class Renderer {
     }
     reward.cards.forEach((id, i) => {
       const r = rewardCardRect(i, reward.cards.length);
-      const hover = app.hoverCard === i;
-      const y = hover ? r.y - 4 : r.y;
-      this.card(app.content.cards[id]!, r.x, y, { dim: false, selected: hover, escala: REWARD_SCALE });
+      this.cartaComHover(app.content.cards[id]!, r, app.hoverCard === i, { escala: REWARD_SCALE });
     });
     this.botaoLargo(REWARD_SKIP, "Pular", app.hoverButton === "skip" ? "hover" : "normal");
     this.botaoLargo(REWARD_CONTINUE, "Continuar", app.hoverButton === "continue" ? "hover" : "normal");
     this.potionUi("reward");
-    if (app.hoverCard >= 0 || app.hoverButton === "relic" || app.hoverButton === "potion") this.infoAt(250, W / 2, W - 12, 1);
+    if (app.hoverCard < 0 && (app.hoverButton === "relic" || app.hoverButton === "potion")) this.infoAt(250, W / 2, W - 12, 1);
   }
 
   /** O cenário da luta que acabou de terminar (a recompensa o mostra escurecido). */
@@ -5656,11 +5671,11 @@ export class Renderer {
         const r = gridRect(slot);
         const blocked = !upgradedId(app.content, def.id);
         const hover = app.hoverCard === index;
-        this.card(def, r.x, r.y, { dim: blocked, selected: hover && !blocked });
+        if (blocked) this.card(def, r.x, r.y, { dim: true, selected: false }); else this.cartaComHover(def, r, hover);
       }
       this.scrollHint(run.deck.length);
     }
-    if (app.upgradeAlvo === null && app.upgrading) this.infoAt(248, W / 2);
+    if (app.upgradeAlvo === null && app.upgrading && app.hoverCard < 0) this.infoAt(248, W / 2);
     this.previaDeMelhoria();
   }
 
@@ -5711,8 +5726,8 @@ export class Renderer {
     shop.cards.forEach((item, i) => {
       const r = shopCardRect(i);
       const hover = app.hoverShop?.kind === "card" && app.hoverShop.index === i;
-      const y = hover && !item.sold ? r.y - 3 : r.y;
-      this.card(content.cards[item.id]!, r.x, y, { dim: item.sold, selected: hover && !item.sold, escala: LOJA_CARTA_SCALE });
+      if (item.sold) this.card(content.cards[item.id]!, r.x, r.y, { dim: true, selected: false, escala: LOJA_CARTA_SCALE });
+      else this.cartaComHover(content.cards[item.id]!, r, hover, { escala: LOJA_CARTA_SCALE });
       this.etiquetaDePreco(r.x + r.w / 2, r.y + r.h + 1.5, item.sold ? "VENDIDO" : `${item.price}`, cor(item.price, item.sold), 37.5);
     });
 
@@ -5788,7 +5803,7 @@ export class Renderer {
       if (!card) break;
       const r = gridRect(slot);
       const ok = pickable(card.id);
-      this.card(app.content.cards[card.id]!, r.x, r.y, { dim: !ok, selected: ok && app.hoverCard === index });
+      if (ok) this.cartaComHover(app.content.cards[card.id]!, r, app.hoverCard === index); else this.card(app.content.cards[card.id]!, r.x, r.y, { dim: true, selected: false });
     }
     this.scrollHint(app.run.deck.length);
   }
@@ -5851,8 +5866,7 @@ export class Renderer {
       this.painelPequeno({ x: 190, y: 114, w: 100, h: 14 }, "Escolha 1 carta");
       prompt.cards.forEach((id, i) => {
         const r = rewardCardRect(i, prompt.cards.length, "evento");
-        const hover = app.hoverCard === i;
-        this.card(content.cards[id]!, r.x, hover ? r.y - 4 : r.y, { dim: false, selected: hover, escala: 1.1 });
+        this.cartaComHover(content.cards[id]!, r, app.hoverCard === i, { escala: 1.1 });
       });
     } else if (prompt) {
       const left = prompt.type === "removeCard" && prompt.left > 1 ? ` (${prompt.left} cartas)` : "";
@@ -5862,7 +5876,6 @@ export class Renderer {
       ev.log.forEach((l, i) => text(ctx, l, W / 2, 152 + i * 13, { align: "center", color: C.snow, maxW: 270 }));
       this.botaoLargo(EVENT_CONTINUE, "Continuar", app.hoverButton === "skip" ? "hover" : "normal");
     }
-    if (app.upgradeAlvo === null && app.hoverCard >= 0) this.infoAt(262, W / 2);
     if (prompt?.type === "upgradeCard") this.previaDeMelhoria();
   }
 

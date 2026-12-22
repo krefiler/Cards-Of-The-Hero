@@ -1,6 +1,6 @@
 // Marca e Mira (Elfa). Só a Elfa usa a Mira (`state.mira`); a Marca é um status de inimigo que outros efeitos também podem aplicar.
 // - Marca (inimigo, máximo 10): dura até ser detonada ou até o fim do combate. Cada carta de ataque que atinge o alvo marcado
-//   causa +1 de dano por Marca, uma vez por carta (no primeiro golpe). Ataques "aleatórios" da Elfa vão para quem tem mais Marca.
+//   causa +2 de dano por Marca, uma vez por carta (no primeiro golpe). Ataques "aleatórios" da Elfa vão para quem tem mais Marca.
 // - Mira (herói, máximo 10, dura o combate): no fim do turno, +1 por carta com Reter na mão. O próximo ataque gasta toda a Mira e
 //   causa +3 de dano por Mira no primeiro golpe.
 // Os ganchos devolvem ações para a fila, como os dos status.

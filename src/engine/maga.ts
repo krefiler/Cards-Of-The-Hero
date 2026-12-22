@@ -1,6 +1,6 @@
 // Ressonância, Congelado e os talentos da Maga (a árvore de Piromante, Criomante e Tempestade).
 // - Ressonância (herói, máximo 10, zera no fim do combate): cada reação elemental dá 2. Cartas "Ressonância X:" gastam X para o efeito extra.
-// - Congelado (inimigo): Gelado de 6 ou mais (10 em chefes) num alvo sem outro elemento zera o Gelado e o inimigo perde a próxima ação.
+// - Congelado (inimigo): Gelado de 5 ou mais (9 em chefes) num alvo sem outro elemento zera o Gelado e o inimigo perde a próxima ação.
 // - Reações proporcionais: base + a soma dos contadores consumidos (veja `reactions.json`).
 // Os ganchos devolvem ações para a fila, como os dos status.
 import type { Ctx } from "./context";

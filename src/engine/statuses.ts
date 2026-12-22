@@ -1,6 +1,10 @@
 import type { CardDef, CardInstance, Content, CombatState, EntityRef, GameAction, Statuses } from "./types";
 import { talento, umaVezPorCombate } from "./talentos";
-import { brasaNaoCai, calorIntenso, congelarSeChegou } from "./maga";
+import { brasaNaoCai, calorIntenso, congelarSeChegou, CONGELA_COMUM, CONGELA_CHEFE, RESSONANCIA_MAXIMA, RESSONANCIA_POR_REACAO } from "./maga";
+import { LIMITE_DE_INSTABILIDADE, LIMITE_COM_PEDRA, DANO_DA_DETONACAO, DANO_EXTRA_DA_PEDRA } from "./alquimia";
+import { MARCA_MAXIMA, MIRA_MAXIMA, DANO_POR_MIRA } from "./elfa";
+import { FURIA_MAXIMA, ABSORVIDO_POR_FURIA } from "./guerreiro";
+import { SOMBRA_MAXIMA, BONUS_DA_SOMBRA } from "./assassino";
 
 export interface HookBase {
   state: CombatState;
@@ -186,7 +190,7 @@ registerStatus({
 
 registerStatus({
   id: "chill", name: "Gelado", debuff: true, element: true, decaysAtTurnEnd: true,
-  description: "Os ataques causam essa quantidade a menos de dano; o contador cai 1 por turno. Com 6 ou mais (10 em chefes) e sem outro elemento, o inimigo fica Congelado.",
+  description: `Os ataques causam essa quantidade a menos de dano; o contador cai 1 por turno. Com ${CONGELA_COMUM} ou mais (${CONGELA_CHEFE} em chefes) e sem outro elemento, o inimigo fica Congelado.`,
   damageDealtAdd: (n) => -n,
   onApplied: (h) => {
     const reacao = elementReaction(h, "chill");
@@ -201,7 +205,7 @@ registerStatus({
 
 registerStatus({
   id: "resonance", name: "Ressonância", debuff: false,
-  description: "Dura até o fim do combate. Cada reação elemental dá 2 (máximo 10). Cartas com \"Ressonância X:\" gastam X para o efeito extra.",
+  description: `Dura até o fim do combate. Cada reação elemental dá ${RESSONANCIA_POR_REACAO} (máximo ${RESSONANCIA_MAXIMA}). Cartas com "Ressonância X:" gastam X para o efeito extra.`,
 });
 
 registerStatus({
@@ -253,7 +257,7 @@ function retainedInHand(h: HookBase): number {
 
 registerStatus({
   id: "mark", name: "Marca", debuff: true,
-  description: "Dura até ser detonada. Cada carta de ataque que atinge o alvo causa 2 de dano a mais por Marca (uma vez por carta). Máximo 10.",
+  description: `Dura até ser detonada. Cada carta de ataque que atinge o alvo causa 2 de dano a mais por Marca (uma vez por carta). Máximo ${MARCA_MAXIMA}.`,
   damageTakenBonus: (n) => 2 * n,
   damageTakenConsume: () => 0,
   damageTakenPerCard: true,
@@ -261,7 +265,7 @@ registerStatus({
 
 registerStatus({
   id: "mira", name: "Mira", debuff: false,
-  description: "No fim do turno, cada carta com Reter na mão dá 1 de Mira. O próximo ataque gasta toda a Mira e causa 5 de dano a mais por Mira. Máximo 10.",
+  description: `No fim do turno, cada carta com Reter na mão dá 1 de Mira. O próximo ataque gasta toda a Mira e causa ${DANO_POR_MIRA} de dano a mais por Mira. Máximo ${MIRA_MAXIMA}.`,
 });
 
 registerStatus({
@@ -391,7 +395,7 @@ registerStatus({
 // A Instabilidade não é um status (é o `instabilidade` do combate); este registro só dá o nome e o texto da dica.
 registerStatus({
   id: "instability", name: "Instabilidade", debuff: false,
-  description: "Cartas com Poção somam 1. Ao chegar a 5, você Detona: 10 de dano a todos os inimigos, e volta a 0.",
+  description: `Cartas com Poção somam 1. Ao chegar a ${LIMITE_DE_INSTABILIDADE}, você Detona: ${DANO_DA_DETONACAO} de dano a todos os inimigos, e volta a 0.`,
 });
 
 registerStatus({
@@ -415,7 +419,7 @@ registerStatus({
 
 registerStatus({
   id: "philosopherStone", name: "Pedra Filosofal", debuff: false,
-  description: "Você Detona com 4 de Instabilidade, e a Detonação causa 5 de dano a mais.",
+  description: `Você Detona com ${LIMITE_COM_PEDRA} de Instabilidade, e a Detonação causa ${DANO_EXTRA_DA_PEDRA} de dano a mais.`,
 });
 
 registerStatus({
@@ -561,7 +565,7 @@ registerStatus({
 
 registerStatus({
   id: "umbra", name: "Sombra", debuff: false,
-  description: "Máximo 3. O próximo ataque consome 1 Sombra e causa +50% de dano; efeitos de Emboscada valem. Não some no fim do turno.",
+  description: `Máximo ${SOMBRA_MAXIMA}. O próximo ataque consome 1 Sombra e causa +${BONUS_DA_SOMBRA}% de dano; efeitos de Emboscada valem. Não some no fim do turno.`,
 });
 
 registerStatus({
@@ -607,7 +611,7 @@ registerStatus({
 
 registerStatus({
   id: "furia", name: "Fúria", debuff: false,
-  description: "Sobe quando o bloqueio e a Armadura absorvem dano de ataque (1 a cada 3). Máximo 10; dura o combate. Cartas com Fúria X: gastam X para um efeito extra.",
+  description: `Sobe quando o bloqueio e a Armadura absorvem dano de ataque (1 a cada ${ABSORVIDO_POR_FURIA}). Máximo ${FURIA_MAXIMA}; dura o combate. Cartas com Fúria X: gastam X para um efeito extra.`,
 });
 
 registerStatus({

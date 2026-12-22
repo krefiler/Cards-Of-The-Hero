@@ -382,42 +382,45 @@ export class App {
   }
 
   /** A carta sob o mouse (ou sob o dedo parado) e onde ela está na tela: a prévia ampliada sai daqui. */
-  cartaSobOMouse(): { def: CardDef; rect: Rect; texto: string } | null {
-    const noBaralho = (i: number): { def: CardDef; rect: Rect; texto: string } | null => {
+  cartaSobOMouse(): { def: CardDef; rect: Rect; texto: string; fila: Rect[] } | null {
+    type Sel = { def: CardDef; rect: Rect; texto: string; fila: Rect[] };
+    const grade = (): Rect[] => Array.from({ length: Math.min(GRID.cols * GRID.rows, this.run.deck.length - this.scroll * GRID.cols) }, (_, k) => gridRect(k));
+    const noBaralho = (i: number): Sel | null => {
       const card = this.run.deck[i];
       const def = card ? this.content.cards[card.id] : undefined;
       if (!def) return null;
-      const r = gridRect(i - this.scroll * GRID.cols);
-      return { def, rect: r, texto: this.textoMarcadoDaCarta(def) };
+      return { def, rect: gridRect(i - this.scroll * GRID.cols), texto: this.textoMarcadoDaCarta(def), fila: grade() };
     };
-    const com = (id: string | undefined, rect: Rect) => {
+    const com = (id: string | undefined, rect: Rect, fila: Rect[]): Sel | null => {
       const def = id ? this.content.cards[id] : undefined;
-      return def ? { def, rect, texto: this.textoMarcadoDaCarta(def) } : null;
+      return def ? { def, rect, texto: this.textoMarcadoDaCarta(def), fila } : null;
     };
+    const rects = (n: number, tela?: "heranca" | "evento") => Array.from({ length: n }, (_, k) => rewardCardRect(k, n, tela));
     if (this.mode !== null) return null;
     if (this.screen === "combat") {
       const g = this.game;
       if (!g || g.busy || g.hoverCard < 0) return null;
       const card = g.view.hand[g.hoverCard];
-      return card ? com(card.id, handRects(g.view.hand.length)[g.hoverCard]!) : null;
+      const fila = handRects(g.view.hand.length);
+      return card ? com(card.id, fila[g.hoverCard]!, fila) : null;
     }
     const i = this.hoverCard;
     switch (this.screen) {
       case "reward":
         if (this.viewingDeck) return noBaralho(i);
-        return i >= 0 ? com(this.run.reward!.cards[i], rewardCardRect(i, this.run.reward!.cards.length)) : null;
+        return i >= 0 ? com(this.run.reward!.cards[i], rewardCardRect(i, this.run.reward!.cards.length), rects(this.run.reward!.cards.length)) : null;
       case "heritage":
         if (this.viewingDeck) return noBaralho(i);
-        return i >= 0 ? com(this.run.heritage![i], rewardCardRect(i, this.run.heritage!.length, "heranca")) : null;
+        return i >= 0 ? com(this.run.heritage![i], rewardCardRect(i, this.run.heritage!.length, "heranca"), rects(this.run.heritage!.length, "heranca")) : null;
       case "shop":
         if (this.removing) return noBaralho(i);
-        return this.hoverShop?.kind === "card" ? com(this.run.shop!.cards[this.hoverShop.index]?.id, shopCardRect(this.hoverShop.index)) : null;
+        return this.hoverShop?.kind === "card" ? com(this.run.shop!.cards[this.hoverShop.index]?.id, shopCardRect(this.hoverShop.index), this.run.shop!.cards.map((_, k) => shopCardRect(k))) : null;
       case "campfire":
         return this.upgrading && i >= 0 ? noBaralho(i) : null;
       case "event": {
         const prompt = this.run.event?.prompt;
         if (!prompt || i < 0) return null;
-        if (prompt.type === "pickCard") return com(prompt.cards[i], rewardCardRect(i, prompt.cards.length, "evento"));
+        if (prompt.type === "pickCard") return com(prompt.cards[i], rewardCardRect(i, prompt.cards.length, "evento"), rects(prompt.cards.length, "evento"));
         return noBaralho(i);
       }
       default: return null;
