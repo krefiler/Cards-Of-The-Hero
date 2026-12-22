@@ -38,20 +38,20 @@ describe("painéis que crescem com o conteúdo", () => {
     expect(EVENT_PAINEL.h).toBeLessThan(h2 + 3 * 11);
     expect(EVENT_COLUNA.opcoesY - EVENT_PAINEL.y).toBeGreaterThan(y2 - (270 - h2) / 2);
     restaurarLayoutDoEvento();
-    expect(EVENT_PAINEL.h).toBe(231);
+    expect(EVENT_PAINEL.h).toBe(225);
   });
 });
 
 describe("painel do tesouro sem faixa vazia", () => {
-  it("só ouro não reserva espaço de relíquia; largura entre 130 e 190 unidades", () => {
+  it("só ouro não reserva espaço de relíquia; largura entre 150 e 230 unidades", () => {
     const ouro = layoutDoTesouro({ aberto: true, linhasDaDescricao: 0, oferece: false, comRelic: false, larguraDaPlaca: 170, larguraDoTexto: 80 });
     const relic = layoutDoTesouro({ aberto: true, linhasDaDescricao: 3, oferece: false, comRelic: true, larguraDaPlaca: 170, larguraDoTexto: 150 });
     expect(ouro.painel.h).toBeLessThan(relic.painel.h - 3 * 11);
-    // topo: o pedaço da placa dentro do painel + 12 px (6 un.); embaixo 14 px (7 un.)
-    expect(ouro.ouroY).toBe(15 + 6);
-    expect(ouro.painel.y + ouro.painel.h - (ouro.botao.y + ouro.botao.h)).toBe(7);
+    // topo: o pedaço da placa dentro do painel (23) + 14 px (7 un.); embaixo: a moldura de 24 px + 18 px (21 un.)
+    expect(ouro.ouroY).toBe(23 + 7);
+    expect(ouro.painel.y + ouro.painel.h - (ouro.botao.y + ouro.botao.h)).toBe(21);
     expect(ouro.botao.y - (ouro.painel.y + ouro.ouroY + 12)).toBe(6);
-    for (const l of [ouro, relic]) { expect(l.painel.w).toBeGreaterThanOrEqual(130); expect(l.painel.w).toBeLessThanOrEqual(190); }
-    expect(layoutDoTesouro({ aberto: true, linhasDaDescricao: 0, oferece: false, comRelic: false, larguraDaPlaca: 100, larguraDoTexto: 20 }).painel.w).toBe(130);
+    for (const l of [ouro, relic]) { expect(l.painel.w).toBeGreaterThanOrEqual(150); expect(l.painel.w).toBeLessThanOrEqual(230); }
+    expect(layoutDoTesouro({ aberto: true, linhasDaDescricao: 0, oferece: false, comRelic: false, larguraDaPlaca: 100, larguraDoTexto: 20 }).painel.w).toBe(150);
   });
 });

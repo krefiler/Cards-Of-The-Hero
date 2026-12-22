@@ -745,7 +745,7 @@ export class Renderer {
     ctx.fillStyle = "rgba(10,12,28,0.82)";
     ctx.fillRect(P.x, P.y, P.w, P.h);
     ctx.restore();
-    this.painelGrande(P.x, P.y, P.w, P.h, 1);
+    this.painelFino(P.x, P.y, P.w, P.h, 1);
     let x = P.x + 8;
     if (h.kind === "card") {
       const def = app.content.cards[shop.cards[h.index]!.id]!;
@@ -2313,7 +2313,7 @@ export class Renderer {
     const corpo = wrapLines(measurer(ctx, 8, false, 8), descricao, maxW - 14);
     const alt = 30 + corpo.length * 9;
     const x = Math.max(4, Math.min(r.x, W - maxW - 4)), y = r.y + r.h + 3;
-    if (!this.painelGrande(x, y, maxW, alt, 1)) outlined(ctx, x, y, maxW, alt, C.night);
+    if (!this.painelFino(x, y, maxW, alt, 1)) outlined(ctx, x, y, maxW, alt, C.night);
     text(ctx, nome, x + 7, y + 7, { size: 8, px: 9, bold: true, color: C.gold });
     text(ctx, sub, x + 7, y + 17, { size: 8, px: 8, bold: true, color: corSub });
     corpo.forEach((l, i) => text(ctx, l, x + 7, y + 27 + i * 9, { size: 8, px: 8, color: C.snow }));
@@ -3856,7 +3856,7 @@ export class Renderer {
     if (!remocao && !up) return;
     rect(ctx, 0, 0, W, H, "rgba(10,12,28,0.85)");
     const P = UPGRADE_PAINEL;
-    if (!this.painelGrande(P.x, P.y, P.w, P.h)) outlined(ctx, P.x, P.y, P.w, P.h, C.night);
+    if (!this.painelGrande(P.x, P.y, P.w, P.h, true)) outlined(ctx, P.x, P.y, P.w, P.h, C.night);
     this.placaTitulo({ x: P.x + P.w / 2 - 80, y: P.y - 8, w: 160, h: 32 }, remocao ? "Remover carta" : "Melhorar carta", "ouro", 11);
     const esc = remocao ? 1.8 : UPGRADE_SCALE;
     const cw = CARD_COMBATE_W * esc, ch = CARD_COMBATE_H * esc, gap = 52;
@@ -5063,13 +5063,13 @@ export class Renderer {
     this.barraDoTopoDaRun();
     if (!s) return;
     const P = RESUMO_PAINEL;
-    if (!this.painelGrande(P.x, P.y, P.w, P.h)) outlined(ctx, P.x, P.y, P.w, P.h, C.night);
+    if (!this.painelGrande(P.x, P.y, P.w, P.h, true)) outlined(ctx, P.x, P.y, P.w, P.h, C.night);
     this.placaTitulo(RESUMO_TITULO, s.won ? "Vitória!" : "Derrota", s.won ? "ouro" : "vermelho");
     // O herói, parado (na derrota, escurecido).
     this.animarHeroiDeTela(s.character);
     ctx.save();
     if (!s.won) (ctx as unknown as { filter: string }).filter = "brightness(0.55) saturate(0.6)";
-    this.heroiGrande(s.character, 146, 181, 80, false, true);
+    this.heroiGrande(s.character, 148, 186, 64, false, true);
     ctx.restore();
     // As linhas de estatística (arte: linha_estatistica), com o valor à direita.
     const rows: [string, string][] = [
@@ -5799,7 +5799,7 @@ export class Renderer {
     rect(ctx, 0, 0, W, H, "rgba(10,12,28,0.78)");
     this.barraDoTopoDaRun();
     const P = LISTA_PAINEL;
-    if (!this.painelGrande(P.x, P.y, P.w, P.h)) outlined(ctx, P.x, P.y, P.w, P.h, C.night);
+    if (!this.painelGrande(P.x, P.y, P.w, P.h, true)) outlined(ctx, P.x, P.y, P.w, P.h, C.night);
     this.placaTitulo({ x: P.x + P.w / 2 - 105, y: 18, w: 210, h: 36 }, titulo, "ouro", 11);
     const rolagem = barraDeRolagem(LISTA_VISAO, Math.ceil(app.run.deck.length / GRID.cols) * GRID.dy, app.scroll * GRID.dy);
     if (rolagem) {
@@ -5868,7 +5868,7 @@ export class Renderer {
   /** Um painel de 9 fatias com um título pequeno (ou, sem a arte, uma caixa lisa). */
   private painelPequeno(r: Rect, titulo: string, faixa = false): void {
     const { ctx } = this;
-    if (!this.painelGrande(r.x, r.y, r.w, r.h, 1)) outlined(ctx, r.x, r.y, r.w, r.h, C.night);
+    if (!this.painelFino(r.x, r.y, r.w, r.h, 1)) outlined(ctx, r.x, r.y, r.w, r.h, C.night);
     text(ctx, titulo, r.x + r.w / 2, r.y + r.h / 2 - (faixa ? 5 : 4.5), { size: 8, px: faixa ? 11 : undefined, bold: true, align: "center", color: faixa ? "#ffe7a8" : C.snow, maxW: r.w - 10 });
   }
 
@@ -5933,10 +5933,10 @@ export class Renderer {
     rect(ctx, 0, 0, W, H, "rgba(10,12,28,0.45)"); // o cenário da luta, escurecido
     this.barraDoTopoDaRun();
     const P = REWARD_PAINEL;
-    if (!this.painelGrande(P.x, P.y, P.w, P.h)) outlined(ctx, P.x, P.y, P.w, P.h, C.night);
+    if (!this.painelGrande(P.x, P.y, P.w, P.h, true)) outlined(ctx, P.x, P.y, P.w, P.h, C.night);
     this.placaTitulo(REWARD_TITULO, boss ? "Chefe derrotado!" : "Vitória!", "ouro");
-    this.cabecalhoDeEscolha(299, 69, 1);
-    rect(ctx, 177, 76, 1, 125, C.gold); // a divisória entre as recompensas e as cartas
+    this.cabecalhoDeEscolha(299, 72, 1);
+    rect(ctx, 177, 79, 1, 125, C.gold); // a divisória entre as recompensas e as cartas
     // Os itens à esquerda: ouro (já entra na bolsa), poção e relíquia (clique para pegar).
     const linha = (i: number, icone: string, label: string, estado: "normal" | "hover" | "off", desenhar?: (r: Rect) => void) => {
       const r = rewardItemRect(i);
@@ -6058,11 +6058,65 @@ export class Renderer {
   }
 
   /**
+   * A moldura grossa dos painéis, em peças que repetem (todas 1:1, em pixels inteiros da tela, sem esticar nem suavizar, com a versão _hd):
+   * o fundo (painel_fundo, recortado a 12 px da borda externa), as bordas (topo repetido em cima e espelhado embaixo; lado repetido à
+   * esquerda e espelhado à direita; o último trecho é cortado por baixo do canto), os 4 cantos (painel_borda_canto_se espelhado) e, com
+   * `placa`, o ornamento do meio da borda de cima (painel_borda_topo_centro), onde a placa de título se apoia.
+   * Sem a arte nova carregada, cai na moldura fina.
+   */
+  private painelGrande(x: number, y: number, w: number, h: number, placa = false): boolean {
+    const base = "/assets/hud/telas/paineis/";
+    const canto = this.hdDe(`${base}painel_borda_canto_se.png`), topo = this.hdDe(`${base}painel_borda_topo.png`), lado = this.hdDe(`${base}painel_borda_lado.png`);
+    const centro = this.hdDe(`${base}painel_borda_topo_centro.png`), fundo = this.hdDe(`${base}painel_fundo.png`);
+    if (!canto || !topo || !lado || !centro || !fundo || canto.img.naturalWidth === 0) return this.painelFino(x, y, w, h, 1);
+    const { ctx } = this;
+    const S = this.scale * UNIT; // pixels da tela por unidade
+    const k = Math.max(1, Math.round(this.scale / canto.f)); // pixels da tela por pixel da imagem (1 pixel da arte = 1 pixel interno)
+    const X0 = Math.round(x * S), Y0 = Math.round(y * S), X1 = Math.round((x + w) * S), Y1 = Math.round((y + h) * S);
+    const A = (n: number) => n * k * canto.f; // `n` pixels da arte em pixels da tela
+    const u = (v: number) => v / S;
+    const suave = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = false;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(u(X0), u(Y0), u(X1 - X0), u(Y1 - Y0));
+    ctx.clip();
+    const peca = (d: { img: HTMLImageElement; f: number }, dx: number, dy: number, fx = false, fy = false) => {
+      const dw = d.img.naturalWidth * k, dh = d.img.naturalHeight * k;
+      ctx.save();
+      ctx.translate(u(dx + (fx ? dw : 0)), u(dy + (fy ? dh : 0)));
+      ctx.scale(fx ? -1 : 1, fy ? -1 : 1);
+      ctx.drawImage(d.img, 0, 0, u(dw), u(dh));
+      ctx.restore();
+    };
+    // o fundo, recortado a 12 px da borda externa
+    const m = A(12), fw = fundo.img.naturalWidth * k, fh = fundo.img.naturalHeight * k;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(u(X0 + m), u(Y0 + m), u(X1 - X0 - 2 * m), u(Y1 - Y0 - 2 * m));
+    ctx.clip();
+    for (let yy = Y0 + m; yy < Y1 - m; yy += fh) for (let xx = X0 + m; xx < X1 - m; xx += fw) peca(fundo, xx, yy);
+    ctx.restore();
+    // as bordas (por baixo dos cantos)
+    const tw = topo.img.naturalWidth * k, th = topo.img.naturalHeight * k, lw = lado.img.naturalWidth * k, lh = lado.img.naturalHeight * k;
+    for (let xx = X0; xx < X1; xx += tw) { peca(topo, xx, Y0); peca(topo, xx, Y1 - th, false, true); }
+    for (let yy = Y0; yy < Y1; yy += lh) { peca(lado, X0, yy); peca(lado, X1 - lw, yy, true, false); }
+    if (placa) peca(centro, Math.round((X0 + X1 - centro.img.naturalWidth * k) / 2), Y0);
+    // os cantos
+    const cw = canto.img.naturalWidth * k, ch = canto.img.naturalHeight * k;
+    peca(canto, X0, Y0); peca(canto, X1 - cw, Y0, true, false);
+    peca(canto, X0, Y1 - ch, false, true); peca(canto, X1 - cw, Y1 - ch, true, true);
+    ctx.restore();
+    ctx.imageSmoothingEnabled = suave;
+    return true;
+  }
+
+  /**
    * Painel de moldura repetida (arte 96x96, borda de 16 px): os 4 cantos ficam 1:1, as laterais REPETEM um trecho do meio da borda (em vez
    * de esticar) e o miolo é preenchido com a cor do fundo. Usa a versão _hd, com cada pixel da arte numa escala inteira de pixels da tela
    * (k = round(esc * escala / f)) e tudo alinhado ao pixel, sem suavização. `esc`: quantos pixels internos vale 1 pixel da arte (2,5 ou 1).
    */
-  private painelGrande(x: number, y: number, w: number, h: number, esc = 2.5): boolean {
+  private painelFino(x: number, y: number, w: number, h: number, esc = 2.5): boolean {
     const d = this.hdDe("/assets/hud/telas/paineis/painel_grande.png");
     if (!d || d.img.naturalWidth === 0) return false;
     const img = d.img, { ctx } = this;
@@ -6680,10 +6734,10 @@ export class Renderer {
     // Um painel centralizado com as cartas do herói e a faixa de título; o preço fica embaixo de cada carta.
     const faixa = (r: Rect, titulo: string, w: number) => {
       const fx = r.x + r.w / 2 - w / 2;
-      if (!this.painelGrande(r.x, r.y, r.w, r.h)) outlined(ctx, r.x, r.y, r.w, r.h, C.night);
-      this.painelPequeno({ x: fx, y: r.y - 7, w, h: 14 }, titulo, true);
+      if (!this.painelGrande(r.x, r.y, r.w, r.h, true)) outlined(ctx, r.x, r.y, r.w, r.h, C.night);
+      this.painelPequeno({ x: fx, y: r.y - 2, w, h: 16 }, titulo, true); // centrada na borda de cima (a moldura tem 12 unidades)
     };
-    faixa(LOJA_CARTAS, `Cartas ${artigoDoHeroi(nomeDoHeroi)} ${nomeDoHeroi}`, 185);
+    faixa(LOJA_CARTAS, `Cartas ${artigoDoHeroi(nomeDoHeroi)} ${nomeDoHeroi}`, 150);
     shop.cards.forEach((item, i) => {
       const r = shopCardRect(i);
       const hover = app.hoverShop?.kind === "card" && app.hoverShop.index === i;
@@ -6783,7 +6837,7 @@ export class Renderer {
     const prompt = ev.prompt;
     if (prompt) restaurarLayoutDoEvento();
     else aplicarLayoutDoEvento(ev.chosen === null
-      ? { linhasDoTexto: wrapLines(measurer(ctx, 8, false), def.text, 264).length, opcoes: def.options.length, desfecho: false }
+      ? { linhasDoTexto: wrapLines(measurer(ctx, 8, false), def.text, 250).length, opcoes: def.options.length, desfecho: false }
       : { linhasDoTexto: ev.log.length, opcoes: 0, desfecho: true });
     const P = EVENT_PAINEL;
     if (!this.painelGrande(P.x, P.y, P.w, P.h)) outlined(ctx, P.x, P.y, P.w, P.h, C.night);
@@ -6799,7 +6853,7 @@ export class Renderer {
     this.cabecalhoDeEscolha(W / 2, EVENT_COLUNA.nomeY, 0, def.name, 14.5, "#ffe7a8");
 
     if (ev.chosen === null) {
-      this.paragraph(def.text, W / 2, EVENT_COLUNA.textoY, 264, C.snow);
+      this.paragraph(def.text, W / 2, EVENT_COLUNA.textoY, 250, C.snow);
       def.options.forEach((o, i) => {
         const r = eventOptionRect(i);
         const blocked = eventOptionBlocked(content, run, o);
@@ -6827,7 +6881,7 @@ export class Renderer {
       const upgradable = prompt.type === "upgradeCard";
       this.deckPicker(upgradable ? "Melhorar uma carta" : `Remover uma carta${left}`, (id) => !upgradable || !!upgradedId(content, id), false, upgradable);
     } else {
-      ev.log.forEach((l, i) => text(ctx, l, W / 2, EVENT_COLUNA.textoY + i * 13, { align: "center", color: C.snow, maxW: 264 }));
+      ev.log.forEach((l, i) => text(ctx, l, W / 2, EVENT_COLUNA.textoY + i * 13, { align: "center", color: C.snow, maxW: 250 }));
       this.botaoLargo(EVENT_CONTINUE, "Continuar", app.hoverButton === "skip" ? "hover" : "normal");
     }
     if (prompt?.type === "upgradeCard") this.previaDeMelhoria();
@@ -6867,7 +6921,7 @@ export class Renderer {
     const placaW = this.medirPlaca(160, "Tesouro", 15).w;
     const L = aplicarLayoutDoTesouro({ aberto: t.opened, linhasDaDescricao: linhasMax.length, oferece: app.relicOffered, comRelic: !!relicDef, larguraDaPlaca: placaW, larguraDoTexto });
     const P = TREASURE_PAINEL;
-    if (!this.painelGrande(P.x, P.y, P.w, P.h)) outlined(ctx, P.x, P.y, P.w, P.h, C.night);
+    if (!this.painelGrande(P.x, P.y, P.w, P.h, true)) outlined(ctx, P.x, P.y, P.w, P.h, C.night);
     this.placaTitulo({ x: P.x + P.w / 2 - 80, y: P.y - (34 - M.placaDentro), w: 160, h: 34 }, "Tesouro", "ouro");
     const cx = P.x + P.w / 2;
     if (!t.opened) {
