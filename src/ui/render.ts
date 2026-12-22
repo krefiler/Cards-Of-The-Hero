@@ -125,6 +125,73 @@ function camadasDoTipo(def: CardDef, img: { moldura: HTMLImageElement; sobre: HT
   return feitas;
 }
 
+/**
+ * A silhueta da carta de combate (alfa da moldura + o círculo de custo no canto, com a janela da arte e a caixa de texto preenchidas) dilatada:
+ * um contorno fino (1,5 px), o contorno de destaque (2,5 px) e o brilho suave por fora (5,5 px). Gerada uma vez por tamanho (normal e _hd) e guardada.
+ * Fica atrás da carta, então só aparece pelas bordas, cantos recortados, ornamentos e pelo círculo.
+ */
+interface ContornoCache { fino: HTMLCanvasElement; nucleo: HTMLCanvasElement; brilho: HTMLCanvasElement; margem: number }
+const MARGEM_CONTORNO = 7;
+const contornosPorMoldura = new Map<string, ContornoCache | null>();
+
+function calcularContorno(moldura: HTMLImageElement, circulo: HTMLImageElement, f: number): ContornoCache | null {
+  if (typeof document === "undefined" || moldura.naturalWidth === 0) return null;
+  const M = Math.round(MARGEM_CONTORNO * f), W2 = moldura.naturalWidth + 2 * M, H2 = moldura.naturalHeight + 2 * M;
+  const nova = () => { const c = document.createElement("canvas"); c.width = W2; c.height = H2; return c; };
+  const tmp = nova();
+  const t = tmp.getContext("2d", { willReadFrequently: true });
+  if (!t) return null;
+  t.drawImage(moldura, M, M);
+  t.drawImage(circulo, M - Math.round(4 * f), M - Math.round(4 * f), circulo.naturalWidth, circulo.naturalHeight);
+  const dados = t.getImageData(0, 0, W2, H2).data;
+  const solido = new Uint8Array(W2 * H2);
+  for (let i = 0; i < solido.length; i++) solido[i] = dados[i * 4 + 3]! >= 128 ? 1 : 0;
+  // O que a moldura deixa vazado por dentro (janela da arte, caixa de texto) também é carta: só é "fora" o que alcança a borda sem passar pela moldura.
+  const fora = new Uint8Array(W2 * H2);
+  const pilha: number[] = [];
+  const entra = (x: number, y: number) => { const i = y * W2 + x; if (!solido[i] && !fora[i]) { fora[i] = 1; pilha.push(i); } };
+  for (let x = 0; x < W2; x++) { entra(x, 0); entra(x, H2 - 1); }
+  for (let y = 0; y < H2; y++) { entra(0, y); entra(W2 - 1, y); }
+  while (pilha.length > 0) {
+    const i = pilha.pop()!, x = i % W2, y = (i / W2) | 0;
+    if (x > 0) entra(x - 1, y); if (x < W2 - 1) entra(x + 1, y); if (y > 0) entra(x, y - 1); if (y < H2 - 1) entra(x, y + 1);
+  }
+  const cheio = fora.map((v) => (v ? 0 : 1));
+  /** Dilata `raio` pixels, alternando vizinhança de 4 e de 8 (fica redondo). */
+  const dilatar = (m: Uint8Array, raio: number): Uint8Array => {
+    let atual = m;
+    for (let k = 0; k < raio; k++) {
+      const novo = atual.slice();
+      const diag = k % 2 === 1;
+      for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) {
+        const i = y * W2 + x;
+        if (atual[i]) continue;
+        if ((x > 0 && atual[i - 1]) || (x < W2 - 1 && atual[i + 1]) || (y > 0 && atual[i - W2]) || (y < H2 - 1 && atual[i + W2])
+          || (diag && ((x > 0 && y > 0 && atual[i - W2 - 1]) || (x < W2 - 1 && y > 0 && atual[i - W2 + 1]) || (x > 0 && y < H2 - 1 && atual[i + W2 - 1]) || (x < W2 - 1 && y < H2 - 1 && atual[i + W2 + 1])))) novo[i] = 1;
+      }
+      atual = novo;
+    }
+    return atual;
+  };
+  const pintar = (mascara: Uint8Array, cor: string): HTMLCanvasElement => {
+    const c = nova();
+    const cx = c.getContext("2d")!;
+    const im = cx.createImageData(W2, H2);
+    for (let i = 0; i < mascara.length; i++) if (mascara[i]) im.data[i * 4 + 3] = 255;
+    cx.putImageData(im, 0, 0);
+    cx.globalCompositeOperation = "source-in";
+    cx.fillStyle = cor;
+    cx.fillRect(0, 0, W2, H2);
+    return c;
+  };
+  return {
+    fino: pintar(dilatar(cheio, Math.max(1, Math.round(1.5 * f))), "#ffe9a0"),
+    nucleo: pintar(dilatar(cheio, Math.max(1, Math.round(2.5 * f))), "#ffd966"),
+    brilho: pintar(dilatar(cheio, Math.max(2, Math.round(5.5 * f))), "#ffd24a"),
+    margem: MARGEM_CONTORNO,
+  };
+}
+
 /** Duração da ampliação da carta sob o mouse e quanto as vizinhas se afastam (unidades). */
 const ZOOM_MS = 100;
 const ZOOM_AFASTA = 6;
@@ -381,9 +448,14 @@ const SELO = ["..#..", ".###.", "#####", ".###.", "..#.."] as const;
 const ALTURA_HEROI_TELA = 148;
 
 /** Opções de desenho de uma carta. `texto` (com marcas verdes) e `custoVerde` são a prévia de melhoria. */
+/** O contorno de destaque da carta (segue a silhueta da moldura): hover (dourado), selecionada/mirando (mais forte, com pulso) ou jogável (fino). */
+type ContornoDaCarta = "hover" | "selecionada" | "jogavel";
+
 interface OpcoesDaCarta {
   dim: boolean;
   selected: boolean;
+  /** Contorno de destaque; sem ele, `selected` vale como "hover". */
+  contorno?: ContornoDaCarta;
   index?: number;
   cost?: number;
   escala?: number;
@@ -608,7 +680,7 @@ export class Renderer {
     const base = o.escala ?? r.w / CARD_COMBATE_W;
     if (!hover) { this.card(def, r.x, r.y, { dim: o.dim ?? false, selected: o.selected ?? false, escala: base, texto: o.texto, custoVerde: o.custoVerde }); return; }
     const z = base * 1.1;
-    this.card(def, r.x - (r.w * 0.05), r.y - r.h * 0.05 - 2, { dim: false, selected: true, escala: z, texto: o.texto, custoVerde: o.custoVerde });
+    this.card(def, r.x - (r.w * 0.05), r.y - r.h * 0.05 - 2, { dim: false, selected: true, contorno: o.selected ? "selecionada" : "hover", escala: z, texto: o.texto, custoVerde: o.custoVerde });
   }
 
   /**
@@ -3273,8 +3345,10 @@ export class Renderer {
       const cost = cardCostFor(def, game.view.player);
       const discarding = game.discardPending > 0 && !game.busy;
       const playable = !game.busy && cost <= game.view.energy && !def.keywords?.includes("unplayable");
-      const o = { dim: !playable && !discarding, selected: game.selected === i || (discarding && game.hoverCard === i), index: i, cost };
+      const o: OpcoesDaCarta = { dim: !playable && !discarding, selected: game.selected === i || (discarding && game.hoverCard === i), index: i, cost };
       const t = ease(progresso[i]!);
+      // Contorno: selecionada/mirando = forte e pulsando; sob o mouse = dourado; jogável = fino; sem energia/injogável = nenhum.
+      if (this.cartaNova()) { const c: ContornoDaCarta | undefined = o.selected ? "selecionada" : t > 0 ? "hover" : playable ? "jogavel" : undefined; if (c) o.contorno = c; }
       const lado = i === foco || afasta === 0 ? 0 : Math.sign(i - foco) * afasta;
       // Carta que vai causar o efeito dela no fim do turno: treme por ~0,5 s antes de o dano entrar.
       const piscou = this.cartasPiscando.get(card.uid);
@@ -3299,13 +3373,13 @@ export class Renderer {
       this.sombraDaCarta(r, t, sil);
       if (imgs) this.card(def, r.x, r.y, { ...o, escala: r.w / CARD_COMBATE_W });
       else this.previewAntigo(def, fim, cost);
-      if (!o.selected) this.brilhoDaCarta(r, t, !o.dim, sil); // se também está selecionada, vale a seleção
+      if (!o.selected && !this.cartaNova()) this.brilhoDaCarta(r, t, !o.dim, sil); // (a carta nova tem o contorno dela, atrás)
     }
     chipsPorCima();
   }
 
   /** A carta na mão: a 80% do tamanho cheio (montada ou no desenho antigo). */
-  private cartaNaMao(def: CardDef, x: number, y: number, o: { dim: boolean; selected: boolean; index?: number; cost?: number }): void {
+  private cartaNaMao(def: CardDef, x: number, y: number, o: OpcoesDaCarta): void {
     this.card(def, x, y, { ...o, escala: 1 }); // 1 = o tamanho da carta de combate (106x155 px)
   }
 
@@ -3540,7 +3614,7 @@ export class Renderer {
     ctx.translate(Math.round(x * UNIT) / UNIT, Math.round(y * UNIT) / UNIT);
     ctx.scale(z / UNIT, z / UNIT); // daqui em diante, 1 = 1 pixel da carta
     ctx.imageSmoothingEnabled = false;
-    if (o.selected) { ctx.fillStyle = C.gold; ctx.fillRect(-2, -2, 110, 159); } // contorno dourado de 2 px atrás da carta
+    this.contornoDaCarta(moldura, circulo, o.contorno ?? (o.selected ? "hover" : undefined)); // atrás da carta: só aparece pelas bordas e cantos recortados
     // Janela da ilustração: o fundo escuro e a arte atual, cortada ao meio (92x60) ou esticada se for menor.
     ctx.fillStyle = "#101226";
     ctx.fillRect(7, 8, 92, 60);
@@ -3567,6 +3641,31 @@ export class Renderer {
       ctx.fillText(`${o.index + 1}`, 101, 146);
       ctx.fillStyle = C.mist;
       ctx.fillText(`${o.index + 1}`, 100, 145);
+    }
+    ctx.restore();
+  }
+
+  /** Desenha o contorno de destaque atrás da carta (o contexto já está em pixels da carta): fino se jogável; dourado com brilho no hover; mais forte e pulsando se selecionada. */
+  private contornoDaCarta(moldura: { img: HTMLImageElement; f: number }, circulo: { img: HTMLImageElement; f: number }, estado: ContornoDaCarta | undefined): void {
+    if (!estado) return;
+    const chave = `${moldura.img.src}|${moldura.f}`;
+    let c = contornosPorMoldura.get(chave);
+    if (c === undefined) { c = calcularContorno(moldura.img, circulo.img, moldura.f); contornosPorMoldura.set(chave, c); }
+    if (!c) return;
+    const { ctx } = this;
+    const m = c.margem, w = 106 + 2 * m, h = 155 + 2 * m;
+    const pulso = estado === "selecionada" && !this.app.opcoes.reduzirMovimento ? 0.85 + 0.15 * Math.sin(this.app.time / 220) : 1;
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    if (estado === "jogavel") {
+      ctx.globalAlpha = 0.85;
+      ctx.drawImage(c.fino, -m, -m, w, h);
+    } else {
+      ctx.globalAlpha = (estado === "selecionada" ? 0.55 : 0.3) * pulso; // o brilho suave por fora
+      ctx.drawImage(c.brilho, -m, -m, w, h);
+      if (estado === "selecionada") { ctx.globalAlpha = 0.35 * pulso; ctx.drawImage(c.brilho, -m, -m, w, h); }
+      ctx.globalAlpha = 1;
+      ctx.drawImage(c.nucleo, -m, -m, w, h);
     }
     ctx.restore();
   }
