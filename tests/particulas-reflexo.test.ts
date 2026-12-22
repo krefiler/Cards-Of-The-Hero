@@ -1,29 +1,59 @@
 import { describe, expect, it } from "vitest";
-import { RAJADA_ELEMENTAL_MS, nivelDaBrasa, particulasDeStatus } from "../src/render/particulas";
+import { RAJADA_DA_BRASA_MS, RAJADA_ELEMENTAL_MS, crescimentoDasChamas, nivelDaBrasa, particulasDeStatus, subidaDaBrasa } from "../src/render/particulas";
 import { LARGURA_DA_FAIXA, PASSADA_MS, bandaNoCorpo, passadaDoReflexo } from "../src/render/reflexo";
 
 const sem = { brasa: 0, choque: 0, gelado: 0 };
 
 describe("partículas de status", () => {
-  it("a Brasa cresce com os acúmulos: poucas, brasas e chamas, muitas com chama_2", () => {
-    expect(nivelDaBrasa(2).n).toBeLessThan(nivelDaBrasa(5).n);
-    expect(nivelDaBrasa(5).n).toBeLessThan(nivelDaBrasa(9).n);
-    const tipos = (b: number) => new Set(Array.from({ length: 60 }, (_, i) => particulasDeStatus({ ...sem, brasa: b }, 3, i * 90, 234).map((p) => p.tipo)).flat());
-    expect(tipos(2).has("chama_1")).toBe(false);
-    expect(tipos(5).has("chama_1")).toBe(true);
-    expect(tipos(5).has("chama_2")).toBe(false);
-    expect(tipos(9).has("chama_2")).toBe(true);
+  it("a Brasa: 2 chamas com 1-3 acúmulos, 4 com 4-7, 6 com 8+; tamanho da chama pelo corpo; fumaça rala só com 6+", () => {
+    expect([1, 3, 4, 7, 8, 12].map((b) => nivelDaBrasa(b).chamas)).toEqual([2, 2, 4, 4, 6, 6]);
+    const quais = (b: number, alt = 200, t = 700) => particulasDeStatus({ ...sem, brasa: b }, 3, t, alt);
+    expect(quais(2).filter((p) => p.tipo.startsWith("chama_queimando")).length).toBe(2);
+    expect(quais(5).filter((p) => p.tipo.startsWith("chama_queimando")).length).toBe(4);
+    expect(quais(9).filter((p) => p.tipo.startsWith("chama_queimando")).length).toBe(6);
+    expect(quais(2, 120)[0]!.tipo).toBe("chama_queimando_p");
+    expect(quais(2, 200).some((p) => p.tipo === "chama_queimando_m")).toBe(true);
+    expect(quais(2, 300).some((p) => p.tipo === "chama_queimando_g")).toBe(true);
+    const fumaca = (b: number) => Array.from({ length: 120 }, (_, i) => quais(b, 200, i * 100).some((p) => p.tipo === "fumaca_rala")).some(Boolean);
+    expect(fumaca(5)).toBe(false); expect(fumaca(6)).toBe(true);
   });
 
-  it("as brasas sobem ~40-80 px, balançam e apagam; reduzir movimento deixa metade", () => {
-    const alturaPx = 200;
-    const todas = Array.from({ length: 80 }, (_, i) => particulasDeStatus({ ...sem, brasa: 9 }, 5, i * 100, alturaPx).filter((p) => p.tipo !== "faisca"));
-    const ys = todas.flat().map((p) => p.y);
-    expect(Math.max(...ys) * alturaPx).toBeLessThan(0.7 * alturaPx + 80 + 1);
+  it("as chamas ficam na borda do corpo, na metade de baixo; cada uma com o quadro inicial sorteado e balanço leve", () => {
+    const cs = particulasDeStatus({ ...sem, brasa: 5 }, 8, 1234, 200).filter((p) => p.tipo.startsWith("chama_queimando"));
+    for (const c of cs) { expect(Math.abs(c.x)).toBeGreaterThan(0.3); expect(Math.abs(c.x)).toBeLessThan(0.5); expect(c.y).toBeGreaterThanOrEqual(0); expect(c.y).toBeLessThan(0.5); }
+    expect(new Set(cs.map((c) => (c.quadro ?? 0) % 64)).size).toBeGreaterThan(1);
+    const maiorBalanco = Math.max(...Array.from({ length: 100 }, (_, i) => particulasDeStatus({ ...sem, brasa: 5 }, 8, i * 50, 200).find((p) => p.tipo.startsWith("chama_queimando"))!.x).map((x, _i, a) => Math.abs(x - a[0]!)));
+    expect(maiorBalanco).toBeLessThan(0.05);
+  });
+
+  it("as brasas só sobem (acelerando), balançam, diminuem e somem; chegam a ~1,3x a altura e nunca passam disso", () => {
+    expect(subidaDaBrasa(0.5, 1) - subidaDaBrasa(0.4, 1)).toBeGreaterThan(subidaDaBrasa(0.1, 1) - subidaDaBrasa(0, 1)); // acelera
+    for (let p = 0; p < 1; p += 0.05) expect(subidaDaBrasa(p + 0.05, 1)).toBeGreaterThan(subidaDaBrasa(p, 1)); // nunca desce nem para
+    const todas = Array.from({ length: 200 }, (_, i) => particulasDeStatus({ ...sem, brasa: 9 }, 5, i * 37, 200).filter((p) => p.tipo.startsWith("brasa")));
+    expect(Math.max(...todas.flat().map((p) => p.y))).toBeLessThanOrEqual(1.3 + 1e-9);
+    expect(Math.max(...todas.flat().map((p) => p.y))).toBeGreaterThan(1.0);
     expect(todas.flat().some((p) => p.alfa < 1)).toBe(true);
-    const cheio = particulasDeStatus({ ...sem, brasa: 9 }, 5, 1000, alturaPx).filter((p) => p.tipo !== "faisca").length;
-    const meio = particulasDeStatus({ ...sem, brasa: 9 }, 5, 1000, alturaPx, { reduzido: true }).length;
-    expect(meio).toBeLessThanOrEqual(Math.ceil(cheio / 2));
+    expect(todas.flat().some((p) => p.tipo === "brasa_1")).toBe(true);
+    const pos = (t: number) => particulasDeStatus({ ...sem, brasa: 3 }, 5, t, 200).filter((p) => p.tipo.startsWith("brasa"));
+    const a = pos(1000), b = pos(1016);
+    const subiram = a.map((p, i) => b[i]!.y - p.y);
+    expect(subiram.filter((d) => d < -0.001).length).toBeLessThanOrEqual(a.length); // (só o reinício do ciclo pode "cair": nasce de novo embaixo)
+  });
+
+  it("o tique da Brasa: as chamas crescem por ~0,3 s e sai uma rajada de brasas para cima; reduzir movimento: 2 chamas e poucas brasas, sem rajada", () => {
+    const r = [{ elementos: ["burn" as const], t0: 1000 }];
+    expect(crescimentoDasChamas(r, 900)).toBe(1);
+    expect(crescimentoDasChamas(r, 1300)).toBeCloseTo(1.6, 5);
+    expect(crescimentoDasChamas(r, 1600)).toBe(1);
+    const base = particulasDeStatus({ ...sem, brasa: 5 }, 2, 1300, 200).filter((p) => p.tipo.startsWith("chama_q"))[0]!.escala;
+    const crescida = particulasDeStatus({ ...sem, brasa: 5 }, 2, 1300, 200, { rajadas: r }).filter((p) => p.tipo.startsWith("chama_q"))[0]!.escala;
+    expect(crescida!).toBeGreaterThan(base!);
+    const brasasNoTique = (t: number) => particulasDeStatus({ ...sem, brasa: 5 }, 2, t, 200, { rajadas: r }).filter((p) => p.tipo.startsWith("brasa")).length;
+    expect(brasasNoTique(1200)).toBeGreaterThan(brasasNoTique(900));
+    const red = particulasDeStatus({ ...sem, brasa: 9 }, 2, 1200, 200, { reduzido: true, rajadas: r });
+    expect(red.filter((p) => p.tipo.startsWith("chama_q")).length).toBe(2);
+    expect(red.filter((p) => p.tipo.startsWith("brasa")).length).toBeLessThanOrEqual(4);
+    expect(red.some((p) => p.tipo === "fumaca_rala")).toBe(false);
   });
 
   it("o Choque não usa mais sprites: as partículas de status não trazem raio nem estalo", () => {
@@ -41,7 +71,8 @@ describe("partículas de status", () => {
     const r = { elementos: ["burn", "chill"] as ("burn" | "chill")[], t0: 0 };
     const rajada = (t: number, red = false) => particulasDeStatus(sem, 2, t, 200, { rajadas: [r], reduzido: red });
     expect(rajada(100).length).toBeGreaterThan(8);
-    expect(rajada(RAJADA_ELEMENTAL_MS + 5)).toEqual([]);
+    expect(rajada(RAJADA_ELEMENTAL_MS + 5).every((p) => p.tipo.startsWith("brasa"))).toBe(true); // o gelo já acabou; as brasas ainda sobem
+    expect(rajada(RAJADA_DA_BRASA_MS + 5)).toEqual([]);
     expect(rajada(100, true)).toEqual([]);
   });
 });

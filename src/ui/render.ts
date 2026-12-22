@@ -2674,7 +2674,8 @@ export class Renderer {
     const flocos = this.flocosDoInimigo(uid, arte, lugar, esc, dx);
     for (const f of flocos) if (f.atras) this.desenharFloco(f, lugar, arte, esc, dx); // os de trás, atrás do sprite (mais apagados)
     if (escuro) ctx.filter = "brightness(0.8)";
-    anim.desenhar(ctx, lugar.cx + dx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, ...(arte.espelhar ? { espelhar: true } : {}), flash, ...(gelo ? { gelo } : {}) });
+    const queimando = !congelado && (this.game.view.enemies.find((e) => e.uid === uid)?.statuses["burn"] ?? 0) > 0;
+    anim.desenhar(ctx, lugar.cx + dx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, ...(arte.espelhar ? { espelhar: true } : {}), flash, ...(gelo ? { gelo } : {}), ...(queimando ? { quente: 0.15 } : {}) }); // queimando: tom quente na metade de baixo
     if (escuro) ctx.filter = "none";
     for (const f of flocos) if (!f.atras) this.desenharFloco(f, lugar, arte, esc, dx);
     this.desenharRaiosDoInimigo(uid, arte, lugar, esc, dx);
@@ -2815,7 +2816,7 @@ export class Renderer {
   }
 
   /** Um floco, 1 pixel da arte por pixel (sem borrar), centrado no ponto; gira em passos para não suavizar. */
-  private desenharFloco(f: { tipo: string; x: number; y: number; alfa: number; giro: number }, lugar: Lugar, arte: SpriteDeInimigo, esc: number, dx: number): void {
+  private desenharFloco(f: { tipo: string; x: number; y: number; alfa: number; giro: number; quadro?: number; escala?: number }, lugar: Lugar, arte: SpriteDeInimigo, esc: number, dx: number): void {
     const d = this.hdDe(`${PASTA_DOS_FLOCOS}${f.tipo}.png`);
     if (!d || d.img.naturalWidth === 0) return;
     const { ctx } = this;
@@ -2823,6 +2824,7 @@ export class Renderer {
     const larguraDoCorpo = arte.largura * k, alturaDoCorpo = arte.altura * k, base = lugar.feet - (arte.baixo ?? 0) * k;
     const snap = (v: number) => Math.round(v * UNIT * this.scale) / (UNIT * this.scale);
     const w = d.img.naturalWidth / d.f / UNIT, x = snap(lugar.cx + dx + f.x * larguraDoCorpo), y = snap(base - f.y * alturaDoCorpo);
+    if (f.tipo.startsWith("chama_queimando") || f.tipo === "fumaca_rala") { this.desenharChama(f, d, x, y); return; }
     const antes = ctx.globalAlpha, suave = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha = antes * Math.max(0, Math.min(1, f.alfa));
@@ -2832,6 +2834,26 @@ export class Renderer {
     ctx.rotate(Math.round((f.giro * Math.PI) / 180 / passo) * passo);
     ctx.drawImage(d.img, -w / 2, -w / 2, w, w);
     ctx.restore();
+    ctx.imageSmoothingEnabled = suave;
+    ctx.globalAlpha = antes;
+  }
+
+  /**
+   * Uma língua de fogo (folha de quadros lado a lado: quadros quadrados se a folha for 2x ou mais larga que alta, senão 4) ou um sopro de fumaça rala:
+   * a chama pela BASE (centro de baixo) no ponto de `x, y`, subindo, no tamanho da arte (1 px por pixel) vezes `escala`; a fumaça, centrada.
+   */
+  private desenharChama(f: { tipo: string; alfa: number; quadro?: number; escala?: number }, d: { img: HTMLImageElement; f: number }, x: number, y: number): void {
+    const { ctx } = this;
+    const iw = d.img.naturalWidth, ih = d.img.naturalHeight;
+    const chama = f.tipo !== "fumaca_rala";
+    const n = chama ? (iw % ih === 0 && iw / ih >= 2 ? iw / ih : 4) : 1;
+    const fw = iw / n, esc = f.escala ?? 1;
+    const w = (fw / d.f / UNIT) * esc, h = (ih / d.f / UNIT) * esc;
+    const q = n > 1 ? (((f.quadro ?? 0) % n) + n) % n : 0;
+    const antes = ctx.globalAlpha, suave = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = esc === 1 ? false : true;
+    ctx.globalAlpha = antes * Math.max(0, Math.min(1, f.alfa));
+    ctx.drawImage(d.img, q * fw, 0, fw, ih, chama ? x - w / 2 : x - w / 2, chama ? y - h : y - h / 2, w, h);
     ctx.imageSmoothingEnabled = suave;
     ctx.globalAlpha = antes;
   }

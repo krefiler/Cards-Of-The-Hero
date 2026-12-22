@@ -205,10 +205,13 @@ export interface OpcoesDeDesenho {
    * Congelado: tom azul-gelo por cima da silhueta (só onde há pixel, ~45%), borda clara de 1 px e um brilho por fora, que pulsa com `pulso`
    * (0 a 1). Sem canvas de apoio, só a borda e o brilho. O flash branco de dano tem prioridade sobre o tom.
    */
+  /** Queimando (Brasa): um leve tom quente (laranja, `forca` ~0,15) na metade de baixo do sprite, só onde há pixel. Sem canvas de apoio, não faz nada. */
+  quente?: number;
   gelo?: { pulso: number; /** O reflexo de luz passando pelo corpo (em coordenadas do mundo, ver `reflexo.ts`); sem ele, só o tom. */ banda?: Banda };
 }
 
 export const COR_DO_GELO = "#9fdcff";
+export const COR_DO_FOGO = "#ff8a2a";
 export const COR_DA_BORDA_DO_GELO = "#e6f8ff";
 
 export class SpriteAnimado {
@@ -403,6 +406,23 @@ function desenharQuadro(
       c.globalCompositeOperation = "source-in";
       c.fillStyle = "#ffffff";
       c.fillRect(0, 0, largura, altura);
+      c.globalCompositeOperation = "source-over";
+      origem = t as unknown as CanvasImageSource;
+      sx = 0; sy = 0;
+    }
+  }
+  if (opcoes.quente && !opcoes.flash && !opcoes.gelo) {
+    const t = tinta();
+    const c = t?.getContext("2d");
+    if (t && c) {
+      c.clearRect(0, 0, largura, altura);
+      c.globalCompositeOperation = "source-over";
+      c.drawImage(imagem, pos.sx, pos.sy, largura, altura, 0, 0, largura, altura);
+      c.globalCompositeOperation = "source-atop";
+      c.globalAlpha = opcoes.quente;
+      c.fillStyle = COR_DO_FOGO;
+      c.fillRect(0, altura / 2, largura, altura / 2);
+      c.globalAlpha = 1;
       c.globalCompositeOperation = "source-over";
       origem = t as unknown as CanvasImageSource;
       sx = 0; sy = 0;
