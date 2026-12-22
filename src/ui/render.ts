@@ -49,6 +49,7 @@ import {
 import { bandaNoCorpo, passadaDoReflexo, type Banda } from "../render/reflexo";
 import { particulasDeStatus, type Elemento, type Rajada } from "../render/particulas";
 import { DISPERSAO_MS, PASTA_DOS_FLOCOS, configDoGelo, flocosDoGelo, type FlocoDesenhado } from "../render/gelo";
+import { ruido as ruidoDoMapa } from "../render/gelo";
 import { AFASTAMENTO_DO_PROP, MEIA_ESTRADA, pedrasDaTrilha, pegadasDaTrilha, pontoDaCurva, propsDoMapa, variacoesDeCombate, type Caixa, type Pedra, type Pegada, type Ponto as PontoDoMapa, type Prop } from "../render/mapa-ato";
 import { MARCO, definirMapaNovo, nodeCenterMundo, nodeTrilha, xDoAndar, TESOURO_MEDIDAS, aplicarLayoutDoEvento, restaurarLayoutDoEvento, aplicarLayoutDoTesouro, EVENT_COLUNA } from "./layout";
 import { contornoDaImagem, type EstadoDoDestaque } from "./destaque";
@@ -6063,11 +6064,6 @@ export class Renderer {
       const de = t.de === "0:0" ? (here ? true : false) : visited.has(t.de);
       const andada = (t.de === "0:0" ? visited.has(t.para) : de && visited.has(t.para));
       const aberta = reachable.has(t.para) && (here ? t.de === `${here.floor}:${here.index}` : t.de === "0:0");
-      const margem = (lado: number) => Array.from({ length: 25 }, (_, k) => {
-        const p = pontoDaCurva(t.a, t.b, k / 24), q = pontoDaCurva(t.a, t.b, Math.min(1, k / 24 + 0.01)), r = pontoDaCurva(t.a, t.b, Math.max(0, k / 24 - 0.01));
-        const ang = Math.atan2(q.y - r.y, q.x - r.x);
-        return { x: p.x - rol - Math.sin(ang) * (MEIA_ESTRADA + 0.6) * lado, y: p.y + Math.cos(ang) * (MEIA_ESTRADA + 0.6) * lado };
-      });
       const traco = (pts: { x: number; y: number }[], larg: number, cor: string) => {
         ctx.beginPath();
         pts.forEach((q, k) => (k === 0 ? ctx.moveTo(q.x, q.y) : ctx.lineTo(q.x, q.y)));
@@ -6083,8 +6079,6 @@ export class Renderer {
         traco(meio, MEIA_ESTRADA * 2 + 1.5, `rgba(255,205,110,${0.09 * pulso})`);
         ctx.globalCompositeOperation = "source-over";
       }
-      traco(margem(-1), 0.9, "rgba(18,10,6,0.6)");
-      traco(margem(1), 0.9, "rgba(18,10,6,0.6)");
       ctx.restore();
       ctx.imageSmoothingEnabled = false;
       for (const p of t.pedras) this.carimbo(`pedra_trilha_${p.tipo}`, p.x - rol, p.y, p.rot);
@@ -6115,7 +6109,7 @@ export class Renderer {
     type Item = { y: number; desenhar: () => void };
     const itens: Item[] = mapa.props.map((p) => ({ y: p.y, desenhar: () => { this.pecaNoMundo(p.tipo, p.x - rol, p.y, true); } }));
     const ini = { x: MAPA_INICIO.x - rol, y: MAPA_INICIO.y };
-    itens.push({ y: ini.y + MARCO.peDy, desenhar: () => { this.marcoDoMapa("marco_inicio", ini.x, ini.y + MARCO.peDy, "normal"); if (!here) this.heroiFlutuando(ini.x, ini.y + MARCO.peDy - MARCO.lado); } }); // a bandeira fica normal depois que o herói saiu
+    itens.push({ y: ini.y + MARCO.peDy, desenhar: () => { this.marcoDoMapa("marco_inicio", ini.x, ini.y + MARCO.peDy, "normal"); this.tufosDeFrente("0:0", ini.x, ini.y + MARCO.peDy, MARCO.lado, false); if (!here) this.heroiFlutuando(ini.x, ini.y + MARCO.peDy - MARCO.lado); } }); // a bandeira fica normal depois que o herói saiu
     const hover = app.hoverRoom;
     for (const fl of run.map.floors) for (const node of fl) {
       const c = nodeCenter(node.floor, node.index, sizes[node.floor - 1]!, floors);
@@ -6127,6 +6121,7 @@ export class Renderer {
       const nome = chefe ? `marco_chefe_${CHEFE_DO_ATO[run.act] ?? "rei_ogro"}` : node.type === "combat" && mapa.combates.get(key) !== 1 ? `marco_combate_${mapa.combates.get(key) ?? 1}` : `marco_${MEDALHAO_DA_SALA[node.type]}`;
       itens.push({ y: c.y + MARCO.peDy, desenhar: () => {
         this.marcoDoMapa(nome, c.x, c.y + MARCO.peDy, estado, sobMouse, isHere);
+        this.tufosDeFrente(key, c.x, c.y + MARCO.peDy, chefe ? MARCO.chefe : MARCO.lado, estado === "visitado");
         if (isHere) this.heroiFlutuando(c.x, c.y + MARCO.peDy - (chefe ? MARCO.chefe : MARCO.lado));
       } });
     }
@@ -6239,6 +6234,30 @@ export class Renderer {
     ctx.imageSmoothingEnabled = suave;
   }
 
+  /**
+   * De 2 a 4 tufos de frente (`tufo_frente_1..4`) carimbados por cima da base do marco, só nos ~12 px (6 unidades) de baixo da peça, nunca no símbolo.
+   * Posição, quantidade e tipo saem da semente e da sala (não mudam de um quadro para outro). Sem a arte, nada.
+   */
+  private tufosDeFrente(chave: string, cx: number, pe: number, lado: number, escuro: boolean): void {
+    const semente = this.app.run.seed * 31 + this.app.run.act * 131 + chave.split("").reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7);
+    const n = 2 + Math.floor(ruidoDoMapa(semente, 1) * 3);
+    const { ctx } = this;
+    const suave = ctx.imageSmoothingEnabled;
+    if (escuro && "filter" in ctx) ctx.filter = "grayscale(0.75) brightness(0.62)";
+    for (let k = 0; k < n; k++) {
+      const d = this.pecaDoAto(`tufo_frente_${1 + Math.floor(ruidoDoMapa(semente, 10 + k) * 4)}`);
+      if (!d) continue;
+      let w = d.img.naturalWidth / d.f / UNIT, h = d.img.naturalHeight / d.f / UNIT;
+      if (h > 6) { w *= 6 / h; h = 6; } // cobre só os 12 px de baixo
+      const x = cx + (k + 0.5 - n / 2) * (lado * 0.62 / n) * 1.6 + (ruidoDoMapa(semente, 30 + k) - 0.5) * 4;
+      if (x < -w || x > W + w) continue;
+      ctx.imageSmoothingEnabled = this.suavizarHd(d.img.naturalWidth, w);
+      ctx.drawImage(d.img, x - w / 2, pe + 1 - h, w, h);
+    }
+    if (escuro && "filter" in ctx) ctx.filter = "none";
+    ctx.imageSmoothingEnabled = suave;
+  }
+
   /** O retrato do herói, pequeno, flutuando acima do marco onde ele está (`topo` = o alto do marco), com moldura dourada e uma sombra no chão. */
   private heroiFlutuando(cx: number, topo: number): void {
     const { ctx } = this;
@@ -6273,15 +6292,15 @@ export class Renderer {
     const l = MAPA_LEGENDA;
     if (!this.peca("mapa/painel_legenda", l.x, l.y, l.w, l.h)) outlined(ctx, l.x, l.y, l.w, l.h, C.slate);
     const itens = (["combat", "elite", "rest", "shop", "event", "treasure"] as const).map((t) => ({ t, nome: ROOM_NAMES[t]! }));
-    const medir = measurer(ctx, 8, true, 9);
-    const icone = 14, folga = 3;
+    const medir = measurer(ctx, 7, true, 8);
+    const icone = 12, folga = 3;
     const larguras = itens.map((i) => icone + folga + Math.ceil(medir(i.nome)));
-    const gap = Math.max(3, (l.w - 24 - larguras.reduce((a, b) => a + b, 0)) / (itens.length - 1));
-    let x = l.x + 12;
+    const gap = Math.max(3, (l.w - 20 - larguras.reduce((a, b) => a + b, 0)) / (itens.length - 1));
+    let x = l.x + 10;
     itens.forEach((it, k) => {
       const r = { x, y: l.y + (l.h - icone) / 2, w: icone, h: icone };
       if (!this.peca(`mapa/legenda_${MEDALHAO_DA_SALA[it.t]}`, r.x, r.y, r.w, r.h)) outlined(ctx, r.x, r.y, r.w, r.h, ROOM_COLOR[it.t]);
-      text(ctx, it.nome, x + icone + folga, l.y + l.h / 2 - 4.5, { size: 8, px: 9, bold: true, color: C.snow, contorno: true });
+      text(ctx, it.nome, x + icone + folga, l.y + l.h / 2 - 4, { size: 7, px: 8, bold: true, color: C.snow, contorno: true });
       x += larguras[k]! + gap;
     });
   }

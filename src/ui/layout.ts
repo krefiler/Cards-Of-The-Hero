@@ -709,7 +709,7 @@ export function nodeRect(floor: number, index: number, count: number, floors = 1
 export const MAPA_INICIO = { x: MAPA.inicioX, y: MAPA.yMeio, size: 24 };
 /** Placa do ato, no topo, e a legenda embaixo (unidades). */
 export const MAPA_PLACA: Rect = { x: 126, y: 31, w: 229, h: 24 };
-export const MAPA_LEGENDA: Rect = { x: 65, y: 232, w: 350, h: 25 };
+export const MAPA_LEGENDA: Rect = { x: 88, y: 245, w: 304, h: 19 };
 
 /** Sala sob o ponto (com uma folga de 2 unidades), ou null. `floorSizes[f-1]` é o número de salas do andar f. */
 export function mapNodeAt(floorSizes: number[], x: number, y: number): { floor: number; index: number } | null {
