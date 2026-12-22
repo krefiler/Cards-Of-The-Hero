@@ -46,6 +46,8 @@ import {
   CHIP_H, CHIP_ICON, GLYPHS, PLAY_FLIGHT_MS, TooltipTimer, destinationOf, layoutChips, powerCounter, powerIcons, statusStyle, iconeDaFonte,
   type CardDestination, type StatusStyle,
 } from "./statusicons";
+import { aplicarLayoutDoEvento, restaurarLayoutDoEvento, aplicarLayoutDoTesouro, EVENT_COLUNA } from "./layout";
+import { contornoDaImagem, type EstadoDoDestaque } from "./destaque";
 import { construirTrelica, comprimento, pontoEm, type Pt as Ponto, type Trelica, type EstadoLigacao } from "./trelica";
 import { desenharTitulo, larguraDoTitulo, tamanhoDeTitulo, TAMANHOS_TITULO, type EstiloTitulo, type TamanhoTitulo } from "./titulo";
 import { FONTE_DAS_CARTAS, TAMANHO_BASE_DAS_CARTAS, ajustarDescricao, baseDoTexto, ellipsize, fitLine, snapPos, snapSize, wrapLines, type Measure } from "./typography";
@@ -191,6 +193,9 @@ function calcularContorno(moldura: HTMLImageElement, circulo: HTMLImageElement, 
     margem: MARGEM_CONTORNO,
   };
 }
+
+/** Largura máxima da placa do título (unidades); passando disso, a fonte diminui. */
+const LARGURA_MAX_DA_PLACA = 230;
 
 /** Duração da ampliação da carta sob o mouse e quanto as vizinhas se afastam (unidades). */
 const ZOOM_MS = 100;
@@ -1998,12 +2003,13 @@ export class Renderer {
   }
 
   /** Desenha a peça nova em (x, y), em unidades: no tamanho dela (1 px por pixel) ou esticada para `w` x `h`. false se ainda não carregou. */
-  private nova(nome: string, x: number, y: number, w?: number, h?: number): boolean {
+  private nova(nome: string, x: number, y: number, w?: number, h?: number, destaque?: EstadoDoDestaque): boolean {
     const d = this.hdDe(`/assets/hud/combate/${nome}.png`);
     if (!d) return false;
     const { ctx } = this;
     const suave = ctx.imageSmoothingEnabled;
     const dw = w ?? d.img.naturalWidth / d.f / UNIT, dh = h ?? d.img.naturalHeight / d.f / UNIT;
+    if (destaque) this.destaqueDaImagem(d.img, x, y, dw, dh, destaque);
     ctx.imageSmoothingEnabled = this.suavizarHd(d.img.naturalWidth, dw);
     ctx.drawImage(d.img, x, y, dw, dh);
     ctx.imageSmoothingEnabled = suave;
@@ -2076,9 +2082,8 @@ export class Renderer {
       }
       const def = this.app.content.potions[id]!;
       const active = game.hoverPotion === i || game.selectedPotion === i;
-      if (!this.nova("slot_pocao", r.x, r.y, r.w, r.h)) outlined(ctx, r.x, r.y, r.w, r.h, C.slate);
+      if (!this.nova("slot_pocao", r.x, r.y, r.w, r.h, active ? "hover" : undefined)) { outlined(ctx, r.x, r.y, r.w, r.h, C.slate); if (active) strokeRect(ctx, r.x - 1, r.y - 1, r.w + 2, r.h + 2, C.gold); }
       this.iconeDePocao(id, r.x + (r.w - 16) / 2, r.y + (r.h - 16) / 2, 16);
-      if (active) strokeRect(ctx, r.x - 1, r.y - 1, r.w + 2, r.h + 2, C.gold);
       text(ctx, (POTION_KEYS[i] ?? "").toUpperCase(), r.x + r.w / 2, r.y + r.h + 2, { align: "center", color: C.mist });
     }
   }
@@ -2150,7 +2155,7 @@ export class Renderer {
 
   private relicChip(r: Rect, def: RelicDef, hover: boolean, comEspaco = true): void {
     const { ctx } = this;
-    if (comEspaco && !this.nova("slot_pocao", r.x, r.y, r.w, r.h)) outlined(ctx, r.x, r.y, r.w, r.h, C.slate);
+    if (comEspaco && !this.nova("slot_pocao", r.x, r.y, r.w, r.h, hover ? "hover" : undefined)) outlined(ctx, r.x, r.y, r.w, r.h, C.slate);
     // O ícone de 32 px (16 u) centrado no espaço.
     const ic = { x: r.x + (r.w - 16) / 2, y: r.y + (r.h - 16) / 2, w: 16, h: 16 };
     const slot = r;
@@ -2163,7 +2168,7 @@ export class Renderer {
     if (img && razaoInteira) ctx.drawImage(img, pxInterno(r.x), pxInterno(r.y), pxInterno(r.w), pxInterno(r.h));
     else if (reduzida) ctx.drawImage(reduzida, r.x, r.y, r.w, r.h);
     else text(ctx, def.name.charAt(0), r.x + r.w / 2, r.y + Math.floor((r.h - 8) / 2), { bold: true, align: "center", color: C.ink, shadow: false });
-    if (hover) strokeRect(ctx, slot.x - 1, slot.y - 1, slot.w + 2, slot.h + 2, C.ice);
+    if (hover && !comEspaco) this.destaqueDaImagem(img ?? new Image(), r.x, r.y, r.w, r.h); // sem espaço: a silhueta do próprio ícone
     if (comEspaco) this.joiaDaRelic(def, slot.x + slot.w - 5.5, slot.y + 0.5);
   }
 
@@ -2686,14 +2691,16 @@ export class Renderer {
     this.sombraOval(r.x + r.w / 2, r.y + r.h - 1, r.w);
     const img = this.sprites.get(path);
     if (img) {
-      ctx.drawImage(img, r.x + Math.floor((r.w - img.naturalWidth) / 2), r.y + r.h - img.naturalHeight);
+      const ix = r.x + Math.floor((r.w - img.naturalWidth) / 2), iy = r.y + r.h - img.naturalHeight;
+      if (targetable) this.destaqueDaImagem(img, ix, iy, img.naturalWidth, img.naturalHeight, destacado ? "selecionado" : "alvo"); // a silhueta do sprite, por trás
+      ctx.drawImage(img, ix, iy);
     } else {
       outlined(ctx, r.x, r.y, r.w, r.h - 2, color);
       const lines = wrapLines(measurer(ctx, 8, false), name, r.w - 4, 4);
       const top = r.y + Math.floor((r.h - 2 - lines.length * 9) / 2);
       lines.forEach((l, i) => text(ctx, l, r.x + r.w / 2, top + i * 9, { align: "center", color: C.snow }));
     }
-    if (targetable) this.contornoEmRetangulo({ x: r.x, y: r.y, w: r.w, h: r.h - 2 }, this.contornoDeMira(destacado));
+    if (targetable && !img) this.contornoEmRetangulo({ x: r.x, y: r.y, w: r.w, h: r.h - 2 }, this.contornoDeMira(destacado)); // sem arte nenhuma: a caixa do marcador
   }
 
   /**
@@ -3923,20 +3930,18 @@ export class Renderer {
       const slots = potionSlotsOf(content, run);
       for (let i = 0; i < slots; i++) {
         const r = potionSlotRect(i, slots);
-        this.nova("slot_pocao", r.x, r.y, r.w, r.h);
+        this.nova("slot_pocao", r.x, r.y, r.w, r.h, app.hoverPotion === i ? "hover" : undefined);
         const id = run.potions[i];
         if (id) this.iconeDePocao(id, r.x + (r.w - 16) / 2, r.y + (r.h - 16) / 2, 16);
       }
       // Tela cheia (quando existe) e menu.
       if (app.telaCheiaDisponivel) {
         const t = TELA_CHEIA_BUTTON;
-        this.nova("botao_tela_cheia", t.x, t.y, t.w, t.h);
-        if (app.hoverTelaCheia) { ctx.fillStyle = "rgba(255,255,255,0.18)"; ctx.fillRect(t.x, t.y, t.w, t.h); }
+        this.nova("botao_tela_cheia", t.x, t.y, t.w, t.h, app.hoverTelaCheia ? "hover" : undefined);
       }
       const m = OPCOES_RUN_BUTTON;
       if (app.telaDeRunComOpcoes) {
-        this.nova("botao_menu", m.x, m.y, m.w, m.h);
-        if (app.hoverBotaoOpcoes) { ctx.fillStyle = "rgba(255,255,255,0.18)"; ctx.fillRect(m.x, m.y, m.w, m.h); }
+        this.nova("botao_menu", m.x, m.y, m.w, m.h, app.hoverBotaoOpcoes ? "hover" : undefined);
       }
     }
     if (!comArte && app.telaDeRunComOpcoes) this.botaoDeOpcoesDaRun();
@@ -3972,13 +3977,7 @@ export class Renderer {
       const full = app.run.potions.length >= potionSlotsOf(content, app.run);
       this.button(REWARD_POTION, `Pegar: ${name} (P)`, full ? "off" : app.hoverButton === "potion" ? "hover" : "normal");
     }
-    // As poções já estão nos espaços da barra do topo: aqui só o realce do que está sob o mouse.
-    const slots = potionSlotsOf(content, app.run);
-    app.run.potions.forEach((_, i) => {
-      if (app.hoverPotion !== i) return;
-      const r = potionChipRect(i, screen, slots);
-      strokeRect(ctx, r.x - 1, r.y - 1, r.w + 2, r.h + 2, C.gold);
-    });
+    // As poções já estão nos espaços da barra do topo, que têm o destaque pela silhueta (hover).
   }
 
   /** Fundo animado, herói sorteado de pé à esquerda e, por cima, o que a tela de título e o menu têm de seu. */
@@ -5561,18 +5560,47 @@ export class Renderer {
     text(ctx, titulo, r.x + r.w / 2, r.y + r.h / 2 - (faixa ? 5 : 4.5), { size: 8, px: faixa ? 11 : undefined, bold: true, align: "center", color: faixa ? "#ffe7a8" : C.snow, maxW: r.w - 10 });
   }
 
-  /** A placa do título (dourada ou vermelha) com o texto grande dentro. */
-  private placaTitulo(r: Rect, titulo: string, tipo: "ouro" | "vermelho", px = 15): void {
+  /**
+   * A placa do título (dourada ou vermelha) com o texto dentro. Em 9 fatias na horizontal: as pontas com os louros (e a joia do meio) ficam
+   * fixas e só o miolo escuro estica, então a placa cresce com o texto, sempre com folga entre os louros. `r.w` é a largura mínima (a da arte
+   * na escala do chamador), centrada em `r`; passando de `LARGURA_MAX_DA_PLACA` a fonte diminui. Devolve a placa desenhada.
+   */
+  private placaTitulo(r: Rect, titulo: string, tipo: "ouro" | "vermelho", px = 15): Rect {
     const { ctx } = this;
-    if (!this.peca(`paineis/painel_titulo_${tipo}`, r.x, r.y, r.w, r.h)) outlined(ctx, r.x, r.y, r.w, r.h, tipo === "ouro" ? C.dusk : C.coral);
-    const grande = larguraMista(ctx, titulo, 12, true, px) <= r.w - 44;
-    text(ctx, titulo, r.x + r.w / 2, r.y + r.h / 2 - (grande ? px * 0.5 : 4.5), { size: grande ? 12 : 8, px: grande ? px : undefined, bold: true, align: "center", color: tipo === "ouro" ? "#ffe6a0" : C.snow, contorno: true, maxW: r.w - 30 });
+    const cor = tipo === "ouro" ? "#ffe6a0" : C.snow;
+    const d = this.hdDe(`/assets/hud/telas/paineis/painel_titulo_${tipo}.png`);
+    const L = 152 / 440, M0 = 200 / 440, M1 = 240 / 440, R0 = 288 / 440; // fatias da arte (fração da largura): ponta esquerda, [esticável], joia, [esticável], ponta direita
+    const arteW = d ? d.img.naturalWidth / d.f : 220;
+    const kx = r.w / arteW; // unidades por pixel da arte
+    const folga = 8, innerBase = (R0 - L) * arteW * kx; // o miolo entre os louros
+    // Tamanho da fonte: a maior (até `px`) em que o texto cabe dentro dos louros com folga, sem passar da largura máxima.
+    const maxTotal = LARGURA_MAX_DA_PLACA, extraMax = maxTotal - r.w;
+    let tam = px;
+    const larg = (t: number) => larguraMista(ctx, titulo, 12, true, t);
+    while (tam > 7 && larg(tam) + 2 * folga > innerBase + extraMax) tam -= 0.5;
+    const extra = Math.max(0, larg(tam) + 2 * folga - innerBase);
+    const w = r.w + extra, x = Math.max(2, Math.min(r.x + r.w / 2 - w / 2, W - 2 - w));
+    const placa = { x, y: r.y, w, h: r.h };
+    if (d && d.img.naturalWidth > 0) {
+      const img = d.img, iw = img.naturalWidth, ih = img.naturalHeight;
+      const corte = [0, L, M0, M1, R0, 1].map((f) => Math.round(f * iw));
+      const fixoU = (i: number) => (corte[i + 1]! - corte[i]!) / d.f * kx; // largura destino das fatias fixas
+      const larguras = [fixoU(0), fixoU(1) + extra / 2, fixoU(2), fixoU(3) + extra / 2, fixoU(4)];
+      const suave = ctx.imageSmoothingEnabled;
+      ctx.imageSmoothingEnabled = this.suavizarHd(iw, r.w);
+      let dx = x;
+      larguras.forEach((lw, k) => { ctx.drawImage(img, corte[k]!, 0, corte[k + 1]! - corte[k]!, ih, dx, r.y, lw, r.h); dx += lw; });
+      ctx.imageSmoothingEnabled = suave;
+    } else outlined(ctx, x, r.y, w, r.h, tipo === "ouro" ? C.dusk : C.coral);
+    const grande = tam >= 11;
+    text(ctx, titulo, x + w / 2, r.y + r.h / 2 - (grande ? tam * 0.5 : 4.5), { size: grande ? 12 : 8, px: grande ? tam : undefined, bold: true, align: "center", color: cor, contorno: true });
+    return placa;
   }
 
   /** Botão largo (4 estados) com o texto no meio. */
   private botaoLargo(r: Rect, label: string, estado: "normal" | "hover" | "off" | "active"): void {
     const nome = { normal: "normal", hover: "hover", active: "pressionado", off: "desligado" }[estado];
-    if (!this.peca(`botoes/botao_largo_${nome}`, r.x, r.y, r.w, r.h)) { this.button(r, label, estado); return; }
+    if (!this.pecaComDestaque(`botoes/botao_largo_${nome}`, r.x, r.y, r.w, r.h, estado === "hover" ? "hover" : undefined)) { this.button(r, label, estado); return; }
     text(this.ctx, label, r.x + r.w / 2, r.y + r.h / 2 - 4.5, { size: 8, bold: true, align: "center", color: estado === "off" ? C.mist : C.snow, maxW: r.w - 8 });
   }
 
@@ -5674,6 +5702,40 @@ export class Renderer {
     return true;
   }
 
+  /**
+   * O destaque (hover/seleção) pela silhueta da imagem `img`, desenhada em `x,y,w,h` (unidades): o alfa da própria arte dilatado, dourado, com
+   * brilho suave por fora, por trás da peça (chame antes de desenhá-la). Nenhuma caixa retangular.
+   */
+  private destaqueDaImagem(img: HTMLImageElement, x: number, y: number, w: number, h: number, estado: EstadoDoDestaque = "hover"): void {
+    const c = contornoDaImagem(img, img.naturalWidth / (w * UNIT));
+    if (!c) return;
+    const { ctx } = this;
+    const ux = w / img.naturalWidth, uy = h / img.naturalHeight;
+    const dx = x - c.margem * ux, dy = y - c.margem * uy, dw = (img.naturalWidth + 2 * c.margem) * ux, dh = (img.naturalHeight + 2 * c.margem) * uy;
+    const pulso = estado === "selecionado" && !this.app.opcoes.reduzirMovimento ? 0.85 + 0.15 * Math.sin(this.app.time / 220) : 1;
+    const antes = ctx.globalAlpha, suave = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = true;
+    if (estado === "alvo") {
+      const p = 0.5 + 0.5 * Math.sin((this.app.time / 1400) * Math.PI * 2);
+      ctx.globalAlpha = antes * (0.55 + 0.45 * p);
+      ctx.drawImage(c.fino, dx, dy, dw, dh);
+      ctx.globalAlpha = antes;
+      ctx.imageSmoothingEnabled = suave;
+      return;
+    }
+    ctx.globalAlpha = antes * (estado === "selecionado" ? 0.55 : 0.3) * pulso;
+    ctx.drawImage(c.brilho, dx, dy, dw, dh);
+    ctx.globalAlpha = antes;
+    ctx.drawImage(c.nucleo, dx, dy, dw, dh);
+    ctx.imageSmoothingEnabled = suave;
+  }
+
+  /** Uma peça de `/assets/hud/telas/<caminho>.png` com o destaque pela silhueta por trás (se `estado`). */
+  private pecaComDestaque(caminho: string, x: number, y: number, w: number, h: number, estado?: EstadoDoDestaque): boolean {
+    if (estado) { const d = this.hdDe(`/assets/hud/telas/${caminho}.png`); if (d) this.destaqueDaImagem(d.img, x, y, w, h, estado); }
+    return this.peca(caminho, x, y, w, h);
+  }
+
   /** Painel de 9 fatias (96x96 com borda de 16 px, desenhada a 2,5x como na imagem alvo): os cantos ficam no tamanho, as bordas e o miolo esticam. */
   private painelGrande(x: number, y: number, w: number, h: number, esc = 2.5): boolean {
     const d = this.hdDe("/assets/hud/telas/paineis/painel_grande.png");
@@ -5699,9 +5761,9 @@ export class Renderer {
   }
 
   /** O medalhão da sala no estado (`normal`, `disponivel` ou `visitado`); o do chefe é o do chefe do ato. */
-  private medalhao(tipo: RoomType, estado: "normal" | "disponivel" | "visitado", r: Rect): boolean {
+  private medalhao(tipo: RoomType, estado: "normal" | "disponivel" | "visitado", r: Rect, destaque?: EstadoDoDestaque): boolean {
     const nome = tipo === "boss" ? `medalhao_chefe_${CHEFE_DO_ATO[this.app.run.act] ?? "rei_ogro"}` : `medalhao_${MEDALHAO_DA_SALA[tipo]}_${estado}`;
-    return this.peca(`mapa/${nome}`, r.x, r.y, r.w, r.h);
+    return this.pecaComDestaque(`mapa/${nome}`, r.x, r.y, r.w, r.h, destaque);
   }
 
   /** A trilha entre duas salas: uma estrada grossa de terra com borda escura e curva suave (Bézier); a percorrida, dourada e brilhante por cima. */
@@ -5832,7 +5894,9 @@ export class Renderer {
     // A arte "disponível" traz o brilho: ocupa um pouco mais que o medalhão (pulsa devagar).
     const pulso = open && !app.opcoes.reduzirMovimento ? 1 + 0.06 * Math.sin(app.time / 250) : 1;
     const g = { x: r.x - (r.w * (pulso - 1)) / 2, y: r.y - (r.h * (pulso - 1)) / 2, w: r.w * pulso, h: r.h * pulso };
-    const desenhou = this.medalhao(node.type, estado, g);
+    const hover = app.hoverRoom;
+    const sobMouse = !!hover && hover.floor === node.floor && hover.index === node.index;
+    const desenhou = this.medalhao(node.type, estado, g, sobMouse ? "hover" : undefined);
     if (!desenhou) {
       ctx.globalAlpha = done ? 0.5 : 1;
       outlined(ctx, r.x, r.y, r.w, r.h, ROOM_COLOR[node.type]);
@@ -5841,14 +5905,7 @@ export class Renderer {
       if (open) strokeRect(ctx, r.x - 2, r.y - 2, r.w + 4, r.h + 4, C.gold);
     }
     if (isHere) this.heroiNoMedalhao(r.x + r.w / 2, r.y + r.h / 2);
-    const hover = app.hoverRoom;
-    if (hover && hover.floor === node.floor && hover.index === node.index) {
-      ctx.strokeStyle = C.ice;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(r.x + r.w / 2, r.y + r.h / 2, r.w / 2 + 1.5, 0, Math.PI * 2);
-      ctx.stroke();
-    }
+    if (sobMouse && !desenhou) strokeRect(ctx, r.x - 1, r.y - 1, r.w + 2, r.h + 2, C.ice); // sem a arte do medalhão: a caixa de reserva
   }
 
   private campfireScreen(): void {
@@ -5942,9 +5999,8 @@ export class Renderer {
     // Relíquias e poções, cada uma num pedestal.
     const pedestal = (r: Rect, hover: boolean, sold: boolean, preco: number, icone: (cx: number, y: number) => void) => {
       const cx = r.x + r.w / 2;
-      if (hover && !sold) strokeRect(ctx, r.x, r.y - 2, r.w, r.h + 2, C.gold);
       ctx.globalAlpha = sold ? 0.4 : 1;
-      this.peca("loja/pedestal", cx - 18, r.y + 26, 36, 30.5);
+      this.pecaComDestaque("loja/pedestal", cx - 18, r.y + 26, 36, 30.5, hover && !sold ? "hover" : undefined);
       icone(cx, r.y);
       ctx.globalAlpha = 1;
       this.etiquetaDePreco(cx, r.y + 45.5, sold ? "VENDIDO" : `${preco}`, cor(preco, sold), 37.5);
@@ -5971,8 +6027,7 @@ export class Renderer {
     const rr = SHOP_REMOVE;
     const semOuro = esgotada || run.gold < rm;
     const hoverRm = app.hoverShop?.kind === "remove" || app.removing;
-    if (!this.peca("loja/painel_remover", rr.x, rr.y, rr.w, rr.h)) outlined(ctx, rr.x, rr.y, rr.w, rr.h, C.night);
-    if (hoverRm) strokeRect(ctx, rr.x, rr.y, rr.w, rr.h, C.gold);
+    if (!this.pecaComDestaque("loja/painel_remover", rr.x, rr.y, rr.w, rr.h, hoverRm ? "hover" : undefined)) { outlined(ctx, rr.x, rr.y, rr.w, rr.h, C.night); if (hoverRm) strokeRect(ctx, rr.x, rr.y, rr.w, rr.h, C.gold); }
     text(ctx, esgotada ? "Remoção esgotada" : "Remover carta", rr.x + rr.w / 2, rr.y + 5.5, { size: 8, px: 9.5, bold: true, align: "center", color: semOuro ? C.mist : C.snow, maxW: rr.w - 8 });
     if (!esgotada) {
       this.nova("icone_ouro", rr.x + rr.w / 2 - 14, rr.y + 17, 10, 10);
@@ -6029,6 +6084,10 @@ export class Renderer {
     const def = content.events[ev.id]!;
     this.plainBackground("evento");
     const prompt = ev.prompt;
+    if (prompt) restaurarLayoutDoEvento();
+    else aplicarLayoutDoEvento(ev.chosen === null
+      ? { linhasDoTexto: wrapLines(measurer(ctx, 8, false), def.text, 270).length, opcoes: def.options.length, desfecho: false }
+      : { linhasDoTexto: ev.log.length, opcoes: 0, desfecho: true });
     const P = EVENT_PAINEL;
     if (!this.painelGrande(P.x, P.y, P.w, P.h)) outlined(ctx, P.x, P.y, P.w, P.h, C.night);
     // A imagem do cenário de evento do ato no topo do painel (por enquanto, o próprio cenário recortado).
@@ -6040,10 +6099,10 @@ export class Renderer {
       ctx.drawImage(img, 0, Math.round((img.naturalHeight - sh) * 0.3), sw, sh, im.x, im.y, im.w, im.h);
     } else rect(ctx, im.x, im.y, im.w, im.h, C.ink);
     strokeRect(ctx, im.x, im.y, im.w, im.h, C.gold);
-    this.cabecalhoDeEscolha(W / 2, 125, 0, def.name, 14.5, "#ffe7a8");
+    this.cabecalhoDeEscolha(W / 2, EVENT_COLUNA.nomeY, 0, def.name, 14.5, "#ffe7a8");
 
     if (ev.chosen === null) {
-      this.paragraph(def.text, W / 2, 142, 270, C.snow);
+      this.paragraph(def.text, W / 2, EVENT_COLUNA.textoY, 270, C.snow);
       def.options.forEach((o, i) => {
         const r = eventOptionRect(i);
         const blocked = eventOptionBlocked(content, run, o);
@@ -6071,7 +6130,7 @@ export class Renderer {
       const upgradable = prompt.type === "upgradeCard";
       this.deckPicker(upgradable ? "Melhorar uma carta" : `Remover uma carta${left}`, (id) => !upgradable || !!upgradedId(content, id), false, upgradable);
     } else {
-      ev.log.forEach((l, i) => text(ctx, l, W / 2, 152 + i * 13, { align: "center", color: C.snow, maxW: 270 }));
+      ev.log.forEach((l, i) => text(ctx, l, W / 2, EVENT_COLUNA.textoY + i * 13, { align: "center", color: C.snow, maxW: 270 }));
       this.botaoLargo(EVENT_CONTINUE, "Continuar", app.hoverButton === "skip" ? "hover" : "normal");
     }
     if (prompt?.type === "upgradeCard") this.previaDeMelhoria();
@@ -6085,11 +6144,10 @@ export class Renderer {
     const c = TREASURE_CHEST;
     // O baú (fecha ou abre, brilhando) e, aberto, a relíquia flutuando acima dele.
     const hoverBau = app.hoverButton === "skip" && !t.opened;
-    if (!this.peca(`tesouro/bau_${t.opened ? "aberto_brilhando" : "fechado"}`, c.x, c.y, c.w, c.h)) {
+    if (!this.pecaComDestaque(`tesouro/bau_${t.opened ? "aberto_brilhando" : "fechado"}`, c.x, c.y, c.w, c.h, hoverBau ? "hover" : undefined)) {
       rect(ctx, c.x, c.y + 30, c.w, c.h - 30, C.plum);
       rect(ctx, c.x, c.y + 14, c.w, 18, C.red);
     }
-    if (hoverBau) strokeRect(ctx, c.x, c.y, c.w, c.h, C.gold);
     if (t.opened && t.relic) {
       const def = content.relics[t.relic]!;
       const flutua = app.opcoes.reduzirMovimento ? 0 : Math.sin(app.time / 400) * 2;
@@ -6100,9 +6158,12 @@ export class Renderer {
       this.iconeDeRelic(def, c.x + c.w / 2, c.y - 34 + flutua, 52);
     }
     // O painel à direita: título, a relíquia (ou o ouro) e o botão.
+    const relicDef = t.opened && t.relic ? content.relics[t.relic]! : null;
+    const linhasDaDescricao = relicDef ? wrapLines(measurer(ctx, 8, false), relicDef.description ?? "", 150 - 20).length : 0;
+    aplicarLayoutDoTesouro({ aberto: t.opened, linhasDaDescricao, oferece: app.relicOffered, comRelic: !!relicDef });
     const P = TREASURE_PAINEL;
     if (!this.painelGrande(P.x, P.y, P.w, P.h)) outlined(ctx, P.x, P.y, P.w, P.h, C.night);
-    this.placaTitulo({ x: P.x - 5, y: P.y - 19, w: 160, h: 34 }, "Tesouro", "ouro");
+    this.placaTitulo({ x: P.x + P.w / 2 - 80, y: P.y - 19, w: 160, h: 34 }, "Tesouro", "ouro");
     const cx = P.x + P.w / 2;
     if (!t.opened) {
       this.botaoLargo(TREASURE_BUTTON, "Abrir", app.hoverButton === "skip" ? "hover" : "normal");

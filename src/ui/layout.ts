@@ -794,8 +794,12 @@ export function shopHitAt(n: { cards: number; relics: number; potions: number },
 
 /** Botão da escolha `index` do evento (até 3, empilhados). */
 export function eventOptionRect(index: number): Rect {
-  return { x: 102, y: 166 + index * 28, w: 276, h: 24 };
+  return { x: 102, y: EVENT_COLUNA.opcoesY + index * 28, w: 276, h: 24 };
 }
+
+/** Onde caem o nome, o texto e as escolhas do evento (o painel cresce com o conteúdo; o desenho e o clique leem daqui). */
+export const EVENT_COLUNA = { nomeY: 125, textoY: 142, opcoesY: 166 };
+
 
 export function eventOptionAt(count: number, x: number, y: number): number {
   for (let i = 0; i < count; i++) if (inside(eventOptionRect(i), x, y)) return i;
@@ -805,9 +809,70 @@ export function eventOptionAt(count: number, x: number, y: number): number {
 export const EVENT_PAINEL: Rect = { x: 92, y: 38, w: 296, h: 222 };
 export const EVENT_IMAGEM: Rect = { x: 96, y: 41, w: 288, h: 80 };
 export const EVENT_CONTINUE: Rect = { x: 170, y: 228, w: 140, h: 22 };
+
+/**
+ * O painel do evento dimensionado pelo conteúdo, com margens fixas: a imagem, o nome, o texto (quantas linhas tiver) e as escolhas
+ * (ou as linhas do desfecho e o botão Continuar). Centrado na vertical. Aplica nos retângulos que o desenho e o clique compartilham.
+ */
+export function restaurarLayoutDoEvento(): void {
+  Object.assign(EVENT_PAINEL, { y: 38, h: 222 });
+  Object.assign(EVENT_IMAGEM, { y: 41 });
+  Object.assign(EVENT_COLUNA, { nomeY: 125, textoY: 142, opcoesY: 166 });
+  Object.assign(EVENT_CONTINUE, { y: 228 });
+}
+
+export function aplicarLayoutDoEvento(c: { linhasDoTexto: number; opcoes: number; desfecho: boolean }): void {
+  const IMAGEM_H = 80, PAD = 3, MARGEM = 12;
+  const nomeDy = PAD + IMAGEM_H + 4, textoDy = nomeDy + 17;
+  const corpoDy = textoDy + c.linhasDoTexto * (c.desfecho ? 13 : 11) + 4;
+  const fim = c.desfecho ? corpoDy + 6 + 22 : corpoDy + c.opcoes * 28 - 4;
+  const h = fim + MARGEM;
+  const y = Math.max(4, Math.round((270 - h) / 2));
+  Object.assign(EVENT_PAINEL, { y, h });
+  Object.assign(EVENT_IMAGEM, { y: y + PAD });
+  EVENT_COLUNA.nomeY = y + nomeDy; EVENT_COLUNA.textoY = y + textoDy; EVENT_COLUNA.opcoesY = y + corpoDy;
+  Object.assign(EVENT_CONTINUE, { y: y + corpoDy + 6 });
+}
+
 export const TREASURE_CHEST: Rect = { x: 132, y: 110, w: 120, h: 98 };
 export const TREASURE_PAINEL: Rect = { x: 317, y: 60, w: 150, h: 134 };
 export const TREASURE_BUTTON: Rect = { x: 343, y: 168, w: 98, h: 20 };
+
+/** O que decide o tamanho do painel do tesouro. */
+export interface ConteudoDoTesouro {
+  aberto: boolean;
+  /** Aberto com relíquia: quantas linhas tem a descrição dela (0 = ouro, que é uma linha só). */
+  linhasDaDescricao: number;
+  /** Os dois botões (Pegar relíquia / Seguir sem a relíquia) em vez de só Continuar. */
+  oferece: boolean;
+  /** Aberto com relíquia (o cabeçalho com ícone, nome e descrição). */
+  comRelic: boolean;
+}
+
+/**
+ * O painel do tesouro dimensionado pelo conteúdo, com margens fixas: fechado, só o título (a placa fica por cima) e o botão Abrir; aberto,
+ * o cabeçalho, a descrição (quantas linhas tiver) e os botões. Centrado na vertical no baú.
+ */
+export function layoutDoTesouro(c: ConteudoDoTesouro): { painel: Rect; botao: Rect; pegar: Rect } {
+  const BOTAO_H = 20, BOTAO_W = 98, MARGEM = 10, TOPO = 19; // TOPO: o que a placa do título ocupa dentro do painel
+  const w = c.aberto ? 150 : 120;
+  const fimDoTexto = !c.aberto ? TOPO - 4 : c.comRelic ? 53 + c.linhasDaDescricao * 11 + 4 : 58;
+  const botoes = c.aberto && c.oferece ? BOTAO_H * 2 + 4 : BOTAO_H;
+  const h = fimDoTexto + 4 + botoes + MARGEM;
+  const centroY = TREASURE_CHEST.y + TREASURE_CHEST.h / 2;
+  const x = 380 - w / 2, y = Math.max(26, Math.round(centroY - h / 2));
+  const by = y + h - MARGEM - BOTAO_H;
+  const bx = x + (w - BOTAO_W) / 2;
+  return { painel: { x, y, w, h }, botao: { x: bx, y: by, w: BOTAO_W, h: BOTAO_H }, pegar: { x: bx, y: by - BOTAO_H - 4, w: BOTAO_W, h: BOTAO_H } };
+}
+
+/** Aplica o layout calculado nos retângulos do tesouro (que o clique e o desenho compartilham). */
+export function aplicarLayoutDoTesouro(c: ConteudoDoTesouro): void {
+  const l = layoutDoTesouro(c);
+  Object.assign(TREASURE_PAINEL, l.painel);
+  Object.assign(TREASURE_BUTTON, l.botao);
+  Object.assign(TREASURE_TAKE, l.pegar);
+}
 
 // ---------- Escolha de personagem ----------
 
