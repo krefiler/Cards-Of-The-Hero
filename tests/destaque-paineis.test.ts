@@ -38,7 +38,7 @@ describe("painéis que crescem com o conteúdo", () => {
     expect(EVENT_PAINEL.h).toBeLessThan(h2 + 3 * 11);
     expect(EVENT_COLUNA.opcoesY - EVENT_PAINEL.y).toBeGreaterThan(y2 - (270 - h2) / 2);
     restaurarLayoutDoEvento();
-    expect(EVENT_PAINEL.h).toBe(222);
+    expect(EVENT_PAINEL.h).toBe(231);
   });
 });
 

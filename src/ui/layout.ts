@@ -541,15 +541,15 @@ export function toGameCoords(
 // ---------- Telas fora do combate ----------
 
 /** Telas de escolha de carta: a carta de combate (53x77,5) ampliada: 1,35x na recompensa, 1,5x na herança. */
-export const REWARD_SCALE = 1.3;
+export const REWARD_SCALE = 1.35;
 export const HERANCA_SCALE = 1.6;
 export const REWARD_CARD_W = CARD_COMBATE_W * REWARD_SCALE;
 export const REWARD_CARD_H = CARD_COMBATE_H * REWARD_SCALE;
 /** Recompensa: o painel, a placa do título, as três linhas de itens à esquerda (ouro, poção, relíquia) e os botões. */
 export const REWARD_PAINEL: Rect = { x: 52, y: 47, w: 376, h: 198 };
-export const REWARD_TITULO: Rect = { x: 145, y: 24, w: 190, h: 38 };
+export const REWARD_TITULO: Rect = { x: 145, y: 28, w: 190, h: 38 }; // centrada sobre a borda de cima do painel (y 47)
 export function rewardItemRect(i: number): Rect {
-  return { x: 61, y: 91 + i * 39.3, w: 111, h: 31.5 };
+  return { x: 64, y: 91 + i * 39.3, w: 111, h: 31.5 };
 }
 export const REWARD_SKIP: Rect = { x: 140, y: 211, w: 92, h: 22 };
 export const REWARD_CONTINUE: Rect = { x: 246, y: 211, w: 92, h: 22 };
@@ -776,27 +776,36 @@ export const RESUMO_NOVA: Rect = { x: 246, y: 211, w: 108, h: 24 };
 // ---------- Loja ----------
 
 // A loja: o cenário (a carroça, a barraca) fica no alto; embaixo, o painel das cartas, o das relíquias e o das poções, e os botões à direita.
-export const LOJA_CARTAS: Rect = { x: 83, y: 86, w: 314, h: 106 }; // as 5 cartas do herói, centralizadas na largura da tela
-export const LOJA_RELIQUIAS: Rect = { x: 21.5, y: 194, w: 181, h: 69 };
-export const LOJA_POCOES: Rect = { x: 207.5, y: 194, w: 155, h: 69 };
-export const SHOP_REMOVE: Rect = { x: 371.5, y: 196, w: 87.5, h: 31 };
-export const SHOP_LEAVE: Rect = { x: 373, y: 234, w: 85, h: 22.5 };
-export const LOJA_CARTA_SCALE = 0.85; // cabe o preço e o selo de cópias dentro do painel
+/** Respiro dos painéis: da ponta do painel ao conteúdo (3 da moldura + 18 px) e da placa do título (metade para fora) ao conteúdo (14 px). */
+export const PAINEL_RESPIRO = 12;
+export const PLACA_ATE_CONTEUDO = 7;
+export const LOJA_CARTA_SCALE = 0.75;
+const LOJA_CARTA_W = CARD_COMBATE_W * LOJA_CARTA_SCALE, LOJA_CARTA_H = CARD_COMBATE_H * LOJA_CARTA_SCALE;
+const LOJA_ITEM_W = 37.5; // a largura do preço, que é a do item (relíquia ou poção em cima do pedestal)
+const LOJA_ITEM_H = 47.5;
+const LOJA_LINHA2_Y = 192;
+export const LOJA_CARTAS: Rect = { x: 70, y: 78, w: 340, h: 14 + LOJA_CARTA_H + 1.5 + 11.5 + 1 + 6.5 + PAINEL_RESPIRO }; // as 5 cartas do herói; o painel cresce com o conteúdo
+/** Os painéis das relíquias e das poções (2 itens cada, o painel só do tamanho deles) e a coluna dos botões, na mesma largura do painel das cartas. */
+const LOJA_PAINEL_ITENS_W = 3 * PAINEL_RESPIRO + 2 * LOJA_ITEM_W;
+const LOJA_PAINEL_ITENS_H = 14 + LOJA_ITEM_H + PAINEL_RESPIRO;
+export const LOJA_RELIQUIAS: Rect = { x: 70, y: LOJA_LINHA2_Y, w: LOJA_PAINEL_ITENS_W, h: LOJA_PAINEL_ITENS_H };
+export const LOJA_POCOES: Rect = { x: 70 + LOJA_PAINEL_ITENS_W + 15, y: LOJA_LINHA2_Y, w: LOJA_PAINEL_ITENS_W, h: LOJA_PAINEL_ITENS_H };
+export const SHOP_REMOVE: Rect = { x: 322, y: 200, w: 88, h: 31 };
+export const SHOP_LEAVE: Rect = { x: 322, y: 240, w: 88, h: 22.5 };
 
-/** A carta `index` da loja: as 5 no painel centralizado (passo de 61). */
+/** A carta `index` da loja: as 5 espaçadas por igual no painel (o mesmo vão nas pontas e entre elas). */
 export function shopCardRect(index: number): Rect {
-  const w = CARD_COMBATE_W * LOJA_CARTA_SCALE, h = CARD_COMBATE_H * LOJA_CARTA_SCALE;
-  const cx = 118 + index * 61;
-  return { x: cx - w / 2, y: 92, w, h };
+  const w = LOJA_CARTA_W, h = LOJA_CARTA_H, gap = (LOJA_CARTAS.w - 5 * w) / 6;
+  return { x: LOJA_CARTAS.x + gap + index * (w + gap), y: LOJA_CARTAS.y + 7 + PLACA_ATE_CONTEUDO, w, h };
 }
 
-/** Relíquias e poções à venda, cada uma num pedestal (ícone, pedestal e preço). */
+/** Relíquias e poções à venda, cada uma num pedestal (ícone, pedestal e preço), com o mesmo vão nas pontas e entre os dois. */
 export function shopRelicRect(index: number): Rect {
-  return { x: 59 + index * 54 - 21, y: 200, w: 42, h: 58 };
+  return { x: LOJA_RELIQUIAS.x + PAINEL_RESPIRO + index * (LOJA_ITEM_W + PAINEL_RESPIRO), y: LOJA_RELIQUIAS.y + 14, w: LOJA_ITEM_W, h: LOJA_ITEM_H };
 }
 
 export function shopPotionRect(index: number): Rect {
-  return { x: 238 + index * 47 - 21, y: 200, w: 42, h: 58 };
+  return { x: LOJA_POCOES.x + PAINEL_RESPIRO + index * (LOJA_ITEM_W + PAINEL_RESPIRO), y: LOJA_POCOES.y + 14, w: LOJA_ITEM_W, h: LOJA_ITEM_H };
 }
 
 export type ShopHit =
@@ -817,11 +826,11 @@ export function shopHitAt(n: { cards: number; relics: number; potions: number },
 
 /** Botão da escolha `index` do evento (até 3, empilhados). */
 export function eventOptionRect(index: number): Rect {
-  return { x: 102, y: EVENT_COLUNA.opcoesY + index * 28, w: 276, h: 24 };
+  return { x: 104, y: EVENT_COLUNA.opcoesY + index * 28, w: 272, h: 24 };
 }
 
 /** Onde caem o nome, o texto e as escolhas do evento (o painel cresce com o conteúdo; o desenho e o clique leem daqui). */
-export const EVENT_COLUNA = { nomeY: 125, textoY: 142, opcoesY: 166 };
+export const EVENT_COLUNA = { nomeY: 129, textoY: 146, opcoesY: 170 };
 
 
 export function eventOptionAt(count: number, x: number, y: number): number {
@@ -829,8 +838,8 @@ export function eventOptionAt(count: number, x: number, y: number): number {
   return -1;
 }
 
-export const EVENT_PAINEL: Rect = { x: 92, y: 38, w: 296, h: 222 };
-export const EVENT_IMAGEM: Rect = { x: 96, y: 41, w: 288, h: 80 };
+export const EVENT_PAINEL: Rect = { x: 92, y: 33, w: 296, h: 231 };
+export const EVENT_IMAGEM: Rect = { x: 104, y: 45, w: 272, h: 80 };
 export const EVENT_CONTINUE: Rect = { x: 170, y: 228, w: 140, h: 22 };
 
 /**
@@ -838,14 +847,14 @@ export const EVENT_CONTINUE: Rect = { x: 170, y: 228, w: 140, h: 22 };
  * (ou as linhas do desfecho e o botão Continuar). Centrado na vertical. Aplica nos retângulos que o desenho e o clique compartilham.
  */
 export function restaurarLayoutDoEvento(): void {
-  Object.assign(EVENT_PAINEL, { y: 38, h: 222 });
-  Object.assign(EVENT_IMAGEM, { y: 41 });
-  Object.assign(EVENT_COLUNA, { nomeY: 125, textoY: 142, opcoesY: 166 });
-  Object.assign(EVENT_CONTINUE, { y: 228 });
+  Object.assign(EVENT_PAINEL, { y: 33, h: 231 });
+  Object.assign(EVENT_IMAGEM, { y: 45 });
+  Object.assign(EVENT_COLUNA, { nomeY: 129, textoY: 146, opcoesY: 170 });
+  Object.assign(EVENT_CONTINUE, { y: 232 });
 }
 
 export function aplicarLayoutDoEvento(c: { linhasDoTexto: number; opcoes: number; desfecho: boolean }): void {
-  const IMAGEM_H = 80, PAD = 3, MARGEM = 12;
+  const IMAGEM_H = 80, PAD = PAINEL_RESPIRO, MARGEM = PAINEL_RESPIRO;
   const nomeDy = PAD + IMAGEM_H + 4, textoDy = nomeDy + 17;
   const corpoDy = textoDy + c.linhasDoTexto * (c.desfecho ? 13 : 11) + 4;
   const fim = c.desfecho ? corpoDy + 6 + 22 : corpoDy + c.opcoes * 28 - 4;

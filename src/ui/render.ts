@@ -3868,7 +3868,7 @@ export class Renderer {
     } else if (up) {
       const x0 = Math.round((W - (cw * 2 + gap)) / 2);
       this.bigCard(base, x0, y0, esc, { dim: false, selected: false });
-      this.seloDeCopias(base.id, x0 + cw / 2, y0 + ch + 3, cw + gap - 4);
+      this.copiasNoBaralho(base.id, x0 + cw / 2, y0 + ch + 3);
       this.setasDeMelhoria(x0 + cw + gap / 2 - 11, y0 + ch / 2);
       this.bigCard(up, Math.round(x0 + cw + gap), y0, esc, {
         dim: false, selected: false, custoVerde: up.cost !== base.cost,
@@ -5845,7 +5845,7 @@ export class Renderer {
     cards.forEach((id, i) => {
       const r = rewardCardRect(i, cards.length, "heranca");
       this.cartaComHover(app.content.cards[id]!, r, app.hoverCard === i, { escala: HERANCA_SCALE });
-      this.seloDeCopias(id, r.x + r.w / 2, r.y + r.h + 3.2, r.w);
+      this.copiasNoBaralho(id, r.x + r.w / 2, r.y + r.h + 4);
     });
   }
 
@@ -5965,7 +5965,7 @@ export class Renderer {
     reward.cards.forEach((id, i) => {
       const r = rewardCardRect(i, reward.cards.length);
       this.cartaComHover(app.content.cards[id]!, r, app.hoverCard === i, { escala: REWARD_SCALE });
-      this.seloDeCopias(id, r.x + r.w / 2, r.y + r.h + 3.2, r.w); // abaixo da carta erguida, que não o cobre
+      this.copiasNoBaralho(id, r.x + r.w / 2, r.y + r.h + 4); // abaixo da carta erguida, que não o cobre
     });
     this.botaoLargo(REWARD_SKIP, "Pular", app.hoverButton === "skip" ? "hover" : "normal");
     this.botaoLargo(REWARD_CONTINUE, "Continuar", app.hoverButton === "continue" ? "hover" : "normal");
@@ -6057,26 +6057,53 @@ export class Renderer {
     return this.peca(caminho, x, y, w, h);
   }
 
-  /** Painel de 9 fatias (96x96 com borda de 16 px, desenhada a 2,5x como na imagem alvo): os cantos ficam no tamanho, as bordas e o miolo esticam. */
+  /**
+   * Painel de moldura repetida (arte 96x96, borda de 16 px): os 4 cantos ficam 1:1, as laterais REPETEM um trecho do meio da borda (em vez
+   * de esticar) e o miolo é preenchido com a cor do fundo. Usa a versão _hd, com cada pixel da arte numa escala inteira de pixels da tela
+   * (k = round(esc * escala / f)) e tudo alinhado ao pixel, sem suavização. `esc`: quantos pixels internos vale 1 pixel da arte (2,5 ou 1).
+   */
   private painelGrande(x: number, y: number, w: number, h: number, esc = 2.5): boolean {
     const d = this.hdDe("/assets/hud/telas/paineis/painel_grande.png");
     if (!d || d.img.naturalWidth === 0) return false;
-    const img = d.img;
-    const { ctx } = this;
-    const b = 16 * d.f, bu = (16 * esc) / UNIT, iw = img.naturalWidth, ih = img.naturalHeight;
+    const img = d.img, { ctx } = this;
+    const S = this.scale * UNIT; // pixels da tela por unidade
+    const k = Math.max(1, Math.round((esc * this.scale) / d.f)); // pixels da tela por pixel da imagem
+    const b = 16 * d.f, iw = img.naturalWidth, ih = img.naturalHeight;
+    const X0 = Math.round(x * S), Y0 = Math.round(y * S), X1 = Math.round((x + w) * S), Y1 = Math.round((y + h) * S);
+    const W = X1 - X0, H = Y1 - Y0;
+    const cs = Math.min(b * k, Math.floor(Math.min(W, H) / 2)), bs = Math.max(1, Math.floor(cs / k)); // canto na tela e na imagem
+    const u = (px: number) => px / S;
     const suave = ctx.imageSmoothingEnabled;
-    ctx.imageSmoothingEnabled = this.suavizarHd(b, bu);
-    const xs = [0, b, iw - b, iw], ys = [0, b, ih - b, ih];
-    const dx = [x, x + bu, x + w - bu, x + w], dy = [y, y + bu, y + h - bu, y + h];
-    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
-      ctx.drawImage(img, xs[c]!, ys[r]!, xs[c + 1]! - xs[c]!, ys[r + 1]! - ys[r]!, dx[c]!, dy[r]!, dx[c + 1]! - dx[c]!, dy[r + 1]! - dy[r]!);
-    }
-    // As bordas retas ficam mais grossas que a fatia (a moldura da imagem alvo é bem mais forte que a da arte em 1:1): refaz só as 4 linhas da moldura.
-    const e = 4 * d.f, eu = (4 * esc * 1.6) / UNIT, ed = eu;
-    ctx.drawImage(img, b, 0, iw - 2 * b, e, dx[1]!, y, dx[2]! - dx[1]!, eu);
-    ctx.drawImage(img, b, ih - e, iw - 2 * b, e, dx[1]!, y + h - eu, dx[2]! - dx[1]!, eu);
-    ctx.drawImage(img, 0, b, e, ih - 2 * b, x, dy[1]!, ed, dy[2]! - dy[1]!);
-    ctx.drawImage(img, iw - e, b, e, ih - 2 * b, x + w - ed, dy[1]!, ed, dy[2]! - dy[1]!);
+    ctx.imageSmoothingEnabled = false;
+    const peca = (sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number) =>
+      ctx.drawImage(img, sx, sy, sw, sh, u(dx), u(dy), u(dw), u(dh));
+    // o miolo
+    ctx.fillStyle = "#080b2a";
+    ctx.fillRect(u(X0 + cs), u(Y0), u(W - 2 * cs), u(H));
+    ctx.fillRect(u(X0), u(Y0 + cs), u(W), u(H - 2 * cs));
+    // o trecho do meio da borda que se repete (96 px da imagem, centrado)
+    const L = Math.min(6 * b, iw - 2 * b), t0 = (iw - L) / 2, tl = L * k;
+    const lados = (de: number, ate: number, desenha: (ini: number, larg: number) => void) => {
+      for (let p = de; p < ate; p += tl) {
+        const rest = ate - p;
+        if (rest >= tl) desenha(p, tl);
+        else desenha(ate - Math.min(tl, ate - de), Math.min(tl, ate - de)); // a última encosta no fim e sobrepõe a anterior (sem emenda nem fresta)
+      }
+    };
+    const larg = (dw: number) => Math.min(L, Math.ceil(dw / k)); // pixels de imagem que cobrem `dw` pixels de tela
+    lados(X0 + cs, X1 - cs, (ini, dw) => {
+      peca(t0, 0, larg(dw), bs, ini, Y0, dw, cs);
+      peca(t0, ih - bs, larg(dw), bs, ini, Y1 - cs, dw, cs);
+    });
+    lados(Y0 + cs, Y1 - cs, (ini, dh) => {
+      peca(0, t0, bs, larg(dh), X0, ini, cs, dh);
+      peca(iw - bs, t0, bs, larg(dh), X1 - cs, ini, cs, dh);
+    });
+    // os cantos
+    peca(0, 0, bs, bs, X0, Y0, cs, cs);
+    peca(iw - bs, 0, bs, bs, X1 - cs, Y0, cs, cs);
+    peca(0, ih - bs, bs, bs, X0, Y1 - cs, cs, cs);
+    peca(iw - bs, ih - bs, bs, bs, X1 - cs, Y1 - cs, cs, cs);
     ctx.imageSmoothingEnabled = suave;
     return true;
   }
@@ -6597,43 +6624,11 @@ export class Renderer {
     this.previaDeMelhoria();
   }
 
-  /**
-   * O selo "xN no baralho" embaixo da carta, centrado em `cx` com o topo em `y`: fundo azul-marinho com borda dourada fina, um ícone de cartas
-   * empilhadas e o texto; com cópias melhoradas, "(1 melhorada)" (na mesma linha se couber em `maxW`, senão numa segunda linha). Com 0 cópias, nada.
-   * `id` é a carta (a base ou a melhorada conta igual). Devolve a altura ocupada.
-   */
-  private seloDeCopias(id: string, cx: number, y: number, maxW: number): number {
-    const { ctx, app } = this;
-    const baseId = id.replace(/\+$/, "");
-    const n = app.ownedCount(baseId);
-    if (n < 1) return 0;
-    const m = app.ownedUpgraded(baseId);
-    const px = 6;
-    const t1 = `x${n} no baralho`, t2 = m > 0 ? `(${m} melhorada${m > 1 ? "s" : ""})` : "";
-    const medir = (t: string) => larguraMista(ctx, t, 8, true, px);
-    const icone = 6.5, pad = 3, folga = 2;
-    const umaLinha = t2 ? `${t1} ${t2}` : t1;
-    const larg1 = pad * 2 + icone + folga + medir(umaLinha);
-    const duas = !!t2 && larg1 > maxW;
-    const w = Math.ceil(duas ? pad * 2 + icone + folga + Math.max(medir(t1), medir(t2)) : larg1), h = duas ? 13.5 : 9;
-    const x = Math.round((cx - w / 2) * 2) / 2;
-    // moldura dourada fina (0,5 unidade = 1 pixel interno) e o fundo azul-marinho
-    rect(ctx, x + 0.5, y, w - 1, 0.5, C.gold); rect(ctx, x + 0.5, y + h - 0.5, w - 1, 0.5, C.gold);
-    rect(ctx, x, y + 0.5, 0.5, h - 1, C.gold); rect(ctx, x + w - 0.5, y + 0.5, 0.5, h - 1, C.gold);
-    rect(ctx, x + 0.5, y + 0.5, w - 1, h - 1, "#0f1534");
-    // o ícone: três cartas empilhadas, em leque
-    const ix = x + pad, iy = y + h / 2 - 3.5;
-    for (let k = 0; k < 3; k++) {
-      const cx0 = ix + k * 1, cy0 = iy + (2 - k) * 0.5;
-      rect(ctx, cx0, cy0, 5, 6.5, "#0a0d26");
-      rect(ctx, cx0 + 0.5, cy0 + 0.5, 4, 5.5, k === 2 ? "#e8eeff" : k === 1 ? "#9fb0e0" : "#6577b0");
-    }
-    const tx = x + pad + icone + folga + (w - pad * 2 - icone - folga) / 2;
-    if (duas) {
-      text(ctx, t1, tx, y + 1.6, { size: 8, px, bold: true, align: "center", color: C.snow, shadow: false });
-      text(ctx, t2, tx, y + 7.2, { size: 8, px, bold: true, align: "center", color: C.gold, shadow: false });
-    } else text(ctx, umaLinha, tx, y + 2.1, { size: 8, px, bold: true, align: "center", color: C.snow, shadow: false });
-    return h;
+  /** "x2": quantas cópias desta carta (a base e a melhorada) já estão no baralho, em letra pequena creme com contorno, centrada em `cx`. Com 0, nada. */
+  private copiasNoBaralho(id: string, cx: number, y: number): void {
+    const n = this.app.ownedCount(id.replace(/\+$/, ""));
+    if (n < 1) return;
+    text(this.ctx, `x${n}`, cx, y, { size: 8, px: 7, bold: true, align: "center", color: "#f4e6bd", contorno: true });
   }
 
   /** A etiqueta de preço (moeda e valor) centrada em `cx`; em vermelho quando o herói não tem ouro. */
@@ -6695,31 +6690,31 @@ export class Renderer {
       if (item.sold) this.card(content.cards[item.id]!, r.x, r.y, { dim: true, selected: false, escala: LOJA_CARTA_SCALE });
       else this.cartaComHover(content.cards[item.id]!, r, hover, { escala: LOJA_CARTA_SCALE });
       this.etiquetaDePreco(r.x + r.w / 2, r.y + r.h + 1.5, item.sold ? "VENDIDO" : `${item.price}`, cor(item.price, item.sold), 37.5);
-      if (!item.sold) this.seloDeCopias(item.id, r.x + r.w / 2, r.y + r.h + 14, 60); // embaixo do preço, no lugar (a carta erguida só cobre o preço)
+      if (!item.sold) this.copiasNoBaralho(item.id, r.x + r.w / 2, r.y + r.h + 13.5); // logo abaixo do preço
     });
 
     // Relíquias e poções, cada uma num pedestal.
     const pedestal = (r: Rect, hover: boolean, sold: boolean, preco: number, icone: (cx: number, y: number) => void) => {
       const cx = r.x + r.w / 2;
       ctx.globalAlpha = sold ? 0.4 : 1;
-      this.pecaComDestaque("loja/pedestal", cx - 18, r.y + 26, 36, 30.5, hover && !sold ? "hover" : undefined);
+      this.pecaComDestaque("loja/pedestal", cx - 15, r.y + 21, 30, 25.4, hover && !sold ? "hover" : undefined);
       icone(cx, r.y);
       ctx.globalAlpha = 1;
-      this.etiquetaDePreco(cx, r.y + 45.5, sold ? "VENDIDO" : `${preco}`, cor(preco, sold), 37.5);
+      this.etiquetaDePreco(cx, r.y + 36, sold ? "VENDIDO" : `${preco}`, cor(preco, sold), 37.5);
     };
     const rl = LOJA_RELIQUIAS, po = LOJA_POCOES;
-    for (const [p, t, w] of [[rl, "Relíquias", 106], [po, "Poções", 94]] as const) faixa(p, t, w);
+    for (const [p, t] of [[rl, "Relíquias"], [po, "Poções"]] as const) faixa(p, t, 74);
     shop.relics.forEach((item, i) => {
       const def = content.relics[item.id]!;
       const hover = app.hoverShop?.kind === "relic" && app.hoverShop.index === i;
-      pedestal(shopRelicRect(i), hover, item.sold, item.price, (cx, y) => this.iconeDeRelic(def, cx, y - 1, 34));
+      pedestal(shopRelicRect(i), hover, item.sold, item.price, (cx, y) => this.iconeDeRelic(def, cx, y - 1, 28));
     });
     shop.potions.forEach((item, i) => {
       const def = content.potions[item.id]!;
       const hover = app.hoverShop?.kind === "potion" && app.hoverShop.index === i;
       const full = run.potions.length >= potionSlotsOf(content, run) && !item.sold;
       pedestal(shopPotionRect(i), hover, item.sold || full, item.price, (cx, y) => {
-        this.iconeDePocao(item.id, cx - 16, y + 1, 32);
+        this.iconeDePocao(item.id, cx - 13, y + 1, 26);
       });
     });
 
@@ -6788,7 +6783,7 @@ export class Renderer {
     const prompt = ev.prompt;
     if (prompt) restaurarLayoutDoEvento();
     else aplicarLayoutDoEvento(ev.chosen === null
-      ? { linhasDoTexto: wrapLines(measurer(ctx, 8, false), def.text, 270).length, opcoes: def.options.length, desfecho: false }
+      ? { linhasDoTexto: wrapLines(measurer(ctx, 8, false), def.text, 264).length, opcoes: def.options.length, desfecho: false }
       : { linhasDoTexto: ev.log.length, opcoes: 0, desfecho: true });
     const P = EVENT_PAINEL;
     if (!this.painelGrande(P.x, P.y, P.w, P.h)) outlined(ctx, P.x, P.y, P.w, P.h, C.night);
@@ -6804,7 +6799,7 @@ export class Renderer {
     this.cabecalhoDeEscolha(W / 2, EVENT_COLUNA.nomeY, 0, def.name, 14.5, "#ffe7a8");
 
     if (ev.chosen === null) {
-      this.paragraph(def.text, W / 2, EVENT_COLUNA.textoY, 270, C.snow);
+      this.paragraph(def.text, W / 2, EVENT_COLUNA.textoY, 264, C.snow);
       def.options.forEach((o, i) => {
         const r = eventOptionRect(i);
         const blocked = eventOptionBlocked(content, run, o);
@@ -6832,7 +6827,7 @@ export class Renderer {
       const upgradable = prompt.type === "upgradeCard";
       this.deckPicker(upgradable ? "Melhorar uma carta" : `Remover uma carta${left}`, (id) => !upgradable || !!upgradedId(content, id), false, upgradable);
     } else {
-      ev.log.forEach((l, i) => text(ctx, l, W / 2, EVENT_COLUNA.textoY + i * 13, { align: "center", color: C.snow, maxW: 270 }));
+      ev.log.forEach((l, i) => text(ctx, l, W / 2, EVENT_COLUNA.textoY + i * 13, { align: "center", color: C.snow, maxW: 264 }));
       this.botaoLargo(EVENT_CONTINUE, "Continuar", app.hoverButton === "skip" ? "hover" : "normal");
     }
     if (prompt?.type === "upgradeCard") this.previaDeMelhoria();
