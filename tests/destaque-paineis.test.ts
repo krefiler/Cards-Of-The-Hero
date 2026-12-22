@@ -41,3 +41,17 @@ describe("painéis que crescem com o conteúdo", () => {
     expect(EVENT_PAINEL.h).toBe(222);
   });
 });
+
+describe("painel do tesouro sem faixa vazia", () => {
+  it("só ouro não reserva espaço de relíquia; largura entre 130 e 190 unidades", () => {
+    const ouro = layoutDoTesouro({ aberto: true, linhasDaDescricao: 0, oferece: false, comRelic: false, larguraDaPlaca: 170, larguraDoTexto: 80 });
+    const relic = layoutDoTesouro({ aberto: true, linhasDaDescricao: 3, oferece: false, comRelic: true, larguraDaPlaca: 170, larguraDoTexto: 150 });
+    expect(ouro.painel.h).toBeLessThan(relic.painel.h - 3 * 11);
+    // topo: o pedaço da placa dentro do painel + 12 px (6 un.); embaixo 14 px (7 un.)
+    expect(ouro.ouroY).toBe(15 + 6);
+    expect(ouro.painel.y + ouro.painel.h - (ouro.botao.y + ouro.botao.h)).toBe(7);
+    expect(ouro.botao.y - (ouro.painel.y + ouro.ouroY + 12)).toBe(6);
+    for (const l of [ouro, relic]) { expect(l.painel.w).toBeGreaterThanOrEqual(130); expect(l.painel.w).toBeLessThanOrEqual(190); }
+    expect(layoutDoTesouro({ aberto: true, linhasDaDescricao: 0, oferece: false, comRelic: false, larguraDaPlaca: 100, larguraDoTexto: 20 }).painel.w).toBe(130);
+  });
+});

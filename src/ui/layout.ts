@@ -841,37 +841,58 @@ export const TREASURE_BUTTON: Rect = { x: 343, y: 168, w: 98, h: 20 };
 /** O que decide o tamanho do painel do tesouro. */
 export interface ConteudoDoTesouro {
   aberto: boolean;
-  /** Aberto com relíquia: quantas linhas tem a descrição dela (0 = ouro, que é uma linha só). */
+  /** Aberto com relíquia: quantas linhas tem a descrição dela. */
   linhasDaDescricao: number;
   /** Os dois botões (Pegar relíquia / Seguir sem a relíquia) em vez de só Continuar. */
   oferece: boolean;
-  /** Aberto com relíquia (o cabeçalho com ícone, nome e descrição). */
+  /** Aberto com relíquia (o cabeçalho com ícone e nome, e a descrição); sem ela, só o texto do ouro. */
   comRelic: boolean;
+  /** Largura da placa do título e do bloco de texto mais largo (cabeçalho, linha da descrição, linha do ouro), em unidades. */
+  larguraDaPlaca?: number;
+  larguraDoTexto?: number;
 }
 
+/** Medidas do painel do tesouro (unidades = 2 px): margens e espaços entre os blocos. */
+export const TESOURO_MEDIDAS = { placaDentro: 15, aposPlaca: 6, entreBlocos: 6, embaixo: 7, lateral: 10, minW: 130, maxW: 190, botaoW: 98, botaoH: 20, cabecalhoH: 22, ouroH: 12 };
+
 /**
- * O painel do tesouro dimensionado pelo conteúdo, com margens fixas: fechado, só o título (a placa fica por cima) e o botão Abrir; aberto,
- * o cabeçalho, a descrição (quantas linhas tiver) e os botões. Centrado na vertical no baú.
+ * O painel do tesouro dimensionado só pelo que existe: topo = o pedaço da placa que entra no painel + 12 px; cada bloco presente (cabeçalho com
+ * ícone e nome, descrição, texto do ouro, botões) com 10-12 px entre eles; 14 px embaixo. Largura = a maior entre a placa, o botão e o texto
+ * mais largo + 20 px de cada lado (260 a 380 px). Centrado na vertical no baú. `y` dos blocos relativo ao topo do painel.
  */
-export function layoutDoTesouro(c: ConteudoDoTesouro): { painel: Rect; botao: Rect; pegar: Rect } {
-  const BOTAO_H = 20, BOTAO_W = 98, MARGEM = 10, TOPO = 19; // TOPO: o que a placa do título ocupa dentro do painel
-  const w = c.aberto ? 150 : 120;
-  const fimDoTexto = !c.aberto ? TOPO - 4 : c.comRelic ? 53 + c.linhasDaDescricao * 11 + 4 : 58;
-  const botoes = c.aberto && c.oferece ? BOTAO_H * 2 + 4 : BOTAO_H;
-  const h = fimDoTexto + 4 + botoes + MARGEM;
+export function layoutDoTesouro(c: ConteudoDoTesouro): { painel: Rect; botao: Rect; pegar: Rect; cabecalhoY: number; regraY: number; textoY: number; ouroY: number } {
+  const M = TESOURO_MEDIDAS;
+  const conteudo = Math.max(c.larguraDaPlaca ?? 160, M.botaoW, c.aberto ? c.larguraDoTexto ?? 0 : 0);
+  const w = Math.min(M.maxW, Math.max(M.minW, conteudo + 2 * M.lateral));
+  let cursor = M.placaDentro + M.aposPlaca;
+  let cabecalhoY = 0, regraY = 0, textoY = 0, ouroY = 0;
+  if (c.aberto && c.comRelic) {
+    cabecalhoY = cursor; cursor += M.cabecalhoH;
+    regraY = cursor + M.entreBlocos / 2; cursor += M.entreBlocos;
+    textoY = cursor; cursor += c.linhasDaDescricao * 11 - 2 + M.entreBlocos;
+  } else if (c.aberto) {
+    ouroY = cursor; cursor += M.ouroH + M.entreBlocos;
+  }
+  const botoes = c.aberto && c.oferece ? M.botaoH * 2 + 4 : M.botaoH;
+  const botaoDy = cursor;
+  const h = cursor + botoes + M.embaixo;
   const centroY = TREASURE_CHEST.y + TREASURE_CHEST.h / 2;
   const x = 380 - w / 2, y = Math.max(26, Math.round(centroY - h / 2));
-  const by = y + h - MARGEM - BOTAO_H;
-  const bx = x + (w - BOTAO_W) / 2;
-  return { painel: { x, y, w, h }, botao: { x: bx, y: by, w: BOTAO_W, h: BOTAO_H }, pegar: { x: bx, y: by - BOTAO_H - 4, w: BOTAO_W, h: BOTAO_H } };
+  const by = y + botaoDy + (botoes - M.botaoH);
+  const bx = x + (w - M.botaoW) / 2;
+  return {
+    painel: { x, y, w, h }, botao: { x: bx, y: by, w: M.botaoW, h: M.botaoH }, pegar: { x: bx, y: y + botaoDy, w: M.botaoW, h: M.botaoH },
+    cabecalhoY, regraY, textoY, ouroY,
+  };
 }
 
 /** Aplica o layout calculado nos retângulos do tesouro (que o clique e o desenho compartilham). */
-export function aplicarLayoutDoTesouro(c: ConteudoDoTesouro): void {
+export function aplicarLayoutDoTesouro(c: ConteudoDoTesouro): ReturnType<typeof layoutDoTesouro> {
   const l = layoutDoTesouro(c);
   Object.assign(TREASURE_PAINEL, l.painel);
   Object.assign(TREASURE_BUTTON, l.botao);
   Object.assign(TREASURE_TAKE, l.pegar);
+  return l;
 }
 
 // ---------- Escolha de personagem ----------

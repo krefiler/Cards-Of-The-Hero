@@ -47,7 +47,7 @@ import {
   type CardDestination, type StatusStyle,
 } from "./statusicons";
 import { DISPERSAO_MS, PASTA_DOS_FLOCOS, configDoGelo, flocosDoGelo, type FlocoDesenhado } from "../render/gelo";
-import { aplicarLayoutDoEvento, restaurarLayoutDoEvento, aplicarLayoutDoTesouro, EVENT_COLUNA } from "./layout";
+import { TESOURO_MEDIDAS, aplicarLayoutDoEvento, restaurarLayoutDoEvento, aplicarLayoutDoTesouro, EVENT_COLUNA } from "./layout";
 import { contornoDaImagem, type EstadoDoDestaque } from "./destaque";
 import { construirTrelica, comprimento, pontoEm, type Pt as Ponto, type Trelica, type EstadoLigacao } from "./trelica";
 import { desenharTitulo, larguraDoTitulo, tamanhoDeTitulo, TAMANHOS_TITULO, type EstiloTitulo, type TamanhoTitulo } from "./titulo";
@@ -5614,6 +5614,20 @@ export class Renderer {
     text(ctx, titulo, r.x + r.w / 2, r.y + r.h / 2 - (faixa ? 5 : 4.5), { size: 8, px: faixa ? 11 : undefined, bold: true, align: "center", color: faixa ? "#ffe7a8" : C.snow, maxW: r.w - 10 });
   }
 
+  /** Quanto a placa cresce (`extra`, unidades) e a fonte (`tam`) para o título caber entre os louros com folga, sem passar da largura máxima. */
+  private medirPlaca(larguraMin: number, titulo: string, px: number): { tam: number; extra: number; w: number } {
+    const { ctx } = this;
+    const d = this.hdDe("/assets/hud/telas/paineis/painel_titulo_ouro.png");
+    const arteW = d ? d.img.naturalWidth / d.f : 220;
+    const folga = 8, innerBase = ((288 - 152) / 440) * arteW * (larguraMin / arteW); // o miolo entre os louros
+    const extraMax = LARGURA_MAX_DA_PLACA - larguraMin;
+    let tam = px;
+    const larg = (t: number) => larguraMista(ctx, titulo, 12, true, t);
+    while (tam > 7 && larg(tam) + 2 * folga > innerBase + extraMax) tam -= 0.5;
+    const extra = Math.max(0, larg(tam) + 2 * folga - innerBase);
+    return { tam, extra, w: larguraMin + extra };
+  }
+
   /**
    * A placa do título (dourada ou vermelha) com o texto dentro. Em 9 fatias na horizontal: as pontas com os louros (e a joia do meio) ficam
    * fixas e só o miolo escuro estica, então a placa cresce com o texto, sempre com folga entre os louros. `r.w` é a largura mínima (a da arte
@@ -5626,13 +5640,7 @@ export class Renderer {
     const L = 152 / 440, M0 = 200 / 440, M1 = 240 / 440, R0 = 288 / 440; // fatias da arte (fração da largura): ponta esquerda, [esticável], joia, [esticável], ponta direita
     const arteW = d ? d.img.naturalWidth / d.f : 220;
     const kx = r.w / arteW; // unidades por pixel da arte
-    const folga = 8, innerBase = (R0 - L) * arteW * kx; // o miolo entre os louros
-    // Tamanho da fonte: a maior (até `px`) em que o texto cabe dentro dos louros com folga, sem passar da largura máxima.
-    const maxTotal = LARGURA_MAX_DA_PLACA, extraMax = maxTotal - r.w;
-    let tam = px;
-    const larg = (t: number) => larguraMista(ctx, titulo, 12, true, t);
-    while (tam > 7 && larg(tam) + 2 * folga > innerBase + extraMax) tam -= 0.5;
-    const extra = Math.max(0, larg(tam) + 2 * folga - innerBase);
+    const { tam, extra } = this.medirPlaca(r.w, titulo, px);
     const w = r.w + extra, x = Math.max(2, Math.min(r.x + r.w / 2 - w / 2, W - 2 - w));
     const placa = { x, y: r.y, w, h: r.h };
     if (d && d.img.naturalWidth > 0) {
@@ -6213,22 +6221,35 @@ export class Renderer {
     }
     // O painel à direita: título, a relíquia (ou o ouro) e o botão.
     const relicDef = t.opened && t.relic ? content.relics[t.relic]! : null;
-    const linhasDaDescricao = relicDef ? wrapLines(measurer(ctx, 8, false), relicDef.description ?? "", 150 - 20).length : 0;
-    aplicarLayoutDoTesouro({ aberto: t.opened, linhasDaDescricao, oferece: app.relicOffered, comRelic: !!relicDef });
+    const M = TESOURO_MEDIDAS;
+    const textoDoOuro = `+${t.gold} de ouro!`;
+    // Os blocos que existem e a largura de cada um: o painel mede só isso (descrição quebrada na largura máxima, depois na que sobra).
+    const linhasMax = relicDef ? wrapLines(measurer(ctx, 8, false), relicDef.description ?? "", M.maxW - 2 * M.lateral) : [];
+    const medir8 = measurer(ctx, 8, false);
+    const larguraDoTexto = relicDef
+      ? Math.max(22 + 4 + larguraMista(ctx, relicDef.name, 8, true, 11), ...linhasMax.map((l) => medir8(l)))
+      : t.opened ? 10 + 3 + larguraMista(ctx, textoDoOuro, 12, true) : 0;
+    const placaW = this.medirPlaca(160, "Tesouro", 15).w;
+    const L = aplicarLayoutDoTesouro({ aberto: t.opened, linhasDaDescricao: linhasMax.length, oferece: app.relicOffered, comRelic: !!relicDef, larguraDaPlaca: placaW, larguraDoTexto });
     const P = TREASURE_PAINEL;
     if (!this.painelGrande(P.x, P.y, P.w, P.h)) outlined(ctx, P.x, P.y, P.w, P.h, C.night);
-    this.placaTitulo({ x: P.x + P.w / 2 - 80, y: P.y - 19, w: 160, h: 34 }, "Tesouro", "ouro");
+    this.placaTitulo({ x: P.x + P.w / 2 - 80, y: P.y - (34 - M.placaDentro), w: 160, h: 34 }, "Tesouro", "ouro");
     const cx = P.x + P.w / 2;
     if (!t.opened) {
       this.botaoLargo(TREASURE_BUTTON, "Abrir", app.hoverButton === "skip" ? "hover" : "normal");
     } else {
-      const def = t.relic ? content.relics[t.relic]! : null;
-      if (def) {
-        this.iconeDeRelic(def, P.x + 21, P.y + 16, 22);
-        text(ctx, def.name, P.x + 38, P.y + 21, { size: 8, px: 11, bold: true, color: "#ffe7a8", maxW: P.w - 46 });
-        rect(ctx, P.x + 12, P.y + 46, P.w - 24, 0.5, C.gold);
-        this.paragraph(def.description ?? "", cx, P.y + 53, P.w - 20, C.snow);
-      } else text(ctx, `+${t.gold} de ouro!`, cx, P.y + 40, { size: 12, bold: true, align: "center", color: C.gold, contorno: true });
+      if (relicDef) {
+        const nomeW = larguraMista(ctx, relicDef.name, 8, true, 11), linhaW = 22 + 4 + nomeW, x0 = cx - linhaW / 2;
+        this.iconeDeRelic(relicDef, x0 + 11, P.y + L.cabecalhoY, 22);
+        text(ctx, relicDef.name, x0 + 26, P.y + L.cabecalhoY + 5, { size: 8, px: 11, bold: true, color: "#ffe7a8" });
+        rect(ctx, P.x + M.lateral, P.y + L.regraY, P.w - 2 * M.lateral, 0.5, C.gold);
+        this.paragraph(relicDef.description ?? "", cx, P.y + L.textoY, P.w - 2 * M.lateral, C.snow);
+      } else {
+        // Só ouro: a moeda ao lado do texto.
+        const tw = larguraMista(ctx, textoDoOuro, 12, true), total = 10 + 3 + tw, x0 = cx - total / 2;
+        this.nova("icone_ouro", x0, P.y + L.ouroY + 1, 10, 10);
+        text(ctx, textoDoOuro, x0 + 13, P.y + L.ouroY, { size: 12, bold: true, color: C.gold, contorno: true });
+      }
       if (app.relicOffered) {
         this.botaoLargo(TREASURE_TAKE, "Pegar relíquia", app.hoverButton === "relic" ? "hover" : "normal");
         this.botaoLargo(TREASURE_BUTTON, "Seguir sem a relíquia", app.hoverButton === "skip" ? "hover" : "normal");
