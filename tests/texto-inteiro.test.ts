@@ -96,3 +96,19 @@ describe("telas: todo nome e descrição aparecem inteiros", () => {
     }
   });
 });
+
+describe("loja: a prévia fica na faixa de cima e traz o texto inteiro", () => {
+  it("carta, relíquia e poção sob o mouse mostram nome e descrição completos", () => {
+    const app = novo("mago");
+    const shop = { cards: [{ id: "estabilizar", price: 50, sold: false }], relics: [{ id: Object.keys(C.relics)[0]!, price: 100, sold: false }], potions: [{ id: Object.keys(C.potions)[0]!, price: 30, sold: false }] };
+    app.run = { ...app.run, phase: "shop", shop } as never;
+    const anyApp = app as unknown as { hoverShop: unknown };
+    const casos: [string, string][] = [["card", C.cards["estabilizar"]!.name], ["relic", C.relics[shop.relics[0]!.id]!.name], ["potion", C.potions[shop.potions[0]!.id]!.name]];
+    for (const [kind, nome] of casos) {
+      anyApp.hoverShop = { kind, index: 0 };
+      const t = junto(desenhar(app));
+      expect(t, kind).toContain(sem(nome));
+      expect(t, kind).not.toMatch(/\.\.\.|…/);
+    }
+  });
+});

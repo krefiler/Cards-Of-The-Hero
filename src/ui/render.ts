@@ -535,11 +535,73 @@ export class Renderer {
   }
 
   /**
+   * A prévia da loja: numa faixa livre no alto da tela (sobre a carroça do mercador), nunca por cima da fileira de cartas, dos pedestais nem dos botões.
+   * Carta: a carta (1x), o nome, a descrição inteira e as caixinhas das palavras-chave. Relíquia ou poção: o ícone, o nome e a descrição.
+   */
+  private previaDaLoja(): void {
+    const { app, ctx } = this;
+    const h = app.hoverShop;
+    if (!h || (h.kind !== "card" && h.kind !== "relic" && h.kind !== "potion")) return;
+    const shop = app.run.shop!;
+    const P = { x: 100, y: 24, w: W - 108, h: 54 };
+    let nome = "", corpo = "";
+    let termos: ReturnType<typeof termosDaCarta> = [];
+    if (h.kind === "card") {
+      const def = app.content.cards[shop.cards[h.index]?.id ?? ""];
+      if (!def) return;
+      nome = `${def.name} (custo ${def.cost})`;
+      const marcado = app.textoMarcadoDaCarta(def);
+      corpo = semMarcas(marcado);
+      termos = termosDaCarta(def, marcado);
+    } else if (h.kind === "relic") {
+      const def = app.content.relics[shop.relics[h.index]?.id ?? ""];
+      if (!def) return;
+      nome = def.name; corpo = def.description ?? "";
+    } else {
+      const def = app.content.potions[shop.potions[h.index]?.id ?? ""];
+      if (!def) return;
+      nome = def.name; corpo = def.description ?? "";
+    }
+    ctx.save();
+    ctx.fillStyle = "rgba(10,12,28,0.82)";
+    ctx.fillRect(P.x, P.y, P.w, P.h);
+    ctx.restore();
+    this.painelGrande(P.x, P.y, P.w, P.h, 1);
+    let x = P.x + 8;
+    if (h.kind === "card") {
+      const def = app.content.cards[shop.cards[h.index]!.id]!;
+      this.card(def, x, P.y + 1, { dim: false, selected: false, escala: 0.68 });
+      x += 40;
+    } else if (h.kind === "relic") {
+      this.iconeDeRelic(app.content.relics[shop.relics[h.index]!.id]!, x + 14, P.y + 10, 28);
+      x += 36;
+    }
+    const colTermos = termos.length > 0 ? 132 : 0;
+    const larg = P.x + P.w - 10 - x - colTermos - (colTermos ? 6 : 0);
+    this.textoQueCabe(nome, x, P.y + 6, { px: 11, min: 8, bold: true, color: C.gold, maxW: larg });
+    const medir = measurer(ctx, 8, false, 9);
+    const linhas = wrapLines(medir, corpo, larg, 99);
+    const passo = linhas.length > 4 ? 8 : 10;
+    linhas.forEach((l, i) => text(ctx, l, x, P.y + 20 + i * passo, { size: 8, px: linhas.length > 4 ? 8 : 9, color: C.snow }));
+    if (colTermos) {
+      const tx = P.x + P.w - 8 - colTermos;
+      const cada = Math.floor((P.h - 6) / Math.min(termos.length, 2));
+      termos.slice(0, 2).forEach((t, i) => {
+        const y = P.y + 3 + i * cada;
+        const ls = wrapLines(measurer(ctx, 8, false, 6.5), t.desc, colTermos - 4, 99);
+        text(ctx, t.nome, tx, y, { size: 8, px: 8, bold: true, color: C.gold });
+        ls.forEach((l, k) => text(ctx, l, tx, y + 8 + k * 6.5, { size: 8, px: 6.5, color: C.snow }));
+      });
+    }
+  }
+
+  /**
    * A prévia da carta sob o mouse (ou sob o dedo parado): a carta ampliada em 2x inteiro (cada pixel da arte vira 2 pixels internos, sem
    * borrar), com o texto completo, e ao lado as caixinhas que explicam as palavras-chave dela (Brasa, Gelado, Sublimação, Exaurir...).
    */
   private previaDaCarta(): void {
     const { app, ctx } = this;
+    if (app.screen === "shop" && !app.removing && app.mode === null) { this.previaDaLoja(); return; }
     const sel = app.cartaSobOMouse();
     if (!sel) return;
     const ESC = 2, pw = CARD_COMBATE_W * ESC, ph = CARD_COMBATE_H * ESC, BOX_W = 100, GAP = 4;
@@ -578,6 +640,7 @@ export class Renderer {
     ctx.imageSmoothingEnabled = false;
     if ("fontKerning" in ctx) (ctx as unknown as { fontKerning: string }).fontKerning = "none";
     const app = this.app;
+    escalaFisica = Math.max(1, this.scale);
     nunito = ["summary", "reward", "heritage", "campfire", "shop", "event", "treasure", "map", "won", "combat"].includes(app.screen);
     this.garantirRetratos();
     if (app.screen !== "combat" && this.auraVitoria.length > 0) {
@@ -3597,11 +3660,11 @@ export class Renderer {
     const { ctx } = this;
     const run0 = this.app.run;
     const caminho = arquivo ?? (cenario ? escolherCenario(run0.act, cenario, run0.seed + run0.fights) : null);
-    const img = caminho ? this.sprites.get(caminho) : null;
+    const img = caminho ? this.imagemHd(caminho) : null;
     rect(ctx, 0, 0, W, H, C.sky1);
     if (img) {
       const suave = ctx.imageSmoothingEnabled;
-      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingEnabled = this.suavizarHd(img.naturalWidth, W);
       ctx.drawImage(img, 0, 0, W, H);
       ctx.imageSmoothingEnabled = suave;
       if (!arquivo) { // o mapa já vem com a arte pronta: sem escurecer
@@ -5327,14 +5390,31 @@ export class Renderer {
     }
   }
 
+  /**
+   * Camada HD: a suavização de uma imagem de interface na resolução física da tela. Ao reduzir (menos de 1 pixel da imagem por pixel da tela) ou
+   * ampliar fora de inteiro, liga a suavização; ao ampliar em número inteiro, desliga (pixels nítidos). `larguraPx` é a da imagem; `destU` o destino em unidades.
+   */
+  private suavizarHd(srcPx: number, destU: number): boolean {
+    const razao = (destU * UNIT * this.scale) / srcPx;
+    return razao < 1 || Math.abs(razao - Math.round(razao)) > 0.01;
+  }
+
+  /** O caminho da versão HD (sufixo _hd, 2x) de uma imagem, se existir e já tiver carregado; senão a atual. */
+  private imagemHd(caminho: string): HTMLImageElement | null {
+    const hd = this.sprites.get(caminho.replace(/(\.\w+)$/, "_hd$1"));
+    return hd && hd.naturalWidth > 0 ? hd : this.sprites.get(caminho);
+  }
+
   /** Desenha uma peça de `/assets/hud/telas/<caminho>.png` (no tamanho dela, ou esticada para `w` x `h`). false se ainda não carregou. */
   private peca(caminho: string, x: number, y: number, w?: number, h?: number): boolean {
-    const img = this.sprites.get(`/assets/hud/telas/${caminho}.png`);
+    const img = this.imagemHd(`/assets/hud/telas/${caminho}.png`);
     if (!img || img.naturalWidth === 0) return false;
     const { ctx } = this;
     const suave = ctx.imageSmoothingEnabled;
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(img, x, y, w ?? img.naturalWidth / UNIT, h ?? img.naturalHeight / UNIT);
+    const hd = img.naturalWidth > (this.sprites.get(`/assets/hud/telas/${caminho}.png`)?.naturalWidth ?? img.naturalWidth);
+    const dw = w ?? img.naturalWidth / UNIT / (hd ? 2 : 1), dh = h ?? img.naturalHeight / UNIT / (hd ? 2 : 1);
+    ctx.imageSmoothingEnabled = this.suavizarHd(img.naturalWidth, dw);
+    ctx.drawImage(img, x, y, dw, dh);
     ctx.imageSmoothingEnabled = suave;
     return true;
   }
@@ -5346,7 +5426,7 @@ export class Renderer {
     const { ctx } = this;
     const b = 16, bu = (b * esc) / UNIT, iw = img.naturalWidth, ih = img.naturalHeight;
     const suave = ctx.imageSmoothingEnabled;
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = this.suavizarHd(b, bu);
     const xs = [0, b, iw - b, iw], ys = [0, b, ih - b, ih];
     const dx = [x, x + bu, x + w - bu, x + w], dy = [y, y + bu, y + h - bu, y + h];
     for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
@@ -5368,31 +5448,33 @@ export class Renderer {
     return this.peca(`mapa/${nome}`, r.x, r.y, r.w, r.h);
   }
 
-  /** A trilha entre duas salas: uma curva em S feita de pedacinhos da trilha (dourada se já percorrida ou se leva a uma sala aberta). */
+  /** A trilha entre duas salas: uma estrada grossa de terra com borda escura e curva suave (Bézier); a percorrida, dourada e brilhante por cima. */
   private trilha(de: { x: number; y: number }, para: { x: number; y: number }, ativa: boolean): void {
-    const img = this.sprites.get(`/assets/hud/telas/mapa/trilha_${ativa ? "percorrida" : "normal"}.png`);
-    if (!img || img.naturalWidth === 0) { this.line(de.x, de.y, para.x, para.y, ativa ? C.gold : C.slate); return; }
     const { ctx } = this;
     const dx = (para.x - de.x) / 2;
-    const ponto = (t: number) => {
-      const u = 1 - t;
-      return {
-        x: u * u * u * de.x + 3 * u * u * t * (de.x + dx) + 3 * u * t * t * (para.x - dx) + t * t * t * para.x,
-        y: u * u * u * de.y + 3 * u * u * t * de.y + 3 * u * t * t * para.y + t * t * t * para.y,
-      };
+    const tracar = (larg: number, cor: string) => {
+      ctx.beginPath();
+      ctx.moveTo(de.x, de.y);
+      ctx.bezierCurveTo(de.x + dx, de.y, para.x - dx, para.y, para.x, para.y);
+      ctx.lineWidth = larg;
+      ctx.strokeStyle = cor;
+      ctx.stroke();
     };
-    const suave = ctx.imageSmoothingEnabled;
-    ctx.imageSmoothingEnabled = false;
-    const passos = Math.max(8, Math.ceil(Math.hypot(para.x - de.x, para.y - de.y) / 1.5));
-    for (let k = 0; k <= passos; k++) {
-      const t = k / passos, a = ponto(t), b = ponto(Math.min(1, t + 0.01));
-      ctx.save();
-      ctx.translate(a.x, a.y);
-      ctx.rotate(Math.atan2(b.y - a.y, b.x - a.x));
-      ctx.drawImage(img, 4, 4, 8, 8, -2.5, -2.5, 5, 5);
-      ctx.restore();
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    tracar(5, "#2a1a10"); // a borda escura
+    tracar(3.6, "#8a5d33"); // a terra
+    tracar(2.2, "#b98448"); // o miolo mais claro
+    tracar(0.8, "rgba(235,200,140,0.55)"); // o brilho do meio
+    if (ativa) {
+      ctx.shadowColor = "rgba(255,200,80,0.9)";
+      ctx.shadowBlur = 8 * this.scale * UNIT;
+      tracar(3.2, "#ffc94a");
+      ctx.shadowBlur = 0;
+      tracar(1.4, "#fff0a8");
     }
-    ctx.imageSmoothingEnabled = suave;
+    ctx.restore();
   }
 
   private mapScreen(): void {
@@ -5650,7 +5732,7 @@ export class Renderer {
     this.potionUi("shop");
     if (run.potions.length > 0) text(ctx, "Suas poções (clique para descartar)", 176, 21, { color: C.mist, contorno: true });
     if (app.removing) this.removeOverlay();
-    if (app.hoverShop) this.infoAt(66, W / 2);
+    if (app.hoverShop && app.hoverShop.kind !== "card" && app.hoverShop.kind !== "relic" && app.hoverShop.kind !== "potion") this.infoAt(66, W / 2);
   }
 
   private shopRow(r: Rect, hover: boolean, sold: boolean): void {
@@ -5880,6 +5962,9 @@ const fontFor = (size: number, bold: boolean, px?: number) => nunito ? `${bold ?
 
 /** Nas telas da run e no combate a fonte é a Nunito (800 e 900, contorno escuro e sombra leve); no resto, a Heroi Texto. */
 let nunito = false;
+/** Pixels físicos por pixel interno: o texto (e a camada HD) cai na grade da tela, não na de 960x540. */
+let escalaFisica = 1;
+const snapFis = (v: number): number => Math.round(v * UNIT * escalaFisica) / (UNIT * escalaFisica);
 const FONTE_NUNITO = '"Nunito", sans-serif';
 
 /** A arte de 64 px de cada relíquia (public/assets/reliquias/reliquia_<id>.png), se o dado não traz outra. */
@@ -6028,10 +6113,10 @@ function text(
   const bold = o.bold ?? (nunito ? true : snapSize(size) > 11); // títulos e subtítulos em 700; o texto corrido em 400, salvo pedido
   const str = substituir(o.maxW !== undefined ? ellipsize((t) => larguraMista(ctx, t, size, bold, px), s, o.maxW) : s);
   const total = larguraMista(ctx, str, size, bold, px);
-  const sx = snapPos(x), sy = snapPos(y);
+  const sx = nunito ? snapFis(x) : snapPos(x), sy = nunito ? snapFis(y) : snapPos(y);
   const x0 = o.align === "center" ? sx - total / 2 : o.align === "right" || o.align === "end" ? sx - total : sx;
   // Linha de base num pixel interno inteiro: o topo pedido mais um pixel de respiro e as maiúsculas da fonte.
-  const base = nunito ? snapPos(sy + (px ?? snapSize(size) * 0.9) * 0.8) : sy + baseDoTexto(snapSize(size) * UNIT) / UNIT;
+  const base = nunito ? snapFis(sy + (px ?? snapSize(size) * 0.9) * 0.8) : sy + baseDoTexto(snapSize(size) * UNIT) / UNIT;
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   const fonte = fontFor(size, bold, px), pixel = (px ?? snapSize(size) * (nunito ? 0.9 : 1)) / 11;
