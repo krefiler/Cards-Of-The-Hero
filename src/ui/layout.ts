@@ -639,9 +639,19 @@ export function floorStep(floors: number): number {
   return Math.min(22, Math.floor(232 / (floors - 1)));
 }
 
-/** Lado do medalhão de sala (unidades): 48 px da arte, 24 unidades. */
+/**
+ * O mapa novo (marcos de pedra, trilhas carimbadas e props; ver `mapa-ato.ts`) está em uso? Quem desenha o mapa diz, por ato, conforme a pasta
+ * `mapa/ato<N>/` existe; o clique e o desenho leem daqui. Sem ele, valem os medalhões redondos de antes.
+ */
+let mapaNovo = false;
+export const definirMapaNovo = (v: boolean): void => { mapaNovo = v; };
+export const mapaNovoAtivo = (): boolean => mapaNovo;
+/** Os marcos do mapa novo: 64 px da arte a 1,25x (40 unidades), o do chefe 128 px (80); o pé da peça fica `peDy` unidades abaixo da posição da sala. */
+export const MARCO = { lado: 40, chefe: 80, peDy: 8 };
+
+/** Lado do medalhão de sala (unidades): 48 px da arte, 24 unidades (o marco novo, 32). */
 export function nodeSize(_floors = 12): number {
-  return 24;
+  return mapaNovo ? MARCO.lado : 24;
 }
 
 /** Espaço horizontal entre andares (unidades): ~108 px na imagem alvo, 54 unidades; o mapa rola para caber todos. */
@@ -651,6 +661,7 @@ export function passoDoMapa(_floors = 12): number {
 
 /** Lado do medalhão do chefe (o último andar): 96 px da arte, 48 unidades. */
 export const BOSS_SIZE = 48;
+export const tamanhoDoChefe = (): number => (mapaNovo ? MARCO.chefe : BOSS_SIZE);
 /** O mapa corre da esquerda (o início) para a direita (o chefe): x do medalhão de início, passo entre andares. */
 /** O mapa usa a altura entre a placa do título (y 55) e a legenda (y 232): ~80 px (40 u) entre fileiras de 4 salas, mais espaço com menos salas. */
 export const MAPA = { inicioX: 38, yMeio: 143, dy: 40 };
@@ -664,7 +675,7 @@ export function definirRolagemDoMapa(v: number): void { mapaRolagem = v; }
 export const xDoAndar = (floor: number, floors = 12): number => MAPA.inicioX + floor * passoDoMapa(floors);
 /** Rolagem máxima: até o chefe (com meia largura do medalhão e uma folga) caber na tela de 480. */
 export function rolagemMaximaDoMapa(floors: number): number {
-  return Math.max(0, xDoAndar(floors, floors) + BOSS_SIZE / 2 + 12 - 480);
+  return Math.max(0, xDoAndar(floors, floors) + tamanhoDoChefe() / 2 + 12 - 480);
 }
 /** Rolagem de repouso: a sala atual (ou o início) a ~1/3 da tela, sempre visível. */
 export function rolagemAlvoDoMapa(floors: number, andarAtual: number): number {
@@ -673,13 +684,25 @@ export function rolagemAlvoDoMapa(floors: number, andarAtual: number): number {
 
 /** Centro da sala no mapa: o andar 1 fica à esquerda e o chefe à direita; as salas do andar se empilham na vertical. */
 export function nodeCenter(floor: number, index: number, count: number, floors = 12): { x: number; y: number } {
-  return { x: xDoAndar(floor, floors) - mapaRolagem, y: Math.round(MAPA.yMeio + (index - (count - 1) / 2) * dyDoMapa(count)) };
+  const m = nodeCenterMundo(floor, index, count, floors);
+  return { x: m.x - mapaRolagem, y: m.y };
+}
+
+/** O centro da sala no mundo do mapa (sem a rolagem): o que o mapa novo usa para carimbar trilhas e espalhar props. */
+export function nodeCenterMundo(floor: number, index: number, count: number, floors = 12): { x: number; y: number } {
+  return { x: xDoAndar(floor, floors), y: Math.round(MAPA.yMeio + (index - (count - 1) / 2) * dyDoMapa(count)) };
+}
+
+/** Onde a trilha encosta na sala: o centro do medalhão ou, no marco, a base dele. */
+export function nodeTrilha(c: { x: number; y: number }): { x: number; y: number } {
+  return mapaNovo ? { x: c.x, y: c.y + MARCO.peDy - 4 } : c;
 }
 
 export function nodeRect(floor: number, index: number, count: number, floors = 12): Rect {
   const c = nodeCenter(floor, index, count, floors);
-  const size = floor >= floors ? BOSS_SIZE : nodeSize(floors);
-  return { x: c.x - size / 2, y: c.y - size / 2, w: size, h: size };
+  const size = floor >= floors ? tamanhoDoChefe() : nodeSize(floors);
+  // Medalhão: centrado na sala. Marco: com o pé (a base) um pouco abaixo da sala.
+  return mapaNovo ? { x: c.x - size / 2, y: c.y + MARCO.peDy - size, w: size, h: size } : { x: c.x - size / 2, y: c.y - size / 2, w: size, h: size };
 }
 
 /** O medalhão de início (a bandeira), à esquerda do andar 1: só enfeite, de onde saem as trilhas. */

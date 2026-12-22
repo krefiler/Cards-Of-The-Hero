@@ -49,7 +49,8 @@ import {
 import { bandaNoCorpo, passadaDoReflexo, type Banda } from "../render/reflexo";
 import { particulasDeStatus, type Elemento, type Rajada } from "../render/particulas";
 import { DISPERSAO_MS, PASTA_DOS_FLOCOS, configDoGelo, flocosDoGelo, type FlocoDesenhado } from "../render/gelo";
-import { TESOURO_MEDIDAS, aplicarLayoutDoEvento, restaurarLayoutDoEvento, aplicarLayoutDoTesouro, EVENT_COLUNA } from "./layout";
+import { pedrasDaTrilha, pegadasDaTrilha, pontoDaCurva, propsDoMapa, type Caixa, type Pedra, type Pegada, type Ponto as PontoDoMapa, type Prop } from "../render/mapa-ato";
+import { MARCO, definirMapaNovo, nodeCenterMundo, nodeTrilha, xDoAndar, TESOURO_MEDIDAS, aplicarLayoutDoEvento, restaurarLayoutDoEvento, aplicarLayoutDoTesouro, EVENT_COLUNA } from "./layout";
 import { contornoDaImagem, type EstadoDoDestaque } from "./destaque";
 import { construirTrelica, comprimento, pontoEm, type Pt as Ponto, type Trelica, type EstadoLigacao } from "./trelica";
 import { desenharTitulo, larguraDoTitulo, tamanhoDeTitulo, TAMANHOS_TITULO, type EstiloTitulo, type TamanhoTitulo } from "./titulo";
@@ -5929,18 +5930,21 @@ export class Renderer {
     const run = app.run;
     const map = run.map;
     this.plainBackground(undefined, `/assets/hud/telas/mapa/mapa_fundo_ato${run.act}.png`);
+    const novo = this.mapaNovoDoAto(run.act);
+    definirMapaNovo(novo);
     const sizes = map.floors.map((f) => f.length);
     const visited = new Set(run.path.map((p) => `${p.floor}:${p.index}`));
     const here = run.position;
     const reachable = new Set(availableRooms(run).map((n) => `${n.floor}:${n.index}`));
     const inicio = { x: MAPA_INICIO.x - rolagemDoMapa(), y: MAPA_INICIO.y };
 
+    if (novo) this.mapaNovoDesenhar(sizes, visited, here, reachable);
     // Trilhas: as já percorridas e as que saem da sala atual (ou do início) em dourado; as outras, na cor do chão.
-    for (let j = 0; j < sizes[0]!; j++) {
+    else for (let j = 0; j < sizes[0]!; j++) {
       const para = nodeCenter(1, j, sizes[0]!, sizes.length);
       this.trilha(inicio, para, visited.has(`1:${j}`) || (!here && reachable.has(`1:${j}`)));
     }
-    for (const floor of map.floors) {
+    if (!novo) for (const floor of map.floors) {
       for (const node of floor) {
         const from = nodeCenter(node.floor, node.index, sizes[node.floor - 1]!, sizes.length);
         for (const j of node.next) {
@@ -5952,10 +5956,12 @@ export class Renderer {
       }
     }
     // O início (a bandeira) e as salas.
+    if (!novo) {
     const ri = { x: inicio.x - MAPA_INICIO.size / 2, y: inicio.y - MAPA_INICIO.size / 2, w: MAPA_INICIO.size, h: MAPA_INICIO.size };
     if (!this.peca(`mapa/medalhao_inicio_${here ? "visitado" : "normal"}`, ri.x, ri.y, ri.w, ri.h)) outlined(ctx, ri.x, ri.y, ri.w, ri.h, C.green);
     if (!here) this.heroiNoMedalhao(inicio.x, inicio.y);
     for (const floor of map.floors) for (const node of floor) this.mapNode(node, sizes[node.floor - 1]!, visited, here, reachable);
+    }
 
     // Placa do ato e legenda.
     const pl = MAPA_PLACA;
@@ -5967,8 +5973,171 @@ export class Renderer {
     if (app.potionOffered) this.button(MAP_POTION, "Pegar poção (P)", app.hoverButton === "potion" ? "hover" : "normal");
     if (app.relicOffered) this.button(MAP_RELIC, "Pegar relíquia (R)", app.hoverButton === "relic" ? "hover" : "normal");
     // A dica da vez (a escolha da próxima sala etc.), logo acima da legenda.
-    if (app.hoverRoom) text(ctx, app.infoLines()[0] ?? "", W / 2, MAPA_LEGENDA.y - 12, { align: "center", color: C.snow, contorno: true, maxW: W - 20 });
+    if (app.hoverRoom && !novo) text(ctx, app.infoLines()[0] ?? "", W / 2, MAPA_LEGENDA.y - 12, { align: "center", color: C.snow, contorno: true, maxW: W - 20 });
     if (run.phase === "won") this.wonOverlay();
+  }
+
+  // ---------- O mapa novo (marcos, trilhas carimbadas, props) ----------
+
+  /** O ato tem as peças do mapa novo (`mapa/ato<N>/marco_combate_ato<N>.png` existe)? Enquanto carrega ou se não existe, vale o mapa de antes. */
+  private mapaNovoDoAto(ato: number): boolean {
+    return this.sprites.get(`/assets/hud/telas/mapa/ato${ato}/marco_combate_ato${ato}.png`) !== null;
+  }
+
+  private pecaDoAto(nome: string): { img: HTMLImageElement; f: number } | null {
+    const a = this.app.run.act;
+    return this.hdDe(`/assets/hud/telas/mapa/ato${a}/${nome}_ato${a}.png`);
+  }
+
+  private cacheDoMapa: { chave: string; trilhas: { de: string; para: string; pedras: Pedra[]; pegadas: Pegada[] }[]; props: Prop[] } | null = null;
+
+  /** Trilhas carimbadas e props do mapa (sorteados pela semente do mapa), recalculados só quando o mapa muda. */
+  private construirMapaDoAto(sizes: number[]): NonNullable<typeof this.cacheDoMapa> {
+    const { run } = this.app;
+    const floors = sizes.length;
+    const chave = `${run.seed}|${run.act}|${sizes.join(",")}`;
+    if (this.cacheDoMapa?.chave === chave) return this.cacheDoMapa;
+    const semente = run.seed + run.act * 131;
+    const ini = nodeTrilha({ x: MAPA_INICIO.x, y: MAPA_INICIO.y });
+    const noMundo = (f: number, i: number) => nodeTrilha(nodeCenterMundo(f, i, sizes[f - 1]!, floors));
+    const arestas: { de: string; para: string; a: PontoDoMapa; b: PontoDoMapa; id: number }[] = [];
+    for (let j = 0; j < sizes[0]!; j++) arestas.push({ de: "0:0", para: `1:${j}`, a: ini, b: noMundo(1, j), id: j });
+    for (const fl of run.map.floors) for (const n of fl) for (const j of n.next) arestas.push({ de: `${n.floor}:${n.index}`, para: `${n.floor + 1}:${j}`, a: noMundo(n.floor, n.index), b: noMundo(n.floor + 1, j), id: (n.floor * 10 + n.index) * 10 + j + 100 });
+    const trilhas = arestas.map((e) => ({ de: e.de, para: e.para, pedras: pedrasDaTrilha(e.id, semente, e.a, e.b), pegadas: pegadasDaTrilha(e.id, semente, e.a, e.b) }));
+    // Onde os props NÃO podem cair: os marcos (com folga em cima para o herói flutuando) e a estrada.
+    const proibidas: Caixa[] = [];
+    const marco = (c: PontoDoMapa, lado: number): Caixa => ({ x: c.x - lado / 2, y: c.y + MARCO.peDy - lado - 18, w: lado, h: lado + 18 });
+    proibidas.push(marco({ x: MAPA_INICIO.x, y: MAPA_INICIO.y }, MARCO.lado));
+    for (let f = 1; f <= floors; f++) for (let i = 0; i < sizes[f - 1]!; i++) proibidas.push(marco(nodeCenterMundo(f, i, sizes[f - 1]!, floors), f === floors ? MARCO.chefe : MARCO.lado));
+    const pontos: PontoDoMapa[] = [];
+    for (const e of arestas) for (let k = 0; k <= 40; k++) pontos.push(pontoDaCurva(e.a, e.b, k / 40));
+    const xMax = xDoAndar(floors, floors) + MARCO.chefe / 2 + 20;
+    // A área dos props: entre a placa do título e a legenda (faixas fixas da tela), em qualquer x do mundo.
+    const area: Caixa = { x: 2, y: MAPA_PLACA.y + MAPA_PLACA.h + 6, w: xMax, h: MAPA_LEGENDA.y - 4 - (MAPA_PLACA.y + MAPA_PLACA.h + 6) };
+    const props = propsDoMapa(semente, UNIT, area, proibidas, pontos);
+    this.cacheDoMapa = { chave, trilhas, props };
+    return this.cacheDoMapa;
+  }
+
+  /** Uma peça pequena (pedra, pegada) com o centro em (x, y), girada, 1 pixel da arte por pixel (sem suavizar). */
+  private carimbo(nome: string, x: number, y: number, rot: number): void {
+    const d = this.pecaDoAto(nome);
+    if (!d) return;
+    const { ctx } = this;
+    const w = d.img.naturalWidth / d.f / UNIT, h = d.img.naturalHeight / d.f / UNIT;
+    if (x < -w || x > W + w) return;
+    const snap = (v: number) => Math.round(v * UNIT * this.scale) / (UNIT * this.scale);
+    ctx.save();
+    ctx.translate(snap(x), snap(y));
+    if (rot) ctx.rotate(rot);
+    ctx.drawImage(d.img, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  }
+
+  private mapaNovoDesenhar(sizes: number[], visited: Set<string>, here: { floor: number; index: number } | null, reachable: Set<string>): void {
+    const { ctx, app } = this;
+    const run = app.run;
+    const floors = sizes.length;
+    const mapa = this.construirMapaDoAto(sizes);
+    const rol = rolagemDoMapa();
+    const suave = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = false;
+    // 1. A estrada: pedras carimbadas; as que saem da sala atual, um pouco mais claras; as percorridas, com pegadas e brilho dourado.
+    for (const t of mapa.trilhas) {
+      const de = t.de === "0:0" ? (here ? true : false) : visited.has(t.de);
+      const andada = (t.de === "0:0" ? visited.has(t.para) : de && visited.has(t.para));
+      const aberta = reachable.has(t.para) && (here ? t.de === `${here.floor}:${here.index}` : t.de === "0:0");
+      const claro = aberta && !andada && "filter" in ctx;
+      if (claro) ctx.filter = "brightness(1.3)";
+      for (const p of t.pedras) this.carimbo(`pedra_trilha_${p.tipo}`, p.x - rol, p.y, p.rot);
+      if (claro) ctx.filter = "none";
+      if (andada) {
+        const pulso = app.opcoes.reduzirMovimento ? 1 : 0.85 + 0.15 * Math.sin(app.time / 500);
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (const g of t.pegadas) {
+          const x = g.x - rol;
+          if (x < -10 || x > W + 10) continue;
+          const grad = ctx.createRadialGradient(x, g.y, 0, x, g.y, 7);
+          grad.addColorStop(0, `rgba(255,205,110,${0.2 * pulso})`); grad.addColorStop(1, "rgba(255,205,110,0)");
+          ctx.fillStyle = grad;
+          ctx.fillRect(x - 7, g.y - 7, 14, 14);
+        }
+        ctx.restore();
+        for (const g of t.pegadas) this.carimbo(`pegada_${g.tipo}`, g.x - rol, g.y, g.rot);
+      }
+    }
+    ctx.imageSmoothingEnabled = suave;
+    // 2. Marcos e props juntos, do mais alto para o mais baixo na tela (quem está mais embaixo fica na frente).
+    type Item = { y: number; desenhar: () => void };
+    const itens: Item[] = mapa.props.map((p) => ({ y: p.y, desenhar: () => { this.pecaNoMundo(p.tipo, p.x - rol, p.y); } }));
+    const ini = { x: MAPA_INICIO.x - rol, y: MAPA_INICIO.y };
+    itens.push({ y: ini.y + MARCO.peDy, desenhar: () => { this.marcoDoMapa("marco_inicio", ini.x, ini.y + MARCO.peDy, here ? "visitado" : "normal"); if (!here) this.heroiFlutuando(ini.x, ini.y + MARCO.peDy - MARCO.lado); } });
+    const hover = app.hoverRoom;
+    for (const fl of run.map.floors) for (const node of fl) {
+      const c = nodeCenter(node.floor, node.index, sizes[node.floor - 1]!, floors);
+      const key = `${node.floor}:${node.index}`;
+      const isHere = here?.floor === node.floor && here.index === node.index;
+      const chefe = node.floor === floors;
+      const estado: "normal" | "disponivel" | "visitado" = reachable.has(key) ? "disponivel" : visited.has(key) && !isHere ? "visitado" : "normal";
+      const sobMouse = !!hover && hover.floor === node.floor && hover.index === node.index;
+      const nome = chefe ? `marco_chefe_${CHEFE_DO_ATO[run.act] ?? "rei_ogro"}` : `marco_${MEDALHAO_DA_SALA[node.type]}`;
+      itens.push({ y: c.y + MARCO.peDy, desenhar: () => {
+        this.marcoDoMapa(nome, c.x, c.y + MARCO.peDy, estado, sobMouse);
+        if (isHere) this.heroiFlutuando(c.x, c.y + MARCO.peDy - (chefe ? MARCO.chefe : MARCO.lado));
+      } });
+    }
+    itens.sort((a, b) => a.y - b.y);
+    for (const it of itens) it.desenhar();
+    // 3. A dica do marco sob o mouse: o tipo da sala.
+    if (hover) {
+      const node = run.map.floors[hover.floor - 1]?.[hover.index];
+      if (node) {
+        const r = nodeRect(node.floor, node.index, sizes[node.floor - 1]!, floors);
+        const alcance = reachable.has(`${node.floor}:${node.index}`);
+        this.dicaDeItem(r, ROOM_NAMES[node.type]!, `Andar ${node.floor}`, ROOM_COLOR[node.type], alcance ? "Clique para entrar." : "Fora de alcance.");
+      }
+    }
+  }
+
+  /** Um prop (rocha, toco, carroça...) com o pé em (x, y). */
+  private pecaNoMundo(nome: string, x: number, y: number): void {
+    const d = this.pecaDoAto(nome);
+    if (!d) return;
+    const { ctx } = this;
+    const w = d.img.naturalWidth / d.f / UNIT, h = d.img.naturalHeight / d.f / UNIT;
+    if (x < -w || x > W + w) return;
+    const suave = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = this.suavizarHd(d.img.naturalWidth, w);
+    ctx.drawImage(d.img, Math.round((x - w / 2) * UNIT * this.scale) / (UNIT * this.scale), Math.round((y - h) * UNIT * this.scale) / (UNIT * this.scale), w, h);
+    ctx.imageSmoothingEnabled = suave;
+  }
+
+  /**
+   * Um marco com o pé em (cx, pe). Disponível: contorno pela silhueta pulsando; visitado: escurecido e dessaturado; sob o mouse: contorno.
+   */
+  private marcoDoMapa(nome: string, cx: number, pe: number, estado: "normal" | "disponivel" | "visitado", sobMouse = false): void {
+    const d = this.pecaDoAto(nome);
+    if (!d) return;
+    const { ctx } = this;
+    const w = d.img.naturalWidth / d.f / UNIT, h = d.img.naturalHeight / d.f / UNIT;
+    if (cx < -w || cx > W + w) return;
+    const x = cx - w / 2, y = pe - h;
+    if (estado === "disponivel") this.destaqueDaImagem(d.img, x, y, w, h, "selecionado");
+    else if (sobMouse) this.destaqueDaImagem(d.img, x, y, w, h, "hover");
+    const suave = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = this.suavizarHd(d.img.naturalWidth, w);
+    const temFiltro: boolean = "filter" in ctx;
+    if (estado === "visitado") { if (temFiltro) ctx.filter = "grayscale(0.75) brightness(0.62)"; else ctx.globalAlpha = 0.6; }
+    ctx.drawImage(d.img, x, y, w, h);
+    if (estado === "visitado") { if (temFiltro) ctx.filter = "none"; else ctx.globalAlpha = 1; }
+    ctx.imageSmoothingEnabled = suave;
+  }
+
+  /** O retrato do herói, pequeno, flutuando acima do marco onde ele está (`topo` = o alto do marco). */
+  private heroiFlutuando(cx: number, topo: number): void {
+    const bob = this.app.opcoes.reduzirMovimento ? 0 : Math.sin(this.app.time / 380) * 1.5;
+    this.heroiNoMedalhao(cx, topo - 4 + bob);
   }
 
   /** A legenda de baixo: o ícone de cada tipo de sala e o nome, em fila, dentro do painel. */

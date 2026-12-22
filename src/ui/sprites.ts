@@ -4,6 +4,11 @@
 export class SpriteStore {
   private cache = new Map<string, HTMLImageElement | "failed">();
 
+  /** O arquivo já tentou carregar e não existe (ou falhou). */
+  falhou(path: string): boolean {
+    return this.cache.get(path) === "failed";
+  }
+
   get(path: string | undefined): HTMLImageElement | null {
     if (!path || typeof Image === "undefined") return null; // (sem DOM, como nos testes, não há imagem)
     const hit = this.cache.get(path);
