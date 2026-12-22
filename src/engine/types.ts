@@ -514,8 +514,6 @@ export interface RunConfig {
 export interface ShopConfig {
   cards: Record<PoolRarity, number>;
   cardPrice: Record<PoolRarity, [number, number]>;
-  /** Cartas neutras (sem herói) à venda, depois das da classe; 2 se ausente. */
-  neutralCards?: number;
   relics: number;
   relicPrice: Record<PoolRarity, [number, number]>;
   potions: number;

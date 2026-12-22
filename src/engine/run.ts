@@ -593,20 +593,13 @@ function rollShop(content: Content, run: RunState, floor: number): ShopState {
 
   const cards: ShopItem[] = [];
   const cardsLeft = cardPool(content, run);
-  // As cartas da classe do herói (a quantidade do `shop.cards`) e, no fim, as neutras (`shop.neutralCards`, 2 por padrão).
+  // Só cartas da classe do herói (a quantidade do `shop.cards`): o jogo não tem cartas neutras.
   const daClasse = cardsLeft.filter((c) => !!c.character);
-  const neutras = cardsLeft.filter((c) => !c.character);
   for (const rarity of RARITIES) {
     const ofRarity = daClasse.filter((c) => c.rarity === rarity);
     for (let i = 0; i < cfg.cards[rarity] && ofRarity.length > 0; i++) {
       cards.push({ id: take(ofRarity).id, price: price(cfg.cardPrice[rarity]), sold: false });
     }
-  }
-  for (let i = 0; i < (cfg.neutralCards ?? 2) && neutras.length > 0; i++) {
-    const pick = pickWeighted(rng, neutras, content.run.relicRarityWeights.shop);
-    if (!pick) break;
-    neutras.splice(neutras.indexOf(pick), 1);
-    cards.push({ id: pick.id, price: price(cfg.cardPrice[pick.rarity as PoolRarity]), sold: false });
   }
 
   const relics: ShopItem[] = [];

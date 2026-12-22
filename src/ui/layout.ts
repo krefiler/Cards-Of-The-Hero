@@ -646,7 +646,9 @@ export function passoDoMapa(_floors = 12): number {
 /** Lado do medalhão do chefe (o último andar): 96 px da arte, 48 unidades. */
 export const BOSS_SIZE = 48;
 /** O mapa corre da esquerda (o início) para a direita (o chefe): x do medalhão de início, passo entre andares. */
-export const MAPA = { inicioX: 38, yMeio: 142, dy: 35 };
+/** O mapa usa a altura entre a placa do título (y 55) e a legenda (y 232): ~80 px (40 u) entre fileiras de 4 salas, mais espaço com menos salas. */
+export const MAPA = { inicioX: 38, yMeio: 143, dy: 40 };
+export const dyDoMapa = (count: number): number => (count >= 4 ? 40 : count === 3 ? 46 : 56);
 
 /** Rolagem horizontal do mapa (unidades), animada pelo App; as posições abaixo já descontam. */
 let mapaRolagem = 0;
@@ -665,7 +667,7 @@ export function rolagemAlvoDoMapa(floors: number, andarAtual: number): number {
 
 /** Centro da sala no mapa: o andar 1 fica à esquerda e o chefe à direita; as salas do andar se empilham na vertical. */
 export function nodeCenter(floor: number, index: number, count: number, floors = 12): { x: number; y: number } {
-  return { x: xDoAndar(floor, floors) - mapaRolagem, y: Math.round(MAPA.yMeio + (index - (count - 1) / 2) * MAPA.dy) };
+  return { x: xDoAndar(floor, floors) - mapaRolagem, y: Math.round(MAPA.yMeio + (index - (count - 1) / 2) * dyDoMapa(count)) };
 }
 
 export function nodeRect(floor: number, index: number, count: number, floors = 12): Rect {
@@ -744,20 +746,17 @@ export const RESUMO_NOVA: Rect = { x: 246, y: 211, w: 108, h: 24 };
 // ---------- Loja ----------
 
 // A loja: o cenário (a carroça, a barraca) fica no alto; embaixo, o painel das cartas, o das relíquias e o das poções, e os botões à direita.
-export const LOJA_CARTAS: Rect = { x: 21, y: 86, w: 314, h: 98 }; // cartas da classe
-export const LOJA_NEUTRAS: Rect = { x: 338, y: 86, w: 122, h: 98 };
+export const LOJA_CARTAS: Rect = { x: 83, y: 86, w: 314, h: 98 }; // as 5 cartas do herói, centralizadas na largura da tela
 export const LOJA_RELIQUIAS: Rect = { x: 21.5, y: 194, w: 181, h: 69 };
 export const LOJA_POCOES: Rect = { x: 207.5, y: 194, w: 155, h: 69 };
 export const SHOP_REMOVE: Rect = { x: 371.5, y: 196, w: 87.5, h: 31 };
 export const SHOP_LEAVE: Rect = { x: 373, y: 234, w: 85, h: 22.5 };
 export const LOJA_CARTA_SCALE = 1;
-/** Quantas cartas da classe cabem no primeiro painel (as demais vão para o painel das neutras). */
-export const LOJA_CARTAS_DA_CLASSE = 5;
 
-/** A carta `index` da loja: as 5 primeiras no painel da classe (passo de 61), as seguintes no das neutras (passo de 59). */
+/** A carta `index` da loja: as 5 no painel centralizado (passo de 61). */
 export function shopCardRect(index: number): Rect {
   const w = CARD_COMBATE_W * LOJA_CARTA_SCALE, h = CARD_COMBATE_H * LOJA_CARTA_SCALE;
-  const cx = index < LOJA_CARTAS_DA_CLASSE ? 56 + index * 61 : 369.5 + (index - LOJA_CARTAS_DA_CLASSE) * 59;
+  const cx = 118 + index * 61;
   return { x: cx - w / 2, y: 94, w, h };
 }
 

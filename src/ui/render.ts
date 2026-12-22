@@ -19,7 +19,7 @@ import {
   ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_ENCERRAR_RUN, OPCOES_RUN_BUTTON, opcSomRect, opcSomBarra, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, ARVORE_VIEW, ARVORE_PAINEL, ARV_UTIL, ARV_MOLDURA, ARV_VOLTAR, ARV_PAINEL_PAD, ARV_FAIXA_NOMES_H, ARV_ROW_H, ARV_COL_W, ARV_NUMEROS_X, arvCentroY, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, rolagemDoMapa, MAPA_INICIO, MAPA_PLACA, MAPA_LEGENDA, potionChipRect, potionSlotRect, relicBarRect, relicMaisRect, RELIC_ROW_MAX, relicCombatRect, rewardCardRect, shopCardRect,
   SANT_ALTAR, SANT_BOCA_Y, SANT_CENTRO_X, SANT_ALTERNAR, SANT_ESCALA, SANT_PAINEL, SANT_PEDESTAL, SANT_VOLTAR, santEmblemaCentro,
   shopPotionRect, shopRelicRect, intentRect, hudDoInimigo, enemyHit, handIndexAt, potionSlotRect as potionSlotRectDebug, allyRect, allyPlace, passoDosAliados, ESCALA_TRAS, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, INTENCAO_H, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
-  HERANCA_SCALE, LOJA_CARTA_SCALE, REWARD_CONTINUE, REWARD_PAINEL, REWARD_TITULO, rewardItemRect, LOJA_CARTAS, LOJA_NEUTRAS, LOJA_CARTAS_DA_CLASSE, LOJA_RELIQUIAS, LOJA_POCOES, EVENT_PAINEL, EVENT_IMAGEM, TREASURE_PAINEL, RESUMO_PAINEL, RESUMO_TITULO, RESUMO_VOLTAR, RESUMO_NOVA,
+  HERANCA_SCALE, LOJA_CARTA_SCALE, REWARD_CONTINUE, REWARD_PAINEL, REWARD_TITULO, rewardItemRect, LOJA_CARTAS, LOJA_RELIQUIAS, LOJA_POCOES, EVENT_PAINEL, EVENT_IMAGEM, TREASURE_PAINEL, RESUMO_PAINEL, RESUMO_TITULO, RESUMO_VOLTAR, RESUMO_NOVA,
 } from "./layout";
 import { maxAscension } from "../engine";
 import { emblemaDe, escalaDoFogo, estadoDoEmblema, marcosDoSantuario, totalDoSantuario, type EstadoDoEmblema } from "./santuario";
@@ -5689,7 +5689,7 @@ export class Renderer {
     const { ctx } = this;
     if (!this.peca("loja/etiqueta_preco", cx - w / 2, y, w, 11.5)) rect(ctx, cx - w / 2, y, w, 11.5, C.ink);
     const moeda = texto !== "VENDIDO";
-    if (moeda) this.peca("icones/ouro_pilha", cx - w / 2 + 3, y + 0.5, 10.5, 10.5);
+    if (moeda) this.nova("icone_ouro", cx - w / 2 + 3.5, y + 1, 9.5, 9.5);
     text(ctx, texto, cx + (moeda ? 4 : 0), y + 2.2, { size: 8, px: moeda ? 10.5 : 8, bold: true, align: "center", color: cor, contorno: true, maxW: w - 12 });
   }
 
@@ -5701,15 +5701,13 @@ export class Renderer {
     const cor = (preco: number, vendido: boolean) => (vendido ? C.mist : preco > run.gold ? C.coral : C.snow);
     const nomeDoHeroi = content.characters[run.character]?.name ?? "";
 
-    // Dois painéis de cartas (a classe do herói e as neutras), cada um com a faixa de título; o preço fica embaixo de cada carta.
+    // Um painel centralizado com as cartas do herói e a faixa de título; o preço fica embaixo de cada carta.
     const faixa = (r: Rect, titulo: string, w: number) => {
       const fx = r.x + r.w / 2 - w / 2;
       if (!this.painelGrande(r.x, r.y, r.w, r.h)) outlined(ctx, r.x, r.y, r.w, r.h, C.night);
       this.painelPequeno({ x: fx, y: r.y - 7, w, h: 14 }, titulo, true);
     };
-    const nCartas = shop.cards.length;
     faixa(LOJA_CARTAS, `Cartas ${artigoDoHeroi(nomeDoHeroi)} ${nomeDoHeroi}`, 185);
-    if (nCartas > LOJA_CARTAS_DA_CLASSE) faixa(LOJA_NEUTRAS, "Neutras", 99);
     shop.cards.forEach((item, i) => {
       const r = shopCardRect(i);
       const hover = app.hoverShop?.kind === "card" && app.hoverShop.index === i;
@@ -5754,7 +5752,7 @@ export class Renderer {
     if (hoverRm) strokeRect(ctx, rr.x, rr.y, rr.w, rr.h, C.gold);
     text(ctx, esgotada ? "Remoção esgotada" : "Remover carta", rr.x + rr.w / 2, rr.y + 5.5, { size: 8, px: 9.5, bold: true, align: "center", color: semOuro ? C.mist : C.snow, maxW: rr.w - 8 });
     if (!esgotada) {
-      this.peca("icones/ouro_pilha", rr.x + rr.w / 2 - 14, rr.y + 16.5, 11, 11);
+      this.nova("icone_ouro", rr.x + rr.w / 2 - 14, rr.y + 17, 10, 10);
       text(ctx, `${rm}`, rr.x + rr.w / 2 - 1, rr.y + 17.5, { size: 8, px: 10.5, bold: true, color: run.gold < rm ? C.coral : C.snow, contorno: true });
     }
     this.botaoLargo(SHOP_LEAVE, "Sair", app.hoverShop?.kind === "leave" ? "hover" : "normal");
