@@ -349,10 +349,15 @@ export interface TermoDaCarta { nome: string; desc: string }
 
 /** As palavras do texto da carta que têm explicação: as palavras-chave dela e os status citados (Brasa, Gelado, Choque, Sublimação...). */
 export function termosDaCarta(def: CardDef, texto: string): TermoDaCarta[] {
+  return termosDoTexto(texto, def.keywords ?? []);
+}
+
+/** O mesmo para qualquer texto (a descrição de uma relíquia ou poção): as palavras-chave dadas e os status e termos que o texto cita (Fardo, Força, Espinhos, Fraco...). */
+export function termosDoTexto(texto: string, keywords: Keyword[] = []): TermoDaCarta[] {
   const out: TermoDaCarta[] = [];
   const visto = new Set<string>();
   const add = (nome: string, desc: string) => { if (desc && !visto.has(nome)) { visto.add(nome); out.push({ nome, desc }); } };
-  for (const k of def.keywords ?? []) add(KEYWORD_NAMES[k], KEYWORD_DESC[k]);
+  for (const k of keywords) add(KEYWORD_NAMES[k], KEYWORD_DESC[k]);
   const sem = semMarcas(texto);
   const cita = (nome: string) => new RegExp(`(^|[^\\p{L}])${nome}`, "iu").test(sem);
   for (const st of Object.values(STATUSES)) {

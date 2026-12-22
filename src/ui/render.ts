@@ -19,7 +19,7 @@ import {
   ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_ENCERRAR_RUN, OPCOES_RUN_BUTTON, opcSomRect, opcSomBarra, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, ARVORE_VIEW, ARVORE_PAINEL, ARV_UTIL, ARV_MOLDURA, ARV_VOLTAR, ARV_PAINEL_PAD, ARV_FAIXA_NOMES_H, ARV_ROW_H, ARV_COL_W, ARV_NUMEROS_X, arvCentroY, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, rolagemDoMapa, MAPA_INICIO, MAPA_PLACA, MAPA_LEGENDA, potionChipRect, potionSlotRect, UPGRADE_PAINEL, LISTA_PAINEL, LISTA_VISAO, relicBarRect, RELIC_ROW_MAX, relicCombatRect, rewardCardRect, shopCardRect,
   SANT_ALTAR, SANT_BOCA_Y, SANT_CENTRO_X, SANT_ALTERNAR, SANT_ESCALA, SANT_PAINEL, SANT_PEDESTAL, SANT_VOLTAR, santEmblemaCentro,
   shopPotionRect, shopRelicRect, intentRect, hudDoInimigo, enemyHit, handIndexAt, potionSlotRect as potionSlotRectDebug, allyRect, allyPlace, passoDosAliados, ESCALA_TRAS, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, INTENCAO_H, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
-  HERANCA_SCALE, LOJA_CARTA_SCALE, REWARD_CONTINUE, REWARD_PAINEL, REWARD_TITULO, rewardItemRect, LOJA_CARTAS, LOJA_RELIQUIAS, LOJA_POCOES, EVENT_PAINEL, EVENT_IMAGEM, TREASURE_PAINEL, RESUMO_PAINEL, RESUMO_TITULO, RESUMO_VOLTAR, RESUMO_NOVA,
+  HERANCA_SCALE, LOJA_CARTA_SCALE, REWARD_CONTINUE, REWARD_PAINEL, REWARD_TITULO, rewardItemRect, aplicarLayoutDaRecompensa, REWARD_DIVISOR, REWARD_CARTAS_CX, LOJA_CARTAS, LOJA_RELIQUIAS, LOJA_POCOES, EVENT_PAINEL, EVENT_IMAGEM, TREASURE_PAINEL, RESUMO_PAINEL, RESUMO_TITULO, RESUMO_VOLTAR, RESUMO_NOVA,
 } from "./layout";
 import { maxAscension } from "../engine";
 import { emblemaDe, escalaDoFogo, estadoDoEmblema, marcosDoSantuario, totalDoSantuario, type EstadoDoEmblema } from "./santuario";
@@ -41,7 +41,7 @@ import { TEXTO_DE_PRIVACIDADE } from "./conta";
 import { carregarRetratos, expressaoAgora, type Retratos } from "../render/retratos";
 import { QUADRO_EFEITO, QUADRO_IMPACTO, QUADRO_LANCAMENTO, TREMOR_DANO_PX, carregarSprite, type SpriteAnimado } from "../render/sprites";
 import { COR_DO_TRONCO, alternativasDe, caminhoDoSimbolo, corComAlfa, corDoRamo, ehSuporte, estadoVisual, letraDoSimbolo, misturar, simboloDe } from "./arvore";
-import { KEYWORD_NAMES, termosDaCarta, avisoDeFimDeTurno, cardSummary, intentInfo, novasReliquias, statusNameEm, statusDescEm, semMarcas, statusName, textoDaMelhoria, unlockRewardText } from "./text";
+import { KEYWORD_NAMES, termosDaCarta, termosDoTexto, avisoDeFimDeTurno, cardSummary, intentInfo, novasReliquias, statusNameEm, statusDescEm, semMarcas, statusName, textoDaMelhoria, unlockRewardText } from "./text";
 import {
   CHIP_H, CHIP_ICON, GLYPHS, PLAY_FLIGHT_MS, TooltipTimer, destinationOf, layoutChips, powerCounter, powerIcons, statusStyle, iconeDaFonte,
   type CardDestination, type StatusStyle,
@@ -274,8 +274,7 @@ function arteRecortadaDaCarta(arte: HTMLImageElement, moldura: HTMLImageElement,
     const c = out.getContext("2d")!;
     const r = SANGRIA_DA_ARTE;
     const { sx, sy, sw, sh } = recorteCover(arte.naturalWidth, arte.naturalHeight, r);
-    c.imageSmoothingEnabled = true;
-    c.imageSmoothingQuality = "high";
+    c.imageSmoothingEnabled = false; // vizinho mais próximo: a ilustração não borra
     c.drawImage(arte, sx, sy, sw, sh, r.x * f, r.y * f, r.w * f, r.h * f);
     c.globalCompositeOperation = "destination-in";
     c.drawImage(mascara, 0, 0);
@@ -722,6 +721,14 @@ export class Renderer {
     const h = app.hoverShop;
     if (!h || (h.kind !== "card" && h.kind !== "relic" && h.kind !== "potion")) return;
     const shop = app.run.shop!;
+    if (h.kind !== "card") {
+      // Relíquia ou poção: a mesma caixinha das palavras-chave, à esquerda do item (a coluna dos itens fica à direita).
+      const rl = h.kind === "relic" ? app.content.relics[shop.relics[h.index]?.id ?? ""] : undefined;
+      const po = h.kind === "potion" ? app.content.potions[shop.potions[h.index]?.id ?? ""] : undefined;
+      if (rl) this.caixaDeItem(shopRelicRect(h.index), { nome: rl.name, sub: RARIDADE_DA_RELIC[rl.rarity], corSub: RELIC_COLOR[rl.rarity], descricao: rl.description ?? "" }, "esq");
+      else if (po) this.caixaDeItem(shopPotionRect(h.index), { nome: po.name, sub: "Poção", corSub: C.teal, descricao: po.description ?? "" }, "esq");
+      return;
+    }
     const P = { x: 100, y: 24, w: W - 108, h: 54 };
     let nome = "", corpo = "";
     let termos: ReturnType<typeof termosDaCarta> = [];
@@ -798,6 +805,7 @@ export class Renderer {
       text(ctx, c.t.nome, x + 6, y + 4, { size: 8, px: 7, bold: true, color: C.gold });
       c.l.forEach((l, i) => text(ctx, l, x + 6, y + 13 + i * passo, { size: 8, px, color: C.snow }));
     };
+    if (this.app.screen === "reward") { this.caixinhasEmbaixoDaCarta(rect, termos); return; }
     const direita = W - dir - 4 >= BOX_W, esquerda = esq - 4 >= BOX_W;
     if (direita || esquerda) {
       // Do lado da fileira que tem espaço (o do meio da tela, se os dois têm), alinhadas ao topo da carta.
@@ -812,6 +820,28 @@ export class Renderer {
     let x = Math.max(4, Math.min(W - 4 - total, rect.x + rect.w / 2 - total / 2));
     const hmax = Math.max(...caixas.map((c) => c.h));
     for (const c of caixas) { desenhar(x, yFaixa - hmax, c); x += BOX_W + 3; }
+  }
+
+  /**
+   * Na recompensa não há lado livre (à esquerda ficam os itens, à direita o painel acaba): as caixinhas vão numa faixa embaixo da carta, entre
+   * ela (e o "xN") e os botões, lado a lado e dentro da área das cartas. Só as que cabem na altura da faixa; nunca cobrem item, carta vizinha ou botão.
+   */
+  private caixinhasEmbaixoDaCarta(rect: Rect, termos: ReturnType<typeof termosDaCarta>): void {
+    const y0 = rect.y + rect.h + 10, fim = REWARD_SKIP.y - 1;
+    const x0 = REWARD_DIVISOR.x + 5, x1 = REWARD_PAINEL.x + REWARD_PAINEL.w - 12;
+    const altura = (t: { desc: string }, w: number) => 15 + wrapLines(measurer(this.ctx, 8, false, 5.5), t.desc, w - 12, 99).length * 6.5;
+    // Tenta todas lado a lado; se alguma não couber na altura da faixa, tira a última e alarga as que sobram.
+    let lista = termos.slice(0, 3);
+    let BOX = 0;
+    while (lista.length > 0) {
+      BOX = Math.min(150, Math.floor((x1 - x0 - 3 * (lista.length - 1)) / lista.length));
+      if (lista.every((t) => y0 + altura(t, BOX) <= fim)) break;
+      lista = lista.slice(0, -1);
+    }
+    if (lista.length === 0) return;
+    const total = lista.length * BOX + (lista.length - 1) * 3;
+    let x = Math.max(x0, Math.min(x1 - total, rect.x + rect.w / 2 - total / 2));
+    for (const t of lista) { this.caixinha(x, y0, BOX, t.nome, t.desc); x += BOX + 3; }
   }
 
   /** As caixinhas pequenas das palavras-chave ao lado da carta erguida da mão: à direita dela (ou à esquerda se não houver espaço), sem subir sobre os inimigos. */
@@ -2300,10 +2330,51 @@ export class Renderer {
     if (!app.telaDeRunComOpcoes || app.mode !== null) return;
     const h = app.hoverRelic;
     const def = h >= 0 ? app.content.relics[app.run.relics[h] ?? ""] : undefined;
-    if (def) { this.dicaDeItem(relicBarRect(h), def.name, RARIDADE_DA_RELIC[def.rarity], RELIC_COLOR[def.rarity], def.description ?? ""); return; }
+    if (def) { this.caixaDeItem(relicBarRect(h), { nome: def.name, sub: RARIDADE_DA_RELIC[def.rarity], corSub: RELIC_COLOR[def.rarity], descricao: def.description ?? "" }, "baixo"); return; }
     const p = app.hoverPotion;
     const pot = p >= 0 ? app.content.potions[app.run.potions[p] ?? ""] : undefined;
-    if (pot && app.screen !== "combat") this.dicaDeItem(potionChipRect(p, "reward", potionSlotsOf(app.content, app.run)), pot.name, "Poção", C.teal, pot.description ?? "");
+    if (pot && app.screen !== "combat") this.caixaDeItem(potionChipRect(p, "reward", potionSlotsOf(app.content, app.run)), { nome: pot.name, sub: "Poção", corSub: C.teal, descricao: pot.description ?? "" }, "baixo");
+  }
+
+  /** Uma caixinha (a mesma das palavras-chave das cartas): moldura pequena, o nome em dourado (com `sub`, a raridade, ao lado na cor dela) e o texto embaixo. Devolve a altura. */
+  private caixinha(x: number, y: number, w: number, nome: string, desc: string, sub?: { texto: string; cor: string }): number {
+    const { ctx } = this;
+    const px = 5.5, passo = 6.5;
+    const linhas = wrapLines(measurer(ctx, 8, false, px), desc, w - 12, 99);
+    const h = 15 + linhas.length * passo;
+    this.painelPequeno({ x, y, w, h }, "");
+    const nomeW = larguraMista(ctx, nome, 8, true, 7);
+    text(ctx, nome, x + 6, y + 4, { size: 8, px: 7, bold: true, color: C.gold });
+    if (sub) text(ctx, sub.texto, x + 6 + nomeW + 4, y + 4, { size: 8, px: 7, bold: true, color: sub.cor });
+    linhas.forEach((l, i) => text(ctx, l, x + 6, y + 13 + i * passo, { size: 8, px, color: C.snow }));
+    return h;
+  }
+
+  /**
+   * A dica de uma relíquia ou poção: a caixinha com o nome, a raridade e a descrição inteira, e embaixo as caixinhas das palavras-chave que a descrição
+   * cita. Fica ao lado do item (`lado`: à direita, à esquerda ou embaixo; se não couber de um lado tenta os outros), nunca sobre o próprio item, e
+   * dentro de `regiao` (a tela, por padrão).
+   */
+  private caixaDeItem(item: Rect, d: { nome: string; sub: string; corSub: string; descricao: string }, lado: "dir" | "esq" | "baixo", regiao: Rect = { x: 2, y: 2, w: W - 4, h: H - 4 }): void {
+    const BW = 132, GAP = 4;
+    const termos = termosDoTexto(d.descricao);
+    const alturaDe = (t: string) => 15 + wrapLines(measurer(this.ctx, 8, false, 5.5), t, BW - 12, 99).length * 6.5;
+    const alturaPrincipal = alturaDe(d.descricao);
+    const cabe = (l: "dir" | "esq" | "baixo"): boolean => (l === "dir" ? item.x + item.w + GAP + BW <= regiao.x + regiao.w : l === "esq" ? item.x - GAP - BW >= regiao.x : item.y + item.h + GAP + alturaPrincipal <= regiao.y + regiao.h);
+    const ordem = [lado, ...(["dir", "esq", "baixo"] as const).filter((l) => l !== lado)];
+    const escolhido = ordem.find(cabe) ?? lado;
+    let x: number, y: number;
+    if (escolhido === "baixo") { x = item.x; y = item.y + item.h + GAP; }
+    else { x = escolhido === "dir" ? item.x + item.w + GAP : item.x - GAP - BW; y = item.y; }
+    x = Math.max(regiao.x, Math.min(x, regiao.x + regiao.w - BW));
+    const fim = regiao.y + regiao.h;
+    // Sobe a pilha, se preciso, para caber inteira (a principal e as das palavras-chave) antes do fim da região.
+    const pilha = [alturaPrincipal, ...termos.map((t) => alturaDe(t.desc))];
+    let total = 0, cabem = 0;
+    for (const h of pilha) { if (cabem > 0 && regiao.y + total + h > fim) break; total += h + 2; cabem++; }
+    y = Math.max(regiao.y, Math.min(y, fim - (total - 2)));
+    y += this.caixinha(x, y, BW, d.nome, d.descricao, { texto: d.sub, cor: d.corSub }) + 2;
+    for (const t of termos.slice(0, cabem - 1)) y += this.caixinha(x, y, BW, t.nome, t.desc) + 2;
   }
 
   /** A dica de um item (relíquia ou poção) sob o mouse: painel azul-marinho com borda dourada, logo abaixo do item; só enquanto o mouse está nele. */
@@ -3947,7 +4018,7 @@ export class Renderer {
     const pronta = arte ? arteRecortadaDaCarta(arte, moldura.img, circulo.img, moldura.f) : null;
     if (!pronta) { ctx.fillStyle = "#101226"; ctx.fillRect(7, 8, 92, 60); } // sem a arte (ainda): o fundo escuro da janela
     else {
-      ctx.imageSmoothingEnabled = this.suavizarHd(moldura.img.naturalWidth, (moldura.img.naturalWidth / moldura.f / UNIT) * z);
+      ctx.imageSmoothingEnabled = false;
       ctx.drawImage(pronta, 0, 0, moldura.img.naturalWidth / moldura.f, moldura.img.naturalHeight / moldura.f);
     }
     // A moldura e o círculo de custo em HD (2x) quando existem: suavizados ao reduzir, nítidos ao ampliar em inteiro.
@@ -5832,6 +5903,7 @@ export class Renderer {
 
   /** Herança: escolher 1 entre algumas cartas no início da run. */
   private heritageScreen(): void {
+    aplicarLayoutDaRecompensa({ potion: true, relic: true, relicasNaRun: 0 }); // zera o deslocamento do painel da recompensa (o botão do baralho é compartilhado)
     const { ctx, app } = this;
     const cards = app.run.heritage!;
     this.plainBackground(undefined, escolherCenario(app.run.act, "combate", app.run.seed) ?? undefined);
@@ -5927,6 +5999,7 @@ export class Renderer {
   private rewardScreen(): void {
     const { ctx, app } = this;
     const reward = app.run.reward!;
+    aplicarLayoutDaRecompensa({ potion: !!reward.potion, relic: !!(reward.relic && relicPending(reward)), relicasNaRun: app.run.relics.length });
     const boss = currentRoom(app.run)?.type === "boss";
     const luta = this.cenarioDaUltimaLuta();
     this.plainBackground(undefined, luta ?? undefined);
@@ -5935,8 +6008,8 @@ export class Renderer {
     const P = REWARD_PAINEL;
     if (!this.painelGrande(P.x, P.y, P.w, P.h, true)) outlined(ctx, P.x, P.y, P.w, P.h, C.night);
     this.placaTitulo(REWARD_TITULO, boss ? "Chefe derrotado!" : "Vitória!", "ouro");
-    this.cabecalhoDeEscolha(299, 72, 1);
-    rect(ctx, 177, 79, 1, 125, C.gold); // a divisória entre as recompensas e as cartas
+    this.cabecalhoDeEscolha(REWARD_CARTAS_CX.v - 1.5, 72, 1);
+    rect(ctx, REWARD_DIVISOR.x, REWARD_DIVISOR.y, 1, REWARD_DIVISOR.h, C.gold); // a divisória entre as recompensas e as cartas
     // Os itens à esquerda: ouro (já entra na bolsa), poção e relíquia (clique para pegar).
     const linha = (i: number, icone: string, label: string, estado: "normal" | "hover" | "off", desenhar?: (r: Rect) => void) => {
       const r = rewardItemRect(i);
@@ -5970,7 +6043,17 @@ export class Renderer {
     this.botaoLargo(REWARD_SKIP, "Pular", app.hoverButton === "skip" ? "hover" : "normal");
     this.botaoLargo(REWARD_CONTINUE, "Continuar", app.hoverButton === "continue" ? "hover" : "normal");
     this.potionUi("reward");
-    if (app.hoverCard < 0 && (app.hoverButton === "relic" || app.hoverButton === "potion")) this.infoAt(250, W / 2, W - 12, 1);
+    // A dica do item sob o mouse: à direita dele, sobre a área das cartas, dentro do painel.
+    if (app.hoverCard < 0 && (app.hoverButton === "relic" || app.hoverButton === "potion")) {
+      const regiao = { x: P.x + 12, y: P.y + 12, w: P.w - 24, h: REWARD_SKIP.y - 2 - (P.y + 12) }; // acima dos botões
+      if (app.hoverButton === "relic" && reward.relic) {
+        const def = app.content.relics[reward.relic]!;
+        this.caixaDeItem(rewardItemRect(2), { nome: def.name, sub: RARIDADE_DA_RELIC[def.rarity], corSub: RELIC_COLOR[def.rarity], descricao: def.description ?? "" }, "dir", regiao);
+      } else if (app.hoverButton === "potion" && reward.potion) {
+        const def = app.content.potions[reward.potion]!;
+        this.caixaDeItem(rewardItemRect(1), { nome: def.name, sub: "Poção", corSub: C.teal, descricao: def.description ?? "" }, "dir", regiao);
+      }
+    }
   }
 
   /** O cenário da luta que acabou de terminar (a recompensa o mostra escurecido). */
@@ -6944,7 +7027,6 @@ export class Renderer {
         this.botaoLargo(TREASURE_BUTTON, "Seguir sem a relíquia", app.hoverButton === "skip" ? "hover" : "normal");
       } else this.botaoLargo(TREASURE_BUTTON, "Continuar", app.hoverButton === "skip" ? "hover" : "normal");
     }
-    if (app.hoverButton === "relic") this.infoAt(254, W / 2);
   }
 
   private wonOverlay(): void {

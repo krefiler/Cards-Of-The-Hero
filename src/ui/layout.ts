@@ -541,20 +541,56 @@ export function toGameCoords(
 // ---------- Telas fora do combate ----------
 
 /** Telas de escolha de carta: a carta de combate (53x77,5) ampliada: 1,35x na recompensa, 1,5x na herança. */
-export const REWARD_SCALE = 1.35;
+export const REWARD_SCALE = 1.1; // deixa uma faixa livre embaixo da carta erguida para as caixinhas das palavras-chave
 export const HERANCA_SCALE = 1.6;
 export const REWARD_CARD_W = CARD_COMBATE_W * REWARD_SCALE;
 export const REWARD_CARD_H = CARD_COMBATE_H * REWARD_SCALE;
-/** Recompensa: o painel, a placa do título, as três linhas de itens à esquerda (ouro, poção, relíquia) e os botões. */
-export const REWARD_PAINEL: Rect = { x: 40, y: 40, w: 400, h: 217 };
+/** Recompensa: o painel, a placa do título, a lista de itens à esquerda (só os que existem, empilhados) e os botões. */
+export const REWARD_PAINEL: Rect = { x: 40, y: 40, w: 400, h: 225 };
 export const REWARD_TITULO: Rect = { x: 145, y: 27, w: 190, h: 38 }; // centrada na borda de cima do painel (a moldura tem 12 unidades)
+const REWARD_ITEM_W = 111, REWARD_ITEM_H = 31.5, REWARD_ITEM_VAO = 6; // 12 px entre os itens
+const REWARD_CARTA_Y = 96;
+/** A divisória entre os itens e as cartas, e o centro da área das cartas (mudam com a posição do painel). */
+export const REWARD_DIVISOR = { x: 177, y: 79, h: 125 };
+export const REWARD_CARTAS_CX = { v: 300.5 };
+const REWARD_ITENS: Rect[] = [{ x: 61, y: 85.35, w: REWARD_ITEM_W, h: REWARD_ITEM_H }, { x: 61, y: 122.85, w: REWARD_ITEM_W, h: REWARD_ITEM_H }, { x: 61, y: 160.35, w: REWARD_ITEM_W, h: REWARD_ITEM_H }];
+/** A linha do item `i` (0 ouro, 1 poção, 2 relíquia). */
 export function rewardItemRect(i: number): Rect {
-  return { x: 61, y: 94 + i * 39.3, w: 111, h: 31.5 };
+  return REWARD_ITENS[i]!;
 }
-export const REWARD_SKIP: Rect = { x: 140, y: 214, w: 92, h: 22 };
-export const REWARD_CONTINUE: Rect = { x: 246, y: 214, w: 92, h: 22 };
+export const REWARD_SKIP: Rect = { x: 204, y: 222, w: 92, h: 22 };
+export const REWARD_CONTINUE: Rect = { x: 304, y: 222, w: 92, h: 22 };
+/**
+ * Posiciona a recompensa: os itens que existem (ouro sempre; poção e relíquia se houver) empilhados com 12 px entre eles e o grupo centralizado na
+ * altura das cartas (sem buraco onde falta um item); e o painel deslocado para a direita se a fileira de relíquias da run (no alto à esquerda)
+ * chegar nele, para não cobri-la. Os retângulos são compartilhados com o clique.
+ */
+export function aplicarLayoutDaRecompensa(c: { potion: boolean; relic: boolean; relicasNaRun: number }): void {
+  const relicsDireita = c.relicasNaRun > 0 ? 6 + 19.5 * Math.min(c.relicasNaRun, RELIC_POR_LINHA) - 3 + 5 : 0;
+  const x = Math.max(40, relicsDireita), w = Math.min(400, 476 - x);
+  Object.assign(REWARD_PAINEL, { x, w });
+  const L = x + PAINEL_RESPIRO, R = x + w - PAINEL_RESPIRO;
+  const presentes = [true, c.potion, c.relic];
+  const n = presentes.filter(Boolean).length;
+  const centroY = REWARD_CARTA_Y + (CARD_COMBATE_H * REWARD_SCALE) / 2;
+  let y = centroY - (n * REWARD_ITEM_H + (n - 1) * REWARD_ITEM_VAO) / 2;
+  presentes.forEach((tem, i) => {
+    if (tem) { Object.assign(REWARD_ITENS[i]!, { x: L, y }); y += REWARD_ITEM_H + REWARD_ITEM_VAO; }
+    else Object.assign(REWARD_ITENS[i]!, { x: -200, y: -200 });
+  });
+  Object.assign(REWARD_POTION, REWARD_ITENS[1]);
+  Object.assign(REWARD_RELIC, REWARD_ITENS[2]);
+  Object.assign(REWARD_DIVISOR, { x: L + REWARD_ITEM_W + 5 });
+  const cartasX0 = REWARD_DIVISOR.x + 5;
+  REWARD_CARTAS_CX.v = Math.round((cartasX0 + R) / 2 * 2) / 2;
+  Object.assign(REWARD_TITULO, { x: x + w / 2 - 95 });
+  const cx = REWARD_CARTAS_CX.v;
+  Object.assign(REWARD_SKIP, { x: cx - 4 - 92 });
+  Object.assign(REWARD_CONTINUE, { x: cx + 4 });
+  Object.assign(REWARD_DECK, { x: L });
+}
 /** Abre a lista das cartas do baralho na hora de escolher a recompensa. */
-export const REWARD_DECK: Rect = { x: 61, y: 214, w: 72, h: 22 };
+export const REWARD_DECK: Rect = { x: 61, y: 222, w: 72, h: 22 };
 /** Fecha a lista do baralho. */
 export const DECK_CLOSE: Rect = { x: 190, y: 231, w: 100, h: 22 };
 /** O painel das listas de cartas (baralho, melhorar, remover): a grade de cartas cabe dentro dele, com a barra de rolagem na lateral e o botão no rodapé. */
@@ -567,8 +603,8 @@ export function rewardCardRect(index: number, count: number, tela: TelaDeCartas 
   const k = tela === "heranca" ? HERANCA_SCALE : tela === "evento" ? 1.1 : REWARD_SCALE;
   const w = CARD_COMBATE_W * k, h = CARD_COMBATE_H * k, gap = tela === "heranca" ? 11 : tela === "evento" ? 10 : 6;
   const total = count * w + (count - 1) * gap;
-  const cx = tela === "heranca" ? 285 : tela === "evento" ? 240 : 301;
-  return { x: Math.round((cx - total / 2) * 2) / 2 + index * (w + gap), y: tela === "heranca" ? 102 : tela === "evento" ? 150 : 96, w, h };
+  const cx = tela === "heranca" ? 285 : tela === "evento" ? 240 : REWARD_CARTAS_CX.v;
+  return { x: Math.round((cx - total / 2) * 2) / 2 + index * (w + gap), y: tela === "heranca" ? 102 : tela === "evento" ? 150 : REWARD_CARTA_Y, w, h };
 }
 
 export function rewardIndexAt(count: number, x: number, y: number, tela: TelaDeCartas = "recompensa"): number {
@@ -616,7 +652,7 @@ export function maxScrollRows(deckSize: number): number {
 
 // ---------- Poções ----------
 
-export const REWARD_POTION: Rect = { x: 61, y: 130.3, w: 111, h: 31.5 }; // a linha da poção, no painel
+export const REWARD_POTION: Rect = { x: 61, y: 122.85, w: 111, h: 31.5 }; // a linha da poção, no painel
 /** Botão para pegar a poção que sobrou da recompensa, já no mapa. */
 export const MAP_POTION: Rect = { x: 366, y: 48, w: 108, h: 18 };
 
@@ -760,7 +796,7 @@ export function potionSlotAt(slots: number, held: number, x: number, y: number):
 }
 
 /** Relíquia que a elite deu, na tela de recompensa. */
-export const REWARD_RELIC: Rect = { x: 61, y: 169.6, w: 111, h: 31.5 }; // a linha da relíquia
+export const REWARD_RELIC: Rect = { x: 61, y: 160.35, w: 111, h: 31.5 }; // a linha da relíquia
 /** Botão "Pegar" da relíquia da recompensa (dentro do painel dela). */
 export const REWARD_RELIC_TAKE: Rect = REWARD_RELIC;
 /** Botão para pegar a relíquia que sobrou da recompensa, já no mapa (acima do da poção). */
