@@ -697,19 +697,20 @@ export function mapNodeAt(floorSizes: number[], x: number, y: number): { floor: 
 
 export const RELIC_SIZE = 12;
 
-/** Relíquias nas telas fora do combate: uma fileira discreta logo abaixo da barra de cima, à esquerda (ícones de 32 px = 16 u). */
-export const RELIC_ROW_MAX = 6;
+/**
+ * Relíquias nas telas fora do combate: cada uma num espaço igual ao de poção (16,5 u, 3 u entre eles), logo abaixo do retrato; a fileira segue para a direita
+ * e, depois de RELIC_POR_LINHA (a placa do título começa logo adiante), quebra para a linha de baixo (sempre à esquerda, longe do mapa e do herói).
+ */
+export const RELIC_POR_LINHA = 6;
+export const RELIC_ROW_MAX = 24;
 export function relicBarRect(index: number): Rect {
-  return { x: 6 + index * 17, y: 37, w: 16, h: 16 };
-}
-/** O "+N" que agrupa as relíquias que não cabem na fileira. */
-export function relicMaisRect(): Rect {
-  return { x: 6 + RELIC_ROW_MAX * 17, y: 37, w: 18, h: 16 };
+  const col = index % RELIC_POR_LINHA, lin = Math.floor(index / RELIC_POR_LINHA);
+  return { x: 6 + col * 19.5, y: 37 + lin * 19.5, w: 16.5, h: 16.5 };
 }
 
 /** Relíquias no combate: uma fileira de ícones de 32 px na faixa do alto, à direita do "Turno N" (nunca na arena). */
 export function relicCombatRect(index: number): Rect {
-  return { x: 112 + index * 17, y: 2.5, w: 16, h: 16 };
+  return { x: 112 + index * 19.5, y: 2, w: 16.5, h: 16.5 };
 }
 
 export function relicIndexAt(count: number, rectOf: (i: number) => Rect, x: number, y: number): number {

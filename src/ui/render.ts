@@ -16,7 +16,7 @@ import {
   CARD_H, CARD_W, CARD_COMBATE_W, CARD_COMBATE_H, HAND_CARD_W, HAND_CARD_H, BARRA_HEROI, BARRA_INIMIGO_W, CHIPS_Y_HEROI, INTENCAO_Y, CAMP_REST, CAMP_UPGRADE, UPGRADE_CANCEL, UPGRADE_CONFIRM, UPGRADE_SCALE, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EVENT_CONTINUE, EXHAUST_PILE, GRID,
   H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, APRENDER_BUTTON, REFAZER_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
-  ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_ENCERRAR_RUN, OPCOES_RUN_BUTTON, opcSomRect, opcSomBarra, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, ARVORE_VIEW, ARVORE_PAINEL, ARV_UTIL, ARV_MOLDURA, ARV_VOLTAR, ARV_PAINEL_PAD, ARV_FAIXA_NOMES_H, ARV_ROW_H, ARV_COL_W, ARV_NUMEROS_X, arvCentroY, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, rolagemDoMapa, MAPA_INICIO, MAPA_PLACA, MAPA_LEGENDA, potionChipRect, potionSlotRect, relicBarRect, relicMaisRect, RELIC_ROW_MAX, relicCombatRect, rewardCardRect, shopCardRect,
+  ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_ENCERRAR_RUN, OPCOES_RUN_BUTTON, opcSomRect, opcSomBarra, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, ARVORE_VIEW, ARVORE_PAINEL, ARV_UTIL, ARV_MOLDURA, ARV_VOLTAR, ARV_PAINEL_PAD, ARV_FAIXA_NOMES_H, ARV_ROW_H, ARV_COL_W, ARV_NUMEROS_X, arvCentroY, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, rolagemDoMapa, MAPA_INICIO, MAPA_PLACA, MAPA_LEGENDA, potionChipRect, potionSlotRect, relicBarRect, RELIC_ROW_MAX, relicCombatRect, rewardCardRect, shopCardRect,
   SANT_ALTAR, SANT_BOCA_Y, SANT_CENTRO_X, SANT_ALTERNAR, SANT_ESCALA, SANT_PAINEL, SANT_PEDESTAL, SANT_VOLTAR, santEmblemaCentro,
   shopPotionRect, shopRelicRect, intentRect, hudDoInimigo, enemyHit, handIndexAt, potionSlotRect as potionSlotRectDebug, allyRect, allyPlace, passoDosAliados, ESCALA_TRAS, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, INTENCAO_H, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
   HERANCA_SCALE, LOJA_CARTA_SCALE, REWARD_CONTINUE, REWARD_PAINEL, REWARD_TITULO, rewardItemRect, LOJA_CARTAS, LOJA_RELIQUIAS, LOJA_POCOES, EVENT_PAINEL, EVENT_IMAGEM, TREASURE_PAINEL, RESUMO_PAINEL, RESUMO_TITULO, RESUMO_VOLTAR, RESUMO_NOVA,
@@ -204,6 +204,8 @@ const ROOM_COLOR: Record<RoomType, string> = {
   combat: C.red, elite: C.coral, rest: C.green, shop: C.blue, event: C.teal, treasure: C.gold, boss: C.plum,
 };
 const ROOM_LETTER: Record<RoomType, string> = { combat: "C", elite: "E", rest: "F", shop: "$", event: "?", treasure: "T", boss: "B" };
+const JOIA_DA_RARIDADE: Record<RelicDef["rarity"], string> = { starter: "inicial", common: "comum", uncommon: "incomum", rare: "rara", boss: "chefe" };
+const RARIDADE_DA_RELIC: Record<RelicDef["rarity"], string> = { starter: "Inicial", common: "Comum", uncommon: "Incomum", rare: "Rara", boss: "De chefe" };
 const RELIC_COLOR: Record<RelicDef["rarity"], string> = { starter: C.coral, common: C.mist, uncommon: C.sky, rare: C.gold, boss: C.coral };
 const POTION_COLOR: Record<PotionDef["target"], string> = { self: C.teal, enemy: C.red, allEnemies: C.coral };
 const INTENT_COLOR = { attack: C.rose, defend: C.ice, buff: C.gold, debuff: C.coral } as const;
@@ -1951,8 +1953,9 @@ export class Renderer {
       }
       const def = this.app.content.potions[id]!;
       const active = game.hoverPotion === i || game.selectedPotion === i;
-      outlined(ctx, r.x, r.y, r.w, r.h, active ? C.gold : POTION_COLOR[def.target]);
-      text(ctx, def.name.charAt(0), r.x + r.w / 2, r.y + 5, { bold: true, align: "center", color: active ? C.ink : C.snow, shadow: !active });
+      if (!this.nova("slot_pocao", r.x, r.y, r.w, r.h)) outlined(ctx, r.x, r.y, r.w, r.h, C.slate);
+      this.iconeDePocao(id, r.x + (r.w - 16) / 2, r.y + (r.h - 16) / 2, 16);
+      if (active) strokeRect(ctx, r.x - 1, r.y - 1, r.w + 2, r.h + 2, C.gold);
       text(ctx, (POTION_KEYS[i] ?? "").toUpperCase(), r.x + r.w / 2, r.y + r.h + 2, { align: "center", color: C.mist });
     }
   }
@@ -2017,9 +2020,18 @@ export class Renderer {
     return c;
   }
 
-  private relicChip(r: Rect, def: RelicDef, hover: boolean): void {
+  /** O espaço da relíquia (o mesmo das poções) com a joia da raridade no canto superior direito. */
+  private joiaDaRelic(def: RelicDef, x: number, y: number): void {
+    this.nova(`joia_${JOIA_DA_RARIDADE[def.rarity]}`, x, y, 5, 5);
+  }
+
+  private relicChip(r: Rect, def: RelicDef, hover: boolean, comEspaco = true): void {
     const { ctx } = this;
-    outlined(ctx, r.x, r.y, r.w, r.h, RELIC_COLOR[def.rarity]);
+    if (comEspaco && !this.nova("slot_pocao", r.x, r.y, r.w, r.h)) outlined(ctx, r.x, r.y, r.w, r.h, C.slate);
+    // O ícone de 32 px (16 u) centrado no espaço.
+    const ic = { x: r.x + (r.w - 16) / 2, y: r.y + (r.h - 16) / 2, w: 16, h: 16 };
+    const slot = r;
+    r = r.w <= 17 ? ic : r;
     const img = this.sprites.get(def.sprite ?? (r.w === 16 ? caminhoDaRelic32(def) : caminhoDaRelic(def)));
     // O ícone só é desenhado quando o tamanho dele é múltiplo (ou divisor) inteiro do espaço: sem suavização, outra razão serrilha.
     const alvoPx = r.w * UNIT;
@@ -2028,7 +2040,8 @@ export class Renderer {
     if (img && razaoInteira) ctx.drawImage(img, pxInterno(r.x), pxInterno(r.y), pxInterno(r.w), pxInterno(r.h));
     else if (reduzida) ctx.drawImage(reduzida, r.x, r.y, r.w, r.h);
     else text(ctx, def.name.charAt(0), r.x + r.w / 2, r.y + Math.floor((r.h - 8) / 2), { bold: true, align: "center", color: C.ink, shadow: false });
-    if (hover) strokeRect(ctx, r.x - 2, r.y - 2, r.w + 4, r.h + 4, C.ice);
+    if (hover) strokeRect(ctx, slot.x - 1, slot.y - 1, slot.w + 2, slot.h + 2, C.ice);
+    if (comEspaco) this.joiaDaRelic(def, slot.x + slot.w - 5.5, slot.y + 0.5);
   }
 
   /** A fileira das relíquias da run (ícones de 32 px) abaixo da barra de cima; com mais de RELIC_ROW_MAX, o resto vira "+N". Passar o mouse mostra nome e descrição. */
@@ -2037,11 +2050,6 @@ export class Renderer {
     const ids = app.run.relics;
     if (ids.length === 0) return;
     ids.slice(0, RELIC_ROW_MAX).forEach((id, i) => this.relicChip(relicBarRect(i), app.content.relics[id]!, app.hoverRelic === i));
-    if (ids.length > RELIC_ROW_MAX) {
-      const m = relicMaisRect();
-      outlined(ctx, m.x, m.y, m.w, m.h, C.slate);
-      text(ctx, `+${ids.length - RELIC_ROW_MAX}`, m.x + m.w / 2, m.y + 3.5, { size: 8, px: 8.5, bold: true, align: "center", color: C.snow });
-    }
   }
 
   /** Nome e descrição da relíquia da fileira sob o mouse, por cima da tela. */
@@ -2054,11 +2062,12 @@ export class Renderer {
     if (def) {
       const r = relicBarRect(h), maxW = 150;
       const corpo = wrapLines(measurer(ctx, 8, false, 8), def.description ?? "", maxW - 8);
-      const alt = 16 + corpo.length * 9;
+      const alt = 25 + corpo.length * 9;
       const x = Math.min(r.x, W - maxW - 4), y = r.y + r.h + 3;
       outlined(ctx, x, y, maxW, alt, C.night);
       text(ctx, def.name, x + 4, y + 4, { size: 8, px: 9, bold: true, color: C.gold });
-      corpo.forEach((l, i) => text(ctx, l, x + 4, y + 15 + i * 9, { size: 8, px: 8, color: C.snow }));
+      text(ctx, RARIDADE_DA_RELIC[def.rarity], x + 4, y + 14, { size: 8, px: 8, bold: true, color: RELIC_COLOR[def.rarity] });
+      corpo.forEach((l, i) => text(ctx, l, x + 4, y + 24 + i * 9, { size: 8, px: 8, color: C.snow }));
     }
   }
 
@@ -3747,7 +3756,7 @@ export class Renderer {
         const r = potionSlotRect(i, slots);
         this.nova("slot_pocao", r.x, r.y, r.w, r.h);
         const id = run.potions[i];
-        if (id) text(ctx, content.potions[id]!.name.charAt(0), r.x + r.w / 2, r.y + r.h / 2 - 5.5, { size: 12, bold: true, align: "center", color: C.snow, contorno: true });
+        if (id) this.iconeDePocao(id, r.x + (r.w - 16) / 2, r.y + (r.h - 16) / 2, 16);
       }
       // Tela cheia (quando existe) e menu.
       if (app.telaCheiaDisponivel) {
@@ -5380,10 +5389,11 @@ export class Renderer {
     this.cabecalhoDeEscolha(299, 69, 1);
     rect(ctx, 177, 76, 1, 125, C.gold); // a divisória entre as recompensas e as cartas
     // Os itens à esquerda: ouro (já entra na bolsa), poção e relíquia (clique para pegar).
-    const linha = (i: number, icone: string, label: string, estado: "normal" | "hover" | "off") => {
+    const linha = (i: number, icone: string, label: string, estado: "normal" | "hover" | "off", desenhar?: (r: Rect) => void) => {
       const r = rewardItemRect(i);
       this.botaoLargo(r, "", estado);
-      this.peca(`icones/${icone}`, r.x + 5, r.y + 2.5, 26, 26);
+      if (desenhar) desenhar(r);
+      else this.peca(`icones/${icone}`, r.x + 5, r.y + 2.5, 26, 26);
       // O nome sempre inteiro: encolhe a fonte até caber; se nem assim, quebra em duas linhas.
       const maxW = r.w - 36, x0 = r.x + 37;
       const px = [9, 8.5, 8, 7.5, 7].find((p) => larguraMista(ctx, label, 8, true, p) <= maxW);
@@ -5397,11 +5407,11 @@ export class Renderer {
     if (reward.potion) {
       const nome = app.content.potions[reward.potion]!.name;
       const cheio = app.run.potions.length >= potionSlotsOf(app.content, app.run);
-      linha(1, "pocao_cura", reward.potionTaken ? `${nome} ✓` : nome, reward.potionTaken || cheio ? "off" : app.hoverButton === "potion" ? "hover" : "normal");
+      linha(1, "pocao_cura", reward.potionTaken ? `${nome} ✓` : nome, reward.potionTaken || cheio ? "off" : app.hoverButton === "potion" ? "hover" : "normal", (r) => this.iconeDePocao(reward.potion!, r.x + 5, r.y + 2.5, 26));
     }
     if (reward.relic && relicPending(reward)) {
       const def = app.content.relics[reward.relic]!;
-      linha(2, "reliquia_generica", def.name, app.hoverButton === "relic" ? "hover" : "normal");
+      linha(2, "reliquia_generica", def.name, app.hoverButton === "relic" ? "hover" : "normal", (r) => this.iconeDeRelic(def, r.x + 18, r.y + 2.5, 26));
     }
     reward.cards.forEach((id, i) => {
       const r = rewardCardRect(i, reward.cards.length);
@@ -5688,16 +5698,32 @@ export class Renderer {
 
   /** A etiqueta de preço (moeda e valor) centrada em `cx`; em vermelho quando o herói não tem ouro. */
   /** A arte da relíquia (sem caixa), centrada em `cx` com o topo em `y` e `tam` unidades de lado; sem arte, o quadradinho de antes. */
+  /** O ícone da poção (pocoes/32 nos espaços pequenos, pocoes/ de 64 px nos maiores); sem a arte dela, a poção genérica. */
+  private iconeDePocao(id: string, x: number, y: number, tam: number): void {
+    const { ctx } = this;
+    const caminho = tam <= 20 ? `/assets/pocoes/32/pocao_${id}.png` : `/assets/pocoes/pocao_${id}.png`;
+    const img = this.sprites.get(caminho);
+    if (img && img.naturalWidth > 0) {
+      const suave = ctx.imageSmoothingEnabled;
+      ctx.imageSmoothingEnabled = this.suavizarHd(img.naturalWidth, tam);
+      ctx.drawImage(img, x, y, tam, tam);
+      ctx.imageSmoothingEnabled = suave;
+      return;
+    }
+    this.peca("icones/pocao_cura", x, y, tam, tam);
+  }
+
   private iconeDeRelic(def: RelicDef, cx: number, y: number, tam: number): void {
     const img = this.sprites.get(def.sprite ?? caminhoDaRelic(def));
     if (img && img.naturalWidth > 0) {
       const px = Math.max(1, Math.round(tam * UNIT * this.scale));
       const c = this.reliquiaReduzida(def.sprite ?? caminhoDaRelic(def), img, px);
-      if (c) { this.ctx.drawImage(c, cx - tam / 2, y, tam, tam); return; }
-      this.ctx.drawImage(img, cx - tam / 2, y, tam, tam);
+      if (c) this.ctx.drawImage(c, cx - tam / 2, y, tam, tam);
+      else this.ctx.drawImage(img, cx - tam / 2, y, tam, tam);
+      this.joiaDaRelic(def, cx + tam / 2 - 5, y);
       return;
     }
-    this.relicChip({ x: cx - 7, y: y + 7, w: 14, h: 14 }, def, false);
+    this.relicChip({ x: cx - 7, y: y + 7, w: 14, h: 14 }, def, false, false);
   }
 
   private etiquetaDePreco(cx: number, y: number, texto: string, cor: string, w = 38): void {
@@ -5753,7 +5779,7 @@ export class Renderer {
       const hover = app.hoverShop?.kind === "potion" && app.hoverShop.index === i;
       const full = run.potions.length >= potionSlotsOf(content, run) && !item.sold;
       pedestal(shopPotionRect(i), hover, item.sold || full, item.price, (cx, y) => {
-        if (!this.peca("icones/pocao_cura", cx - 14, y + 2, 28, 28)) outlined(ctx, cx - 5, y, 10, 14, POTION_COLOR[def.target]);
+        this.iconeDePocao(item.id, cx - 16, y + 1, 32);
       });
     });
 
@@ -5911,7 +5937,6 @@ export class Renderer {
     } else {
       const def = t.relic ? content.relics[t.relic]! : null;
       if (def) {
-        outlined(ctx, P.x + 9, P.y + 15, 24, 24, C.gold);
         this.iconeDeRelic(def, P.x + 21, P.y + 16, 22);
         text(ctx, def.name, P.x + 38, P.y + 21, { size: 8, px: 11, bold: true, color: "#ffe7a8", maxW: P.w - 46 });
         rect(ctx, P.x + 12, P.y + 46, P.w - 24, 0.5, C.gold);
