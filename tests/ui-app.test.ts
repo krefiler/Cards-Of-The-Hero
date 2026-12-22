@@ -1122,6 +1122,14 @@ describe("ver o baralho e quantas cartas já tem, na hora de escolher a recompen
     expect(app.ownedCount("pancada")).toBe(1);
   });
 
+  it("ownedUpgraded conta só as cópias melhoradas (selo \"x N no baralho (M melhorada)\")", () => {
+    const app = newApp();
+    expect(app.ownedUpgraded("golpe")).toBe(0);
+    app.run.deck[0]!.id = "golpe+";
+    expect(app.ownedUpgraded("golpe")).toBe(1);
+    expect(app.ownedCount("golpe")).toBe(4);
+  });
+
   it("a informação da carta oferecida avisa quando você já tem cópias", () => {
     const app = newApp();
     toReward(app);

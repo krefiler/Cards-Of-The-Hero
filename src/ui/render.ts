@@ -3868,6 +3868,7 @@ export class Renderer {
     } else if (up) {
       const x0 = Math.round((W - (cw * 2 + gap)) / 2);
       this.bigCard(base, x0, y0, esc, { dim: false, selected: false });
+      this.seloDeCopias(base.id, x0 + cw / 2, y0 + ch + 3, cw + gap - 4);
       this.setasDeMelhoria(x0 + cw + gap / 2 - 11, y0 + ch / 2);
       this.bigCard(up, Math.round(x0 + cw + gap), y0, esc, {
         dim: false, selected: false, custoVerde: up.cost !== base.cost,
@@ -5844,6 +5845,7 @@ export class Renderer {
     cards.forEach((id, i) => {
       const r = rewardCardRect(i, cards.length, "heranca");
       this.cartaComHover(app.content.cards[id]!, r, app.hoverCard === i, { escala: HERANCA_SCALE });
+      this.seloDeCopias(id, r.x + r.w / 2, r.y + r.h + 3.2, r.w);
     });
   }
 
@@ -5942,12 +5944,12 @@ export class Renderer {
       if (desenhar) desenhar(r);
       else this.peca(`icones/${icone}`, r.x + 5, r.y + 2.5, 26, 26);
       // O nome sempre inteiro: encolhe a fonte até caber; se nem assim, quebra em duas linhas.
-      const maxW = r.w - 36, x0 = r.x + 37;
-      const px = [9, 8.5, 8, 7.5, 7].find((p) => larguraMista(ctx, label, 8, true, p) <= maxW);
+      const maxW = r.w - 46, x0 = r.x + 37; // termina antes da borda interna do botão (~9 unidades da ponta)
+      const px = [9, 8.5, 8, 7.5, 7, 6.5].find((p) => larguraMista(ctx, label, 8, true, p) <= maxW);
       if (px !== undefined) text(ctx, label, x0, r.y + r.h / 2 - px * 0.6, { size: 8, px, bold: true, color: C.snow });
       else {
-        const l = wrapLines(measurer(ctx, 8, true, 7), label, maxW, 2);
-        l.forEach((t, k) => text(ctx, t, x0, r.y + r.h / 2 - 8 + k * 8, { size: 8, px: 7, bold: true, color: C.snow }));
+        const l = wrapLines(measurer(ctx, 8, true, 6.5), label, maxW, 2);
+        l.forEach((t, k) => text(ctx, t, x0, r.y + r.h / 2 - 8 + k * 8, { size: 8, px: 6.5, bold: true, color: C.snow }));
       }
     };
     linha(0, "ouro_pilha", `Ouro +${reward.gold}`, "off");
@@ -5963,6 +5965,7 @@ export class Renderer {
     reward.cards.forEach((id, i) => {
       const r = rewardCardRect(i, reward.cards.length);
       this.cartaComHover(app.content.cards[id]!, r, app.hoverCard === i, { escala: REWARD_SCALE });
+      this.seloDeCopias(id, r.x + r.w / 2, r.y + r.h + 3.2, r.w); // abaixo da carta erguida, que não o cobre
     });
     this.botaoLargo(REWARD_SKIP, "Pular", app.hoverButton === "skip" ? "hover" : "normal");
     this.botaoLargo(REWARD_CONTINUE, "Continuar", app.hoverButton === "continue" ? "hover" : "normal");
@@ -6594,6 +6597,45 @@ export class Renderer {
     this.previaDeMelhoria();
   }
 
+  /**
+   * O selo "xN no baralho" embaixo da carta, centrado em `cx` com o topo em `y`: fundo azul-marinho com borda dourada fina, um ícone de cartas
+   * empilhadas e o texto; com cópias melhoradas, "(1 melhorada)" (na mesma linha se couber em `maxW`, senão numa segunda linha). Com 0 cópias, nada.
+   * `id` é a carta (a base ou a melhorada conta igual). Devolve a altura ocupada.
+   */
+  private seloDeCopias(id: string, cx: number, y: number, maxW: number): number {
+    const { ctx, app } = this;
+    const baseId = id.replace(/\+$/, "");
+    const n = app.ownedCount(baseId);
+    if (n < 1) return 0;
+    const m = app.ownedUpgraded(baseId);
+    const px = 6;
+    const t1 = `x${n} no baralho`, t2 = m > 0 ? `(${m} melhorada${m > 1 ? "s" : ""})` : "";
+    const medir = (t: string) => larguraMista(ctx, t, 8, true, px);
+    const icone = 6.5, pad = 3, folga = 2;
+    const umaLinha = t2 ? `${t1} ${t2}` : t1;
+    const larg1 = pad * 2 + icone + folga + medir(umaLinha);
+    const duas = !!t2 && larg1 > maxW;
+    const w = Math.ceil(duas ? pad * 2 + icone + folga + Math.max(medir(t1), medir(t2)) : larg1), h = duas ? 13.5 : 9;
+    const x = Math.round((cx - w / 2) * 2) / 2;
+    // moldura dourada fina (0,5 unidade = 1 pixel interno) e o fundo azul-marinho
+    rect(ctx, x + 0.5, y, w - 1, 0.5, C.gold); rect(ctx, x + 0.5, y + h - 0.5, w - 1, 0.5, C.gold);
+    rect(ctx, x, y + 0.5, 0.5, h - 1, C.gold); rect(ctx, x + w - 0.5, y + 0.5, 0.5, h - 1, C.gold);
+    rect(ctx, x + 0.5, y + 0.5, w - 1, h - 1, "#0f1534");
+    // o ícone: três cartas empilhadas, em leque
+    const ix = x + pad, iy = y + h / 2 - 3.5;
+    for (let k = 0; k < 3; k++) {
+      const cx0 = ix + k * 1, cy0 = iy + (2 - k) * 0.5;
+      rect(ctx, cx0, cy0, 5, 6.5, "#0a0d26");
+      rect(ctx, cx0 + 0.5, cy0 + 0.5, 4, 5.5, k === 2 ? "#e8eeff" : k === 1 ? "#9fb0e0" : "#6577b0");
+    }
+    const tx = x + pad + icone + folga + (w - pad * 2 - icone - folga) / 2;
+    if (duas) {
+      text(ctx, t1, tx, y + 1.6, { size: 8, px, bold: true, align: "center", color: C.snow, shadow: false });
+      text(ctx, t2, tx, y + 7.2, { size: 8, px, bold: true, align: "center", color: C.gold, shadow: false });
+    } else text(ctx, umaLinha, tx, y + 2.1, { size: 8, px, bold: true, align: "center", color: C.snow, shadow: false });
+    return h;
+  }
+
   /** A etiqueta de preço (moeda e valor) centrada em `cx`; em vermelho quando o herói não tem ouro. */
   /** A arte da relíquia (sem caixa), centrada em `cx` com o topo em `y` e `tam` unidades de lado; sem arte, o quadradinho de antes. */
   /** O ícone da poção (pocoes/32 nos espaços pequenos, pocoes/ de 64 px nos maiores); sem a arte dela, a poção genérica. */
@@ -6653,6 +6695,7 @@ export class Renderer {
       if (item.sold) this.card(content.cards[item.id]!, r.x, r.y, { dim: true, selected: false, escala: LOJA_CARTA_SCALE });
       else this.cartaComHover(content.cards[item.id]!, r, hover, { escala: LOJA_CARTA_SCALE });
       this.etiquetaDePreco(r.x + r.w / 2, r.y + r.h + 1.5, item.sold ? "VENDIDO" : `${item.price}`, cor(item.price, item.sold), 37.5);
+      if (!item.sold) this.seloDeCopias(item.id, r.x + r.w / 2, r.y + r.h + 14, 60); // embaixo do preço, no lugar (a carta erguida só cobre o preço)
     });
 
     // Relíquias e poções, cada uma num pedestal.

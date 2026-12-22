@@ -541,7 +541,7 @@ export function toGameCoords(
 // ---------- Telas fora do combate ----------
 
 /** Telas de escolha de carta: a carta de combate (53x77,5) ampliada: 1,35x na recompensa, 1,5x na herança. */
-export const REWARD_SCALE = 1.35;
+export const REWARD_SCALE = 1.3;
 export const HERANCA_SCALE = 1.6;
 export const REWARD_CARD_W = CARD_COMBATE_W * REWARD_SCALE;
 export const REWARD_CARD_H = CARD_COMBATE_H * REWARD_SCALE;
@@ -776,18 +776,18 @@ export const RESUMO_NOVA: Rect = { x: 246, y: 211, w: 108, h: 24 };
 // ---------- Loja ----------
 
 // A loja: o cenário (a carroça, a barraca) fica no alto; embaixo, o painel das cartas, o das relíquias e o das poções, e os botões à direita.
-export const LOJA_CARTAS: Rect = { x: 83, y: 86, w: 314, h: 98 }; // as 5 cartas do herói, centralizadas na largura da tela
+export const LOJA_CARTAS: Rect = { x: 83, y: 86, w: 314, h: 106 }; // as 5 cartas do herói, centralizadas na largura da tela
 export const LOJA_RELIQUIAS: Rect = { x: 21.5, y: 194, w: 181, h: 69 };
 export const LOJA_POCOES: Rect = { x: 207.5, y: 194, w: 155, h: 69 };
 export const SHOP_REMOVE: Rect = { x: 371.5, y: 196, w: 87.5, h: 31 };
 export const SHOP_LEAVE: Rect = { x: 373, y: 234, w: 85, h: 22.5 };
-export const LOJA_CARTA_SCALE = 1;
+export const LOJA_CARTA_SCALE = 0.85; // cabe o preço e o selo de cópias dentro do painel
 
 /** A carta `index` da loja: as 5 no painel centralizado (passo de 61). */
 export function shopCardRect(index: number): Rect {
   const w = CARD_COMBATE_W * LOJA_CARTA_SCALE, h = CARD_COMBATE_H * LOJA_CARTA_SCALE;
   const cx = 118 + index * 61;
-  return { x: cx - w / 2, y: 94, w, h };
+  return { x: cx - w / 2, y: 92, w, h };
 }
 
 /** Relíquias e poções à venda, cada uma num pedestal (ícone, pedestal e preço). */

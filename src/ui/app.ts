@@ -1112,6 +1112,11 @@ export class App {
     return this.run.deck.filter((c) => c.id === id || c.id === `${id}+`).length;
   }
 
+  /** Quantas das cópias desta carta no baralho já estão melhoradas. */
+  ownedUpgraded(id: string): number {
+    return this.run.deck.filter((c) => c.id === `${id}+`).length;
+  }
+
   /** Reward e Herança têm a lista do baralho; com ela aberta, os cliques e as teclas são dela. */
   private get deckPicker(): boolean {
     return this.screen === "reward" || this.screen === "heritage";
