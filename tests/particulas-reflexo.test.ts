@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PISCA_DO_CHOQUE_MS, RAJADA_ELEMENTAL_MS, nivelDaBrasa, particulasDeStatus } from "../src/render/particulas";
+import { RAJADA_ELEMENTAL_MS, nivelDaBrasa, particulasDeStatus } from "../src/render/particulas";
 import { LARGURA_DA_FAIXA, PASSADA_MS, bandaNoCorpo, passadaDoReflexo } from "../src/render/reflexo";
 
 const sem = { brasa: 0, choque: 0, gelado: 0 };
@@ -26,14 +26,10 @@ describe("partículas de status", () => {
     expect(meio).toBeLessThanOrEqual(Math.ceil(cheio / 2));
   });
 
-  it("o Choque estala nervoso: mais raios com mais acúmulos, na borda; o consumo pisca todos juntos", () => {
-    const conta = (c: number) => Array.from({ length: 400 }, (_, i) => particulasDeStatus({ ...sem, choque: c }, 9, i * 16, 200).filter((p) => p.tipo.startsWith("raio")).length).reduce((a, b) => a + b, 0);
-    expect(conta(6)).toBeGreaterThan(conta(1));
-    const raio = particulasDeStatus({ ...sem, choque: 6 }, 9, 500, 200).concat(...Array.from({ length: 200 }, (_, i) => particulasDeStatus({ ...sem, choque: 6 }, 9, i * 16, 200))).find((p) => p.tipo.startsWith("raio"))!;
-    expect(Math.hypot(raio.x / 0.46, (raio.y - 0.5) / 0.46)).toBeCloseTo(1, 1); // na borda da elipse
-    const juntos = particulasDeStatus(sem, 9, 10, 200, { rajadas: [{ elementos: ["shock"], t0: 0, piscar: true }] }).filter((p) => p.tipo.startsWith("raio"));
-    expect(juntos.length).toBeGreaterThanOrEqual(6);
-    expect(particulasDeStatus(sem, 9, PISCA_DO_CHOQUE_MS + 10, 200, { rajadas: [{ elementos: ["shock"], t0: 0, piscar: true }] })).toEqual([]);
+  it("o Choque não usa mais sprites: as partículas de status não trazem raio nem estalo", () => {
+    const tipos = new Set(Array.from({ length: 300 }, (_, i) => particulasDeStatus({ ...sem, choque: 8 }, 9, i * 16, 200, { rajadas: [{ elementos: ["shock", "burn"], t0: 0 }] }).map((p) => p.tipo)).flat());
+    expect([...tipos].some((t) => t.startsWith("raio"))).toBe(false);
+    expect(particulasDeStatus(sem, 9, 10, 200, { rajadas: [{ elementos: ["shock"], t0: 0, piscar: true }] })).toEqual([]);
   });
 
   it("Gelado: poucos flocos caindo; dois elementos juntos mostram as partículas dos dois; rajada some em ~0,4 s; reduzir movimento sem rajadas", () => {
@@ -42,7 +38,6 @@ describe("partículas de status", () => {
     expect(g.every((p) => p.tipo === "floco_4" || p.tipo === "cristal")).toBe(true);
     const dois = new Set(Array.from({ length: 200 }, (_, i) => particulasDeStatus({ brasa: 5, choque: 5, gelado: 0 }, 2, i * 16, 200).map((p) => p.tipo)).flat());
     expect([...dois].some((t) => t.startsWith("brasa") || t.startsWith("chama"))).toBe(true);
-    expect([...dois].some((t) => t.startsWith("raio") || t === "estalo")).toBe(true);
     const r = { elementos: ["burn", "chill"] as ("burn" | "chill")[], t0: 0 };
     const rajada = (t: number, red = false) => particulasDeStatus(sem, 2, t, 200, { rajadas: [r], reduzido: red });
     expect(rajada(100).length).toBeGreaterThan(8);

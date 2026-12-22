@@ -4,10 +4,10 @@
  */
 import { quedaDeFlocos, ruido } from "./gelo";
 
-export type SpriteDeParticula = "brasa_1" | "brasa_2" | "chama_1" | "chama_2" | "faisca" | "raio_1" | "raio_2" | "raio_3" | "estalo" | "floco_1" | "floco_2" | "floco_3" | "floco_4" | "cristal";
+export type SpriteDeParticula = "brasa_1" | "brasa_2" | "chama_1" | "chama_2" | "faisca" | "floco_1" | "floco_2" | "floco_3" | "floco_4" | "cristal";
 /** Tamanho original (px) de cada sprite (largura x altura). */
 export const TAMANHO_DA_PARTICULA: Record<SpriteDeParticula, [number, number]> = {
-  brasa_1: [2, 2], brasa_2: [3, 3], chama_1: [5, 7], chama_2: [7, 8], faisca: [5, 5], raio_1: [3, 7], raio_2: [5, 9], raio_3: [7, 10], estalo: [5, 5],
+  brasa_1: [2, 2], brasa_2: [3, 3], chama_1: [5, 7], chama_2: [7, 8], faisca: [5, 5],
   floco_1: [5, 5], floco_2: [7, 7], floco_3: [9, 9], floco_4: [3, 3], cristal: [3, 3],
 };
 
@@ -23,10 +23,9 @@ export interface ParticulaDesenhada {
 export interface AcumulosElementais { brasa: number; choque: number; gelado: number }
 export type Elemento = "burn" | "shock" | "chill";
 /** Uma rajada em andamento (ao tique da Brasa, ao consumir o Choque, ao reagir): de que elementos e desde quando (ms, relógio do jogo). */
-export interface Rajada { elementos: Elemento[]; t0: number; /** Só os raios piscando juntos (o Choque consumido). */ piscar?: boolean }
+export interface Rajada { elementos: Elemento[]; t0: number; /** O Choque consumido (só os raios, desenhados por código em `raios.ts`). */ piscar?: boolean }
 
 export const RAJADA_ELEMENTAL_MS = 420;
-export const PISCA_DO_CHOQUE_MS = 320;
 
 /** Quantas partículas de Brasa: 1-3 acúmulos = poucas; 4-7 = brasas e chamas; 8+ = muitas, com chama_2. */
 export function nivelDaBrasa(b: number): { n: number; cadeia: SpriteDeParticula[][] } {
@@ -65,62 +64,28 @@ function brasa(b: number, semente: number, t: number, alturaPx: number, reduzido
   return r;
 }
 
-const RAIOS: SpriteDeParticula[] = ["raio_1", "raio_2", "raio_3"];
-/** Ponto na borda da silhueta (elipse da caixa), pelo ângulo. */
-const naBorda = (ang: number) => ({ x: Math.cos(ang) * 0.46, y: 0.5 + Math.sin(ang) * 0.46 });
-
-/** Raios curtos na borda, 2-3 quadros cada (≈48 ms), girados, e um estalo no centro; irregulares e mais frequentes com mais acúmulos. */
-function choque(c: number, semente: number, t: number, reduzido: boolean): ParticulaDesenhada[] {
-  const r: ParticulaDesenhada[] = [];
-  const BALDE = 48;
-  const prob = Math.min(0.32, 0.05 + 0.03 * c) * (reduzido ? 0.5 : 1);
-  const k = Math.floor(t / BALDE);
-  for (let j = 0; j < 3; j++) { // as últimas 3 janelas ainda cobrem o evento (2-3 quadros de vida, em janelas de 48 ms)
-    const kk = k - j;
-    if (ruido(semente, kk * 5 + 1) >= prob) continue;
-    const vida = 1 + Math.floor(ruido(semente, kk * 5 + 2) * 2); // 1 ou 2 janelas
-    if (j >= vida) continue;
-    const { x, y } = naBorda(ruido(semente, kk * 5 + 3) * Math.PI * 2);
-    r.push({ tipo: RAIOS[Math.floor(ruido(semente, kk * 5 + 4) * (c >= 4 ? 3 : 2) + (c >= 4 ? 0 : 0))]!, x, y, atras: false, alfa: 1, giro: ruido(semente, kk * 5 + 5) * 360 });
-    if (ruido(semente, kk * 5 + 6) < 0.35) r.push({ tipo: "estalo", x: (ruido(semente, kk * 5 + 7) - 0.5) * 0.2, y: 0.5 + (ruido(semente, kk * 5 + 8) - 0.5) * 0.2, atras: false, alfa: 1, giro: 0 });
-  }
-  return r;
-}
-
-/** Todos os raios aparecem juntos e piscam (o Choque que acabou de ser consumido pelo golpe extra). */
-function piscaDoChoque(semente: number, desde: number): ParticulaDesenhada[] {
-  if (desde < 0 || desde >= PISCA_DO_CHOQUE_MS || Math.floor(desde / 55) % 2 === 1) return [];
-  const r: ParticulaDesenhada[] = [];
-  for (let i = 0; i < 7; i++) {
-    const { x, y } = naBorda((i / 7) * Math.PI * 2 + ruido(semente, 900 + i) * 0.5);
-    r.push({ tipo: RAIOS[i % 3]!, x, y, atras: false, alfa: 1, giro: ruido(semente, 920 + i) * 360 });
-  }
-  r.push({ tipo: "estalo", x: 0, y: 0.5, atras: false, alfa: 1, giro: 0 });
-  return r;
-}
-
-const POR_ELEMENTO: Record<Elemento, SpriteDeParticula[]> = {
+const POR_ELEMENTO: Record<Exclude<Elemento, "shock">, SpriteDeParticula[]> = {
   burn: ["brasa_2", "brasa_1", "chama_1", "brasa_2"],
-  shock: ["raio_1", "raio_2", "raio_3", "estalo"],
   chill: ["floco_1", "floco_4", "cristal", "floco_2"],
 };
 
 /** Rajada rápida de partículas da cor do elemento (ou dos elementos), saindo do corpo e sumindo. A Brasa sobe; as outras saem em todas as direções. */
 function rajada(r: Rajada, semente: number, agora: number): ParticulaDesenhada[] {
   const d = agora - r.t0;
-  if (r.piscar) return piscaDoChoque(semente, d);
-  if (d < 0 || d >= RAJADA_ELEMENTAL_MS) return [];
+  if (r.piscar || d < 0 || d >= RAJADA_ELEMENTAL_MS) return [];
+  const elementos = r.elementos.filter((e): e is Exclude<Elemento, "shock"> => e !== "shock"); // o Choque vira raios desenhados por código (`raios.ts`)
+  if (elementos.length === 0) return [];
   const p = d / RAJADA_ELEMENTAL_MS, e = 1 - (1 - p) ** 3;
   const out: ParticulaDesenhada[] = [];
   const N = 12 + 2 * (r.elementos.length - 1);
   for (let i = 0; i < N; i++) {
-    const el = r.elementos[i % r.elementos.length]!;
+    const el = elementos[i % elementos.length]!;
     const sprites = POR_ELEMENTO[el];
     const ang = el === "burn" ? -Math.PI / 2 + (ruido(semente, i * 3 + 301) - 0.5) * 2.2 : ruido(semente, i * 3 + 301) * Math.PI * 2;
     const dist = 0.25 + ruido(semente, i * 3 + 302) * 0.5;
     out.push({
       tipo: sprites[i % sprites.length]!, x: Math.cos(ang) * dist * e * 0.9, y: 0.5 - Math.sin(ang) * dist * e * 0.6,
-      atras: false, alfa: 1 - p, giro: el === "shock" ? ruido(semente, i * 3 + 303) * 360 : 0,
+      atras: false, alfa: 1 - p, giro: 0,
     });
   }
   return out;
@@ -135,7 +100,6 @@ export function particulasDeStatus(a: AcumulosElementais, semente: number, t: nu
   const reduzido = !!opcoes.reduzido;
   const r: ParticulaDesenhada[] = [];
   if (a.brasa > 0) r.push(...brasa(a.brasa, semente, t, Math.max(40, alturaPx), reduzido));
-  if (a.choque > 0) r.push(...choque(a.choque, semente + 17, t, reduzido));
   if (a.gelado > 0) {
     const n = Math.min(3, 1 + a.gelado);
     for (const f of quedaDeFlocos(reduzido ? 1 : n, semente + 29, t)) r.push({ tipo: f.tipo as SpriteDeParticula, x: f.x, y: f.y, atras: false, alfa: f.alfa, giro: 0 });

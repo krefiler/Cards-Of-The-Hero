@@ -47,6 +47,7 @@ import {
   type CardDestination, type StatusStyle,
 } from "./statusicons";
 import { bandaNoCorpo, passadaDoReflexo, type Banda } from "../render/reflexo";
+import { raiosDoChoque, type PontoPx } from "../render/raios";
 import { particulasDeStatus, type Elemento, type Rajada } from "../render/particulas";
 import { DISPERSAO_MS, PASTA_DOS_FLOCOS, configDoGelo, flocosDoGelo, type FlocoDesenhado } from "../render/gelo";
 import { escalaComOCorpo, fatorDoCorpo } from "../render/escala-corpo";
@@ -2676,6 +2677,7 @@ export class Renderer {
     anim.desenhar(ctx, lugar.cx + dx, lugar.feet, esc, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, ...(arte.espelhar ? { espelhar: true } : {}), flash, ...(gelo ? { gelo } : {}) });
     if (escuro) ctx.filter = "none";
     for (const f of flocos) if (!f.atras) this.desenharFloco(f, lugar, arte, esc, dx);
+    this.desenharRaiosDoInimigo(uid, arte, lugar, esc, dx);
   }
 
   private caixasDoCorpo = new Map<number, { x0: number; y0: number; x1: number; y1: number }>();
@@ -2761,6 +2763,55 @@ export class Renderer {
       ));
     }
     return lista;
+  }
+
+  /**
+   * Os raios do Choque do inimigo, desenhados por código em 3 camadas na grade de pixels da arte (linha pixelada, sem suavizar):
+   * brilho amarelo largo (5 px, ~35%), traço dourado (2 px) e núcleo branco (1 px); no primeiro quadro, um clarão na origem.
+   */
+  private desenharRaiosDoInimigo(uid: number, arte: SpriteDeInimigo, lugar: Lugar, esc: number, dx: number): void {
+    const en = this.game.view.enemies.find((e) => e.uid === uid);
+    if (!en || en.dead) return;
+    const raios = raiosDoChoque(en.statuses["shock"] ?? 0, uid, this.game.time, { largura: arte.largura, altura: arte.altura }, { reduzido: this.app.opcoes.reduzirMovimento, rajadas: this.elementais.get(uid)?.rajadas ?? [] });
+    if (raios.length === 0) return;
+    const { ctx } = this;
+    const k = esc / UNIT; // unidades por pixel da arte
+    const base = lugar.feet - (arte.baixo ?? 0) * k;
+    const snap = (v: number) => Math.round(v * UNIT * this.scale) / (UNIT * this.scale);
+    const pixel = (p: PontoPx, lado: number, cor: string, alfa: number) => { // um quadrado de `lado` pixels da arte centrado no pixel p
+      ctx.globalAlpha = alfa;
+      ctx.fillStyle = cor;
+      const x0 = snap(lugar.cx + dx + (p.x - Math.floor(lado / 2)) * k), y0 = snap(base - (p.y + Math.ceil(lado / 2)) * k);
+      ctx.fillRect(x0, y0, snap(lado * k) || lado * k, snap(lado * k) || lado * k);
+    };
+    const linha = (pts: PontoPx[], lado: number, cor: string, alfa: number) => {
+      for (let i = 0; i + 1 < pts.length; i++) { // Bresenham entre os vértices, pixel a pixel
+        let x = pts[i]!.x, y = pts[i]!.y;
+        const x1 = pts[i + 1]!.x, y1 = pts[i + 1]!.y;
+        const dxl = Math.abs(x1 - x), dyl = -Math.abs(y1 - y), sx = x < x1 ? 1 : -1, sy = y < y1 ? 1 : -1;
+        let err = dxl + dyl;
+        for (let guarda = 0; guarda < 400; guarda++) {
+          pixel({ x, y }, lado, cor, alfa);
+          if (x === x1 && y === y1) break;
+          const e2 = 2 * err;
+          if (e2 >= dyl) { err += dyl; x += sx; }
+          if (e2 <= dxl) { err += dxl; y += sy; }
+        }
+      }
+    };
+    const antes = ctx.globalAlpha;
+    for (const r of raios) {
+      const partes = r.ramo ? [r.tronco, r.ramo] : [r.tronco];
+      for (const pts of partes) linha(pts, 5, "#ffe45c", 0.35 * antes); // o brilho largo
+      for (const pts of partes) linha(pts, 2, "#ffc92e", antes); // o traço dourado
+      for (const pts of partes) linha(pts, 1, "#ffffff", antes); // o núcleo branco
+      if (r.clarao > 0) { // o clarão na origem, só no primeiro quadro
+        pixel(r.origem, 9, "#fff2a0", 0.35 * r.clarao * antes);
+        pixel(r.origem, 5, "#ffe45c", 0.7 * r.clarao * antes);
+        pixel(r.origem, 3, "#ffffff", antes);
+      }
+    }
+    ctx.globalAlpha = antes;
   }
 
   /** Um floco, 1 pixel da arte por pixel (sem borrar), centrado no ponto; gira em passos para não suavizar. */
