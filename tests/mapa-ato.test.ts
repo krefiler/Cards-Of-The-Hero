@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { AFASTAMENTO_DO_PROP, MEIA_ESTRADA, TIPOS_DE_PROP, TAMANHO_DO_PROP, amostrarCurva, caixaDoProp, pedrasDaTrilha, pegadasDaTrilha, pontoDaCurva, propsDoMapa, type Caixa, type Ponto } from "../src/render/mapa-ato";
+import { AFASTAMENTO_DO_PROP, MEIA_ESTRADA, TIPOS_DE_PROP, TAMANHO_DO_PROP, amostrarCurva, caixaDoProp, pedrasDaTrilha, pegadasDaTrilha, pontoDaCurva, propsDoMapa, variacoesDeCombate, type SalaDoMapa, type Caixa, type Ponto } from "../src/render/mapa-ato";
 import { MARCO, definirMapaNovo, mapNodeAt, nodeCenter, nodeRect, nodeTrilha, tamanhoDoChefe } from "../src/ui/layout";
 
 const a: Ponto = { x: 40, y: 100 }, b: Ponto = { x: 94, y: 160 };
@@ -84,5 +84,26 @@ describe("mapa novo: marcos na tela", () => {
       const dx = Math.max(100 - (c.x + c.w), c.x - 148, 0), dy = Math.max(100 - (c.y + c.h), c.y - 148, 0);
       expect(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(AFASTAMENTO_DO_PROP);
     }
+  });
+
+  it("variações de combate: determinísticas, 1 a 3, e sem repetir em vizinhas quando dá", () => {
+    const salas: SalaDoMapa[][] = [
+      [{ floor: 1, index: 0, type: "combat", next: [0] }, { floor: 1, index: 1, type: "combat", next: [1] }, { floor: 1, index: 2, type: "shop", next: [1] }],
+      [{ floor: 2, index: 0, type: "combat", next: [0] }, { floor: 2, index: 1, type: "combat", next: [0] }],
+      [{ floor: 3, index: 0, type: "combat", next: [] }],
+    ];
+    for (let semente = 1; semente <= 40; semente++) {
+      const v = variacoesDeCombate(salas, semente);
+      expect(variacoesDeCombate(salas, semente)).toEqual(v);
+      expect(v.has("1:2")).toBe(false); // só combate varia
+      for (const x of v.values()) expect([1, 2, 3]).toContain(x);
+      expect(v.get("1:0")).not.toBe(v.get("1:1")); // mesmo andar
+      expect(v.get("1:0")).not.toBe(v.get("2:0")); // ligadas
+      expect(v.get("2:0")).not.toBe(v.get("2:1"));
+      expect(v.get("2:0")).not.toBe(v.get("3:0"));
+    }
+    const usadas = new Set<number>();
+    for (let semente = 1; semente <= 40; semente++) for (const x of variacoesDeCombate(salas, semente).values()) usadas.add(x);
+    expect(usadas.size).toBe(3);
   });
 });

@@ -122,3 +122,30 @@ export function propsDoMapa(semente: number, unid: number, area: Caixa, proibida
   }
   return out.sort((a, b) => a.y - b.y);
 }
+
+export interface SalaDoMapa { floor: number; index: number; type: string; next: number[] }
+
+/**
+ * A variação (1, 2 ou 3) do marco de cada sala de combate, sorteada pela semente e sem repetir a de uma vizinha: outra sala do mesmo andar ou
+ * uma sala ligada por caminho (para a frente ou para trás). Quando as três já estão nas vizinhas (muitas salas de combate no andar), escolhe a menos repetida.
+ * A chave é `andar:índice`.
+ */
+export function variacoesDeCombate(salas: SalaDoMapa[][], semente: number): Map<string, 1 | 2 | 3> {
+  const out = new Map<string, 1 | 2 | 3>();
+  const vizinhas = new Map<string, string[]>();
+  const liga = (a: string, b: string) => { vizinhas.set(a, [...(vizinhas.get(a) ?? []), b]); vizinhas.set(b, [...(vizinhas.get(b) ?? []), a]); };
+  for (const fl of salas) for (const n of fl) {
+    for (const o of fl) if (o.index > n.index) liga(`${n.floor}:${n.index}`, `${o.floor}:${o.index}`);
+    for (const j of n.next) liga(`${n.floor}:${n.index}`, `${n.floor + 1}:${j}`);
+  }
+  for (const fl of salas) for (const n of fl) {
+    if (n.type !== "combat") continue;
+    const k = `${n.floor}:${n.index}`;
+    const uso = [0, 0, 0];
+    for (const v of vizinhas.get(k) ?? []) { const x = out.get(v); if (x) uso[x - 1]!++; }
+    const menor = Math.min(...uso);
+    const livres = [1, 2, 3].filter((v) => uso[v - 1] === menor);
+    out.set(k, livres[Math.floor(ruido(semente, 7000 + n.floor * 31 + n.index) * livres.length)]! as 1 | 2 | 3);
+  }
+  return out;
+}

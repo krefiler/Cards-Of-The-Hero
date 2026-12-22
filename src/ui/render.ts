@@ -49,7 +49,7 @@ import {
 import { bandaNoCorpo, passadaDoReflexo, type Banda } from "../render/reflexo";
 import { particulasDeStatus, type Elemento, type Rajada } from "../render/particulas";
 import { DISPERSAO_MS, PASTA_DOS_FLOCOS, configDoGelo, flocosDoGelo, type FlocoDesenhado } from "../render/gelo";
-import { AFASTAMENTO_DO_PROP, MEIA_ESTRADA, pedrasDaTrilha, pegadasDaTrilha, pontoDaCurva, propsDoMapa, type Caixa, type Pedra, type Pegada, type Ponto as PontoDoMapa, type Prop } from "../render/mapa-ato";
+import { AFASTAMENTO_DO_PROP, MEIA_ESTRADA, pedrasDaTrilha, pegadasDaTrilha, pontoDaCurva, propsDoMapa, variacoesDeCombate, type Caixa, type Pedra, type Pegada, type Ponto as PontoDoMapa, type Prop } from "../render/mapa-ato";
 import { MARCO, definirMapaNovo, nodeCenterMundo, nodeTrilha, xDoAndar, TESOURO_MEDIDAS, aplicarLayoutDoEvento, restaurarLayoutDoEvento, aplicarLayoutDoTesouro, EVENT_COLUNA } from "./layout";
 import { contornoDaImagem, type EstadoDoDestaque } from "./destaque";
 import { construirTrelica, comprimento, pontoEm, type Pt as Ponto, type Trelica, type EstadoLigacao } from "./trelica";
@@ -6002,7 +6002,7 @@ export class Renderer {
     return this.hdDe(`/assets/hud/telas/mapa/ato${a}/${nome}_ato${a}.png`);
   }
 
-  private cacheDoMapa: { chave: string; trilhas: { de: string; para: string; a: PontoDoMapa; b: PontoDoMapa; pedras: Pedra[]; pegadas: Pegada[] }[]; props: Prop[] } | null = null;
+  private cacheDoMapa: { chave: string; trilhas: { de: string; para: string; a: PontoDoMapa; b: PontoDoMapa; pedras: Pedra[]; pegadas: Pegada[] }[]; props: Prop[]; combates: Map<string, 1 | 2 | 3> } | null = null;
 
   /** Trilhas carimbadas e props do mapa (sorteados pela semente do mapa), recalculados só quando o mapa muda. */
   private construirMapaDoAto(sizes: number[]): NonNullable<typeof this.cacheDoMapa> {
@@ -6029,7 +6029,7 @@ export class Renderer {
     // A área dos props: entre a placa do título e a legenda (faixas fixas da tela), em qualquer x do mundo.
     const area: Caixa = { x: 2, y: MAPA_PLACA.y + MAPA_PLACA.h + 6, w: xMax, h: MAPA_LEGENDA.y - 4 - (MAPA_PLACA.y + MAPA_PLACA.h + 6) };
     const props = propsDoMapa(semente, UNIT, area, proibidas, pontos);
-    this.cacheDoMapa = { chave, trilhas, props };
+    this.cacheDoMapa = { chave, trilhas, props, combates: variacoesDeCombate(run.map.floors, semente) };
     return this.cacheDoMapa;
   }
 
@@ -6124,7 +6124,7 @@ export class Renderer {
       const chefe = node.floor === floors;
       const estado: "normal" | "disponivel" | "visitado" = reachable.has(key) ? "disponivel" : visited.has(key) && !isHere ? "visitado" : "normal";
       const sobMouse = !!hover && hover.floor === node.floor && hover.index === node.index;
-      const nome = chefe ? `marco_chefe_${CHEFE_DO_ATO[run.act] ?? "rei_ogro"}` : `marco_${MEDALHAO_DA_SALA[node.type]}`;
+      const nome = chefe ? `marco_chefe_${CHEFE_DO_ATO[run.act] ?? "rei_ogro"}` : node.type === "combat" && mapa.combates.get(key) !== 1 ? `marco_combate_${mapa.combates.get(key) ?? 1}` : `marco_${MEDALHAO_DA_SALA[node.type]}`;
       itens.push({ y: c.y + MARCO.peDy, desenhar: () => {
         this.marcoDoMapa(nome, c.x, c.y + MARCO.peDy, estado, sobMouse, isHere);
         if (isHere) this.heroiFlutuando(c.x, c.y + MARCO.peDy - (chefe ? MARCO.chefe : MARCO.lado));
