@@ -412,7 +412,7 @@ describe("reações elementais", () => {
     const { events, state } = apply(s, "cadeia-de-raios");
     const hits = events.filter((e) => e.type === "damage" && e.target === 0) as { amount: number }[];
     expect(hits.reduce((n, e) => n + e.amount, 0)).toBeGreaterThanOrEqual(6); // o bônus entra num dos golpes
-    expect(status(state, 0, "shock")).toBe(0); // e o Choque sai no fim da ação
+    expect(status(state, 0, "shock")).toBe(2); // sai só o Choque antigo (os 5 gastos); ficam os 2 que a própria Cadeia aplicou
   });
 
   it("sem reação, o Choque ainda some depois do golpe (uma vez usado, acabou)", () => {

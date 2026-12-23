@@ -302,15 +302,21 @@ export function drain(ctx: Ctx): void {
   flushSpent(ctx);
 }
 
-/** Tira dos alvos os status "gastos" por um golpe (Choque) que nenhuma reação consumiu antes: o fim da ação os leva. */
+/**
+ * Tira dos alvos só a quantidade de status que o golpe gastou (Choque) e que nenhuma reação consumiu antes: o fim da ação a leva. O que foi
+ * aplicado depois do golpe, na mesma carta (Faísca, Trovão, Tempestade Viva...), fica: restante = total atual - gasto; se sobrar 0, o status sai.
+ */
 function flushSpent(ctx: Ctx): void {
   const { state } = ctx;
-  for (const { target, status } of state.spent.splice(0)) {
+  for (const { target, status, amount } of state.spent.splice(0)) {
     const statuses = entity(state, target).statuses;
     const had = statuses[status];
     if (!had) continue; // uma reação já consumiu
-    delete statuses[status];
-    ctx.events.push({ type: "status", target, status, amount: -had, total: 0 });
+    const tirar = amount === undefined ? had : Math.min(had, amount); // combate salvo sem `amount`: sai tudo, como antes
+    if (tirar <= 0) continue;
+    const resta = had - tirar;
+    if (resta <= 0) delete statuses[status]; else statuses[status] = resta;
+    ctx.events.push({ type: "status", target, status, amount: -tirar, total: Math.max(0, resta) });
   }
 }
 
@@ -993,7 +999,7 @@ function consumeDamageBonus(ctx: Ctx, target: EntityRef, fromCard: boolean): num
       // Gasto total (Choque): o bônus vale uma vez, mas o status só sai no fim da ação. Assim a carta que bate e depois
       // aplica um elemento (Chama, Brisa Gélida...) ainda encontra o Choque no alvo e provoca a reação.
       if (state.spent.some((s) => s.target === target && s.status === id)) continue;
-      state.spent.push({ target, status: id });
+      state.spent.push({ target, status: id, amount: had });
       extra += bonus;
       if (id === "shock") extra += aoGastarChoque(ctx, target, had); // Sobretensão, Correntes e Tempestade Viva (Maga)
       continue;
@@ -1019,6 +1025,7 @@ function runReaction(ctx: Ctx, target: EntityRef, elements: [string, string], so
     const had = statuses[id]!;
     consumidos += had;
     delete statuses[id];
+    for (const g of state.spent) if (g.target === target && g.status === id) g.amount = 0; // o gasto já foi cobrado pela reação: não descontar de um status aplicado depois
     ctx.events.push({ type: "status", target, status: id, amount: -had, total: 0 });
   }
   state.stats.reactions += 1;

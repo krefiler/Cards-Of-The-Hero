@@ -886,7 +886,8 @@ export interface CombatState {
   /** Só durante a conversão dos efeitos de uma carta: a carta consumiu Sombra (vale a condição "ambush"). */
   emboscada?: boolean;
   /** Status gastos por um golpe (Choque) que saem do alvo quando a ação termina, se nenhuma reação os consumiu antes. */
-  spent: { target: EntityRef; status: string }[];
+  /** Status "gastos" por um golpe (Choque) que saem no fim da ação: `amount` é a quantidade que o golpe gastou (0 se uma reação a consumiu antes). Sem `amount` (combates salvos antes), sai tudo. */
+  spent: { target: EntityRef; status: string; amount?: number }[];
 }
 
 export interface CombatStats {
