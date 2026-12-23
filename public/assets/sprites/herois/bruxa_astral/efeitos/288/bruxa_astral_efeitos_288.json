@@ -1,0 +1,239 @@
+{
+  "_ajuda": "Efeitos da Bruxa no padrão 288: 1 pixel = 1 pixel interno. Projéteis 144x144; o resto 288x288 (apoio pes: âncora 144,273; centro: 144,144).",
+  "efeitos": {
+    "projetil_estelar": {
+      "arquivo": "bruxa_astral_projetil_estelar.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 14,
+      "loop": true,
+      "frame": {
+        "largura": 144,
+        "altura": 144
+      },
+      "apoio": "centro"
+    },
+    "cometa": {
+      "arquivo": "bruxa_astral_cometa.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 14,
+      "loop": true,
+      "frame": {
+        "largura": 144,
+        "altura": 144
+      },
+      "apoio": "centro"
+    },
+    "impacto_estelar": {
+      "arquivo": "bruxa_astral_impacto_estelar.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 14,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      },
+      "apoio": "centro"
+    },
+    "constelacao": {
+      "arquivo": "bruxa_astral_constelacao.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      },
+      "apoio": "centro"
+    },
+    "singularidade": {
+      "arquivo": "bruxa_astral_singularidade.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": true,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      },
+      "apoio": "centro"
+    },
+    "raio_lunar": {
+      "arquivo": "bruxa_astral_raio_lunar.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 14,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      },
+      "apoio": "pes"
+    },
+    "colapso_astral": {
+      "arquivo": "bruxa_astral_colapso_astral.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 12,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      },
+      "apoio": "pes"
+    },
+    "cristal_astral": {
+      "arquivo": "bruxa_astral_cristal_astral.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 12,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      },
+      "apoio": "pes"
+    },
+    "escudo_luar": {
+      "arquivo": "bruxa_astral_escudo_luar.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 12,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      },
+      "apoio": "pes"
+    },
+    "troca_fase": {
+      "arquivo": "bruxa_astral_troca_fase.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 12,
+      "loop": false,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      },
+      "apoio": "pes"
+    },
+    "aura_atras": {
+      "arquivo": "bruxa_astral_aura_atras.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": true,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      },
+      "apoio": "pes"
+    },
+    "aura_frente": {
+      "arquivo": "bruxa_astral_aura_frente.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": true,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      },
+      "apoio": "pes"
+    }
+  }
+}
