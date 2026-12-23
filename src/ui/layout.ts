@@ -977,14 +977,16 @@ export function characterTileRect(index: number): Rect {
 }
 /** Painel de bronze à direita: nome, abas, atributos, mecânica e o baralho inicial. */
 export const SELECT_DETAIL: Rect = { x: 160, y: 54, w: 312, h: 185 };
+/** Folga do conteúdo do painel até a borda dele: 12 da moldura nova (24 px) + 2. */
+export const SELECT_PAD = 14;
 /** Abas do painel (Baralho, Talentos, Feitos e o Santuário geral). */
 export function selectTabRect(i: number): Rect {
   const larguras = [58, 66, 54, 78]; // Baralho, Talentos, Feitos, Santuário: cada rótulo cabe inteiro
-  const x = SELECT_DETAIL.x + 6 + larguras.slice(0, i).reduce((s, w) => s + w + 4, 0);
-  return { x, y: SELECT_DETAIL.y + 26, w: larguras[i] ?? 58, h: 13 };
+  const x = SELECT_DETAIL.x + SELECT_PAD + larguras.slice(0, i).reduce((s, w) => s + w + 4, 0);
+  return { x, y: SELECT_DETAIL.y + SELECT_PAD + 19, w: larguras[i] ?? 58, h: 13 };
 }
 /** Caixa do baralho inicial (ou dos feitos), no pé do painel. */
-export const SELECT_DECK: Rect = { x: SELECT_DETAIL.x + 6, y: SELECT_DETAIL.y + 109, w: SELECT_DETAIL.w - 12, h: 70 };
+export const SELECT_DECK: Rect = { x: SELECT_DETAIL.x + SELECT_PAD, y: SELECT_DETAIL.y + 106, w: SELECT_DETAIL.w - 2 * SELECT_PAD, h: 65 };
 /** Seletor da aba Feitos ("Deste herói" | "Todos"), no alto da caixa; e o mesmo seletor no alto da lista completa de Feitos. */
 export function feitosSeletorRect(i: number): Rect {
   return { x: SELECT_DECK.x + 6 + i * 92, y: SELECT_DECK.y + 8, w: i === 0 ? 88 : 56, h: 13 };
@@ -992,15 +994,18 @@ export function feitosSeletorRect(i: number): Rect {
 export function feitosSeletorTelaRect(i: number): Rect {
   return { x: 172 + i * 92, y: 4, w: i === 0 ? 88 : 56, h: 14 };
 }
-/** Mini-carta `i` de `n` no baralho inicial (mesma linha; larguras iguais). */
+/** Escala das cartas do baralho inicial (a carta de combate de 106x155 px, 53x77,5 unidades, reduzida para caber na caixa). */
+export const SELECT_CARTA_ESCALA = 0.7;
+/** Mini-carta `i` de `n` no baralho inicial (a própria carta de combate, reduzida; mesma linha, espaços iguais). */
 export function miniCartaRect(i: number, n: number): Rect {
-  const gap = n > 4 ? 1 : 6, w = Math.min(60, Math.floor((SELECT_DECK.w - 4 - (n - 1) * gap) / n));
+  const w = 53 * SELECT_CARTA_ESCALA, h = 77.5 * SELECT_CARTA_ESCALA;
+  const gap = n > 5 ? 3 : 8;
   const total = n * w + (n - 1) * gap;
-  return { x: SELECT_DECK.x + Math.floor((SELECT_DECK.w - total) / 2) + i * (w + gap), y: SELECT_DECK.y + 11, w, h: SELECT_DECK.h - 15 };
+  return { x: SELECT_DECK.x + (SELECT_DECK.w - total) / 2 + i * (w + gap), y: SELECT_DECK.y + 8, w, h };
 }
 /** Relíquia inicial (na linha de atributos) e a linha da mecânica: passar o mouse ou tocar mostra o texto inteiro. */
-export const SELECT_RELIC: Rect = { x: SELECT_DETAIL.x + 74, y: SELECT_DETAIL.y + 43, w: 150, h: 16 };
-export const SELECT_MECANICA: Rect = { x: SELECT_DETAIL.x + 6, y: SELECT_DETAIL.y + 61, w: SELECT_DETAIL.w - 12, h: 39 };
+export const SELECT_RELIC: Rect = { x: SELECT_DETAIL.x + SELECT_PAD + 74, y: SELECT_DETAIL.y + 49, w: 144, h: 16 };
+export const SELECT_MECANICA: Rect = { x: SELECT_DETAIL.x + SELECT_PAD, y: SELECT_DETAIL.y + 66, w: SELECT_DETAIL.w - 2 * SELECT_PAD, h: 33 };
 /** Botão "Jogar" (peça botao_grande) no canto de baixo à direita. */
 export const SELECT_PLAY_BUTTON: Rect = { x: 336, y: 243, w: 136, h: 22 };
 /** "Voltar" no canto de baixo à esquerda da seleção. */
@@ -1041,14 +1046,14 @@ export const BACK_BUTTON: Rect = { x: 392, y: 4, w: 84, h: 14 };
 /** Botão de voltar do Santuário, mais largo para "Voltar (Esc)" caber inteiro. */
 export const SANTUARIO_BACK_BUTTON: Rect = { x: 380, y: 4, w: 96, h: 14 };
 /** Ascensão na escolha: caixa "Ascensão - 0 +" no pé da seleção. */
-export const ASC_BOX: Rect = { x: 200, y: 245, w: 130, h: 18 };
-export const ASC_MINUS: Rect = { x: 266, y: 247, w: 14, h: 14 };
+export const ASC_BOX: Rect = { x: 216, y: 245, w: 114, h: 18 };
+export const ASC_MINUS: Rect = { x: 272, y: 247, w: 14, h: 14 };
 export const ASC_PLUS: Rect = { x: 310, y: 247, w: 14, h: 14 };
 /** Semente (opcional): o ícone e, ao lado dele, o campo. */
 export const SEED_ICON: Rect = { x: 64, y: 247, w: 14, h: 14 };
-export const SEED_FIELD: Rect = { x: 80, y: 247, w: 72, h: 14 };
-/** Liga e desliga o Modo Equilibrado. */
-export const BALANCED_BUTTON: Rect = { x: 156, y: 245, w: 40, h: 18 };
+export const SEED_FIELD: Rect = { x: 80, y: 247, w: 60, h: 14 };
+/** Liga e desliga o Modo Equilibrado ("Equilibrado" inteiro). */
+export const BALANCED_BUTTON: Rect = { x: 142, y: 245, w: 72, h: 18 };
 
 // ---------- Tela inicial e desbloqueios ----------
 

@@ -16,7 +16,7 @@ import {
   CARD_H, CARD_W, CARD_COMBATE_W, CARD_COMBATE_H, HAND_CARD_W, HAND_CARD_H, BARRA_HEROI, BARRA_INIMIGO_W, CHIPS_Y_HEROI, INTENCAO_Y, CAMP_REST, CAMP_UPGRADE, UPGRADE_CANCEL, UPGRADE_CONFIRM, UPGRADE_SCALE, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EVENT_CONTINUE, EXHAUST_PILE, GRID,
   H, HERO, MAP_POTION, MAP_RELIC, TREASURE_TAKE, REWARD_RELIC_TAKE, REWARD_POTION, REWARD_RELIC, REWARD_SCALE, REWARD_SKIP, SHOP_LEAVE, SHOP_REMOVE, DECK_CLOSE, APRENDER_BUTTON, REFAZER_BUTTON, REWARD_DECK,
   TREASURE_BUTTON, TREASURE_CHEST, UNIT, W, enemyRect, entityRect, eventOptionRect, gridRect, handRects, maxScrollRows,
-  ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_ENCERRAR_RUN, OPCOES_RUN_BUTTON, opcSomRect, opcSomBarra, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, ARVORE_VIEW, ARVORE_PAINEL, ARV_UTIL, ARV_MOLDURA, ARV_VOLTAR, ARV_PAINEL_PAD, ARV_FAIXA_NOMES_H, ARV_ROW_H, ARV_COL_W, ARV_NUMEROS_X, arvCentroY, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, rolagemDoMapa, MAPA_INICIO, MAPA_PLACA, MAPA_LEGENDA, potionChipRect, potionSlotRect, UPGRADE_PAINEL, LISTA_PAINEL, LISTA_VISAO, relicBarRect, RELIC_ROW_MAX, relicCombatRect, rewardCardRect, shopCardRect,
+  ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANTUARIO_BACK_BUTTON, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_ENCERRAR_RUN, OPCOES_RUN_BUTTON, opcSomRect, opcSomBarra, TELA_CHEIA_BUTTON, CONTADOR_FIM, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, ASC_BOX, SELECT_BACK, SELECT_DECK, SELECT_RELIC, SELECT_MECANICA, MENU_HEROI, MENU_FRASE, LOGO_TITULO, LOGO_CANTO, TITULO_HEROI_X, TITULO_HEROI_PES, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, characterTileRect, LIST_VIEW, FALA_BOX, FALA_PULAR, DIARIO_ABAS, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, TALENT_VIEW, ARVORE_VIEW, ARVORE_PAINEL, ARV_UTIL, ARV_MOLDURA, ARV_VOLTAR, ARV_PAINEL_PAD, ARV_FAIXA_NOMES_H, ARV_ROW_H, ARV_COL_W, ARV_NUMEROS_X, arvCentroY, barraDeRolagem, LIST_ROW_H, SELECT_DETAIL, SELECT_PAD, SELECT_CARTA_ESCALA, SELECT_PLAY_BUTTON, titleButtonRect, unlockRowRect, nodeCenter, nodeRect, rolagemDoMapa, MAPA_INICIO, MAPA_PLACA, MAPA_LEGENDA, potionChipRect, potionSlotRect, UPGRADE_PAINEL, LISTA_PAINEL, LISTA_VISAO, relicBarRect, RELIC_ROW_MAX, relicCombatRect, rewardCardRect, shopCardRect,
   SANT_ALTAR, SANT_BOCA_Y, SANT_CENTRO_X, SANT_ALTERNAR, SANT_ESCALA, SANT_PAINEL, SANT_PEDESTAL, SANT_VOLTAR, santEmblemaCentro,
   shopPotionRect, shopRelicRect, intentRect, hudDoInimigo, enemyHit, handIndexAt, potionSlotRect as potionSlotRectDebug, allyRect, allyPlace, passoDosAliados, ESCALA_TRAS, enemyPlace, ALLY_FORMA_W, ALLY_FORMA_ESCALA, ESCALA_BASE, alturaDoAliado, fatorDoAliado, CHAO_Y, HERO_CX, STATUS_DY, INDICADOR_Y, OURO_POS, BARRA_Y, BARRA_H, CHIPS_Y, CONTADOR, INTENCAO_H, type AllyPlace, type Lugar, placeTooltip, inside, powerRect, previewRect, POWER_ICON, type Rect,
   HERANCA_SCALE, LOJA_CARTA_SCALE, REWARD_CONTINUE, REWARD_PAINEL, REWARD_TITULO, rewardItemRect, aplicarLayoutDaRecompensa, REWARD_DIVISOR, REWARD_CARTAS_CX, LOJA_CARTAS, LOJA_RELIQUIAS, LOJA_POCOES, EVENT_PAINEL, EVENT_IMAGEM, TREASURE_PAINEL, RESUMO_PAINEL, RESUMO_TITULO, RESUMO_VOLTAR, RESUMO_NOVA,
@@ -908,7 +908,7 @@ export class Renderer {
     if ("fontKerning" in ctx) (ctx as unknown as { fontKerning: string }).fontKerning = "none";
     const app = this.app;
     escalaFisica = Math.max(1, this.scale);
-    nunito = ["summary", "reward", "heritage", "campfire", "shop", "event", "treasure", "map", "won", "combat"].includes(app.screen);
+    nunito = ["summary", "reward", "heritage", "campfire", "shop", "event", "treasure", "map", "won", "combat", "select"].includes(app.screen);
     this.garantirRetratos();
     if (app.screen !== "combat" && this.auraVitoria.length > 0) {
       this.pararAuraVitoria();
@@ -4988,26 +4988,26 @@ export class Renderer {
   }
 
   /**
-   * O painel de bronze à direita: o nome da classe em destaque, "Nome, título", as abas, a linha de atributos (vida, energia,
+   * O painel à direita, na moldura nova dos painéis: o nome da classe em destaque, "Nome, título", as abas, a linha de atributos (vida, energia,
    * relíquia e dificuldade), a mecânica (duas ou três linhas, sem cortar) e o conteúdo da aba (o baralho inicial em cartas reais, ou os feitos).
    */
   private painelDoHeroi(ch: CharacterDef): void {
     const { ctx, app } = this;
     const { content } = app;
     const P = SELECT_DETAIL;
-    this.painel(P.x, P.y, P.w, P.h, C.night);
+    if (!this.painelGrande(P.x, P.y, P.w, P.h)) this.painel(P.x, P.y, P.w, P.h, C.night);
+    const L = P.x + SELECT_PAD, R = P.x + P.w - SELECT_PAD; // a área de dentro da moldura nova
     const locked = !personagemLiberado(content, app.profile, ch.id);
-    // Faixa com o nome da classe e, numa linha própria logo abaixo, "Nome, título" (da lore).
+    // Faixa com o nome da classe e, na mesma fileira à direita dela, "Nome, título" (da lore), sempre inteiro.
     const nome = ch.name;
-    const larguraNome = Math.min(P.w - 12, Math.ceil(measurer(ctx, 12, true)(nome)) + 24);
-    const faixa = { x: P.x + 6, y: P.y + 4, w: larguraNome, h: 17 };
+    const larguraNome = Math.min(R - L, Math.ceil(measurer(ctx, 12, true)(nome)) + 24);
+    const faixa = { x: L, y: P.y + SELECT_PAD, w: larguraNome, h: 16 };
     rect(ctx, faixa.x, faixa.y, faixa.w, faixa.h, locked ? C.dusk : "#5b1f2c");
     strokeRect(ctx, faixa.x, faixa.y, faixa.w, faixa.h, locked ? C.slate : C.gold);
     tituloEmFonte(ctx, nome, faixa.x + faixa.w / 2, faixa.y + 0.5, { size: 12, align: "center", color: locked ? C.mist : C.gold, maxW: faixa.w - 6 });
     const lore = locked ? "" : nomeDoHeroi(app.lore, ch.id);
-    // "Nome, título" na mesma fileira da faixa, à direita dela: não sobra nada para encostar nas abas.
     const loreX = faixa.x + faixa.w + 8;
-    if (lore) text(ctx, lore, loreX, faixa.y + 4, { bold: true, color: C.snow, maxW: P.x + P.w - 8 - loreX });
+    if (lore) this.textoQueCabe(lore, loreX, faixa.y + 4, { maxW: R - loreX, px: 7.2, min: 5.5, bold: true, color: C.snow });
     if (locked) {
       this.painelBloqueadoDaSelecao(ch);
       return;
@@ -5022,7 +5022,7 @@ export class Renderer {
       text(ctx, n, r.x + r.w / 2, r.y + 1.5, { align: "center", color: sel ? C.gold : C.snow, maxW: r.w - 4, shadow: false });
     });
     // Atributos: vida, energia, relíquia inicial (dica completa ao passar o mouse ou tocar) e dificuldade.
-    const ay = P.y + 44, x0 = P.x + 8;
+    const ay = P.y + 50, x0 = L;
     this.pixelArt(["..#.#..", ".#####.", ".#####.", "..###..", "...#..."], x0, ay + 3, 1.5, C.rose);
     text(ctx, `${ch.maxHp}`, x0 + 14, ay + 1.5, { color: C.lime });
     rect(ctx, x0 + 38, ay + 1, 1, 12, C.slate);
@@ -5030,16 +5030,16 @@ export class Renderer {
     text(ctx, `${ch.maxEnergy}`, x0 + 55, ay + 1.5, { color: C.gold });
     rect(ctx, x0 + 68, ay + 1, 1, 12, C.slate);
     const relic = ch.startingRelic ? content.relics[ch.startingRelic] : undefined;
-    const fimDoNome = P.x + P.w - 52;
+    const fimDoNome = R - 46;
     if (relic) {
       this.relicChip({ x: x0 + 74, y: ay - 1, w: 16, h: 16 }, relic, app.hoverDica === "relic");
       const nomeRel = wrapLines(measurer(ctx, 8, false), relic.name, fimDoNome - (x0 + 94) - 2, 1);
       nomeRel.forEach((l) => text(ctx, l, x0 + 94, ay + 1.5, { color: C.snow }));
     }
     rect(ctx, fimDoNome + 2, ay + 1, 1, 12, C.slate);
-    for (let d = 0; d < 3; d++) this.diamante(P.x + P.w - 38 + d * 14, ay + 7, 5, d < (ch.dificuldade ?? 1));
+    for (let d = 0; d < 3; d++) this.diamante(R - 38 + d * 13, ay + 7, 5, d < (ch.dificuldade ?? 1));
     // Mecânica: inteira, em até três linhas (a dica repete o texto).
-    if (ch.description) wrapLines(measurer(ctx, 8, false), ch.description, P.w - 16, 3).forEach((l, k) => text(ctx, l, P.x + 8, P.y + 62 + k * 13, { color: C.mist, shadow: false }));
+    if (ch.description) wrapLines(measurer(ctx, 8, false), ch.description, R - L, 3).forEach((l, k) => text(ctx, l, L, P.y + 67 + k * 11, { color: C.mist, shadow: false }));
     // Conteúdo da aba.
     const D = SELECT_DECK;
     rect(ctx, D.x - 1, D.y - 1, D.w + 2, D.h + 2, "#a9791f");
@@ -5058,11 +5058,11 @@ export class Renderer {
     const { ctx, app } = this;
     const P = SELECT_DETAIL;
     const D = SELECT_DECK;
-    tituloEmFonte(ctx, "BLOQUEADO", P.x + 8, P.y + 28, { size: 12, color: C.mist });
+    tituloEmFonte(ctx, "BLOQUEADO", P.x + SELECT_PAD, P.y + SELECT_PAD + 20, { size: 12, color: C.mist });
     const why = app.content.unlocks.find((u) => u.reward.type !== "ascension" && u.reward.ids.includes(ch.id));
-    wrapLines(measurer(ctx, 8, false), why?.description ?? "", P.w - 16, 6).forEach((l, k) => text(ctx, l, P.x + 8, P.y + 46 + k * 13, { color: C.mist }));
+    wrapLines(measurer(ctx, 8, false), why?.description ?? "", P.w - 2 * SELECT_PAD, 5).forEach((l, k) => text(ctx, l, P.x + SELECT_PAD, P.y + SELECT_PAD + 38 + k * 11, { color: C.mist }));
     rect(ctx, D.x, D.y + 24, D.w, D.h - 24, C.ink);
-    this.cadeado(D.x + D.w / 2, D.y + 62);
+    this.cadeado(D.x + D.w / 2, D.y + 52);
   }
 
   /** O baralho inicial em mini-cartas de verdade (arte, nome e custo), com "x4" nas repetidas; clicar mostra a carta grande. */
@@ -5078,37 +5078,15 @@ export class Renderer {
     void ctx;
   }
 
-  /** Uma mini-carta: a ilustração, o orbe de custo, o nome na fita e, se repetida, o "x4". */
+  /** Uma mini-carta: a própria carta de combate (moldura e círculo de custo novos, na cor do tipo), reduzida, com o "x4" se repetida. */
   private miniCarta(def: CardDef, r: Rect, qtd: number): void {
     const { ctx } = this;
-    const borda = def.rarity === "rare" ? C.gold : def.rarity === "uncommon" ? C.sky : "#a9791f";
-    rect(ctx, r.x, r.y, r.w, r.h, borda);
-    rect(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, C.dusk);
-    const ax = r.x + 1, ay = r.y + 1, aw = r.w - 2, ah = r.h - 2 - 22;
-    const img = this.sprites.get(arteDaCarta(def));
-    if (img && img.naturalWidth > 0) {
-      const sw = Math.min(img.naturalWidth, Math.round(img.naturalHeight * (aw / ah))); // recorte central, sem esticar
-      ctx.save();
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(img, Math.floor((img.naturalWidth - sw) / 2), 0, sw, img.naturalHeight, ax, ay, aw, ah);
-      ctx.restore();
-    } else rect(ctx, ax, ay, aw, ah, TYPE_COLOR[def.type]);
-    // Orbe de custo.
-    disc(ctx, r.x + 8, r.y + 8, 6, C.ink);
-    disc(ctx, r.x + 8, r.y + 8, 5, C.blue);
-    text(ctx, `${def.cost}`, r.x + 8, r.y + 4, { align: "center", bold: true, color: C.snow, shadow: false });
-    // Fita com o nome (até duas linhas).
-    const fy = ay + ah;
-    rect(ctx, ax, fy, aw, 22, "#d9a05b");
-    strokeRect(ctx, ax, fy, aw, 22, "#7a4a1f");
-    const nome = wrapLines(measurer(ctx, 8, false), def.name, aw, 2);
-    nome.forEach((l, k) => text(ctx, l, ax + aw / 2, fy + (nome.length === 1 ? 5.5 : 0.5 + k * 10), { align: "center", color: C.ink, shadow: false, maxW: aw }));
-    // "x4" no canto de cima da arte.
+    this.card(def, r.x, r.y, { dim: false, selected: false, escala: SELECT_CARTA_ESCALA });
     if (qtd > 1) {
-      const bx = r.x + r.w - 21, by = r.y + 3;
-      rect(ctx, bx, by, 18, 12, C.ink);
-      strokeRect(ctx, bx, by, 18, 12, "#a9791f");
-      text(ctx, `x${qtd}`, bx + 9, by + 1.5, { align: "center", color: C.snow, shadow: false });
+      const bx = r.x + r.w - 15, by = r.y + 4;
+      rect(ctx, bx, by, 14, 9, C.ink);
+      strokeRect(ctx, bx, by, 14, 9, "#a9791f");
+      text(ctx, `x${qtd}`, bx + 7, by + 1, { align: "center", color: C.snow, shadow: false, px: 5.8 });
     }
   }
 
@@ -5173,7 +5151,7 @@ export class Renderer {
     text(ctx, app.seedText ? `${app.seedText}${pisca}` : app.seedFocus ? pisca : "aleatória", SEED_FIELD.x + 3, SEED_FIELD.y + 1.5, {
       color: app.seedText ? C.snow : C.slate, maxW: SEED_FIELD.w - 6, shadow: false,
     });
-    this.button(BALANCED_BUTTON, "Equil.", app.balancedMode ? "active" : "normal");
+    this.button(BALANCED_BUTTON, "Equilibrado", app.balancedMode ? "active" : "normal");
     // Ascensão.
     this.painel(ASC_BOX.x, ASC_BOX.y, ASC_BOX.w, ASC_BOX.h, C.night);
     text(ctx, "Ascensão", ASC_BOX.x + 6, ASC_BOX.y + 3.5, { color: C.snow });

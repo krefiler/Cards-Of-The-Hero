@@ -184,7 +184,7 @@ describe("com 9 personagens", () => {
   it("Ascensão, semente e Modo Equilibrado continuam na tela e funcionando", () => {
     const app = mk();
     const t = desenhar(app);
-    expect(t).toEqual(expect.arrayContaining(["Ascensão", "Equil.", "aleatória", "Jogar"]));
+    expect(t).toEqual(expect.arrayContaining(["Ascensão", "Equilibrado", "aleatória", "Jogar"]));
     app.pointerDown(BALANCED_BUTTON.x + 3, BALANCED_BUTTON.y + 3);
     expect(app.balancedMode).toBe(true);
     app.pointerDown(SEED_FIELD.x + 3, SEED_FIELD.y + 3);
