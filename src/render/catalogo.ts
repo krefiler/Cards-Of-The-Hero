@@ -17,6 +17,10 @@ export interface CaminhosDoSprite {
    * folha foi desenhada menor que as outras. Projéteis e efeitos no inimigo ficam como estão.
    */
   escalaEfeitos?: number;
+  /** A folha não traz a lua da Bruxa: onde estão o JSON (centro por quadro) e a pasta das tiras `lua_<fase>.png`. */
+  luaNaMao?: { json: string; pasta: string };
+  /** Arquivos de antes, usados se os novos não existirem ou falharem ao carregar. */
+  anterior?: { folha?: string; efeitos?: string; escalaEfeitos?: number };
   /**
    * Pixels internos por pixel da folha do herói (padrão: a escala da arte, `ESCALA_BASE` = 2). Uma folha com mais pixels por corpo
    * (a Maga de 224) usa 1: o corpo fica menor na tela e os pés continuam na linha do chão (a âncora da folha é quem manda).
@@ -71,13 +75,20 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
     retratos: `${PASTA_ALQUIMISTA}retratos/alquimista_errante_retratos.json`,
     rostoCombate: `${PASTA_ALQUIMISTA}retratos/alquimista_errante_rosto_expressoes_pixel_48.png`,
   },
-  bruxa_astral: { corpoPx: [112, 66, 260], // corpo visível (esquerda, direita e altura a partir da âncora, em pixels da folha)
-    folha: `${PASTA_BRUXA}bruxa_astral_288_v2.json`,
+  bruxa_astral: { corpoPx: [140, 81, 257], // corpo visível medido na folha v3 (esquerda, direita e altura a partir da âncora; o chapéu incluído, sem a lua)
+    folha: `${PASTA_BRUXA}bruxa_astral_288_v3.json`,
     escalaDesenho: 1,
-    escalaEfeitos: 0.9, // corpo de 261 px contra os 145 x 2 = 290 da folha antiga (o chapéu incluído)
-    efeitos: `${PASTA_BRUXA}efeitos/bruxa_astral_efeitos.json`,
+    efeitos: `${PASTA_BRUXA}efeitos/288/bruxa_astral_efeitos_288.json`,
     retratos: `${PASTA_BRUXA}retratos/bruxa_astral_retratos.json`,
     rostoCombate: `${PASTA_BRUXA}retratos/bruxa_astral_rosto_expressoes_pixel_48.png`,
+    // A folha v3 vem sem a lua: ela é desenhada na mão, por cima, a partir deste JSON (centro por quadro) e das três tiras de fases.
+    luaNaMao: { json: `${PASTA_BRUXA}lua/bruxa_astral_lua.json`, pasta: `${PASTA_BRUXA}lua/` },
+    // Enquanto os arquivos novos não existem (ou falham ao carregar), vale o conjunto antigo, sem erro.
+    anterior: {
+      folha: `${PASTA_BRUXA}bruxa_astral_288_v2.json`,
+      efeitos: `${PASTA_BRUXA}efeitos/bruxa_astral_efeitos.json`,
+      escalaEfeitos: 0.9, // corpo de 261 px contra os 145 x 2 = 290 da folha antiga (o chapéu incluído): só para a biblioteca antiga de 192
+    },
   },
   // Sem retratos nem rostoCombate por enquanto (os campos são opcionais e a interface usa os mesmos fallbacks de antes da arte).
   necromante: { corpoPx: [47, 39, 142], // corpo visível (esquerda, direita e altura a partir da âncora, em pixels da folha)
@@ -246,4 +257,25 @@ export const SPRITES_INIMIGOS: Record<string, SpriteDeInimigo> = {
 /** Caminhos do sprite `nome` (o campo `spriteAnimado` do personagem), ou undefined se não existe no catálogo. */
 export function caminhosDoSprite(nome: string | undefined): CaminhosDoSprite | undefined {
   return nome === undefined ? undefined : SPRITES[nome];
+}
+
+/** Os endereços de antes (a folha e os efeitos antigos) dos que o catálogo trocou por arquivos novos: `url` → o anterior. */
+export function alternativaDe(url: string | undefined): string | undefined {
+  if (!url) return undefined;
+  for (const c of Object.values(SPRITES)) {
+    if (c.folha === url) return c.anterior?.folha;
+    if (c.efeitos === url) return c.anterior?.efeitos;
+  }
+  return undefined;
+}
+
+/** Carrega `url`; se falhar e o catálogo tiver o arquivo de antes, carrega esse (o erro só aparece se os dois falharem). */
+export async function carregarComAlternativa<T>(url: string, carregar: (u: string) => Promise<T>): Promise<T> {
+  try {
+    return await carregar(url);
+  } catch (e) {
+    const alt = alternativaDe(url);
+    if (!alt) throw e;
+    return carregar(alt);
+  }
 }

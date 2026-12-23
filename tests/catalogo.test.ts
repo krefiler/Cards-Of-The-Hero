@@ -119,7 +119,8 @@ describe("escalaEfeitos", () => {
     expect(fator("guardiao_silvestre")).toBe(1); // folha e efeitos 288: sem o paliativo de 0,8
     expect(fator("alquimista_errante")).toBe(1); // efeitos 288: a 1 px por pixel, sem o paliativo de 0,8
     expect(["elfa", "necromante"].map(fator)).toEqual([1, 1]);
-    expect(fator("bruxa_astral")).toBe(0.9); // a folha de 288 (corpo de 261 px com o chapéu, contra os 290 da de 160 a 2x)
+    expect(fator("bruxa_astral")).toBe(1); // efeitos 288 novos: sem o 0,9
+    expect(SPRITES["bruxa_astral"]!.anterior!.escalaEfeitos).toBe(0.9); // só a biblioteca antiga (fallback) mantém o fator
     expect(fator("maga")).toBe(1); // efeitos 288: a 1 px por pixel, sem fator
     expect(SPRITES["maga"]!.escalaDesenho).toBe(1);
   });

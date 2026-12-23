@@ -4632,7 +4632,7 @@
     ],
     "character": "bruxa_astral",
     "description": "Cause 6 de dano. Crescente: compre 1 carta.",
-    "efeito": "projetil_estelar",
+    "efeito": "raio_lunar",
     "tipoDano": "arcano",
     "upgrade": {
       "effects": [

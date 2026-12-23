@@ -36,10 +36,11 @@ import { FLASH_ALVO_MS, IMPACTO_POR_PESO, emFlash, recuoDoAlvo, tremorDeTela, ty
 import { ArteDaHud } from "../render/hud";
 import { FundoAnimado } from "../render/fundo";
 import { LUZ_AMBIENTE, ParticulasDeCenario, caminhoDoCenario, escolherCenario, tipoDeCenarioDaLuta, type TipoDeCenario } from "../render/cenario";
-import { SPRITES_ALIADOS, SPRITES_INIMIGOS, caminhosDoSprite, type SpriteDeInimigo } from "../render/catalogo";
+import { SPRITES_ALIADOS, SPRITES_INIMIGOS, alternativaDe, caminhosDoSprite, carregarComAlternativa, type SpriteDeInimigo } from "../render/catalogo";
+import { FASE_FORA_DO_COMBATE, carregarLuaDaMao, desenharLuaNaMao, type LuaDaMao } from "../render/lua-mao";
 import { TEXTO_DE_PRIVACIDADE } from "./conta";
 import { carregarRetratos, expressaoAgora, type Retratos } from "../render/retratos";
-import { QUADRO_EFEITO, QUADRO_IMPACTO, QUADRO_LANCAMENTO, TREMOR_DANO_PX, carregarSprite, type SpriteAnimado } from "../render/sprites";
+import { QUADRO_EFEITO, QUADRO_IMPACTO, QUADRO_LANCAMENTO, TREMOR_DANO_PX, carregarSprite, depsDoNavegador, type SpriteAnimado } from "../render/sprites";
 import { COR_DO_TRONCO, alternativasDe, caminhoDoSimbolo, corComAlfa, corDoRamo, ehSuporte, estadoVisual, letraDoSimbolo, misturar, simboloDe } from "./arvore";
 import { KEYWORD_NAMES, termosDaCarta, termosDoTexto, avisoDeFimDeTurno, cardSummary, intentInfo, novasReliquias, statusNameEm, statusDescEm, semMarcas, statusName, textoDaMelhoria, unlockRewardText } from "./text";
 import {
@@ -409,8 +410,8 @@ export const ORIGEM_DO_EFEITO_PX: Readonly<Record<string, { x: number; y: number
   // Guardião: a ponta do cajado no quadro 4 do atacar (≈ 91 px à frente e 173 acima dos pés, na folha de 288).
   guardiao_silvestre: { x: 36, y: -69, quadro: 4 },
   alquimista_errante: { x: 32, y: -76 }, // a mão estendida no quadro de lançamento (≈ 67 px à frente e 158 acima dos pés, na folha de 288)
-  // Bruxa (288, pontos a 1,8): o orbe na mão estendida no quadro 4 de "atacar" (sheet 16: centro em 231,80); daí sai o projétil estelar.
-  bruxa_astral: { x: 48, y: -107, quadro: 4 },
+  // Bruxa (288, pontos a 1,8): a palma na mão estendida no quadro 4 de "atacar" da folha v3 (sheet 16: ~255,98); daí sai o projétil estelar.
+  bruxa_astral: { x: 62, y: -97, quadro: 4 },
 };
 /**
  * Centro do círculo mágico do escudo (efeito `escudo_arcano`), em pixels internos a partir do chão do herói num sprite de 160:
@@ -459,7 +460,9 @@ const ACOES_COM_EFEITO_PROPRIO: ReadonlySet<string> = new Set(["sopro", "sopro-i
 /** Efeitos de carta que ficam no herói mesmo quando a carta atinge inimigos (Ceifar e Apocalipse trazem a Legião do Véu). */
 const EFEITOS_NO_HEROI: ReadonlySet<string> = new Set(["pacto_funerario", "legiao_do_veu", "fumaca", "emboscada", "esquiva", "furia", "armadura"]);
 /** Efeitos de carta que voam da mão do herói até o alvo e, ao chegar, tocam o impacto (nome do projétil → nome do impacto). */
-const IMPACTO_DO_PROJETIL: Record<string, string> = { pocao_arremessada: "impacto_pocao", toque_espectral: "impacto_espectral", rajada_folhas: "impacto_folhas", projetil_fogo: "impacto_fogo", projetil_gelo: "impacto_gelo", flecha: "impacto_flecha", flecha_carregada: "impacto_carregado" };
+const IMPACTO_DO_PROJETIL: Record<string, string> = { projetil_estelar: "impacto_estelar", pocao_arremessada: "impacto_pocao", toque_espectral: "impacto_espectral", rajada_folhas: "impacto_folhas", projetil_fogo: "impacto_fogo", projetil_gelo: "impacto_gelo", flecha: "impacto_flecha", flecha_carregada: "impacto_carregado" };
+/** Efeito de carta que só existe na biblioteca nova: sem ele, vale o de antes (a biblioteca antiga da Bruxa não tem o raio lunar). */
+const EFEITO_DE_ANTES: Record<string, string> = { raio_lunar: "projetil_estelar" };
 /** Projéteis que giram para apontar ao alvo. */
 const PROJETEIS_QUE_GIRAM: ReadonlySet<string> = new Set(["projetil_fogo", "projetil_gelo", "flecha", "flecha_carregada"]);
 /** Efeitos que caem sobre o inimigo na escala dele (a largura da caixa) e não na do herói. */
@@ -528,7 +531,7 @@ interface Fantasma { ally: ViewAlly; index: number; total: number; t0: number; a
 
 /** Altura (em pixels da arte) do desenho de cada herói parado, sem o espaço vazio do quadro: base para a mesma altura na tela. */
 const ALTURA_VISIVEL_HEROI: Record<string, number> = {
-  alquimista_errante: 207, guardiao_silvestre: 253, assassino: 199, bruxa_astral: 261, elfa: 255, espadachim_arcano: 236,
+  alquimista_errante: 207, guardiao_silvestre: 253, assassino: 199, bruxa_astral: 258, elfa: 255, espadachim_arcano: 236,
    guerreiro: 236, maga: 257, necromante: 142,
 };
 /** Quanto o inimigo sublimado leva para evaporar (ms): o tempo do efeito "sublimar" do Alquimista (8 quadros a 12 fps). */
@@ -628,6 +631,13 @@ export class Renderer {
   private heroisDeTelaPedidos = new Set<string>();
   private heroiTelaT: number | null = null;
   private heroAnim: SpriteAnimado | null = null;
+  /** Folhas de herói carregadas do arquivo novo do catálogo (sem a lua desenhada: ela vai por cima, na mão); as de antes (fallback) já a trazem. */
+  private folhasNovas = new WeakSet<SpriteAnimado>();
+  /** A lua da mão (JSON + tiras) por endereço do JSON; null = não existe ainda (sem lua, sem erro). */
+  private luasDaMao = new Map<string, LuaDaMao | null>();
+  private luasPedidas = new Set<string>();
+  /** A fase da lua que está na mão em combate, a anterior e quando trocou (relógio do jogo), para a troca de ~0,3 s. */
+  private faseDaLua: { fase: number | null; de: number | null; desde: number } = { fase: null, de: null, desde: -1e9 };
   /** Retratos dos personagens que têm (card de seleção, rostos, ícones), por id; chegam depois de carregar. */
   private retratos = new Map<string, Retratos>();
   private retratosPedidos = new Set<string>();
@@ -679,6 +689,7 @@ export class Renderer {
     private carregar: (url: string) => Promise<SpriteAnimado> = carregarSprite,
     private carregarFx: (url: string) => Promise<BibliotecaDeEfeitos> = carregarEfeitos,
     private carregarRet: (url: string, rostoCombate?: string) => Promise<Retratos> = (url, rosto) => carregarRetratos(url, undefined, rosto),
+    private carregarLua: (json: string, pasta: string) => Promise<LuaDaMao | null> = (json, pasta) => carregarLuaDaMao(json, pasta),
   ) {
     // A arte da interface (opcional): sem o manifesto ou sem a peça, tudo é desenhado como sempre.
     if (typeof fetch === "function" && typeof Image !== "undefined") void this.hud.carregar((u) => fetch(u));
@@ -998,7 +1009,7 @@ export class Renderer {
       if (pronta) {
         if (this.bib !== pronta) { this.bib = pronta; this.definirTempo(g); }
       } else {
-        this.carregarFx(fx).then((b) => {
+        carregarComAlternativa(fx, this.carregarFx).then((b) => {
           this.bibsCarregadas.set(fx, b);
           if (this.lastGame === g) {
             this.bib = b;
@@ -1015,10 +1026,47 @@ export class Renderer {
       this.usarSprite(g, pronto);
       return;
     }
-    this.carregar(url).then((s) => {
+    this.carregarSpriteDoHeroi(url).then((s) => {
       this.sprites_animados.set(url, s);
       if (this.lastGame === g) this.usarSprite(g, s);
     }).catch((e) => console.warn(`Sprite do herói indisponível: ${e instanceof Error ? e.message : String(e)}`));
+  }
+
+  /** A folha do herói: a do catálogo ou, se ela falhar, a de antes (que já traz a lua desenhada). */
+  private async carregarSpriteDoHeroi(url: string): Promise<SpriteAnimado> {
+    try {
+      const s = await this.carregar(url);
+      this.folhasNovas.add(s);
+      return s;
+    } catch (e) {
+      const antes = alternativaDe(url);
+      if (!antes) throw e;
+      return this.carregar(antes);
+    }
+  }
+
+  /** A lua da mão do herói `id` (pede os arquivos na primeira vez); null se ele não usa, ou se ainda não chegaram, ou não existem. */
+  private luaDoHeroi(id: string): LuaDaMao | null {
+    const c = caminhosDoSprite(this.app.content.characters[id]?.spriteAnimado)?.luaNaMao;
+    if (!c) return null;
+    const feita = this.luasDaMao.get(c.json);
+    if (feita !== undefined) return feita;
+    if (!this.luasPedidas.has(c.json)) {
+      this.luasPedidas.add(c.json);
+      this.carregarLua(c.json, c.pasta).then((l) => { this.luasDaMao.set(c.json, l); }).catch(() => { this.luasDaMao.set(c.json, null); });
+    }
+    return null;
+  }
+
+  /** Desenha a lua na mão do herói `id`, se a folha dele é a nova (sem lua) e os arquivos da lua existem. */
+  private luaNaMao(id: string, s: SpriteAnimado, x: number, y: number, escala: number, o: { fase: number; de?: number | null; desdeMs?: number; eclipse?: boolean; flash?: boolean; tempoMs: number }): void {
+    const lua = this.luaDoHeroi(id);
+    if (!lua || !this.folhasNovas.has(s)) return;
+    const criarCanvas = typeof document !== "undefined" ? depsDoNavegador.criarCanvas : undefined;
+    desenharLuaNaMao(this.ctx, lua, x, y, {
+      escala, pixelsPorUnidade: UNIT, pixelFisico: this.scale, ancora: s.def.ancora, quadro: s.quadro, reduzir: this.app.opcoes.reduzirMovimento,
+      ...o, ...(criarCanvas ? { criarCanvas } : {}),
+    });
   }
 
   private usarSprite(g: Game, s: SpriteAnimado): void {
@@ -1078,6 +1126,7 @@ export class Renderer {
     this.flashAte = 0;
     this.tremorAte = 0;
     this.heroAnim = null;
+    this.faseDaLua = { fase: null, de: null, desde: -1e9 };
     this.cardPos.clear();
     this.launched.clear();
     this.flying = [];
@@ -1251,7 +1300,7 @@ export class Renderer {
         case "cardPlay": {
           const jogada = this.app.content.cards[fx.card.id];
           const tipo = jogada ? tipoDeJogada(jogada) : null;
-          let efeito = jogada?.efeito;
+          let efeito = this.efeitoNaBiblioteca(jogada?.efeito);
           this.tipoDoAtaque = fx.tipoDano ?? "contundente";
           const vivos = g.view.enemies.flatMap((e, i) => (e.dead ? [] : [i]));
           const passou = g.time - entry.t;
@@ -1631,10 +1680,21 @@ export class Renderer {
   /** As salvas que a carta jogada manda (cada uma é a lista de alvos de um golpe); `efeitoDaCarta` as consome. */
   private salvas: number[][] | null = null;
 
+  /** O efeito da carta na biblioteca de agora: o próprio, ou o de antes se a biblioteca (antiga) não o tem. */
+  private efeitoNaBiblioteca(efeito: string | undefined): string | undefined {
+    const antes = efeito !== undefined ? EFEITO_DE_ANTES[efeito] : undefined;
+    return efeito !== undefined && antes !== undefined && !this.bib?.nomes.includes(efeito) ? antes : efeito;
+  }
+
+  /** O cometa só voa da mão ao alvo (e solta o impacto estelar) na biblioteca nova; na antiga ele cai sobre o alvo, como sempre. */
+  private cometaVoa(nome: string): boolean {
+    return nome === "cometa" && this.bib?.nomes.includes("impacto_estelar") === true;
+  }
+
   private efeitoDeUmaSalva(alvos: number[], nome: string): void {
     if (!this.bib) return;
     const frasco = nome === "pocao_arremessada";
-    const impacto = IMPACTO_DO_PROJETIL[nome];
+    const impacto = this.cometaVoa(nome) ? "impacto_estelar" : IMPACTO_DO_PROJETIL[nome];
     const adaga = nome === "adaga_arremessada"; // voa da mão até o alvo, sem impacto próprio (o corte do dano vem do golpe)
     if (!this.bib.nomes.includes(nome) && TIPO_DO_PROJETIL_DO_HEROI[nome]) { // sem projétil de arte: um projétil simples com rastro
       const mao = this.pontosDoHeroi().mao;
@@ -1675,8 +1735,9 @@ export class Renderer {
 
   /** Da carga ao contato do projétil da carta `efeito` até `alvos` (ms): o dano espera por isso; undefined se o efeito não é um projétil com física. */
   private vooMsDaCarta(efeito: string, alvos: number[]): number | undefined {
+    efeito = this.efeitoNaBiblioteca(efeito) ?? efeito;
     const perfil = perfilDoProjetil(efeito);
-    if (!perfil || !this.bib?.nomes.includes(efeito) || alvos.length === 0) return undefined;
+    if (!perfil || !this.bib?.nomes.includes(efeito) || alvos.length === 0 || (efeito === "cometa" && !this.cometaVoa(efeito))) return undefined;
     const mao = efeito === "pocao_arremessada" ? this.maoDoArremesso() : this.pontosDoHeroi().mao;
     return tempoAteOContato(perfil, mao, this.centrosDosInimigos(alvos), this.app.opcoes.reduzirMovimento);
   }
@@ -1734,7 +1795,8 @@ export class Renderer {
   /** Fator dos efeitos presos ao corpo deste herói (`escalaEfeitos` do catálogo; 1 se não tem; sempre 1 nas bibliotecas 288). */
   private fatorDoHeroi(): number {
     if (this.bib?.escalaPropria) return 1;
-    return caminhosDoSprite(this.app.content.characters[this.app.run.character]?.spriteAnimado)?.escalaEfeitos ?? 1;
+    const c = caminhosDoSprite(this.app.content.characters[this.app.run.character]?.spriteAnimado);
+    return c?.anterior?.escalaEfeitos ?? c?.escalaEfeitos ?? 1; // só a biblioteca antiga (de 192) usa fator
   }
 
   /** Toca um efeito preso ao corpo do herói, no tamanho certo para a folha dele. */
@@ -1769,7 +1831,7 @@ export class Renderer {
     }
     if (nome === "legiao_do_veu") { this.tocarNoHeroi(nome, chao.x + px(LEGIAO_PX.x), chao.y + px(LEGIAO_PX.y)); return; }
     if (this.bib!.escalaPropria) { // 288: em volta do corpo, nos pés; os demais, no meio do corpo
-      const nosPes = EFEITOS_NOS_PES_288.has(nome);
+      const nosPes = EFEITOS_NOS_PES_288.has(nome) || this.bib!.apoioDe(nome) === "pes";
       this.tocarNoHeroi(nome, nosPes ? chao.x : corpo.x, nosPes ? chao.y : corpo.y, this.bib!.def(nome).loop ? { duracaoMs: duracaoMs ?? DURACAO_LOOP_MS } : {});
       return;
     }
@@ -2756,6 +2818,12 @@ export class Renderer {
     this.bib?.desenhar(ctx, esc, UNIT, "tras", { livre: true, pixelFisico: this.scale });
     const escHeroi = this.escalaDoHeroi();
     s.desenhar(ctx, chao.x, chao.y, escHeroi, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, flash: now < this.flashAte });
+    // A lua da Bruxa, na mão (a folha nova vem sem ela): a fase de agora; ao trocar, a antiga some e a nova aparece (~0,3 s).
+    const fase = this.game.view.fase ?? FASE_FORA_DO_COMBATE;
+    if (this.faseDaLua.fase !== fase) this.faseDaLua = { fase, de: this.faseDaLua.fase, desde: this.game.time };
+    this.luaNaMao(this.app.run.character, s, chao.x, chao.y, escHeroi, {
+      fase, de: this.faseDaLua.de, desdeMs: this.faseDaLua.desde, eclipse: (this.game.view.player.statuses["eclipseTotal"] ?? 0) > 0, flash: now < this.flashAte, tempoMs: this.game.time,
+    });
     this.brilhoDaLanterna();
     // Escudos da defesa: na frente do herói, com a mesma âncora dele.
     this.escudos = this.escudos.filter((t0) => now - t0 < s.duracaoEscudoMs);
@@ -4785,7 +4853,9 @@ export class Renderer {
       // Todos os heróis com a mesma altura na tela: a escala (inteira, em pixels de tela por pixel da arte) sai da altura visível do desenho.
       const vis = ALTURA_VISIVEL_HEROI[this.app.content.characters[id]?.spriteAnimado ?? ""] ?? s.def.ancora.y - 8;
       const k = Math.max(1, Math.min(Math.floor((altMax * UNIT * this.scale) / vis), Math.round((ALTURA_HEROI_TELA * UNIT * this.scale) / vis)));
-      s.desenhar(ctx, cx, pes, real ? this.escalaDoHeroi() * (real === true ? 1 : real) : k / this.scale, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale });
+      const escala = real ? this.escalaDoHeroi() * (real === true ? 1 : real) : k / this.scale;
+      s.desenhar(ctx, cx, pes, escala, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale });
+      this.luaNaMao(id, s, cx, pes, escala, { fase: FASE_FORA_DO_COMBATE, tempoMs: this.app.time }); // fora do combate: lua cheia
     } else {
       const ret = this.retratos.get(id);
       if (ret) {
@@ -4808,7 +4878,7 @@ export class Renderer {
     if (pronto) return pronto;
     if (!this.heroisDeTelaPedidos.has(url)) {
       this.heroisDeTelaPedidos.add(url);
-      this.carregar(url).then((s) => { s.tocar("parado"); this.heroisDeTela.set(url, s); })
+      this.carregarSpriteDoHeroi(url).then((s) => { s.tocar("parado"); this.heroisDeTela.set(url, s); })
         .catch((e) => console.warn(`Sprite do herói indisponível: ${e instanceof Error ? e.message : String(e)}`));
     }
     return null;

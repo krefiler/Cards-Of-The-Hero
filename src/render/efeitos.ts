@@ -34,7 +34,7 @@ export const PES_288 = { x: 144, y: 273 } as const;
 /** Efeitos em volta do corpo (e do inimigo congelado) das bibliotecas 288: ancorados nos pés, não no centro do quadro. */
 export const EFEITOS_NOS_PES_288: ReadonlySet<string> = new Set([
   "aura_atras", "aura_frente", "escudo", "barreira", "ressonancia", "armadura", "furia", "congelado", "escudo_arcano",
-  "redemoinho", "esquiva", "fumaca", "emboscada", "escudo_alquimico", "aura_alquimica", "salto", "mira", "cura", "brotar", "escudo_folha",
+  "redemoinho", "esquiva", "fumaca", "troca_fase", "cristal_astral", "escudo_luar", "colapso_astral", "emboscada", "escudo_alquimico", "aura_alquimica", "salto", "mira", "cura", "brotar", "escudo_folha",
   "congelado_p", "congelado_m", "congelado_g", // os cristais de gelo na base do inimigo, por tamanho do corpo
 ]);
 const ORIGEM_288_POR_EFEITO: Record<string, { x: number; y: number }> = {

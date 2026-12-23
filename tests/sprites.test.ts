@@ -1,4 +1,5 @@
 // Sprite animado (Espadachim Arcano): carregamento com cache, animações, âncora, efeito do golpe e a integração no combate.
+import type { LuaDaMao } from "../src/render/lua-mao";
 import { duracaoTotal } from "../src/render/projeteis";
 import { readFileSync, existsSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -360,7 +361,7 @@ const depsFx = (): DepsDeCarregamento => ({
   imagem: async (url) => ({ width: 8 * 192, height: 192, nome: url.split("/").pop()!.replace(".png", "") } as unknown as Fonte),
 });
 
-async function combate(carregar?: (u: string) => Promise<SpriteAnimado>, character = "espadachim", carregarFx?: (u: string) => Promise<BibliotecaDeEfeitos>) {
+async function combate(carregar?: (u: string) => Promise<SpriteAnimado>, character = "espadachim", carregarFx?: (u: string) => Promise<BibliotecaDeEfeitos>, carregarLua?: (json: string, pasta: string) => Promise<LuaDaMao | null>) {
   const app = new App(C, { seed: 4, character, profile: fullProfile(C) }, () => 1);
   app.run = { ...app.run, relics: [], position: { floor: 1, index: 0 }, path: [{ floor: 1, index: 0 }], phase: "combat" }; // sem a Bússola Arcana (ela soma 1 de Carga e mudaria o dano)
   (app as unknown as { afterChange(p: string): void }).afterChange("map");
@@ -374,7 +375,7 @@ async function combate(carregar?: (u: string) => Promise<SpriteAnimado>, charact
   g.state.enemies.forEach((e) => { e.hp = e.maxHp = 999; });
   g.view.enemies.forEach((e) => { e.hp = 999; });
   const { ctx, calls } = fakeCtx();
-  const renderer = new Renderer(ctx, app, 1, carregar ?? ((u) => (u.includes("/inimigos/") ? Promise.reject(new Error("os sprites de inimigos têm testes próprios")) : carregarSprite(u, deps().d))), carregarFx ?? ((u) => carregarEfeitos(u, depsFx())));
+  const renderer = new Renderer(ctx, app, 1, carregar ?? ((u) => (u.includes("/inimigos/") ? Promise.reject(new Error("os sprites de inimigos têm testes próprios")) : carregarSprite(u, deps().d))), carregarFx ?? ((u) => carregarEfeitos(u, depsFx())), undefined, carregarLua ?? (async () => null));
   const frames = (n: number, ms = 16) => { for (let i = 0; i < n; i++) { app.update(ms); renderer.frame(); } };
   const mao = (...ids: string[]) => {
     g.state.hand = ids.map((id, i) => ({ uid: 9000 + i, id }));
@@ -762,14 +763,15 @@ describe("a folha da Bruxa Astral (v5)", () => {
   const jsonDaFolhaBruxa = () => JSON.parse(readFileSync(new URL("bruxa_astral_160_v5.json", PASTA_BRUXA), "utf8"));
   // A v5 só tem frame/âncora/animações; o escudo do sprite continua como campo opcional do carregador.
   // O jogo usa a folha de 288 (o catálogo): os testes de combate carregam o JSON dela.
-  const jsonBruxa288 = () => ({ ...JSON.parse(readFileSync(new URL("bruxa_astral_288_v2.json", PASTA_BRUXA), "utf8")), efeito_escudo: { arquivo: "bruxa_astral_escudo.png", quadros: [0, 1, 2, 3, 4, 5], fps: 10, loop: false } });
+  const jsonBruxa288 = () => ({ ...JSON.parse(readFileSync(new URL("bruxa_astral_288_v3.json", PASTA_BRUXA), "utf8")), efeito_escudo: { arquivo: "bruxa_astral_escudo.png", quadros: [0, 1, 2, 3, 4, 5], fps: 10, loop: false } });
   const jsonBruxa = () => ({ ...jsonDaFolhaBruxa(), efeito_escudo: { arquivo: "bruxa_astral_escudo.png", quadros: [0, 1, 2, 3, 4, 5], fps: 10, loop: false } });
   const tamanho = (nome: string) => { const b = readFileSync(new URL(nome, PASTA_BRUXA)); return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) }; };
   const FX_BRUXA = SPRITES["bruxa_astral"]!.efeitos!;
-  const efeitosBruxa = () => JSON.parse(readFileSync(new URL("efeitos/bruxa_astral_efeitos.json", PASTA_BRUXA), "utf8"));
+  const efeitosBruxa = () => JSON.parse(readFileSync(new URL("efeitos/288/bruxa_astral_efeitos_288.json", PASTA_BRUXA), "utf8"));
 
   it("o catálogo aponta para a v5; as folhas antigas (sem versão, v2 e v3) foram apagadas", () => {
-    expect(SPRITES["bruxa_astral"]!.folha).toMatch(/bruxa_astral_288_v2\.json$/); // a v5 (160) continua no disco
+    expect(SPRITES["bruxa_astral"]!.folha).toMatch(/bruxa_astral_288_v3\.json$/); // a v5 (160) continua no disco
+    expect(SPRITES["bruxa_astral"]!.anterior!.folha).toMatch(/bruxa_astral_288_v2\.json$/); // o fallback
     for (const f of ["bruxa_astral_160_v5.png", "bruxa_astral_160_v5.json", "bruxa_astral_escudo.png"]) expect(existsSync(new URL(f, PASTA_BRUXA)), f).toBe(true);
     for (const f of ["bruxa_astral_160.png", "bruxa_astral_160.json", "bruxa_astral_160_v2.png", "bruxa_astral_160_v2.json", "bruxa_astral_160_v3.png", "bruxa_astral_160_v3.json"]) expect(existsSync(new URL(f, PASTA_BRUXA)), f).toBe(false);
   });
@@ -800,7 +802,7 @@ describe("a folha da Bruxa Astral (v5)", () => {
 
   /** Combate da Bruxa com a folha e os efeitos dela (a biblioteca da Bruxa não tem o corte arcano, o impacto nem o redemoinho). */
   async function combateBruxa() {
-    const imagemFx = async (url: string) => ({ width: 8 * 192, height: 192, nome: url.split("/").pop()!.replace(".png", "") } as unknown as Fonte);
+    const imagemFx = async (url: string) => ({ width: 8 * 288, height: 288, nome: url.split("/").pop()!.replace(".png", "") } as unknown as Fonte);
     return combate(
       (u) => carregarSprite(u, deps({ json: async () => jsonBruxa288(), imagem: async (url) => (url.includes("escudo") ? escudoImg() : ({ width: 54 * 288, height: 288, nome: "folha" } as unknown as Fonte)) }).d),
       "bruxa_astral",
@@ -809,7 +811,8 @@ describe("a folha da Bruxa Astral (v5)", () => {
   }
 
   it("no combate: o efeito próprio da habilidade sai no auge do gesto (quadro 50), não no primeiro quadro", async () => {
-    expect(FX_BRUXA).toMatch(/bruxa_astral_efeitos\.json$/);
+    expect(FX_BRUXA).toMatch(/efeitos\/288\/bruxa_astral_efeitos_288\.json$/);
+    expect(SPRITES["bruxa_astral"]!.escalaEfeitos).toBeUndefined(); // sem o 0,9: 1 px do efeito = 1 px da folha
     const c = await combateBruxa();
     c.mao("singularidade", "veu-estelar");
     c.g.dispatch({ type: "playCard", handIndex: 0, targetIndex: 0 });
@@ -834,24 +837,23 @@ describe("a folha da Bruxa Astral (v5)", () => {
     expect(c.anim()!.quadro).toBeGreaterThanOrEqual(16);
     expect(c.anim()!.quadro).toBeLessThan(18);
   });
-  it("o JSON dos efeitos da Bruxa tem os 10 efeitos de 192x192 e as folhas existem", () => {
-    expect(efeitosBruxa()).toEqual({
-      frame: { largura: 192, altura: 192 },
-      efeitos: {
-        projetil_estelar: { arquivo: "bruxa_astral_projetil_estelar.png", quadros: faixa(0, 5), fps: 14, loop: false },
-        cometa: { arquivo: "bruxa_astral_cometa.png", quadros: faixa(0, 7), fps: 14, loop: false },
-        singularidade: { arquivo: "bruxa_astral_singularidade.png", quadros: faixa(0, 7), fps: 10, loop: true },
-        constelacao: { arquivo: "bruxa_astral_constelacao.png", quadros: faixa(0, 7), fps: 10, loop: false },
-        colapso_astral: { arquivo: "bruxa_astral_colapso_astral.png", quadros: faixa(0, 7), fps: 12, loop: false },
-        cristal_astral: { arquivo: "bruxa_astral_cristal_astral.png", quadros: faixa(0, 7), fps: 12, loop: false },
-        escudo_luar: { arquivo: "bruxa_astral_escudo_luar.png", quadros: faixa(0, 5), fps: 12, loop: false },
-        troca_fase: { arquivo: "bruxa_astral_troca_fase.png", quadros: faixa(0, 7), fps: 12, loop: false },
-        aura_atras: { arquivo: "bruxa_astral_aura_atras.png", quadros: faixa(0, 7), fps: 10, loop: true },
-        aura_frente: { arquivo: "bruxa_astral_aura_frente.png", quadros: faixa(0, 7), fps: 10, loop: true },
-      },
-    });
-    const largura = { projetil_estelar: 6, cometa: 8, singularidade: 8, constelacao: 8, colapso_astral: 8, cristal_astral: 8, escudo_luar: 6, troca_fase: 8, aura_atras: 8, aura_frente: 8 };
-    for (const [nome, n] of Object.entries(largura)) expect(tamanho(`efeitos/bruxa_astral_${nome}.png`), nome).toEqual({ w: n * 192, h: 192 });
+  it("o JSON dos efeitos da Bruxa (288) tem os 12 efeitos, cada um com o seu quadro e o apoio certo, e as folhas existem", () => {
+    const fx = efeitosBruxa();
+    expect(fx.frame).toBeUndefined();
+    const esperado: Record<string, { n: number; q: number; apoio: string }> = {
+      projetil_estelar: { n: 6, q: 144, apoio: "centro" }, cometa: { n: 8, q: 144, apoio: "centro" }, impacto_estelar: { n: 6, q: 288, apoio: "centro" },
+      constelacao: { n: 8, q: 288, apoio: "centro" }, singularidade: { n: 8, q: 288, apoio: "centro" },
+      raio_lunar: { n: 8, q: 288, apoio: "pes" }, colapso_astral: { n: 8, q: 288, apoio: "pes" }, cristal_astral: { n: 8, q: 288, apoio: "pes" },
+      escudo_luar: { n: 6, q: 288, apoio: "pes" }, troca_fase: { n: 8, q: 288, apoio: "pes" }, aura_atras: { n: 8, q: 288, apoio: "pes" }, aura_frente: { n: 8, q: 288, apoio: "pes" },
+    };
+    expect(Object.keys(fx.efeitos).sort()).toEqual(Object.keys(esperado).sort());
+    for (const [nome, e] of Object.entries(esperado)) {
+      const d = fx.efeitos[nome];
+      expect(d.frame, nome).toEqual({ largura: e.q, altura: e.q });
+      expect(d.apoio, nome).toBe(e.apoio);
+      expect(d.quadros, nome).toHaveLength(e.n);
+      expect(tamanho(`efeitos/288/${d.arquivo}`), nome).toEqual({ w: e.n * e.q, h: e.q });
+    }
   });
 
   it("toda carta da Bruxa com `efeito` aponta para um efeito que existe no JSON dela", () => {
@@ -859,6 +861,65 @@ describe("a folha da Bruxa Astral (v5)", () => {
     const cartas = Object.values(C.cards).filter((c) => c.character === "bruxa_astral" && c.efeito !== undefined);
     expect(cartas.length).toBeGreaterThan(0);
     for (const c of cartas) expect(fx, `${c.id}: ${c.efeito}`).toContain(c.efeito);
+  });
+
+  const luaFalsa = async (): Promise<LuaDaMao> => ({
+    pontos: Array.from({ length: 54 }, () => ({ x: 200, y: 80, visivel: true })),
+    tiras: [{ width: 384, height: 64, nome: "lua_crescente" }, { width: 384, height: 64, nome: "lua_cheia" }, { width: 384, height: 64, nome: "lua_minguante" }] as never,
+  });
+  async function combateComLua(sprite: () => unknown = jsonBruxa288) {
+    const imagemFx = async (url: string) => ({ width: 8 * 288, height: 288, nome: url.split("/").pop()!.replace(".png", "") } as unknown as Fonte);
+    return combate(
+      (u) => carregarSprite(u, deps({ json: async () => sprite() as never, imagem: async (url) => (url.includes("escudo") ? escudoImg() : ({ width: 54 * 288, height: 288, nome: "folha" } as unknown as Fonte)) }).d),
+      "bruxa_astral", (u) => carregarEfeitos(u, { json: async () => efeitosBruxa(), imagem: imagemFx }), luaFalsa,
+    );
+  }
+  const luasDesenhadas = (c: Awaited<ReturnType<typeof combateComLua>>) => draws(c.calls).map((d) => (d.args[0] as { nome?: string }).nome).filter((n) => n?.startsWith("lua_"));
+
+  it("a lua da fase atual é desenhada na mão por cima da folha; trocar de fase troca a lua", async () => {
+    const c = await combateComLua();
+    c.frames(1); await new Promise((r) => setTimeout(r, 20)); // o pedido da lua sai no primeiro desenho
+    c.calls.length = 0; c.frames(3, 16);
+    expect(new Set(luasDesenhadas(c))).toEqual(new Set(["lua_crescente"])); // o combate começa na Crescente
+    c.mao("girar-astros", "projetil-estelar");
+    c.g.dispatch({ type: "playCard", handIndex: 0 });
+    c.frames(60, 16);
+    c.calls.length = 0; c.frames(3, 16);
+    expect(new Set(luasDesenhadas(c))).toEqual(new Set(["lua_cheia"])); // a fase seguinte do ciclo
+  });
+
+  it("com a folha de antes (a v3 falhou), a lua já vem desenhada nela e não é desenhada de novo", async () => {
+    const c = await combate(
+      (u) => (u.includes("_v3") ? Promise.reject(new Error("falta")) : carregarSprite(u, deps({ json: async () => jsonBruxa288(), imagem: async (url) => (url.includes("escudo") ? escudoImg() : ({ width: 54 * 288, height: 288, nome: "folha" } as unknown as Fonte)) }).d)),
+      "bruxa_astral", (u) => carregarEfeitos(u, { json: async () => efeitosBruxa(), imagem: async (url) => ({ width: 8 * 288, height: 288, nome: url.split("/").pop()!.replace(".png", "") } as unknown as Fonte) }), luaFalsa,
+    );
+    expect(c.anim()).not.toBeNull();
+    c.calls.length = 0; c.frames(3, 16);
+    expect(draws(c.calls).some((d) => (d.args[0] as { nome?: string }).nome === "folha")).toBe(true);
+    expect(draws(c.calls).some((d) => (d.args[0] as { nome?: string }).nome?.startsWith("lua_"))).toBe(false);
+  });
+
+  it("sem os arquivos da lua o combate segue normal (sem lua, sem erro)", async () => {
+    const c = await combateBruxa();
+    c.calls.length = 0; c.frames(3, 16);
+    expect(draws(c.calls).some((d) => (d.args[0] as { nome?: string }).nome === "folha")).toBe(true);
+  });
+
+  it("Raio Lunar toca raio_lunar nos pés do alvo; Projétil Estelar e Cometa soltam o impacto_estelar ao chegar", async () => {
+    const a = await combateBruxa();
+    a.mao("raio-lunar", "veu-estelar");
+    a.g.dispatch({ type: "playCard", handIndex: 0, targetIndex: 0 });
+    for (let i = 0; i < 90 && !a.efeitos().includes("raio_lunar"); i++) a.frames(1);
+    expect(a.efeitos()).toContain("raio_lunar");
+    expect(a.efeitos()).not.toContain("projetil_estelar");
+    for (const id of ["projetil-estelar", "cometa"]) {
+      const c = await combateBruxa();
+      c.mao(id, "veu-estelar");
+      c.g.dispatch({ type: "playCard", handIndex: 0, targetIndex: 0 });
+      let visto = false;
+      for (let i = 0; i < 300 && !visto; i++) { c.frames(1); visto = c.efeitos().includes("impacto_estelar"); }
+      expect(visto, id).toBe(true);
+    }
   });
 
   it("defesa: a lua crescente (escudo_luar, da biblioteca da Bruxa) aparece à frente da mão pelo tempo da defesa, e não o efeito_escudo dos pés", async () => {
@@ -872,9 +933,9 @@ describe("a folha da Bruxa Astral (v5)", () => {
     const e = c.bib()!.ativos.find((x) => x.nome === "escudo_luar")!;
     expect(e).toBeDefined();
     expect(e.duracaoMs).toBe(600); // o tempo da animação de defesa (6 quadros a 10 fps)
-    expect(e.x).toBeCloseTo(HERO_CX + Math.round(ESCUDO_PX_POR_EFEITO["escudo_luar"]!.x * 1.8) / 2, 5); // folha de 288: 1,8 px interno por pixel de referência
-    expect(e.y).toBeCloseTo(CHAO_Y + Math.round(ESCUDO_PX_POR_EFEITO["escudo_luar"]!.y * 1.8) / 2, 5);
-    expect(e.x).toBeGreaterThan(HERO_CX + 40); // bem à frente do corpo, como o escudo do Arcano
+    // Efeito 288 novo: o arco já vem posicionado em volta do corpo no quadro (âncora 144,273 nos pés), sem os ajustes do quadro antigo.
+    expect(e.x).toBeCloseTo(HERO_CX, 5);
+    expect(e.y).toBeCloseTo(CHAO_Y, 5);
     c.calls.length = 0;
     c.frames(5, 16);
     expect(draws(c.calls).some((d) => (d.args[0] as { nome?: string }).nome === "bruxa_astral_escudo_luar")).toBe(true);
