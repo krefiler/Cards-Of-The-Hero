@@ -21,6 +21,8 @@ export interface CaminhosDoSprite {
   luaNaMao?: { json: string; pasta: string };
   /** A folha não traz a fumaça da capa (Assassino): o JSON (ponto por quadro) e a pasta das tiras `sombra_capa_<p|m|g>.png`; desenhada atrás do corpo. */
   sombraNaCapa?: { json: string; pasta: string };
+  /** A folha não traz as runas da Carga Arcana (Espadachim Arcano): o JSON (a lâmina por quadro) e a pasta das tiras `runa_1` a `runa_6`. */
+  runasNaLamina?: { json: string; pasta: string };
   /** Arquivos de antes, usados se os novos não existirem ou falharem ao carregar. */
   anterior?: { folha?: string; efeitos?: string; escalaEfeitos?: number };
   /**
@@ -119,12 +121,15 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
     rostoCombate: `${PASTA_GUARDIAO}retratos/guardiao_silvestre_rosto_expressoes_pixel_48.png`,
   },
   espadachim_arcano: { corpoPx: [120, 93, 240], // corpo visível (esquerda, direita e altura a partir da âncora, em pixels da folha)
-    folha: `${PASTA_ESPADACHIM}espadachim_arcano_288_v11.json`,
+    folha: `${PASTA_ESPADACHIM}espadachim_arcano_288_v12.json`,
     escalaDesenho: 1,
-    pontosPorPixel: 2.37,
+    pontosPorPixel: 2.37, // medidas da v11: remedir na v12 quando a arte chegar
     efeitos: `${PASTA_ESPADACHIM}efeitos/288/espadachim_efeitos_288.json`,
     retratos: `${PASTA_ESPADACHIM}retratos/espadachim_arcano_retratos.json`,
     rostoCombate: `${PASTA_ESPADACHIM}retratos/espadachim_arcano_rosto_expressoes_pixel_48.png`,
+    runasNaLamina: { json: `${PASTA_ESPADACHIM}runas/espadachim_arcano_lamina.json`, pasta: `${PASTA_ESPADACHIM}runas/` },
+    // Enquanto a v12 não existe (ou falha ao carregar), vale a folha de antes, sem erro.
+    anterior: { folha: `${PASTA_ESPADACHIM}espadachim_arcano_288_v11.json` },
   },
 };
 

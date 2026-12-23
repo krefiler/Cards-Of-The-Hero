@@ -1,4 +1,5 @@
 // Sprite animado (Espadachim Arcano): carregamento com cache, animações, âncora, efeito do golpe e a integração no combate.
+import type { RunasDaLamina } from "../src/render/runas-lamina";
 import type { LuaDaMao } from "../src/render/lua-mao";
 import type { SombraDaCapa } from "../src/render/sombra-capa";
 import { duracaoTotal } from "../src/render/projeteis";
@@ -362,7 +363,7 @@ const depsFx = (): DepsDeCarregamento => ({
   imagem: async (url) => ({ width: 8 * 192, height: 192, nome: url.split("/").pop()!.replace(".png", "") } as unknown as Fonte),
 });
 
-async function combate(carregar?: (u: string) => Promise<SpriteAnimado>, character = "espadachim", carregarFx?: (u: string) => Promise<BibliotecaDeEfeitos>, carregarLua?: (json: string, pasta: string) => Promise<LuaDaMao | null>, carregarSombra?: (json: string, pasta: string) => Promise<SombraDaCapa | null>) {
+async function combate(carregar?: (u: string) => Promise<SpriteAnimado>, character = "espadachim", carregarFx?: (u: string) => Promise<BibliotecaDeEfeitos>, carregarLua?: (json: string, pasta: string) => Promise<LuaDaMao | null>, carregarSombra?: (json: string, pasta: string) => Promise<SombraDaCapa | null>, carregarRunas?: (json: string, pasta: string) => Promise<RunasDaLamina | null>) {
   const app = new App(C, { seed: 4, character, profile: fullProfile(C) }, () => 1);
   app.run = { ...app.run, relics: [], position: { floor: 1, index: 0 }, path: [{ floor: 1, index: 0 }], phase: "combat" }; // sem a Bússola Arcana (ela soma 1 de Carga e mudaria o dano)
   (app as unknown as { afterChange(p: string): void }).afterChange("map");
@@ -376,7 +377,7 @@ async function combate(carregar?: (u: string) => Promise<SpriteAnimado>, charact
   g.state.enemies.forEach((e) => { e.hp = e.maxHp = 999; });
   g.view.enemies.forEach((e) => { e.hp = 999; });
   const { ctx, calls } = fakeCtx();
-  const renderer = new Renderer(ctx, app, 1, carregar ?? ((u) => (u.includes("/inimigos/") ? Promise.reject(new Error("os sprites de inimigos têm testes próprios")) : carregarSprite(u, deps().d))), carregarFx ?? ((u) => carregarEfeitos(u, depsFx())), undefined, carregarLua ?? (async () => null), carregarSombra ?? (async () => null));
+  const renderer = new Renderer(ctx, app, 1, carregar ?? ((u) => (u.includes("/inimigos/") ? Promise.reject(new Error("os sprites de inimigos têm testes próprios")) : carregarSprite(u, deps().d))), carregarFx ?? ((u) => carregarEfeitos(u, depsFx())), undefined, carregarLua ?? (async () => null), carregarSombra ?? (async () => null), carregarRunas ?? (async () => null));
   const frames = (n: number, ms = 16) => { for (let i = 0; i < n; i++) { app.update(ms); renderer.frame(); } };
   const mao = (...ids: string[]) => {
     g.state.hand = ids.map((id, i) => ({ uid: 9000 + i, id }));
@@ -397,7 +398,7 @@ describe("o herói animado no combate", () => {
   it("cada personagem com sprite animado usa o sprite dele", async () => {
     // Os dados citam o nome no catálogo; o catálogo aponta para a v8.
     expect(C.characters["espadachim"]!.spriteAnimado).toBe("espadachim_arcano");
-    expect(caminhosDoSprite("espadachim_arcano")).toMatchObject({ folha: expect.stringMatching(/espadachim_arcano_288_v11\.json$/), efeitos: URL_FX, retratos: expect.stringMatching(/retratos\/espadachim_arcano_retratos\.json$/), rostoCombate: expect.stringMatching(/retratos\/espadachim_arcano_rosto_expressoes_pixel_48\.png$/) });
+    expect(caminhosDoSprite("espadachim_arcano")).toMatchObject({ folha: expect.stringMatching(/espadachim_arcano_288_v12\.json$/), efeitos: URL_FX, retratos: expect.stringMatching(/retratos\/espadachim_arcano_retratos\.json$/), rostoCombate: expect.stringMatching(/retratos\/espadachim_arcano_rosto_expressoes_pixel_48\.png$/) });
     expect(C.characters["mago"]!.spriteAnimado).toBe("maga");
     expect(C.characters["guerreiro"]!.spriteAnimado).toBe("guerreiro");
     expect(C.characters["elfa"]!.spriteAnimado).toBe("elfa");
@@ -1010,6 +1011,51 @@ describe("a fumaça da capa do Assassino no combate", () => {
     const b = await combate(novaFolha, "assassino", fx);
     b.frames(1); await esperar(); b.calls.length = 0; b.frames(3, 16);
     expect(nomes(b).includes("folha")).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------- Espadachim Arcano: runas da Carga
+
+describe("as runas da Carga Arcana no combate", () => {
+  const runasFalsas = async (): Promise<RunasDaLamina> => ({
+    pontos: Array.from({ length: 54 }, () => ({ base_x: 150, base_y: 150, ponta_x: 250, ponta_y: 100, visivel: true })),
+    tiras: Array.from({ length: 6 }, (_, i) => ({ width: 96, height: 24, nome: `runa_${i + 1}` })) as never,
+  });
+  const nomes = (c: { calls: Parameters<typeof draws>[0] }) => draws(c.calls).map((d) => (d.args[0] as { nome?: string }).nome);
+  const esperar = () => new Promise((r) => setTimeout(r, 20));
+  const runas = (n: (string | undefined)[]) => n.filter((x) => x?.startsWith("runa_")).length;
+
+  it("uma runa por ponto de Carga (até 6; 9 ainda são 6), meia volta atrás do corpo e meia na frente", async () => {
+    const c = await combate(undefined, "espadachim", undefined, undefined, undefined, runasFalsas);
+    c.frames(1); await esperar();
+    const view = (c.g as unknown as { view: { player: { statuses: Record<string, number> } } }).view;
+    for (const [carga, esperado] of [[0, 0], [1, 1], [3, 3], [6, 6], [9, 12]] as const) { // com 9 de Carga são 6 runas, cada uma com o brilho extra por cima (dois desenhos)
+      view.player.statuses["arcaneCharge"] = carga;
+      c.frames(30, 16); // passa a entrada da runa nova
+      c.calls.length = 0; c.frames(1, 16);
+      const n = nomes(c);
+      expect(runas(n), `Carga ${carga}`).toBe(esperado);
+      if (carga === 6) {
+        const corpo = n.indexOf("folha");
+        const antes = runas(n.slice(0, corpo)), depois = runas(n.slice(corpo));
+        expect(antes).toBeGreaterThan(0); expect(depois).toBeGreaterThan(0); // as duas metades da volta
+        expect(antes + depois).toBe(6);
+      }
+      if (carga === 9) {
+        expect(new Set(n.filter((x) => x?.startsWith("runa_"))).size).toBe(6);
+      }
+    }
+  });
+
+  it("sem os arquivos (ou com a folha de antes) o combate segue sem as runas, sem erro", async () => {
+    const a = await combate(undefined, "espadachim");
+    a.frames(1); await esperar(); a.calls.length = 0; a.frames(3, 16);
+    expect(nomes(a).includes("folha")).toBe(true);
+    expect(runas(nomes(a))).toBe(0);
+    const b = await combate((u) => (u.includes("_v12") ? Promise.reject(new Error("falta")) : carregarSprite(u, deps().d)), "espadachim", undefined, undefined, undefined, runasFalsas);
+    b.frames(1); await esperar(); b.calls.length = 0; b.frames(3, 16);
+    expect(nomes(b).includes("folha")).toBe(true);
+    expect(runas(nomes(b))).toBe(0);
   });
 });
 

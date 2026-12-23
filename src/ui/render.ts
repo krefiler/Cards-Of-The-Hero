@@ -37,6 +37,7 @@ import { ArteDaHud } from "../render/hud";
 import { FundoAnimado } from "../render/fundo";
 import { LUZ_AMBIENTE, ParticulasDeCenario, caminhoDoCenario, escolherCenario, tipoDeCenarioDaLuta, type TipoDeCenario } from "../render/cenario";
 import { SPRITES_ALIADOS, SPRITES_INIMIGOS, alternativaDe, caminhosDoSprite, carregarComAlternativa, type SpriteDeInimigo } from "../render/catalogo";
+import { atualizarLamina, calcularRunas, carregarRunasDaLamina, desenharRunas, estadoNovoDaLamina, pontoDaLamina, quantidadeDeRunas, sobrecarregada, RUNAS_FORA_DO_COMBATE, type EstadoDaLamina, type MudancaDasRunas, type RunaDesenhada, type RunasDaLamina } from "../render/runas-lamina";
 import { carregarSombraDaCapa, desenharSombraDaCapa, nivelDaSombra, type SombraDaCapa } from "../render/sombra-capa";
 import { FASE_FORA_DO_COMBATE, carregarLuaDaMao, desenharLuaNaMao, type LuaDaMao } from "../render/lua-mao";
 import { TEXTO_DE_PRIVACIDADE } from "./conta";
@@ -642,6 +643,13 @@ export class Renderer {
   private sombrasPedidas = new Set<string>();
   /** O nível da fumaça em combate, o anterior e quando trocou, a Sombra do último quadro e o estouro de quando se gasta Sombra. */
   private nivelDaCapa: { nivel: number | null; de: number | null; desde: number; sombra: number; estouro: { nivel: number; desdeMs: number } | null } = { nivel: null, de: null, desde: -1e9, sombra: 0, estouro: null };
+  /** As runas da Carga Arcana (Espadachim) por endereço do JSON; null = não existe ainda (sem runas, sem erro). */
+  private runasDaLamina = new Map<string, RunasDaLamina | null>();
+  private runasPedidas = new Set<string>();
+  /** A espada suavizada em combate e fora dele, e a Carga do último quadro com a runa nova que entra e o disparo (Carga zerada). */
+  private laminaEmCombate: EstadoDaLamina = estadoNovoDaLamina();
+  private laminaDeTela: EstadoDaLamina = estadoNovoDaLamina();
+  private cargaDasRunas: { n: number | null } & MudancaDasRunas = { n: null };
   /** A fase da lua que está na mão em combate, a anterior e quando trocou (relógio do jogo), para a troca de ~0,3 s. */
   private faseDaLua: { fase: number | null; de: number | null; desde: number } = { fase: null, de: null, desde: -1e9 };
   /** Retratos dos personagens que têm (card de seleção, rostos, ícones), por id; chegam depois de carregar. */
@@ -697,6 +705,7 @@ export class Renderer {
     private carregarRet: (url: string, rostoCombate?: string) => Promise<Retratos> = (url, rosto) => carregarRetratos(url, undefined, rosto),
     private carregarLua: (json: string, pasta: string) => Promise<LuaDaMao | null> = (json, pasta) => carregarLuaDaMao(json, pasta),
     private carregarSombra: (json: string, pasta: string) => Promise<SombraDaCapa | null> = (json, pasta) => carregarSombraDaCapa(json, pasta),
+    private carregarRunas: (json: string, pasta: string) => Promise<RunasDaLamina | null> = (json, pasta) => carregarRunasDaLamina(json, pasta),
   ) {
     // A arte da interface (opcional): sem o manifesto ou sem a peça, tudo é desenhado como sempre.
     if (typeof fetch === "function" && typeof Image !== "undefined") void this.hud.carregar((u) => fetch(u));
@@ -1096,6 +1105,44 @@ export class Renderer {
     desenharSombraDaCapa(this.ctx, sombra, x, y, { escala, pixelsPorUnidade: UNIT, pixelFisico: this.scale, ancora: s.def.ancora, quadro: s.quadro, reduzir: this.app.opcoes.reduzirMovimento, ...o });
   }
 
+  /** As runas da lâmina do herói `id` (pede os arquivos na primeira vez); null se ele não usa, ou se ainda não chegaram, ou não existem. */
+  private runasDoHeroi(id: string): RunasDaLamina | null {
+    const c = caminhosDoSprite(this.app.content.characters[id]?.spriteAnimado)?.runasNaLamina;
+    if (!c) return null;
+    const feita = this.runasDaLamina.get(c.json);
+    if (feita !== undefined) return feita;
+    if (!this.runasPedidas.has(c.json)) {
+      this.runasPedidas.add(c.json);
+      this.carregarRunas(c.json, c.pasta).then((l) => { this.runasDaLamina.set(c.json, l); }).catch(() => { this.runasDaLamina.set(c.json, null); });
+    }
+    return null;
+  }
+
+  /** Calcula as runas desta vez (só se a folha é a nova, sem runas, e os arquivos existem): nada se não. Desenhe com `desenharRunasDoHeroi`. */
+  private runasDaVez(id: string, s: SpriteAnimado, est: EstadoDaLamina, x: number, y: number, escala: number, o: { n: number; sobrecarga: boolean; tempoMs: number } & MudancaDasRunas): { r: RunasDaLamina; lista: RunaDesenhada[] } | null {
+    const r = this.runasDoHeroi(id);
+    if (!r || !this.folhasNovas.has(s)) return null;
+    const reduzir = this.app.opcoes.reduzirMovimento;
+    atualizarLamina(est, pontoDaLamina(r, s.quadro), o.tempoMs, reduzir);
+    return { r, lista: calcularRunas(est, x, y, { escala, pixelsPorUnidade: UNIT, pixelFisico: this.scale, ancora: s.def.ancora, reduzir, ...o }) };
+  }
+
+  private desenharRunasDoHeroi(v: { r: RunasDaLamina; lista: RunaDesenhada[] } | null, frente: boolean): void {
+    if (v) desenharRunas(this.ctx, v.r, v.lista, frente);
+  }
+
+  /** Acompanha a Carga Arcana: a runa nova que entra na órbita e, se a Carga zerou, o disparo até os inimigos. */
+  private mudancaDaCarga(carga: number): MudancaDasRunas & { n: number } {
+    const n = quantidadeDeRunas(carga), antes = this.cargaDasRunas, agora = this.game.time;
+    if (antes.n !== null && n > antes.n) this.cargaDasRunas = { n, entrada: { de: antes.n, desdeMs: agora }, disparo: antes.disparo ?? null };
+    else if (antes.n !== null && n === 0 && antes.n > 0) {
+      const vivos = this.game.view.enemies.flatMap((e, i) => (e.dead ? [] : [i]));
+      const alvos = (vivos.length > 0 ? vivos : this.game.view.enemies.map((_, i) => i)).map((i) => { const r = this.game.areaDoInimigo(i); return { x: r.x + r.w / 2, y: r.y + r.h / 2 }; });
+      this.cargaDasRunas = { n, entrada: null, disparo: { n: antes.n, desdeMs: agora, alvos } };
+    } else this.cargaDasRunas = { ...antes, n };
+    return { ...this.cargaDasRunas, n };
+  }
+
   private usarSprite(g: Game, s: SpriteAnimado): void {
     s.tocar("parado");
     this.heroAnim = s;
@@ -1155,6 +1202,8 @@ export class Renderer {
     this.heroAnim = null;
     this.faseDaLua = { fase: null, de: null, desde: -1e9 };
     this.nivelDaCapa = { nivel: null, de: null, desde: -1e9, sombra: 0, estouro: null };
+    this.laminaEmCombate = estadoNovoDaLamina();
+    this.cargaDasRunas = { n: null };
     this.cardPos.clear();
     this.launched.clear();
     this.flying = [];
@@ -2853,7 +2902,12 @@ export class Renderer {
     if (sombra < antes.sombra) this.nivelDaCapa.estouro = { nivel: nivelDaSombra(antes.sombra), desdeMs: this.game.time };
     this.nivelDaCapa.sombra = sombra;
     this.sombraNaCapa(this.app.run.character, s, chao.x, chao.y, escHeroi, { nivel, de: this.nivelDaCapa.de, desdeMs: this.nivelDaCapa.desde, estouro: this.nivelDaCapa.estouro, tempoMs: this.game.time });
+    // As runas da Carga Arcana do Espadachim: a metade que passa atrás do corpo vem antes do sprite, a da frente depois.
+    const carga = this.game.view.player.statuses["arcaneCharge"] ?? 0;
+    const runas = this.runasDaVez(this.app.run.character, s, this.laminaEmCombate, chao.x, chao.y, escHeroi, { ...this.mudancaDaCarga(carga), sobrecarga: sobrecarregada(carga), tempoMs: this.game.time });
+    this.desenharRunasDoHeroi(runas, false);
     s.desenhar(ctx, chao.x, chao.y, escHeroi, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, flash: now < this.flashAte });
+    this.desenharRunasDoHeroi(runas, true);
     // A lua da Bruxa, na mão (a folha nova vem sem ela): a fase de agora; ao trocar, a antiga some e a nova aparece (~0,3 s).
     const fase = this.game.view.fase ?? FASE_FORA_DO_COMBATE;
     if (this.faseDaLua.fase !== fase) this.faseDaLua = { fase, de: this.faseDaLua.fase, desde: this.game.time };
@@ -4891,7 +4945,10 @@ export class Renderer {
       const k = Math.max(1, Math.min(Math.floor((altMax * UNIT * this.scale) / vis), Math.round((ALTURA_HEROI_TELA * UNIT * this.scale) / vis)));
       const escala = real ? this.escalaDoHeroi() * (real === true ? 1 : real) : k / this.scale;
       this.sombraNaCapa(id, s, cx, pes, escala, { nivel: 0, tempoMs: this.app.time }); // fora do combate: fumaça pequena
+      const runas = this.runasDaVez(id, s, this.laminaDeTela, cx, pes, escala, { n: RUNAS_FORA_DO_COMBATE, sobrecarga: false, tempoMs: this.app.time }); // fora do combate: 3 runas
+      this.desenharRunasDoHeroi(runas, false);
       s.desenhar(ctx, cx, pes, escala, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale });
+      this.desenharRunasDoHeroi(runas, true);
       this.luaNaMao(id, s, cx, pes, escala, { fase: FASE_FORA_DO_COMBATE, tempoMs: this.app.time }); // fora do combate: lua cheia
     } else {
       const ret = this.retratos.get(id);

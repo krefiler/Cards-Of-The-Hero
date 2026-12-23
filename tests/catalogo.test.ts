@@ -25,6 +25,15 @@ describe("catálogo de sprites", () => {
     expect(citam.some((f) => f.pathname.endsWith("src/render/catalogo.ts"))).toBe(true);
   });
 
+  it("o catálogo aponta a v12, as runas e a v11 como folha de antes", () => {
+    const P = "/assets/sprites/herois/espadachim_arcano/";
+    const e = SPRITES["espadachim_arcano"]!;
+    expect(e.folha).toBe(`${P}espadachim_arcano_288_v12.json`);
+    expect(e.runasNaLamina).toEqual({ json: `${P}runas/espadachim_arcano_lamina.json`, pasta: `${P}runas/` });
+    expect(e.anterior).toEqual({ folha: `${P}espadachim_arcano_288_v11.json` });
+    expect(e.efeitos).toBe(`${P}efeitos/288/espadachim_efeitos_288.json`);
+  });
+
   it("todo personagem com sprite animado cita um nome que existe no catálogo", () => {
     for (const ch of Object.values(C.characters)) {
       if (ch.spriteAnimado === undefined) continue;
@@ -53,8 +62,10 @@ describe("catálogo de sprites", () => {
   });
 
   it("o espadachim usa a v9, e todos os arquivos que ela e os efeitos citam existem", () => {
-    const { folha, efeitos } = SPRITES["espadachim_arcano"]!;
-    expect(folha).toMatch(/espadachim_arcano_288_v11\.json$/);
+    const { folha: nova, efeitos, anterior } = SPRITES["espadachim_arcano"]!;
+    expect(nova).toMatch(/espadachim_arcano_288_v12\.json$/);
+    expect(anterior!.folha).toMatch(/espadachim_arcano_288_v11\.json$/);
+    const folha = existsSync(noDisco(nova)) ? nova : anterior!.folha!; // a v12 ainda pode não ter chegado: vale a v11, sem erro
     expect(existsSync(noDisco(folha))).toBe(true);
     expect(existsSync(noDisco(folha.replace(/\.json$/, ".png")))).toBe(true); // a folha, com o mesmo nome
     // A v9 não cita mais o efeito antigo nem o escudo: o JSON só tem frame, âncora e animações.
