@@ -99,10 +99,10 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
     retratos: `${PASTA_NECROMANTE}retratos/necromante_retratos.json`,
     rostoCombate: `${PASTA_NECROMANTE}retratos/necromante_rosto_expressoes_pixel_48.png`,
   },
-  assassino: { corpoPx: [84, 124, 202], // corpo visível (esquerda, direita e altura a partir da âncora, em pixels da folha); remedir na v5 quando a arte chegar
+  assassino: { corpoPx: [124, 95, 229], // corpo visível no parado da v5 (esquerda, direita e altura a partir da âncora, em pixels da folha)
     folha: `${PASTA_ASSASSINO}assassino_288_v5.json`,
     escalaDesenho: 1,
-    pontosPorPixel: 2.34, // corpo de 199 px (guarda agachada) contra os 85 x 2 da folha antiga
+    pontosPorPixel: 2.69, // corpo de 229 px (capuz incluído) na mesma altura de tela de antes (85 pontos × 2)
     efeitos: `${PASTA_ASSASSINO}efeitos/288/assassino_efeitos_288.json`,
     retratos: `${PASTA_ASSASSINO}retratos/assassino_retratos.json`,
     rostoCombate: `${PASTA_ASSASSINO}retratos/assassino_rosto_expressoes_pixel_48.png`,

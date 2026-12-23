@@ -404,8 +404,8 @@ export const ORIGEM_DO_EFEITO_PX: Readonly<Record<string, { x: number; y: number
   maga: { x: 73, y: -80, quadro: 4 },
   // Arcano (288, pontos a 2,37 px por pixel de referência): a ponta da espada na estocada (quadro 3 de "atacar" e 4 de "habilidade": x 279, y 112).
   espadachim_arcano: { x: 57, y: -68 },
-  // Assassino (288, pontos a 2,34): a mão que arremessa a adaga no quadro 2 de "atacar" (sheet 14: ponta da lâmina em 279,101; mão em ~252,106).
-  assassino: { x: 46, y: -71 },
+  // Assassino (288 v5, pontos a 2,69): a mão que arremessa a adaga no quadro 2 de "atacar" (folha 14: luva em ~262,105 → 118 px à frente e 168 acima dos pés).
+  assassino: { x: 44, y: -62 },
   // Elfa: a ponta da flecha no arco todo puxado (quadro 4 do atacar): ≈ 81 px à frente e 177 acima dos pés, na folha de 288.
   elfa: { x: 41, y: -89, quadro: 4 },
   // Guardião: a ponta do cajado no quadro 4 do atacar (≈ 91 px à frente e 173 acima dos pés, na folha de 288).
@@ -532,7 +532,7 @@ interface Fantasma { ally: ViewAlly; index: number; total: number; t0: number; a
 
 /** Altura (em pixels da arte) do desenho de cada herói parado, sem o espaço vazio do quadro: base para a mesma altura na tela. */
 const ALTURA_VISIVEL_HEROI: Record<string, number> = {
-  alquimista_errante: 207, guardiao_silvestre: 253, assassino: 199, bruxa_astral: 258, elfa: 255, espadachim_arcano: 236,
+  alquimista_errante: 207, guardiao_silvestre: 253, assassino: 229, bruxa_astral: 258, elfa: 255, espadachim_arcano: 236,
    guerreiro: 236, maga: 257, necromante: 142,
 };
 /** Quanto o inimigo sublimado leva para evaporar (ms): o tempo do efeito "sublimar" do Alquimista (8 quadros a 12 fps). */
