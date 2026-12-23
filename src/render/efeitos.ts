@@ -37,6 +37,12 @@ export const EFEITOS_NOS_PES_288: ReadonlySet<string> = new Set([
   "redemoinho", "esquiva", "fumaca", "troca_fase", "cristal_astral", "escudo_luar", "colapso_astral", "emboscada", "escudo_alquimico", "aura_alquimica", "salto", "mira", "cura", "brotar", "escudo_folha",
   "congelado_p", "congelado_m", "congelado_g", // os cristais de gelo na base do inimigo, por tamanho do corpo
 ]);
+/**
+ * Efeitos da lista acima em que o `apoio` do JSON, se ele o traz, manda mais que a lista: a emboscada do Assassino nova (centro) cai no meio
+ * do alvo, e a de antes (sem `apoio`) segue nos pés.
+ */
+export const EFEITOS_COM_APOIO_DO_JSON: ReadonlySet<string> = new Set(["emboscada"]);
+export const apoioDoJsonManda = (nome: string, apoio: "pes" | "centro" | undefined): boolean => apoio !== undefined && EFEITOS_COM_APOIO_DO_JSON.has(nome);
 const ORIGEM_288_POR_EFEITO: Record<string, { x: number; y: number }> = {
   ...Object.fromEntries([...EFEITOS_NOS_PES_288].map((n) => [n, PES_288])),
   // A estocada começa na borda esquerda do traço (x ≈ 25) e vai para a direita: nasce na ponta da espada.
@@ -272,7 +278,7 @@ export class BibliotecaDeEfeitos {
     const efeito: EfeitoAtivo = {
       nome, x, y, tempo: 0, espelhar: opcoes.espelhar ?? false,
       duracaoMs: opcoes.voo && opcoes.ate ? duracaoTotal(opcoes.voo.perfil, { x, y }, opcoes.ate, opcoes.voo.reduzir ?? false) : opcoes.duracaoMs,
-      origem: opcoes.origem ?? (this.escalaPropria ? ORIGEM_288_POR_EFEITO[nome] ?? (def.apoio === "pes" ? PES_288 : undefined) : ORIGEM_POR_EFEITO[nome]) ?? { x: f.largura / 2, y: f.altura / 2 },
+      origem: opcoes.origem ?? (this.escalaPropria ? (apoioDoJsonManda(nome, def.apoio) ? (def.apoio === "pes" ? PES_288 : undefined) : ORIGEM_288_POR_EFEITO[nome] ?? (def.apoio === "pes" ? PES_288 : undefined)) : ORIGEM_POR_EFEITO[nome]) ?? { x: f.largura / 2, y: f.altura / 2 },
       ...(opcoes.ate ? { ate: opcoes.ate } : {}),
       ...(opcoes.voo && opcoes.ate ? { voo: { perfil: opcoes.voo.perfil, reduzir: opcoes.voo.reduzir ?? false } } : {}),
       ...(opcoes.aoTerminar ? { aoTerminar: opcoes.aoTerminar } : {}),

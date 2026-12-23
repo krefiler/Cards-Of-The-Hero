@@ -26,7 +26,7 @@ import { emblemaDe, escalaDoFogo, estadoDoEmblema, marcosDoSantuario, totalDoSan
 import { SpriteStore } from "./sprites";
 import { tipoDeJogada } from "../render/animacao";
 import { corDaFita, corDoTipo, desenharAnelDeExaurir, tingirFaixaDoNome, trocarPaletaDoOrbe } from "../render/tipos-de-carta";
-import { EFEITOS_NOS_PES_288, nomeDoGelo, TAMANHO_VISIVEL_POR_EFEITO, carregarEfeitos, type BibliotecaDeEfeitos, type EfeitoAtivo } from "../render/efeitos";
+import { EFEITOS_NOS_PES_288, apoioDoJsonManda, nomeDoGelo, TAMANHO_VISIVEL_POR_EFEITO, carregarEfeitos, type BibliotecaDeEfeitos, type EfeitoAtivo } from "../render/efeitos";
 import { camadasDoGolpe, somDoTique } from "../audio/sons";
 import { volumesDe } from "./opcoes";
 import { PROJETIL_DE_ACAO, TIPO_DO_PROJETIL_DO_HEROI, VOO_PADRAO_MS, desenharProjetil, desenharProjetilFisico } from "../render/rastro";
@@ -37,6 +37,7 @@ import { ArteDaHud } from "../render/hud";
 import { FundoAnimado } from "../render/fundo";
 import { LUZ_AMBIENTE, ParticulasDeCenario, caminhoDoCenario, escolherCenario, tipoDeCenarioDaLuta, type TipoDeCenario } from "../render/cenario";
 import { SPRITES_ALIADOS, SPRITES_INIMIGOS, alternativaDe, caminhosDoSprite, carregarComAlternativa, type SpriteDeInimigo } from "../render/catalogo";
+import { carregarSombraDaCapa, desenharSombraDaCapa, nivelDaSombra, type SombraDaCapa } from "../render/sombra-capa";
 import { FASE_FORA_DO_COMBATE, carregarLuaDaMao, desenharLuaNaMao, type LuaDaMao } from "../render/lua-mao";
 import { TEXTO_DE_PRIVACIDADE } from "./conta";
 import { carregarRetratos, expressaoAgora, type Retratos } from "../render/retratos";
@@ -636,6 +637,11 @@ export class Renderer {
   /** A lua da mão (JSON + tiras) por endereço do JSON; null = não existe ainda (sem lua, sem erro). */
   private luasDaMao = new Map<string, LuaDaMao | null>();
   private luasPedidas = new Set<string>();
+  /** A fumaça da capa (Assassino) por endereço do JSON; null = não existe ainda (sem fumaça, sem erro). */
+  private sombrasDaCapa = new Map<string, SombraDaCapa | null>();
+  private sombrasPedidas = new Set<string>();
+  /** O nível da fumaça em combate, o anterior e quando trocou, a Sombra do último quadro e o estouro de quando se gasta Sombra. */
+  private nivelDaCapa: { nivel: number | null; de: number | null; desde: number; sombra: number; estouro: { nivel: number; desdeMs: number } | null } = { nivel: null, de: null, desde: -1e9, sombra: 0, estouro: null };
   /** A fase da lua que está na mão em combate, a anterior e quando trocou (relógio do jogo), para a troca de ~0,3 s. */
   private faseDaLua: { fase: number | null; de: number | null; desde: number } = { fase: null, de: null, desde: -1e9 };
   /** Retratos dos personagens que têm (card de seleção, rostos, ícones), por id; chegam depois de carregar. */
@@ -690,6 +696,7 @@ export class Renderer {
     private carregarFx: (url: string) => Promise<BibliotecaDeEfeitos> = carregarEfeitos,
     private carregarRet: (url: string, rostoCombate?: string) => Promise<Retratos> = (url, rosto) => carregarRetratos(url, undefined, rosto),
     private carregarLua: (json: string, pasta: string) => Promise<LuaDaMao | null> = (json, pasta) => carregarLuaDaMao(json, pasta),
+    private carregarSombra: (json: string, pasta: string) => Promise<SombraDaCapa | null> = (json, pasta) => carregarSombraDaCapa(json, pasta),
   ) {
     // A arte da interface (opcional): sem o manifesto ou sem a peça, tudo é desenhado como sempre.
     if (typeof fetch === "function" && typeof Image !== "undefined") void this.hud.carregar((u) => fetch(u));
@@ -1069,6 +1076,26 @@ export class Renderer {
     });
   }
 
+  /** A fumaça da capa do herói `id` (pede os arquivos na primeira vez); null se ele não usa, ou se ainda não chegaram, ou não existem. */
+  private sombraDoHeroi(id: string): SombraDaCapa | null {
+    const c = caminhosDoSprite(this.app.content.characters[id]?.spriteAnimado)?.sombraNaCapa;
+    if (!c) return null;
+    const feita = this.sombrasDaCapa.get(c.json);
+    if (feita !== undefined) return feita;
+    if (!this.sombrasPedidas.has(c.json)) {
+      this.sombrasPedidas.add(c.json);
+      this.carregarSombra(c.json, c.pasta).then((l) => { this.sombrasDaCapa.set(c.json, l); }).catch(() => { this.sombrasDaCapa.set(c.json, null); });
+    }
+    return null;
+  }
+
+  /** Desenha a fumaça atrás do corpo do herói `id`, se a folha dele é a nova (sem fumaça) e os arquivos existem. Vai ANTES de `s.desenhar`. */
+  private sombraNaCapa(id: string, s: SpriteAnimado, x: number, y: number, escala: number, o: { nivel: number; de?: number | null; desdeMs?: number; estouro?: { nivel: number; desdeMs: number } | null; tempoMs: number }): void {
+    const sombra = this.sombraDoHeroi(id);
+    if (!sombra || !this.folhasNovas.has(s)) return;
+    desenharSombraDaCapa(this.ctx, sombra, x, y, { escala, pixelsPorUnidade: UNIT, pixelFisico: this.scale, ancora: s.def.ancora, quadro: s.quadro, reduzir: this.app.opcoes.reduzirMovimento, ...o });
+  }
+
   private usarSprite(g: Game, s: SpriteAnimado): void {
     s.tocar("parado");
     this.heroAnim = s;
@@ -1127,6 +1154,7 @@ export class Renderer {
     this.tremorAte = 0;
     this.heroAnim = null;
     this.faseDaLua = { fase: null, de: null, desde: -1e9 };
+    this.nivelDaCapa = { nivel: null, de: null, desde: -1e9, sombra: 0, estouro: null };
     this.cardPos.clear();
     this.launched.clear();
     this.flying = [];
@@ -1831,7 +1859,8 @@ export class Renderer {
     }
     if (nome === "legiao_do_veu") { this.tocarNoHeroi(nome, chao.x + px(LEGIAO_PX.x), chao.y + px(LEGIAO_PX.y)); return; }
     if (this.bib!.escalaPropria) { // 288: em volta do corpo, nos pés; os demais, no meio do corpo
-      const nosPes = EFEITOS_NOS_PES_288.has(nome) || this.bib!.apoioDe(nome) === "pes";
+      const apoio = this.bib!.def(nome).apoio;
+      const nosPes = apoioDoJsonManda(nome, apoio) ? apoio === "pes" : EFEITOS_NOS_PES_288.has(nome) || apoio === "pes";
       this.tocarNoHeroi(nome, nosPes ? chao.x : corpo.x, nosPes ? chao.y : corpo.y, this.bib!.def(nome).loop ? { duracaoMs: duracaoMs ?? DURACAO_LOOP_MS } : {});
       return;
     }
@@ -2817,6 +2846,13 @@ export class Renderer {
     const esc = this.escalaDosEfeitos();
     this.bib?.desenhar(ctx, esc, UNIT, "tras", { livre: true, pixelFisico: this.scale });
     const escHeroi = this.escalaDoHeroi();
+    // A fumaça da capa do Assassino, atrás do corpo: o nível vem da Sombra; ao gastar Sombra num golpe ela estoura e volta ao nível novo.
+    const sombra = this.game.view.player.statuses["umbra"] ?? 0;
+    const nivel = nivelDaSombra(sombra), antes = this.nivelDaCapa;
+    if (antes.nivel !== nivel) this.nivelDaCapa = { ...antes, nivel, de: antes.nivel, desde: this.game.time };
+    if (sombra < antes.sombra) this.nivelDaCapa.estouro = { nivel: nivelDaSombra(antes.sombra), desdeMs: this.game.time };
+    this.nivelDaCapa.sombra = sombra;
+    this.sombraNaCapa(this.app.run.character, s, chao.x, chao.y, escHeroi, { nivel, de: this.nivelDaCapa.de, desdeMs: this.nivelDaCapa.desde, estouro: this.nivelDaCapa.estouro, tempoMs: this.game.time });
     s.desenhar(ctx, chao.x, chao.y, escHeroi, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale, flash: now < this.flashAte });
     // A lua da Bruxa, na mão (a folha nova vem sem ela): a fase de agora; ao trocar, a antiga some e a nova aparece (~0,3 s).
     const fase = this.game.view.fase ?? FASE_FORA_DO_COMBATE;
@@ -4854,6 +4890,7 @@ export class Renderer {
       const vis = ALTURA_VISIVEL_HEROI[this.app.content.characters[id]?.spriteAnimado ?? ""] ?? s.def.ancora.y - 8;
       const k = Math.max(1, Math.min(Math.floor((altMax * UNIT * this.scale) / vis), Math.round((ALTURA_HEROI_TELA * UNIT * this.scale) / vis)));
       const escala = real ? this.escalaDoHeroi() * (real === true ? 1 : real) : k / this.scale;
+      this.sombraNaCapa(id, s, cx, pes, escala, { nivel: 0, tempoMs: this.app.time }); // fora do combate: fumaça pequena
       s.desenhar(ctx, cx, pes, escala, { pixelsPorUnidade: UNIT, escalaLivre: true, pixelFisico: this.scale });
       this.luaNaMao(id, s, cx, pes, escala, { fase: FASE_FORA_DO_COMBATE, tempoMs: this.app.time }); // fora do combate: lua cheia
     } else {

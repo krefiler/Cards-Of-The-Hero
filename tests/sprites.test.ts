@@ -1,5 +1,6 @@
 // Sprite animado (Espadachim Arcano): carregamento com cache, animações, âncora, efeito do golpe e a integração no combate.
 import type { LuaDaMao } from "../src/render/lua-mao";
+import type { SombraDaCapa } from "../src/render/sombra-capa";
 import { duracaoTotal } from "../src/render/projeteis";
 import { readFileSync, existsSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -361,7 +362,7 @@ const depsFx = (): DepsDeCarregamento => ({
   imagem: async (url) => ({ width: 8 * 192, height: 192, nome: url.split("/").pop()!.replace(".png", "") } as unknown as Fonte),
 });
 
-async function combate(carregar?: (u: string) => Promise<SpriteAnimado>, character = "espadachim", carregarFx?: (u: string) => Promise<BibliotecaDeEfeitos>, carregarLua?: (json: string, pasta: string) => Promise<LuaDaMao | null>) {
+async function combate(carregar?: (u: string) => Promise<SpriteAnimado>, character = "espadachim", carregarFx?: (u: string) => Promise<BibliotecaDeEfeitos>, carregarLua?: (json: string, pasta: string) => Promise<LuaDaMao | null>, carregarSombra?: (json: string, pasta: string) => Promise<SombraDaCapa | null>) {
   const app = new App(C, { seed: 4, character, profile: fullProfile(C) }, () => 1);
   app.run = { ...app.run, relics: [], position: { floor: 1, index: 0 }, path: [{ floor: 1, index: 0 }], phase: "combat" }; // sem a Bússola Arcana (ela soma 1 de Carga e mudaria o dano)
   (app as unknown as { afterChange(p: string): void }).afterChange("map");
@@ -375,7 +376,7 @@ async function combate(carregar?: (u: string) => Promise<SpriteAnimado>, charact
   g.state.enemies.forEach((e) => { e.hp = e.maxHp = 999; });
   g.view.enemies.forEach((e) => { e.hp = 999; });
   const { ctx, calls } = fakeCtx();
-  const renderer = new Renderer(ctx, app, 1, carregar ?? ((u) => (u.includes("/inimigos/") ? Promise.reject(new Error("os sprites de inimigos têm testes próprios")) : carregarSprite(u, deps().d))), carregarFx ?? ((u) => carregarEfeitos(u, depsFx())), undefined, carregarLua ?? (async () => null));
+  const renderer = new Renderer(ctx, app, 1, carregar ?? ((u) => (u.includes("/inimigos/") ? Promise.reject(new Error("os sprites de inimigos têm testes próprios")) : carregarSprite(u, deps().d))), carregarFx ?? ((u) => carregarEfeitos(u, depsFx())), undefined, carregarLua ?? (async () => null), carregarSombra ?? (async () => null));
   const frames = (n: number, ms = 16) => { for (let i = 0; i < n; i++) { app.update(ms); renderer.frame(); } };
   const mao = (...ids: string[]) => {
     g.state.hand = ids.map((id, i) => ({ uid: 9000 + i, id }));
@@ -969,6 +970,46 @@ describe("a folha da Bruxa Astral (v5)", () => {
     c.frames(1);
     expect((c.renderer as unknown as { escudos: number[] }).escudos).toHaveLength(1);
     expect(c.efeitos()).not.toContain("cristal_astral");
+  });
+});
+
+// ---------------------------------------------------------------- Assassino: fumaça da capa
+
+describe("a fumaça da capa do Assassino no combate", () => {
+  const PASTA = new URL("../public/assets/sprites/herois/assassino/", import.meta.url);
+  const folhaJson = () => JSON.parse(readFileSync(new URL("assassino_288_v4.json", PASTA), "utf8"));
+  const fxJson = () => JSON.parse(readFileSync(new URL("efeitos/288/assassino_efeitos_288.json", PASTA), "utf8"));
+  const sombraFalsa = async (): Promise<SombraDaCapa> => ({
+    pontos: Array.from({ length: 54 }, () => ({ x: 120, y: 160, visivel: true })),
+    tiras: [{ width: 1024, height: 128, nome: "sombra_p" }, { width: 1024, height: 128, nome: "sombra_m" }, { width: 1024, height: 128, nome: "sombra_g" }] as never,
+  });
+  const novaFolha = (u: string) => carregarSprite(u, deps({ json: async () => folhaJson(), imagem: async () => ({ width: 54 * 288, height: 288, nome: "folha" } as unknown as Fonte) }).d);
+  const fx = (u: string) => carregarEfeitos(u, { json: async () => fxJson(), imagem: async (url) => ({ width: 8 * 288, height: 288, nome: url.split("/").pop()!.replace(".png", "") } as unknown as Fonte) });
+  const nomes = (c: { calls: Parameters<typeof draws>[0] }) => draws(c.calls).map((d) => (d.args[0] as { nome?: string }).nome);
+  const esperar = () => new Promise((r) => setTimeout(r, 20));
+
+  it("o nível da fumaça segue a Sombra (0 p, 1-2 m, 3+ g) e vai ANTES do corpo (atrás dele)", async () => {
+    const c = await combate(novaFolha, "assassino", fx, undefined, sombraFalsa);
+    c.frames(1); await esperar();
+    const view = (c.g as unknown as { view: { player: { statuses: Record<string, number> } } }).view;
+    for (const [sombra, nome] of [[0, "sombra_p"], [1, "sombra_m"], [2, "sombra_m"], [3, "sombra_g"], [5, "sombra_g"]] as const) {
+      view.player.statuses["umbra"] = sombra;
+      c.frames(25, 16); // passa o fade e o estouro
+      c.calls.length = 0; c.frames(2, 16);
+      const n = nomes(c);
+      expect(new Set(n.filter((x) => x?.startsWith("sombra_"))), `Sombra ${sombra}`).toEqual(new Set([nome]));
+      expect(n.indexOf(nome), `Sombra ${sombra}: atrás do corpo`).toBeLessThan(n.indexOf("folha"));
+    }
+  });
+
+  it("com a folha de antes (a v5 falhou) a fumaça não é desenhada de novo; sem os arquivos o combate segue normal", async () => {
+    const a = await combate((u) => (u.includes("_v5") ? Promise.reject(new Error("falta")) : novaFolha(u)), "assassino", fx, undefined, sombraFalsa);
+    a.frames(1); await esperar(); a.calls.length = 0; a.frames(3, 16);
+    expect(nomes(a).includes("folha")).toBe(true);
+    expect(nomes(a).some((n) => n?.startsWith("sombra_"))).toBe(false);
+    const b = await combate(novaFolha, "assassino", fx);
+    b.frames(1); await esperar(); b.calls.length = 0; b.frames(3, 16);
+    expect(nomes(b).includes("folha")).toBe(true);
   });
 });
 

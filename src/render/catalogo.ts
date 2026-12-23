@@ -19,6 +19,8 @@ export interface CaminhosDoSprite {
   escalaEfeitos?: number;
   /** A folha não traz a lua da Bruxa: onde estão o JSON (centro por quadro) e a pasta das tiras `lua_<fase>.png`. */
   luaNaMao?: { json: string; pasta: string };
+  /** A folha não traz a fumaça da capa (Assassino): o JSON (ponto por quadro) e a pasta das tiras `sombra_capa_<p|m|g>.png`; desenhada atrás do corpo. */
+  sombraNaCapa?: { json: string; pasta: string };
   /** Arquivos de antes, usados se os novos não existirem ou falharem ao carregar. */
   anterior?: { folha?: string; efeitos?: string; escalaEfeitos?: number };
   /**
@@ -97,13 +99,16 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
     retratos: `${PASTA_NECROMANTE}retratos/necromante_retratos.json`,
     rostoCombate: `${PASTA_NECROMANTE}retratos/necromante_rosto_expressoes_pixel_48.png`,
   },
-  assassino: { corpoPx: [84, 124, 202], // corpo visível (esquerda, direita e altura a partir da âncora, em pixels da folha)
-    folha: `${PASTA_ASSASSINO}assassino_288_v4.json`,
+  assassino: { corpoPx: [84, 124, 202], // corpo visível (esquerda, direita e altura a partir da âncora, em pixels da folha); remedir na v5 quando a arte chegar
+    folha: `${PASTA_ASSASSINO}assassino_288_v5.json`,
     escalaDesenho: 1,
     pontosPorPixel: 2.34, // corpo de 199 px (guarda agachada) contra os 85 x 2 da folha antiga
     efeitos: `${PASTA_ASSASSINO}efeitos/288/assassino_efeitos_288.json`,
     retratos: `${PASTA_ASSASSINO}retratos/assassino_retratos.json`,
     rostoCombate: `${PASTA_ASSASSINO}retratos/assassino_rosto_expressoes_pixel_48.png`,
+    sombraNaCapa: { json: `${PASTA_ASSASSINO}sombra/assassino_sombra.json`, pasta: `${PASTA_ASSASSINO}sombra/` },
+    // Enquanto a v5 não existe (ou falha ao carregar), vale a folha de antes, sem erro.
+    anterior: { folha: `${PASTA_ASSASSINO}assassino_288_v4.json` },
   },
   guardiao_silvestre: { corpoPx: [130, 46, 253], // corpo visível (esquerda, direita e altura a partir da âncora, em pixels da folha)
     folha: `${PASTA_GUARDIAO}guardiao_silvestre_288_v4.json`,
