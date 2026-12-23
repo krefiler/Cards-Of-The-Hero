@@ -20,17 +20,7 @@
     "visivel": true
   },
   {
-    "x": 208,
-    "y": 79,
-    "visivel": true
-  },
-  {
-    "x": 211,
-    "y": 79,
-    "visivel": true
-  },
-  {
-    "x": 211,
+    "x": 205,
     "y": 79,
     "visivel": true
   },
@@ -41,6 +31,16 @@
   },
   {
     "x": 207,
+    "y": 79,
+    "visivel": true
+  },
+  {
+    "x": 206,
+    "y": 79,
+    "visivel": true
+  },
+  {
+    "x": 204,
     "y": 80,
     "visivel": true
   },
