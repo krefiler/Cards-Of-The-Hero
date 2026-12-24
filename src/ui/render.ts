@@ -1321,8 +1321,10 @@ export class Renderer {
           if (fx.propria || fx.fonte || typeof fx.target === "object" || !this.bib?.nomes.includes("impacto")) this.faiscaEm(fx.target, faiscaDoTipo(tipoDoGolpe));
           // Tique de status (Brasa, Sangramento, Veneno): som curto; o golpe: contato do tipo, e o peso por cima.
           if (!fx.propria && !fx.fonte && typeof fx.target !== "number") this.impactoDeInimigo(fx.target, fx.peso ?? "leve");
-          if (fx.propria) this.app.som.tocar(somDoTique(tipoDoGolpe));
-          else for (const som of camadasDoGolpe(fx.peso ?? "leve", tipoDoGolpe)) this.app.som.tocar(som);
+          const panDoGolpe = this.game.panDoAlvo(fx.target); // o lado da tela de quem recebe; golpe em todos e aliado: centro
+          const opcoesDoSom = panDoGolpe === undefined ? {} : { pan: panDoGolpe };
+          if (fx.propria) this.app.som.tocar(somDoTique(tipoDoGolpe), opcoesDoSom);
+          else for (const som of camadasDoGolpe(fx.peso ?? "leve", tipoDoGolpe)) this.app.som.tocar(som, opcoesDoSom);
           if (typeof fx.target === "object") this.aliadoAnims.get(fx.target.ally)?.tocar("dano"); // aliado com arte: animação de dano
           else if (fx.target !== "player") this.tocarDoInimigo(fx.target, "dano");
           if (typeof fx.target !== "number" && this.ultimaGarra && g.time - this.ultimaGarra.t < 1500) this.garraNoAlvo(fx.target);
@@ -3808,6 +3810,7 @@ export class Renderer {
       { nome: "Volume geral", valor: v.geral },
       { nome: "Volume de efeitos", valor: v.efeitos },
       { nome: "Volume de música", valor: v.musica },
+      { nome: "Eco e efeitos de ambiente", ligado: app.opcoes.ecoEAmbiente !== false },
     ];
     somLinhas.forEach((l, i) => {
       const r = opcSomRect(app.linhasDasOpcoes, i);
@@ -3827,7 +3830,7 @@ export class Renderer {
       if (app.hoverEncerrarRun) strokeRect(ctx, b.x, b.y, b.w, b.h, C.gold);
       text(ctx, app.confirmEncerrarRun ? "Confirmar: encerrar a run (conta como derrota)" : "Encerrar run", b.x + b.w / 2, b.y + 7, { align: "center", color: app.confirmEncerrarRun ? C.snow : C.coral });
     }
-    text(ctx, `Semente ${app.run.seed}`, W / 2, 233, { align: "center", color: C.mist });
+    text(ctx, `Semente ${app.run.seed}`, W / 2, app.linhasDasOpcoes > 3 ? 259 : 233, { align: "center", color: C.mist }); // no menu o bloco de som desce até ~245
     if (app.notice) text(ctx, app.notice, W / 2, 247, { align: "center", color: C.gold });
   }
 

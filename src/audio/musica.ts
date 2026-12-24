@@ -2,6 +2,7 @@
 // Cada faixa tem vozes (melodia, baixo, pad, percussão); o motor agenda as notas um pouco à frente do relógio do áudio,
 // troca de faixa com crossfade e segue o volume de Música, o geral e o Mudo das Opções.
 import type { ContextoDeSom, VolumesDoSom } from "./motor";
+import { barramentoDe } from "./barramento";
 import musicas from "../../data/musicas.json";
 
 export interface VozDeMusica {
@@ -47,6 +48,25 @@ export function extensaoDeAudio(): "ogg" | "mp3" {
   }
 }
 const ANTECEDENCIA_S = 0.4;
+
+/** Música que reage: tempo de cada transição, corte do passa-baixa com a vida baixa, queda dos golpes enormes e volume na pausa. */
+export const REACAO_TRANSICAO_S = 0.6;
+export const VIDA_BAIXA_FRACAO = 0.3;
+export const CORTE_VIDA_BAIXA_HZ = 1400;
+export const CORTE_ABERTO_HZ = 20000;
+export const QUEDA_DO_GOLPE_DB = -5;
+export const VOLTA_DO_GOLPE_S = 0.8;
+export const VOLUME_NA_PAUSA = 0.6;
+const ATAQUE_DA_QUEDA_S = 0.05;
+export const dbParaGanho = (db: number): number => Math.pow(10, db / 20);
+
+/** A música está no estado de "vida baixa"? (herói abaixo de 30% no combate em andamento.) */
+export function vidaBaixa(hp: number, maxHp: number): boolean {
+  return maxHp > 0 && hp > 0 && hp / maxHp < VIDA_BAIXA_FRACAO;
+}
+
+/** O que a tela diz à música a cada quadro. */
+export interface ReacaoDaMusica { vidaBaixa: boolean; pausa: boolean }
 
 const SEMITOM: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 /** Frequência de uma nota ("C4", "F#3", "Bb2"), ou null se o texto não é uma nota. */
@@ -111,6 +131,13 @@ interface FaixaAtiva {
 
 export class MotorDeMusica {
   private mestre: any = null;
+  /** Nós da reação (passa-baixa, volume da pausa e queda dos golpes), entre o mestre e o barramento; nulos onde o contexto não os cria. */
+  private filtro: any = null;
+  private ganhoPausa: any = null;
+  private ganhoQueda: any = null;
+  private reacao: ReacaoDaMusica = { vidaBaixa: false, pausa: false };
+  private reacaoAplicada: ReacaoDaMusica = { vidaBaixa: false, pausa: false };
+  private reacaoLigada = true;
   private ruido: unknown = null;
   private ativas: FaixaAtiva[] = [];
   private ultimoVolume = -1;
@@ -240,9 +267,57 @@ export class MotorDeMusica {
   private garantirMestre(ctx: ContextoDeSom): any {
     if (!this.mestre) {
       this.mestre = ctx.createGain();
-      this.mestre.connect(ctx.destination);
+      const saida = barramentoDe(ctx).saida;
+      // mestre → pausa → queda dos golpes → passa-baixa → barramento; se algum nó não existe, a música liga direto no que há.
+      try {
+        const pausa = ctx.createGain();
+        const queda = ctx.createGain();
+        const filtro = ctx.createBiquadFilter();
+        filtro.type = "lowpass";
+        filtro.frequency.value = CORTE_ABERTO_HZ;
+        this.mestre.connect(pausa); pausa.connect(queda); queda.connect(filtro); filtro.connect(saida);
+        this.ganhoPausa = pausa; this.ganhoQueda = queda; this.filtro = filtro;
+      } catch {
+        this.ganhoPausa = this.ganhoQueda = this.filtro = null;
+        this.mestre.connect(saida);
+      }
     }
     return this.mestre;
+  }
+
+  /** Liga e desliga a reação da música (a opção "Eco e efeitos de ambiente"); desligada, tudo volta ao normal. */
+  configurarReacao(ligada: boolean): void { this.reacaoLigada = ligada; }
+
+  /** Diz à música o estado do jogo: vida baixa (passa-baixa) e menu de pausa aberto (60%). Aplica com transição de 0,6 s. */
+  reagir(r: ReacaoDaMusica): void { this.reacao = { ...r }; }
+
+  /** Golpe enorme, vitória ou derrota: a música cai ~5 dB e volta em ~0,8 s. */
+  abafar(): void {
+    const ctx = this.contexto();
+    const g = this.ganhoQueda?.gain;
+    if (!ctx || !g || !this.reacaoLigada) return;
+    const agora = ctx.currentTime;
+    g.cancelScheduledValues?.(agora);
+    g.setValueAtTime?.(g.value ?? 1, agora);
+    g.linearRampToValueAtTime?.(dbParaGanho(QUEDA_DO_GOLPE_DB), agora + ATAQUE_DA_QUEDA_S);
+    g.linearRampToValueAtTime?.(1, agora + ATAQUE_DA_QUEDA_S + VOLTA_DO_GOLPE_S);
+  }
+
+  /** Muda o parâmetro para `alvo` em 0,6 s, a partir do valor de agora (sem estalo). */
+  private transicao(p: any, alvo: number, agora: number): void {
+    if (!p) return;
+    p.cancelScheduledValues?.(agora);
+    p.setValueAtTime?.(p.value ?? alvo, agora);
+    if (p.linearRampToValueAtTime) p.linearRampToValueAtTime(alvo, agora + REACAO_TRANSICAO_S);
+    else p.value = alvo;
+  }
+
+  private aplicarReacao(agora: number): void {
+    const r = this.reacaoLigada ? this.reacao : { vidaBaixa: false, pausa: false };
+    const a = this.reacaoAplicada;
+    if (r.vidaBaixa !== a.vidaBaixa) this.transicao(this.filtro?.frequency, r.vidaBaixa ? CORTE_VIDA_BAIXA_HZ : CORTE_ABERTO_HZ, agora);
+    if (r.pausa !== a.pausa) this.transicao(this.ganhoPausa?.gain, r.pausa ? VOLUME_NA_PAUSA : 1, agora);
+    this.reacaoAplicada = { ...r };
   }
 
   /** A cada quadro: volume, notas à frente do relógio e limpeza das faixas que já sumiram. */
@@ -253,6 +328,7 @@ export class MotorDeMusica {
     this.garantir(ctx, vol);
     if (this.mestre && vol !== this.ultimoVolume) { this.mestre.gain.value = vol; this.ultimoVolume = vol; }
     const agora = ctx.currentTime;
+    if (this.mestre) this.aplicarReacao(agora);
     if (vol <= 0) { for (const a of this.ativas) this.avancarSemTocar(a, agora); } // no mudo o relógio da música segue, sem criar notas
     else for (const a of this.ativas) if (a.agendando) this.agendar(ctx, a, agora + ANTECEDENCIA_S);
     for (const a of this.ativas) if (a.fimDoFade !== undefined && a.fimDoFade <= agora) a.parar?.();

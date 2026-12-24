@@ -1025,7 +1025,7 @@ export const OPCOES_RUN_BUTTON: Rect = { x: 455, y: 4.5, w: 18, h: 16.5 }; // o 
 export const OPCOES_ENCERRAR_RUN: Rect = { x: 16, y: 198, w: 448, h: 22 };
 
 /** Bloco de som da tela de Opções: Mudo e três volumes (geral, efeitos, música), em linhas baixas logo abaixo das de ligar e desligar. */
-export const OPC_SOM_LINHAS = 4;
+export const OPC_SOM_LINHAS = 5; // Mudo, três volumes e "Eco e efeitos de ambiente"
 export const OPC_SOM_H = 15;
 export function opcSomRect(linhas: number, i: number): Rect {
   return { x: 16, y: 24 + linhas * 27 + 3 + i * (OPC_SOM_H + 2), w: 448, h: OPC_SOM_H };

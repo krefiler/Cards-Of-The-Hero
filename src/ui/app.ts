@@ -23,9 +23,10 @@ import {
   GRID, ASC_MINUS, ASC_PLUS, BACK_BUTTON, SANT_VOLTAR, SANT_ALTERNAR, santEmblemaAt, CONTA_BUTTON, OPCOES_TITLE_BUTTON, OPCOES_COMBAT_BUTTON, OPCOES_ENCERRAR_RUN, OPCOES_RUN_BUTTON, TELA_CHEIA_BUTTON, OPCOES_LINHAS, opcSomAt, opcSomBarra, DECK_CLOSE, REWARD_DECK, REWARD_CONTINUE, RESUMO_VOLTAR, RESUMO_NOVA, APRENDER_BUTTON, REFAZER_BUTTON, ARV_VOLTAR, BALANCED_BUTTON, SEED_FIELD, SEED_ICON, SELECT_PLAY_BUTTON, SELECT_BACK, SELECT_DECK, MENU_HEROI, selectTabRect, feitosSeletorRect, feitosSeletorTelaRect, miniCartaRect, SELECT_RELIC, SELECT_MECANICA, listRowIndexAt, talentLayout, talentNodeAt, talentMaxScroll, talentNeighbor, TALENT_VIEW, type TalentLayout, LIST_VIEW, LIST_ROW_H, FALA_PULAR, DIARIO_VIEW, DIARIO_HEROI_H, DIARIO_BICHO_H, diarioAbaAt, maxScrollPx, TREASURE_BUTTON, TREASURE_CHEST, characterPanelAt, titleButtonAt, unlockRowRect, eventOptionAt, gridIndexAt,
   inside, type Rect, gridRect, handRects, rewardCardRect, shopCardRect, mapNodeAt, rolagemAlvoDoMapa, rolagemDoMapa, definirRolagemDoMapa, maxScrollRows, potionChipAt, relicBarRect, RELIC_ROW_MAX, relicIndexAt, rewardIndexAt, shopHitAt, type ShopHit,
 } from "./layout";
+import { EVENTOS_QUE_ABAFAM_A_MUSICA } from "../audio/sons";
 import { faixaDoMomento, type MomentoDoJogo, type TipoDeCombate } from "../audio/faixas";
 import { MotorDeSom, contextoDoNavegador } from "../audio/motor";
-import { MotorDeMusica } from "../audio/musica";
+import { MotorDeMusica, vidaBaixa } from "../audio/musica";
 import { carregarAscensoes, carregarOpcoes, guardarAscensoes, guardarOpcoes, volumesDe, type Opcoes } from "./opcoes";
 import { Persistence, type KeyValueStore } from "./storage";
 import { eventRewardHint, semMarcas, textoDaCartaComMarcas, unlockRewardText } from "./text";
@@ -190,6 +191,8 @@ export class App {
   readonly som = new MotorDeSom(() => volumesDe(this.opcoes), contextoDoNavegador);
   /** A música em loop (sintetizada; segue o Mudo e o volume de Música). */
   readonly musica = new MotorDeMusica(() => this.som.contexto, () => volumesDe(this.opcoes));
+  /** Golpe enorme (estrondo), vitória e derrota: a música cai ~5 dB e volta em ~0,8 s. */
+  private readonly abafarMusica = (() => { this.som.aoTocar = (e) => { if (EVENTOS_QUE_ABAFAM_A_MUSICA.has(e)) this.musica.abafar(); }; })();
   /** O tipo da luta em andamento (escolhe a faixa de música). */
   /** O tipo do combate em curso (normal, elite ou chefe). */
   tipoDeCombate: TipoDeCombate = "normal";
@@ -356,8 +359,23 @@ export class App {
       this.game.autoEncerrar = encerrarTurnoAuto(this.profile); // só a interface encerra sozinha; os robôs não passam por aqui
       this.game.update(dtMs);
     }
-    this.musica.tocar(faixaDoMomento(this.momentoDoJogo()));
+    const momento = this.momentoDoJogo();
+    this.musica.tocar(faixaDoMomento(momento));
+    this.ambienteDoSom(momento);
     this.musica.atualizar();
+  }
+
+  /** Eco do ato, vida baixa e pausa: diz ao som e à música onde o jogo está (tudo neutro com a opção desligada). */
+  private ambienteDoSom(momento: MomentoDoJogo): void {
+    const ligado = this.opcoes.ecoEAmbiente !== false;
+    const lutando = !!this.game && momento.tela === "combat" && !!momento.combate && momento.combate.resultado === null;
+    this.som.configurarAmbiente(ligado, lutando ? this.game.state.act : null);
+    this.musica.configurarReacao(ligado);
+    const p = lutando ? this.game.state.player : null;
+    this.musica.reagir({
+      vidaBaixa: !!p && vidaBaixa(p.hp, p.maxHp),
+      pausa: this.mode === "opcoes" && this.opcoesVoltaPara === null && this.active,
+    });
   }
 
   /** Onde o jogo está, para a música: as Opções abertas por cima do combate não tiram a faixa do combate. */
@@ -488,6 +506,8 @@ export class App {
   cliqueNoSom(i: number, x: number): void {
     if (i === 0) {
       this.opcoes = { ...this.opcoes, mudo: !(this.opcoes.mudo ?? false) };
+    } else if (i === 4) {
+      this.opcoes = { ...this.opcoes, ecoEAmbiente: this.opcoes.ecoEAmbiente === false };
     } else {
       const campo = (["volumeGeral", "volumeEfeitos", "volumeMusica"] as const)[i - 1]!;
       const atual = volumesDe(this.opcoes)[(["geral", "efeitos", "musica"] as const)[i - 1]!];
@@ -998,7 +1018,7 @@ export class App {
   private iniciarCombate(): void {
     const opts = combatOptions(this.content, this.run);
     this.game = new Game(this.content, opts);
-    this.game.onSom = (evento) => this.som.tocar(evento);
+    this.game.onSom = (evento, pan) => { this.som.tocar(evento, pan === undefined ? {} : { pan }); };
     this.tipoDeCombate = opts.kind === "boss" ? "boss" : opts.kind === "elite" ? "elite" : "normal";
     this.falas = null;
     const chefe = opts.encounter;

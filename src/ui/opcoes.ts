@@ -14,6 +14,8 @@ export interface Opcoes {
   volumeEfeitos?: number;
   volumeMusica?: number;
   mudo?: boolean;
+  /** "Eco e efeitos de ambiente": eco por ato, posição dos sons e música que reage. Ausente = ligado; desligado, tudo soa como antes do eco. */
+  ecoEAmbiente?: boolean;
 }
 
 const volumeOuNada = (v: unknown): number | undefined => (typeof v === "number" && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : undefined);
@@ -48,6 +50,7 @@ export function carregarOpcoes(store: KeyValueStore | null, prefereMenosMoviment
           ...(volumeOuNada(o.volumeEfeitos) !== undefined ? { volumeEfeitos: volumeOuNada(o.volumeEfeitos)! } : {}),
           ...(volumeOuNada(o.volumeMusica) !== undefined ? { volumeMusica: volumeOuNada(o.volumeMusica)! } : {}),
           ...(typeof o.mudo === "boolean" ? { mudo: o.mudo } : {}),
+          ...(typeof o.ecoEAmbiente === "boolean" ? { ecoEAmbiente: o.ecoEAmbiente } : {}),
         };
       }
     }

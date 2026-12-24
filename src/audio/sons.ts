@@ -47,6 +47,9 @@ export const EVENTOS_DE_INTERFACE = [
 ];
 export const TODOS_OS_EVENTOS_DE_SOM: readonly string[] = [...EVENTOS_DE_COMBATE, ...EVENTOS_DE_INTERFACE];
 
+/** Os sons que fazem a música cair ~5 dB por um instante: o estrondo do golpe enorme e o fim da luta. */
+export const EVENTOS_QUE_ABAFAM_A_MUSICA: ReadonlySet<string> = new Set(["estrondo", "ui.vitoria", "ui.derrota"]);
+
 /** O som do escudo conforme o herói: metal (Guerreiro, Assassino), folhas (Guardião, Elfa) ou arcano (os demais). */
 export function bloqueioDoHeroi(personagem: string | undefined): string {
   if (personagem === "guerreiro" || personagem === "assassino") return "bloqueio.metal";

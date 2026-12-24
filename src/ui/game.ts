@@ -6,7 +6,7 @@ import {
 } from "../engine";
 import {
   DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, EXHAUST_PILE, HERO, allyRect, allyPlace, alturaDoAliado, fatorDoAliado, enemyRect, enemyHit, heroiRect, enemyPlace, handIndexAt, handRects, inside, insideCircle,
-  potionSlotAt, relicCombatRect, relicIndexAt, type Rect,
+  potionSlotAt, relicCombatRect, relicIndexAt, W, type Rect,
 } from "./layout";
 import { sonsDoEvento } from "../audio/sons";
 import { caminhosDoSprite } from "../render/catalogo";
@@ -203,7 +203,31 @@ export class Game {
   /** O chefe entrou numa fase nova (evento "phase"): a música fica mais intensa. */
   faseDoChefe = 0;
   /** Recebe os sons da interface e dos eventos do combate (o app liga isto ao motor de som). */
-  onSom?: (evento: string) => void;
+  onSom?: (evento: string, pan?: number) => void;
+  /** A última carta jogada acerta todos os inimigos: os golpes dela soam no centro, sem posição. */
+  golpeEmTodos = false;
+
+  /** Posição estéreo (-0,5 a 0,5) de um ponto da tela: a coluna dele em relação ao meio. */
+  panDoX(x: number): number { return Math.min(0.5, Math.max(-0.5, (x - W / 2) / W)); }
+  /** Pan do alvo de um golpe: o centro do corpo dele; em golpe que acerta todos, nenhum (centro). */
+  panDoAlvo(alvo: number | "player" | { ally: number }): number | undefined {
+    if (this.golpeEmTodos || typeof alvo === "object") return undefined;
+    const r = alvo === "player" ? this.areaDoHeroi() : this.areaDoInimigo(alvo);
+    return this.panDoX(r.x + r.w / 2);
+  }
+  /** Pan de quem ataca (o herói ao jogar uma carta, o inimigo ao agir); carta que acerta todos, centro. */
+  private panDoEvento(ev: CombatEvent): number | undefined {
+    if (ev.type === "cardPlayed") {
+      this.golpeEmTodos = this.content.cards[ev.card.id]?.target === "allEnemies";
+      return this.golpeEmTodos ? undefined : this.panDoX(this.areaDoHeroi().x + this.areaDoHeroi().w / 2);
+    }
+    if (ev.type === "enemyAction") {
+      this.golpeEmTodos = false;
+      const r = this.areaDoInimigo(ev.enemy);
+      return this.panDoX(r.x + r.w / 2);
+    }
+    return undefined;
+  }
 
   /** Tempo que ainda falta de parada (hit-stop): o relógio do combate e das animações fica parado. */
   private paradoMs = 0;
@@ -233,7 +257,10 @@ export class Game {
         ? applyEvent(this.view, item.ev, this.content, this.tempo)
         : finishBatch(this.view);
       if (item.kind === "event" && item.ev.type === "phase") this.faseDoChefe = Math.max(this.faseDoChefe, 2);
-      if (item.kind === "event" && this.onSom) for (const som of sonsDoEvento(item.ev, this.content, { view: this.view, personagem: this.opts.character })) this.onSom(som);
+      if (item.kind === "event" && this.onSom) {
+        const pan = this.panDoEvento(item.ev);
+        for (const som of sonsDoEvento(item.ev, this.content, { view: this.view, personagem: this.opts.character })) this.onSom(som, pan);
+      }
       for (const fx of step.fx) this.fx.push({ seq: ++this.seq, t: this.time, fx });
       this.wait += step.delay;
     }

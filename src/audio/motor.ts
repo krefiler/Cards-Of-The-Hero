@@ -3,6 +3,7 @@
 // ruído, envelopes) de data/sons_sintese.json, que serve de reserva: nenhum evento fica mudo.
 // O contexto só nasce depois do primeiro clique (`desbloquear`), como os navegadores exigem. O motor não conhece o
 // navegador: recebe uma fábrica de contexto, o que o deixa testável.
+import { barramentoDe, limitarPan, temEco, type Barramento } from "./barramento";
 import { INTERVALOS_DE_SOM, MAPA_DE_SONS, MAPA_DE_SINTESE, eventoVaria, type CamadaDeSom, type MapaDeSons } from "./sons";
 
 /** O pedaço da Web Audio API que o motor usa (o `AudioContext` real serve; nos testes entra um falso). */
@@ -17,6 +18,10 @@ export interface ContextoDeSom {
   createBufferSource(): any;
   createBiquadFilter(): any;
   createBuffer(canais: number, tamanho: number, taxa: number): any;
+  /** Opcionais: sem eles o som toca pelo caminho de antes (sem limitador, eco nem posição). */
+  createDynamicsCompressor?(): any;
+  createConvolver?(): any;
+  createStereoPanner?(): any;
   decodeAudioData?(dados: ArrayBuffer): Promise<any>;
 }
 
@@ -64,6 +69,11 @@ export class MotorDeSom {
   private falhos = new Set<string>();
   /** Quantas camadas já foram iniciadas (para os testes e para depurar). */
   camadasIniciadas = 0;
+  /** Avisado a cada evento que de fato tocou (a música usa para cair ~5 dB no golpe enorme, na vitória e na derrota). */
+  aoTocar?: (evento: string) => void;
+  /** Eco e posição ligados (a opção "Eco e efeitos de ambiente") e o ato do combate em curso (null: fora do combate). */
+  private ambienteLigado = true;
+  private ato: number | null = null;
 
   constructor(
     private readonly volumes: () => VolumesDoSom,
@@ -77,6 +87,20 @@ export class MotorDeSom {
 
   /** O contexto de áudio (nulo até o primeiro clique): a música usa o mesmo. */
   get contexto(): ContextoDeSom | null { return this.ctx; }
+
+  /** O barramento do contexto (limitador, eco e posição), ou null antes do primeiro clique. */
+  get barramento(): Barramento | null { return this.ctx ? barramentoDe(this.ctx) : null; }
+
+  /**
+   * Liga ou desliga o eco e a posição, e diz em que ato o combate está (null fora dele: sem eco). Troca o eco com fade.
+   * Desligado, os efeitos soam como antes: sem envio, sem posição.
+   */
+  configurarAmbiente(ligado: boolean, ato: number | null): void {
+    this.ambienteLigado = ligado;
+    this.ato = ato;
+    const b = this.barramento;
+    if (b) b.definirAto(ligado ? ato : null);
+  }
 
   /** Chamado no primeiro clique ou tecla: cria o contexto de áudio (e o acorda, se o navegador o deixou dormindo). */
   desbloquear(): void {
@@ -99,8 +123,11 @@ export class MotorDeSom {
     }
   }
 
-  /** Toca um evento. Devolve quantas camadas começaram (0 no mudo, sem clique ainda, ou evento desconhecido). */
-  tocar(evento: string): number {
+  /**
+   * Toca um evento. Devolve quantas camadas começaram (0 no mudo, sem clique ainda, ou evento desconhecido).
+   * `pan` (de -0,5 a 0,5) põe o som no lado da tela de quem ataca ou recebe o golpe; sem ele, e na interface, fica no centro.
+   */
+  tocar(evento: string, opcoes: { pan?: number } = {}): number {
     let camadas = this.mapa[evento];
     const ctx = this.ctx;
     if (!camadas || !ctx) return 0;
@@ -116,15 +143,20 @@ export class MotorDeSom {
     const varia = eventoVaria(evento);
     const tom = this.sorte(); // um só tom por toque: as camadas continuam afinadas entre si
     const forca = varia ? 1 + (this.sorte() * 2 - 1) * VARIACAO_DE_VOLUME : 1; // combate: ±10% de volume
+    const bus = barramentoDe(ctx);
+    const combate = this.ambienteLigado && temEco(evento);
+    const pan = combate && opcoes.pan !== undefined ? limitarPan(opcoes.pan) : null;
+    const envio = combate && this.ato !== null ? bus.envioDoAto(this.ato) : null;
     let n = 0;
     for (const c of camadas) {
       if (this.vivas >= MAX_CAMADAS_VIVAS) break;
-      if (this.camada(ctx, c, volume * forca, tom, agora, varia)) n++;
+      if (this.camada(ctx, c, volume * forca, tom, agora, varia, bus, pan, envio)) n++;
     }
+    if (n > 0) this.aoTocar?.(evento);
     return n;
   }
 
-  private camada(ctx: ContextoDeSom, c: CamadaDeSom, volume: number, tom: number, agora: number, varia: boolean): boolean {
+  private camada(ctx: ContextoDeSom, c: CamadaDeSom, volume: number, tom: number, agora: number, varia: boolean, bus: Barramento, pan: number | null, envio: any): boolean {
     const t0 = agora + (c.atraso ?? 0);
     const dur = Math.max(0.02, c.dur ?? 0.15);
     const ganho = ctx.createGain();
@@ -168,7 +200,12 @@ export class MotorDeSom {
       saida = f;
     }
     saida.connect(ganho);
-    ganho.connect(ctx.destination);
+    // Posição (só no combate) e envio ao eco, em paralelo ao som seco; tudo termina no limitador.
+    const panner = pan !== null ? bus.criarPan(pan) : null;
+    let fim: any = ganho;
+    if (panner) { ganho.connect(panner); fim = panner; }
+    fim.connect(bus.saida);
+    if (envio) fim.connect(envio);
     this.vivas++;
     this.camadasIniciadas++;
     fonte.onended = () => { this.vivas = Math.max(0, this.vivas - 1); };
