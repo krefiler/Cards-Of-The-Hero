@@ -26,7 +26,9 @@ import {
 import { EVENTOS_QUE_ABAFAM_A_MUSICA } from "../audio/sons";
 import { faixaDoMomento, type MomentoDoJogo, type TipoDeCombate } from "../audio/faixas";
 import { MotorDeSom, contextoDoNavegador } from "../audio/motor";
-import { MotorDeMusica, vidaBaixa } from "../audio/musica";
+import { MotorDeMusica } from "../audio/musica";
+import { EfeitoDeVidaBaixa, intervaloDoPerigo, perigoDaVida, vidaBaixa, volumeDoCoracao } from "../audio/coracao";
+import { volumeDosEfeitos } from "../audio/motor";
 import { carregarAscensoes, carregarOpcoes, guardarAscensoes, guardarOpcoes, volumesDe, type Opcoes } from "./opcoes";
 import { Persistence, type KeyValueStore } from "./storage";
 import { eventRewardHint, semMarcas, textoDaCartaComMarcas, unlockRewardText } from "./text";
@@ -361,21 +363,47 @@ export class App {
     }
     const momento = this.momentoDoJogo();
     this.musica.tocar(faixaDoMomento(momento));
-    this.ambienteDoSom(momento);
+    this.ambienteDoSom(momento, dtMs);
     this.musica.atualizar();
   }
 
   /** Eco do ato, vida baixa e pausa: diz ao som e à música onde o jogo está (tudo neutro com a opção desligada). */
-  private ambienteDoSom(momento: MomentoDoJogo): void {
+  private ambienteDoSom(momento: MomentoDoJogo, dtMs: number): void {
     const ligado = this.opcoes.ecoEAmbiente !== false;
     const lutando = !!this.game && momento.tela === "combat" && !!momento.combate && momento.combate.resultado === null;
     this.som.configurarAmbiente(ligado, lutando ? this.game.state.act : null);
     this.musica.configurarReacao(ligado);
-    const p = lutando ? this.game.state.player : null;
-    this.musica.reagir({
-      vidaBaixa: !!p && vidaBaixa(p.hp, p.maxHp),
-      pausa: this.mode === "opcoes" && this.opcoesVoltaPara === null && this.active,
+    this.musica.reagir({ pausa: this.mode === "opcoes" && this.opcoesVoltaPara === null && this.active });
+    this.vidaBaixaDoQuadro(dtMs, lutando);
+  }
+
+  /** O efeito de vida baixa: coração, aura e manchas (a tela lê `vidaBaixaFx`). */
+  readonly vidaBaixaFx = new EfeitoDeVidaBaixa();
+
+  /**
+   * Liga e desliga o efeito pela vida MOSTRADA (a da tela, que muda quando o golpe acerta) e leva as batidas ao som: com som, no relógio do
+   * áudio (agendadas um pouco à frente); no mudo ou antes do primeiro clique, no tempo do jogo (o visual funciona igual).
+   */
+  private vidaBaixaDoQuadro(dtMs: number, lutando: boolean): void {
+    const fx = this.vidaBaixaFx;
+    const p = lutando ? this.game.view.player : null;
+    const ativo = !!p && vidaBaixa(p.hp, p.maxHp);
+    const ctx = this.som.contexto;
+    const comSom = !!ctx && ctx.state !== "suspended" && volumeDosEfeitos(volumesDe(this.opcoes)) > 0;
+    const passo = fx.atualizar(dtMs / 1000, {
+      ativo, perigo: p ? perigoDaVida(p.hp, p.maxHp) : 0,
+      fonte: comSom ? "audio" : "jogo", t: comSom ? ctx!.currentTime : fx.tVisual,
     });
+    const bus = this.som.barramento;
+    if (comSom) {
+      const ambiente = this.opcoes.ecoEAmbiente !== false;
+      for (const t of passo.agendadas) {
+        this.som.tocar("coracao", { quando: t, volume: volumeDoCoracao(fx.perigo) });
+        if (ambiente) bus?.batida(t, fx.perigo, intervaloDoPerigo(fx.perigo));
+      }
+    }
+    // Fim do efeito (cura, morte, vitória, saída do combate), mudo ou opção desligada: o mundo volta a abrir, sem estalo.
+    if (bus?.abafando && !(ativo && comSom && this.opcoes.ecoEAmbiente !== false)) bus.abrirMundo();
   }
 
   /** Onde o jogo está, para a música: as Opções abertas por cima do combate não tiram a faixa do combate. */

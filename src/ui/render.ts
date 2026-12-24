@@ -39,6 +39,11 @@ import { LUZ_AMBIENTE, ParticulasDeCenario, caminhoDoCenario, escolherCenario, t
 import { SPRITES_ALIADOS, SPRITES_INIMIGOS, alternativaDe, caminhosDoSprite, carregarComAlternativa, type SpriteDeInimigo } from "../render/catalogo";
 import { atualizarLamina, calcularRunas, carregarRunasDaLamina, desenharRunas, estadoNovoDaLamina, pontoDaLamina, quantidadeDeRunas, sobrecarregada, RUNAS_FORA_DO_COMBATE, type EstadoDaLamina, type MudancaDasRunas, type RunaDesenhada, type RunasDaLamina } from "../render/runas-lamina";
 import { carregarSombraDaCapa, desenharSombraDaCapa, nivelDaSombra, type SombraDaCapa } from "../render/sombra-capa";
+import {
+  ARQUIVOS_DAS_MANCHAS, AURA_H, AURA_W, CORTES_DA_EROSAO, ESCORRE_UNIDADES, criarSorteio, estagioDaErosao, faseDaMancha, gerarAura,
+  limiaresDeErosao, manchasDaBatida, type ArquivoDeMancha, type ManchaViva,
+} from "../render/vida-baixa";
+import { opacidadeDaAura } from "../audio/coracao";
 import { FASE_FORA_DO_COMBATE, carregarLuaDaMao, desenharLuaNaMao, type LuaDaMao } from "../render/lua-mao";
 import { TEXTO_DE_PRIVACIDADE } from "./conta";
 import { carregarRetratos, expressaoAgora, type Retratos } from "../render/retratos";
@@ -972,8 +977,11 @@ export class Renderer {
     const tremor = tremorDeTela(g.time - this.tremorTelaT0, this.app.opcoes.reduzirMovimento, this.tremorPeso);
     if (tremor !== 0) ctx.translate(tremor / UNIT, 0);
     this.background();
-    this.topBar();
+    // Vida baixa: a aura e as manchas ficam acima dos personagens e abaixo da interface; o alto da tela é desenhado depois delas.
+    const comVidaBaixa = this.app.vidaBaixaFx.visivel;
+    if (!comVidaBaixa) this.topBar();
     this.entities();
+    if (comVidaBaixa) this.topBar();
     this.luzAmbiente();
     this.bib?.desenhar(ctx, this.escalaDosEfeitos(), UNIT, "frente", { livre: true, pixelFisico: this.scale });
     for (const b of this.bibsDosInimigos.values()) b.desenhar(ctx, this.escalaArte(), UNIT, "frente", { livre: true, pixelFisico: this.scale });
@@ -2596,8 +2604,138 @@ export class Renderer {
 
     this.bib?.desenhar(ctx, this.escalaDosEfeitos(), UNIT, "meio", { livre: true, pixelFisico: this.scale }); // a lápide: na frente do herói, atrás dos aliados
     this.desenharAliados(now, "frente");
+    this.vidaBaixa();
     for (const f of this.sobre) f();
     this.sobre = [];
+  }
+
+  // ---------- Vida baixa: aura e manchas ----------
+
+  private vbAura: HTMLCanvasElement | null = null;
+  private vbVivas: ManchaViva[] = [];
+  /** Onde nasceu a última mancha de cada tamanho (a próxima nasce longe dela). */
+  private vbUltimas: Partial<Record<"p" | "m" | "g", { x: number; y: number }>> = {};
+  private vbSorteio = criarSorteio((Date.now() ^ 0x5bd1e995) >>> 0); // só visual: nunca o gerador da partida
+  /** Os estágios de erosão de cada imagem de mancha (gerados quando a imagem chega). */
+  private vbEstagios = new Map<string, HTMLCanvasElement[]>();
+
+  /** A aura de bordas, gerada uma vez em 240x135 (ampliada sem suavizar ao desenhar). */
+  private auraDeBordas(): HTMLCanvasElement | null {
+    if (this.vbAura) return this.vbAura;
+    if (typeof document === "undefined") return null;
+    const c = document.createElement("canvas");
+    c.width = AURA_W; c.height = AURA_H;
+    const x = c.getContext("2d");
+    if (!x) return null;
+    const dados = gerarAura();
+    x.putImageData(new ImageData(dados as unknown as Uint8ClampedArray<ArrayBuffer>, AURA_W, AURA_H), 0, 0);
+    this.vbAura = c;
+    return c;
+  }
+
+  /** Os estágios (da inteira à quase apagada) de uma imagem de mancha; null enquanto ela não chegou (ou se não existe). */
+  private estagiosDaMancha(a: ArquivoDeMancha): HTMLCanvasElement[] | null {
+    const feitos = this.vbEstagios.get(a.nome);
+    if (feitos) return feitos;
+    const img = this.sprites.get(a.caminho);
+    if (!img || typeof document === "undefined") return null;
+    const w = img.naturalWidth, h = img.naturalHeight;
+    const base = document.createElement("canvas");
+    base.width = w; base.height = h;
+    const bx = base.getContext("2d", { willReadFrequently: true });
+    if (!bx) return null;
+    bx.drawImage(img, 0, 0);
+    const rgba = bx.getImageData(0, 0, w, h).data;
+    const lim = limiaresDeErosao(rgba, w, h, criarSorteio(1000 + a.indice * 37 + a.px));
+    const estagios = CORTES_DA_EROSAO.map((corte) => {
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      c.getContext("2d")!.putImageData(new ImageData(estagioDaErosao(rgba, lim, corte) as unknown as Uint8ClampedArray<ArrayBuffer>, w, h), 0, 0);
+      return c;
+    });
+    this.vbEstagios.set(a.nome, estagios);
+    return estagios;
+  }
+
+  /** As áreas da tela que as manchas nunca tocam: cartas, herói, inimigos, aliados, intenções, barras, números e botões (posições reais). */
+  private areasDaInterface(): Rect[] {
+    const { game } = this;
+    const r: Rect[] = [];
+    const n = game.state.enemies.length, ids = game.idsDosInimigos();
+    game.state.enemies.forEach((e, i) => {
+      if (e.hp <= 0) return;
+      r.push(game.areaDoInimigo(i), intentRect(i, n, e.defId, ids));
+      const hud = hudDoInimigo(i, n, e.defId, ids);
+      r.push({ x: hud.barra.x - 4, y: hud.barra.y - 4, w: hud.barra.w + 8, h: hud.chipsY + 20 - hud.barra.y }, hud.selo);
+    });
+    r.push(game.areaDoHeroi(), { x: BARRA_HEROI.x - 6, y: BARRA_HEROI.y - 4, w: BARRA_HEROI.w + 12, h: 48 });
+    const aliados = game.state.allies;
+    aliados.forEach((a, i) => {
+      if (a.hp <= 0) return;
+      const q = allyRect(i, aliados.length, alturaDoAliado(a.defId, fatorDoAliado(a.stage, a.noGrowth)), game.esqDosInimigos());
+      r.push({ x: q.x - 4, y: q.y - 22, w: q.w + 8, h: q.h + 22 });
+    });
+    r.push(...handRects(game.view.hand.length, -1));
+    r.push(END_TURN, DRAW_PILE, DISCARD_PILE, EXHAUST_PILE, OPCOES_COMBAT_BUTTON, TELA_CHEIA_BUTTON);
+    r.push({ x: ENERGY_ORB.cx - ENERGY_ORB.r - 2, y: ENERGY_ORB.cy - ENERGY_ORB.r - 2, w: 2 * ENERGY_ORB.r + 4, h: 2 * ENERGY_ORB.r + 4 });
+    r.push({ x: 40, y: 3, w: 56, h: 15 }); // "Turno N"
+    r.push({ x: CONTADOR.x - 3, y: CONTADOR.y - 3, w: 92, h: 26 }); // contadores do herói (Luas, Almas, frascos...)
+    for (let i = 0; i < game.state.potionSlots; i++) r.push(potionSlotRect(i, game.state.potionSlots));
+    game.state.relics.forEach((_, i) => r.push(relicCombatRect(i)));
+    const poderes = Object.keys(game.view.player.statuses).length;
+    for (let i = 0; i < Math.max(poderes, 0); i++) r.push(powerRect(i));
+    return r.filter((q) => q.w > 0 && q.h > 0);
+  }
+
+  /**
+   * Aura vermelha nas bordas e manchas de sangue, por cima de cenário e personagens e por baixo de barras, intenções, números, botões e cartas.
+   * Não recebe clique. Com "reduzir movimento": aura fixa e fraca, sem pulso e sem manchas.
+   */
+  private vidaBaixa(): void {
+    const fx = this.app.vidaBaixaFx;
+    const { ctx } = this;
+    const reduzir = this.app.opcoes.reduzirMovimento;
+    const batidas = fx.consumirBatidas();
+    if (!fx.visivel) { this.vbVivas = []; this.vbUltimas = {}; return; }
+    const aura = this.auraDeBordas();
+    const suave = ctx.imageSmoothingEnabled, alfa = ctx.globalAlpha;
+    ctx.imageSmoothingEnabled = false;
+    if (aura) {
+      ctx.globalAlpha = fx.nivel * opacidadeDaAura(fx.perigo, fx.pulso, reduzir);
+      ctx.drawImage(aura, 0, 0, W, H);
+    }
+    // Quem nasce: uma ou mais manchas por batida (nenhuma com "reduzir movimento", nem sem arte).
+    if (reduzir) { this.vbVivas = []; this.vbUltimas = {}; }
+    else if (fx.ligado && batidas > 0) {
+      const disponiveis = ARQUIVOS_DAS_MANCHAS.filter((a) => this.sprites.get(a.caminho) !== null);
+      if (disponiveis.length > 0) {
+        const proibidas = this.areasDaInterface();
+        const novas = manchasDaBatida({ t: fx.tVisual, perigo: fx.perigo, sorteio: this.vbSorteio, W, H, vivas: this.vbVivas, proibidas, disponiveis, ultimas: this.vbUltimas });
+        this.vbVivas.push(...novas);
+      }
+    }
+    const t = fx.tVisual;
+    this.vbVivas = this.vbVivas.filter((m) => faseDaMancha(m, t).viva);
+    const unidadeFisica = 1 / (this.scale * UNIT); // um pixel físico, em unidades do jogo
+    for (const m of this.vbVivas) {
+      const f = faseDaMancha(m, t);
+      if (!f.nascida) continue;
+      const arq = ARQUIVOS_DAS_MANCHAS.find((a) => a.tamanho === m.tamanho && a.indice === m.indice)!;
+      const estagios = this.estagiosDaMancha(arq);
+      if (!estagios) continue;
+      const espirro = 0.55 + 0.45 * (1 - (1 - f.espirra) ** 3);
+      const lado = Math.max(unidadeFisica, Math.round((m.lado * espirro) / unidadeFisica) * unidadeFisica);
+      const px = Math.round(m.x / unidadeFisica) * unidadeFisica;
+      const py = Math.round((m.y + f.some * ESCORRE_UNIDADES) / unidadeFisica) * unidadeFisica;
+      ctx.globalAlpha = fx.nivel * 0.95 * Math.min(1, f.espirra * 2) * (1 - 0.35 * f.some);
+      ctx.save();
+      ctx.translate(px, py);
+      if (m.espelhada) ctx.scale(-1, 1);
+      ctx.drawImage(estagios[f.estagio]!, -lado / 2, -lado / 2, lado, lado);
+      ctx.restore();
+    }
+    ctx.globalAlpha = alfa;
+    ctx.imageSmoothingEnabled = suave;
   }
 
   /**

@@ -159,7 +159,7 @@ describe("som: o motor", () => {
       expect(MAPA_DE_SINTESE[nome], nome).toBeDefined();
       for (const c of camadas) if (c.arquivo) expect(existsSync(`public${c.arquivo}`), c.arquivo).toBe(true);
     }
-    expect(Object.keys(MAPA_DE_SONS)).toHaveLength(67);
+    expect(Object.keys(MAPA_DE_SONS)).toHaveLength(68);
     for (const e of ["lancamento.fogo", "contato.lamina", "bloqueio.metal", "tique.brasa", "peso", "esquiva"]) expect(eventoVaria(e), e).toBe(true);
     for (const e of Object.keys(MAPA_DE_SONS).filter((k) => k.startsWith("ui."))) expect(eventoVaria(e), e).toBe(false);
   });

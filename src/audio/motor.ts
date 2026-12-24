@@ -3,7 +3,7 @@
 // ruído, envelopes) de data/sons_sintese.json, que serve de reserva: nenhum evento fica mudo.
 // O contexto só nasce depois do primeiro clique (`desbloquear`), como os navegadores exigem. O motor não conhece o
 // navegador: recebe uma fábrica de contexto, o que o deixa testável.
-import { barramentoDe, limitarPan, temEco, type Barramento } from "./barramento";
+import { barramentoDe, limitarPan, passaPeloMundo, temEco, type Barramento } from "./barramento";
 import { INTERVALOS_DE_SOM, MAPA_DE_SONS, MAPA_DE_SINTESE, eventoVaria, type CamadaDeSom, type MapaDeSons } from "./sons";
 
 /** O pedaço da Web Audio API que o motor usa (o `AudioContext` real serve; nos testes entra um falso). */
@@ -126,8 +126,9 @@ export class MotorDeSom {
   /**
    * Toca um evento. Devolve quantas camadas começaram (0 no mudo, sem clique ainda, ou evento desconhecido).
    * `pan` (de -0,5 a 0,5) põe o som no lado da tela de quem ataca ou recebe o golpe; sem ele, e na interface, fica no centro.
+   * `quando` agenda o toque numa hora do relógio do áudio (o coração da vida baixa); `volume` multiplica o volume do toque (0 a 1).
    */
-  tocar(evento: string, opcoes: { pan?: number } = {}): number {
+  tocar(evento: string, opcoes: { pan?: number; quando?: number; volume?: number } = {}): number {
     let camadas = this.mapa[evento];
     const ctx = this.ctx;
     if (!camadas || !ctx) return 0;
@@ -136,27 +137,29 @@ export class MotorDeSom {
     const v = this.volumes();
     const volume = volumeDosEfeitos(v);
     if (volume <= 0) return 0;
-    const agora = ctx.currentTime;
+    const relogio = ctx.currentTime;
     const antes = this.ultimo.get(evento);
-    if (antes !== undefined && agora - antes < (INTERVALOS_DE_SOM[evento] ?? INTERVALO_MIN_S)) return 0;
-    this.ultimo.set(evento, agora);
+    if (antes !== undefined && relogio - antes < (INTERVALOS_DE_SOM[evento] ?? INTERVALO_MIN_S)) return 0;
+    this.ultimo.set(evento, relogio);
+    const agora = opcoes.quando !== undefined && Number.isFinite(opcoes.quando) ? Math.max(relogio, opcoes.quando) : relogio;
     const varia = eventoVaria(evento);
     const tom = this.sorte(); // um só tom por toque: as camadas continuam afinadas entre si
-    const forca = varia ? 1 + (this.sorte() * 2 - 1) * VARIACAO_DE_VOLUME : 1; // combate: ±10% de volume
+    const forca = (varia ? 1 + (this.sorte() * 2 - 1) * VARIACAO_DE_VOLUME : 1) * limitar01(opcoes.volume ?? 1); // combate: ±10% de volume
     const bus = barramentoDe(ctx);
     const combate = this.ambienteLigado && temEco(evento);
     const pan = combate && opcoes.pan !== undefined ? limitarPan(opcoes.pan) : null;
     const envio = combate && this.ato !== null ? bus.envioDoAto(this.ato) : null;
+    const destino = passaPeloMundo(evento) ? bus.saidaMundo : bus.saida; // o mundo abafa música, combate e eco; interface e coração vão direto ao limitador
     let n = 0;
     for (const c of camadas) {
       if (this.vivas >= MAX_CAMADAS_VIVAS) break;
-      if (this.camada(ctx, c, volume * forca, tom, agora, varia, bus, pan, envio)) n++;
+      if (this.camada(ctx, c, volume * forca, tom, agora, varia, bus, pan, envio, destino)) n++;
     }
     if (n > 0) this.aoTocar?.(evento);
     return n;
   }
 
-  private camada(ctx: ContextoDeSom, c: CamadaDeSom, volume: number, tom: number, agora: number, varia: boolean, bus: Barramento, pan: number | null, envio: any): boolean {
+  private camada(ctx: ContextoDeSom, c: CamadaDeSom, volume: number, tom: number, agora: number, varia: boolean, bus: Barramento, pan: number | null, envio: any, destino: any): boolean {
     const t0 = agora + (c.atraso ?? 0);
     const dur = Math.max(0.02, c.dur ?? 0.15);
     const ganho = ctx.createGain();
@@ -204,7 +207,7 @@ export class MotorDeSom {
     const panner = pan !== null ? bus.criarPan(pan) : null;
     let fim: any = ganho;
     if (panner) { ganho.connect(panner); fim = panner; }
-    fim.connect(bus.saida);
+    fim.connect(destino);
     if (envio) fim.connect(envio);
     this.vivas++;
     this.camadasIniciadas++;

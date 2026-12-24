@@ -37,7 +37,7 @@ export const EVENTOS_POR_TIPO: readonly string[] = TIPOS_DANO.flatMap((t) => [`l
 /** Eventos do combate (peso e estrondo por faixa de dano, status, reações, cura, escudos, esquiva). */
 export const EVENTOS_DE_COMBATE = [
   ...EVENTOS_POR_TIPO, "peso", "estrondo", "explosao.alquimia",
-  "brasa", "gelo", "choque", "sublimacao", "reacao", "cura", "esquiva", "congelar", "gelo_quebra", "lua", "runa", "sombra",
+  "brasa", "gelo", "choque", "sublimacao", "reacao", "cura", "esquiva", "congelar", "gelo_quebra", "lua", "runa", "sombra", "coracao",
   "bloqueio.metal", "bloqueio.folhas", "bloqueio.arcano", "tique.brasa", "tique.sangramento", "tique.veneno",
 ];
 /** Eventos da interface. */

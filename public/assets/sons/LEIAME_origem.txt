@@ -93,3 +93,5 @@ Glassding44-24b.wav | ahill86 | https://freesound.org/s/206150/ | CC0-1.0
 Fabric Flap.wav | akennedybrewer | https://freesound.org/s/389170/ | CC0-1.0
 Waving Torch.wav | spookymodem | https://freesound.org/s/249809/ | CC0-1.0
 Evil Exhale | Mafon2 | https://freesound.org/s/414693/ | CC0-1.0
+
+coracao (provisorio, vida baixa): heartbeat sounds | bart (OpenGameArt) | https://opengameart.org/content/heartbeat-sounds | CC0 | obtido no repositorio ValyriaTear, com ajuste nosso

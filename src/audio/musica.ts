@@ -49,11 +49,12 @@ export function extensaoDeAudio(): "ogg" | "mp3" {
 }
 const ANTECEDENCIA_S = 0.4;
 
-/** Música que reage: tempo de cada transição, corte do passa-baixa com a vida baixa, queda dos golpes enormes e volume na pausa. */
+/**
+ * Música que reage: tempo de cada transição, queda dos golpes enormes e volume na pausa. (O abafado da vida baixa não é mais da música:
+ * o nó "mundo" do barramento filtra música, efeitos e eco juntos; ver barramento.ts.)
+ */
 export const REACAO_TRANSICAO_S = 0.6;
 export const VIDA_BAIXA_FRACAO = 0.3;
-export const CORTE_VIDA_BAIXA_HZ = 1400;
-export const CORTE_ABERTO_HZ = 20000;
 export const QUEDA_DO_GOLPE_DB = -5;
 export const VOLTA_DO_GOLPE_S = 0.8;
 export const VOLUME_NA_PAUSA = 0.6;
@@ -66,7 +67,7 @@ export function vidaBaixa(hp: number, maxHp: number): boolean {
 }
 
 /** O que a tela diz à música a cada quadro. */
-export interface ReacaoDaMusica { vidaBaixa: boolean; pausa: boolean }
+export interface ReacaoDaMusica { pausa: boolean }
 
 const SEMITOM: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 /** Frequência de uma nota ("C4", "F#3", "Bb2"), ou null se o texto não é uma nota. */
@@ -131,12 +132,11 @@ interface FaixaAtiva {
 
 export class MotorDeMusica {
   private mestre: any = null;
-  /** Nós da reação (passa-baixa, volume da pausa e queda dos golpes), entre o mestre e o barramento; nulos onde o contexto não os cria. */
-  private filtro: any = null;
+  /** Nós da reação (volume da pausa e queda dos golpes), entre o mestre e o barramento; nulos onde o contexto não os cria. */
   private ganhoPausa: any = null;
   private ganhoQueda: any = null;
-  private reacao: ReacaoDaMusica = { vidaBaixa: false, pausa: false };
-  private reacaoAplicada: ReacaoDaMusica = { vidaBaixa: false, pausa: false };
+  private reacao: ReacaoDaMusica = { pausa: false };
+  private reacaoAplicada: ReacaoDaMusica = { pausa: false };
   private reacaoLigada = true;
   private ruido: unknown = null;
   private ativas: FaixaAtiva[] = [];
@@ -267,18 +267,15 @@ export class MotorDeMusica {
   private garantirMestre(ctx: ContextoDeSom): any {
     if (!this.mestre) {
       this.mestre = ctx.createGain();
-      const saida = barramentoDe(ctx).saida;
-      // mestre → pausa → queda dos golpes → passa-baixa → barramento; se algum nó não existe, a música liga direto no que há.
+      const saida = barramentoDe(ctx).saidaMundo; // a música passa pelo "mundo" (abafado da vida baixa) antes do limitador
+      // mestre → pausa → queda dos golpes → mundo; se algum nó não existe, a música liga direto no que há.
       try {
         const pausa = ctx.createGain();
         const queda = ctx.createGain();
-        const filtro = ctx.createBiquadFilter();
-        filtro.type = "lowpass";
-        filtro.frequency.value = CORTE_ABERTO_HZ;
-        this.mestre.connect(pausa); pausa.connect(queda); queda.connect(filtro); filtro.connect(saida);
-        this.ganhoPausa = pausa; this.ganhoQueda = queda; this.filtro = filtro;
+        this.mestre.connect(pausa); pausa.connect(queda); queda.connect(saida);
+        this.ganhoPausa = pausa; this.ganhoQueda = queda;
       } catch {
-        this.ganhoPausa = this.ganhoQueda = this.filtro = null;
+        this.ganhoPausa = this.ganhoQueda = null;
         this.mestre.connect(saida);
       }
     }
@@ -288,7 +285,7 @@ export class MotorDeMusica {
   /** Liga e desliga a reação da música (a opção "Eco e efeitos de ambiente"); desligada, tudo volta ao normal. */
   configurarReacao(ligada: boolean): void { this.reacaoLigada = ligada; }
 
-  /** Diz à música o estado do jogo: vida baixa (passa-baixa) e menu de pausa aberto (60%). Aplica com transição de 0,6 s. */
+  /** Diz à música o estado do jogo: menu de pausa aberto (60%). Aplica com transição de 0,6 s. */
   reagir(r: ReacaoDaMusica): void { this.reacao = { ...r }; }
 
   /** Golpe enorme, vitória ou derrota: a música cai ~5 dB e volta em ~0,8 s. */
@@ -313,9 +310,8 @@ export class MotorDeMusica {
   }
 
   private aplicarReacao(agora: number): void {
-    const r = this.reacaoLigada ? this.reacao : { vidaBaixa: false, pausa: false };
+    const r = this.reacaoLigada ? this.reacao : { pausa: false };
     const a = this.reacaoAplicada;
-    if (r.vidaBaixa !== a.vidaBaixa) this.transicao(this.filtro?.frequency, r.vidaBaixa ? CORTE_VIDA_BAIXA_HZ : CORTE_ABERTO_HZ, agora);
     if (r.pausa !== a.pausa) this.transicao(this.ganhoPausa?.gain, r.pausa ? VOLUME_NA_PAUSA : 1, agora);
     this.reacaoAplicada = { ...r };
   }

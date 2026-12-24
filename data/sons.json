@@ -410,6 +410,12 @@
         "arquivo": "/assets/sons/sombra.mp3",
         "vol": 0.36
       }
+    ],
+    "coracao": [
+      {
+        "arquivo": "/assets/sons/coracao.mp3",
+        "vol": 1
+      }
     ]
   }
 }

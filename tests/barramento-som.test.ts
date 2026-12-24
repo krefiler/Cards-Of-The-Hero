@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 import { content } from "../src/data";
 import { Barramento, ECO_POR_ATO, FADE_DO_ECO_S, LIMITADOR, PAN_MAX, gerarImpulso, limitarPan, temEco } from "../src/audio/barramento";
 import { MotorDeSom, VOLUMES_PADRAO, type ContextoDeSom } from "../src/audio/motor";
-import { CORTE_ABERTO_HZ, CORTE_VIDA_BAIXA_HZ, MotorDeMusica, QUEDA_DO_GOLPE_DB, REACAO_TRANSICAO_S, VOLTA_DO_GOLPE_S, VOLUME_NA_PAUSA, dbParaGanho, vidaBaixa } from "../src/audio/musica";
+import { MotorDeMusica, QUEDA_DO_GOLPE_DB, VOLTA_DO_GOLPE_S, VOLUME_NA_PAUSA, dbParaGanho, vidaBaixa } from "../src/audio/musica";
 import { MAPA_DE_SONS } from "../src/audio/sons";
 import { App } from "../src/ui/app";
 import { Game } from "../src/ui/game";
 import { carregarOpcoes, guardarOpcoes, OPCOES_KEY } from "../src/ui/opcoes";
 
-interface Param { value: number; chamadas: { tipo: string; v: number; t: number }[]; setValueAtTime(v: number, t: number): void; linearRampToValueAtTime(v: number, t: number): void; exponentialRampToValueAtTime(v: number, t: number): void; cancelScheduledValues(t: number): void }
+interface Param { value: number; chamadas: { tipo: string; v: number; t: number; tau?: number }[]; setTargetAtTime(v: number, t: number, tau: number): void; setValueAtTime(v: number, t: number): void; linearRampToValueAtTime(v: number, t: number): void; exponentialRampToValueAtTime(v: number, t: number): void; cancelScheduledValues(t: number): void }
 interface No { id: string; tipo: string; saidas: No[]; connect(n: No): void;[k: string]: any }
 
 /** Contexto falso que registra o grafo (quem liga em quem) e os agendamentos dos parâmetros. */
@@ -23,6 +23,7 @@ function grafo(opcoes: { compressor?: boolean; convolver?: boolean; panner?: boo
       setValueAtTime(x, t) { p.chamadas.push({ tipo: "set", v: x, t }); },
       linearRampToValueAtTime(x, t) { p.chamadas.push({ tipo: "linear", v: x, t }); p.value = x; },
       exponentialRampToValueAtTime(x, t) { p.chamadas.push({ tipo: "exp", v: x, t }); },
+      setTargetAtTime(x, t, tau) { p.chamadas.push({ tipo: "alvo", v: x, t, tau }); p.value = x; },
       cancelScheduledValues(t) { p.chamadas.push({ tipo: "cancel", v: 0, t }); },
     };
     return p;
@@ -59,8 +60,6 @@ function alcanca(no: No): Set<No> {
 /** Quem liga direto no destino. */
 const ligadosNoDestino = (nos: No[], destino: No) => nos.filter((n) => n.saidas.includes(destino));
 
-/** O passa-baixa da música: o único filtro que liga direto no barramento (limitador ou destino). */
-const filtroDaMusica = (nos: No[]) => nos.find((n) => n.tipo === "filtro" && n.saidas.some((s) => s.tipo === "limitador" || s.tipo === "destino"))!;
 const volumes = { ...VOLUMES_PADRAO };
 function motor(g: ReturnType<typeof grafo>) {
   const m = new MotorDeSom(() => volumes, () => g.ctx, MAPA_DE_SONS, () => 0.5);
@@ -160,9 +159,11 @@ describe("eco por ato", () => {
     expect(ligadosNoDestino(g.nos, g.destination)).toHaveLength(1);
     m.tocar(COMBATE);
     expect(ligadosAoEnvio().length).toBeGreaterThan(0);
-    // O seco continua: a mesma camada também liga no limitador.
+    // O seco continua: a mesma camada também segue para o mundo (e dele ao limitador).
     const lim = doTipo(g.nos, "limitador")[0]!;
-    for (const c of ligadosAoEnvio()) expect(c.saidas).toContain(lim);
+    const mundo = doTipo(g.nos, "filtro")[0]!;
+    for (const c of ligadosAoEnvio()) expect(c.saidas).toContain(mundo);
+    expect(alcanca(mundo).has(lim)).toBe(true);
     // O retorno do eco passa pelo limitador também.
     const conv = doTipo(g.nos, "convolver")[0]!;
     expect(alcanca(conv).has(lim)).toBe(true);
@@ -227,28 +228,22 @@ describe("música que reage", () => {
     const m = new MotorDeMusica(() => g.ctx, () => volumes);
     m.tocar("combate");
     m.atualizar();
-    const filtro = filtroDaMusica(g.nos);
-    return { g, m, freq: filtro.frequency as Param };
+    return { g, m };
   };
 
-  it("vida abaixo de 30%: passa-baixa em 1.400 Hz em 0,6 s; volta ao curar ou ao acabar a luta", () => {
+  it("a regra de vida baixa: vivo e abaixo de 30%; o abafado não é mais um filtro da música (é o mundo do barramento)", () => {
     expect(vidaBaixa(29, 100)).toBe(true);
     expect(vidaBaixa(30, 100)).toBe(false);
     expect(vidaBaixa(0, 100)).toBe(false);
-    const { g, m, freq } = faixa();
-    expect(freq.value).toBe(CORTE_ABERTO_HZ);
-    g.relogio.t = 50;
-    m.reagir({ vidaBaixa: true, pausa: false });
-    m.atualizar();
-    expect(freq.chamadas.at(-1)).toMatchObject({ tipo: "linear", v: CORTE_VIDA_BAIXA_HZ, t: 50 + REACAO_TRANSICAO_S });
-    expect(freq.value).toBe(1400);
-    const n = freq.chamadas.length;
-    m.atualizar(); // sem mudança, sem novo agendamento
-    expect(freq.chamadas.length).toBe(n);
-    g.relogio.t = 60;
-    m.reagir({ vidaBaixa: false, pausa: false });
-    m.atualizar();
-    expect(freq.chamadas.at(-1)).toMatchObject({ tipo: "linear", v: CORTE_ABERTO_HZ, t: 60 + REACAO_TRANSICAO_S });
+    const { g } = faixa();
+    // A música liga mestre → pausa → queda → mundo (passa-baixa do barramento) → ganho → limitador, sem passa-baixa próprio.
+    const lim = doTipo(g.nos, "limitador")[0]!;
+    const mundo = doTipo(g.nos, "filtro")[0]!;
+    expect(mundo.saidas[0]!.saidas).toContain(lim);
+    const queda = g.nos.find((n) => n.tipo === "gain" && n.saidas.includes(mundo))!;
+    const pausa = g.nos.find((n) => n.tipo === "gain" && n.saidas.includes(queda))!;
+    const mestre = g.nos.find((n) => n.tipo === "gain" && n.saidas.includes(pausa))!;
+    expect(mestre).toBeDefined();
   });
 
   it("menu de pausa: música a 60% em 0,6 s e volta ao fechar; a faixa não reinicia", () => {
@@ -256,11 +251,11 @@ describe("música que reage", () => {
     const pausa = g.nos.filter((n) => n.tipo === "gain").find((n) => n.saidas.some((s) => s.tipo === "gain" && s.saidas.some((x) => x.tipo === "filtro")))!;
     const antes = m.tocando;
     g.relogio.t = 70;
-    m.reagir({ vidaBaixa: false, pausa: true });
+    m.reagir({ pausa: true });
     m.atualizar();
     expect((pausa.gain as Param).chamadas.at(-1)).toMatchObject({ tipo: "linear", v: VOLUME_NA_PAUSA, t: 70 + 0.6 });
     g.relogio.t = 80;
-    m.reagir({ vidaBaixa: false, pausa: false });
+    m.reagir({ pausa: false });
     m.atualizar();
     expect((pausa.gain as Param).chamadas.at(-1)).toMatchObject({ v: 1 });
     expect(m.tocando).toEqual(antes);
@@ -324,41 +319,27 @@ describe("opção \"Eco e efeitos de ambiente\"", () => {
     musica.configurarReacao(false);
     musica.tocar("combate");
     musica.atualizar();
-    const filtro = filtroDaMusica(g.nos).frequency as Param;
+    const pausa = doTipo(g.nos, "gain").find((n) => n.saidas.some((x) => x.tipo === "gain" && x.saidas.some((y) => y.tipo === "filtro")))!;
     g.relogio.t = 40;
-    musica.reagir({ vidaBaixa: true, pausa: true });
+    musica.reagir({ pausa: true });
     musica.atualizar();
     musica.abafar();
-    expect(filtro.value).toBe(CORTE_ABERTO_HZ);
-    expect(filtro.chamadas.filter((c) => c.tipo === "linear")).toHaveLength(0);
+    expect((pausa.gain as Param).value).toBe(1);
+    expect((pausa.gain as Param).chamadas.filter((c) => c.tipo === "linear")).toHaveLength(0);
   });
 
-  it("no App: vida baixa no combate liga o passa-baixa, curar desliga, e a opção desligada impede", () => {
+  it("no App: o ato do eco acompanha o combate, e a opção desligada tira o eco", () => {
     const g = grafo();
     const app = new App(content, { seed: 4, character: "guerreiro" }, () => 1);
     (app.som as unknown as { ctx: unknown }).ctx = g.ctx;
     app.game = new Game(content, { seed: 4, character: "guerreiro", encounter: "slime-verde" }, () => 1);
-    (app.run as unknown as { phase: string }).phase = "combat";
     app.run = { ...app.run, phase: "combat" };
     app.musica.tocar("combate");
-    const freq = () => filtroDaMusica(g.nos).frequency as Param;
     app.update(16);
-    expect(freq().value).toBe(CORTE_ABERTO_HZ);
-    app.game.state.player.hp = Math.floor(app.game.state.player.maxHp * 0.2);
-    g.relogio.t += 5;
-    app.update(16);
-    expect(freq().value).toBe(CORTE_VIDA_BAIXA_HZ);
     expect(app.som.barramento!.ato).toBe(app.game.state.act);
-    app.game.state.player.hp = app.game.state.player.maxHp;
-    g.relogio.t += 5;
-    app.update(16);
-    expect(freq().value).toBe(CORTE_ABERTO_HZ);
-    // Desligada: nem o filtro nem o eco.
-    app.game.state.player.hp = 3;
     app.opcoes = { ...app.opcoes, ecoEAmbiente: false };
     g.relogio.t += 5;
     app.update(16);
-    expect(freq().value).toBe(CORTE_ABERTO_HZ);
     expect(app.som.barramento!.ato).toBeNull();
   });
 
@@ -395,7 +376,7 @@ describe("segurança: contexto sem os nós novos", () => {
     expect(ligadosNoDestino(g.nos, g.destination).length).toBeGreaterThan(0);
     const musica = new MotorDeMusica(() => g.ctx, () => volumes);
     musica.tocar("combate");
-    expect(() => { musica.atualizar(); musica.reagir({ vidaBaixa: true, pausa: true }); g.relogio.t += 3; musica.atualizar(); musica.abafar(); }).not.toThrow();
+    expect(() => { musica.atualizar(); musica.reagir({ pausa: true }); g.relogio.t += 3; musica.atualizar(); musica.abafar(); }).not.toThrow();
     expect(musica.tocando).toEqual(["combate"]);
   });
 
