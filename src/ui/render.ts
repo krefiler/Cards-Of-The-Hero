@@ -536,6 +536,8 @@ const ALTURA_VISIVEL_HEROI: Record<string, number> = {
   alquimista_errante: 207, guardiao_silvestre: 253, assassino: 229, bruxa_astral: 258, elfa: 255, espadachim_arcano: 239,
    guerreiro: 236, maga: 257, necromante: 142,
 };
+/** Os cristais do Congelado crescem do chão neste tempo (ms). */
+const ENTRADA_DOS_CRISTAIS_MS = 250;
 /** Quanto o inimigo sublimado leva para evaporar (ms): o tempo do efeito "sublimar" do Alquimista (8 quadros a 12 fps). */
 const SUBLIMAR_MS = 650;
 /** Pixel art da árvore de talentos: cadeado (bloqueado), X (alternativa descartada) e o selo de suporte. */
@@ -1668,14 +1670,15 @@ export class Renderer {
     this.game.view.enemies.forEach((en, i) => {
       const congelado = !en.dead && (en.statuses["frozen"] ?? 0) > 0;
       const ativo = this.congelados.get(en.uid);
-      if (ativo && (!congelado || ativo.terminou)) { ativo.parar(); this.congelados.delete(en.uid); }
+      if (ativo && (!congelado || ativo.terminou)) { if (ativo.terminou) ativo.parar(); else ativo.sair(); this.congelados.delete(en.uid); } // descongelou: os cristais encolhem e se desfazem (os flocos se dispersam junto)
       if (!congelado || this.congelados.has(en.uid)) return;
       const arte = SPRITES_INIMIGOS[en.defId];
       const chefe = this.app.content.acts.some((a) => a.boss === en.defId);
       const nome = nomeDoGelo(arte?.altura ?? 0, chefe);
       if (!bib.nomes.includes(nome)) return; // sem a arte dos cristais, fica só o tom de gelo no sprite
       const r = this.game.areaDoInimigo(i);
-      const cristais = bib.tocarEfeito(nome, r.x + r.w / 2, r.y + r.h, { duracaoMs: 600_000 }); // preso nos pés (a base do corpo, nos voadores)
+      // Preso nos pés (a base do corpo, nos voadores), entrando do chão em 0,25 s (sem "reduzir movimento": já inteiro), na vez do inimigo (depois do sprite, antes da barra).
+      const cristais = bib.tocarEfeito(nome, r.x + r.w / 2, r.y + r.h, { duracaoMs: 600_000, inimigo: en.uid, ...(this.app.opcoes.reduzirMovimento ? {} : { entradaMs: ENTRADA_DOS_CRISTAIS_MS }) });
       cristais.banda = () => this.bandaDoCongelado(en.uid); // a mesma faixa do corpo, sincronizada
       this.congelados.set(en.uid, cristais);
     });
@@ -2577,6 +2580,7 @@ export class Renderer {
         if (lugar.fileira === "tras") rect(ctx, pos.x, pos.y, pos.w, pos.h - 2, "rgba(10,12,28,0.22)"); // a fileira de trás, levemente escurecida
         if (golpe && emFlash(now - golpe.t0, golpe.peso)) rect(ctx, pos.x, pos.y, pos.w, pos.h - 2, "rgba(255,255,255,0.9)"); // flash branco de 80 ms
       }
+      this.bib?.desenhar(ctx, this.escalaDosEfeitos(), UNIT, "frente", { livre: true, pixelFisico: this.scale, inimigo: en.uid }); // os cristais do Congelado: na frente das pernas, atrás da barra e dos status
       this.numeroDeMira(pos, game.numeroDoAlvo(i), game.mira === i);
       this.sobre.push(() => {
         const espaco = Math.min(...view.enemies.map((_, k) => (k === i ? Infinity : Math.abs(enemyPlace(k, n, ids).cx - lugar.cx))));

@@ -23,7 +23,7 @@ describe("bibliotecas de efeitos no padrão 288", () => {
       expect(b.escalaPropria).toBe(true);
       for (const n of b.nomes) {
         const f = b.frameDe(n);
-        expect([144, 288]).toContain(f.largura);
+        expect([144, 288, 384]).toContain(f.largura); // 384: só o congelado_g da Maga
         expect(f.altura).toBe(f.largura);
       }
       const aura = b.nomes.includes("aura_atras") ? "aura_atras" : "aura_alquimica";

@@ -31,6 +31,11 @@ export interface DefBibliotecaDeEfeitos {
 
 /** Âncora dos pés do herói nos quadros de 288 (o mesmo ponto da folha dele): os efeitos em volta do corpo são postos aqui, no chão. */
 export const PES_288 = { x: 144, y: 273 } as const;
+/**
+ * Os pés num quadro de qualquer tamanho: a margem de baixo é a mesma do 288 (15 px) e o corpo fica no meio. 288 → (144, 273); 384 → (192, 369).
+ * Os cristais grandes do Congelado (384x384) têm os pés ali; com a âncora fixa do 288 sairiam 48 px para o lado e 96 para baixo.
+ */
+export const pesDoQuadro = (f: { largura: number; altura: number }): { x: number; y: number } => ({ x: f.largura / 2, y: f.altura - (288 - PES_288.y) });
 /** Efeitos em volta do corpo (e do inimigo congelado) das bibliotecas 288: ancorados nos pés, não no centro do quadro. */
 export const EFEITOS_NOS_PES_288: ReadonlySet<string> = new Set([
   "aura_atras", "aura_frente", "escudo", "barreira", "ressonancia", "armadura", "furia", "congelado", "escudo_arcano",
@@ -44,7 +49,6 @@ export const EFEITOS_NOS_PES_288: ReadonlySet<string> = new Set([
 export const EFEITOS_COM_APOIO_DO_JSON: ReadonlySet<string> = new Set(["emboscada"]);
 export const apoioDoJsonManda = (nome: string, apoio: "pes" | "centro" | undefined): boolean => apoio !== undefined && EFEITOS_COM_APOIO_DO_JSON.has(nome);
 const ORIGEM_288_POR_EFEITO: Record<string, { x: number; y: number }> = {
-  ...Object.fromEntries([...EFEITOS_NOS_PES_288].map((n) => [n, PES_288])),
   // A estocada começa na borda esquerda do traço (x ≈ 25) e vai para a direita: nasce na ponta da espada.
   estocada: { x: 25, y: 144 },
 };
@@ -132,7 +136,14 @@ export interface OpcoesDoEfeito {
   atrasDe?: number;
   /** Desenha o efeito NA FRENTE do sprite do aliado `uid`: só aparece em `desenhar(..., { frenteDe: uid })`. */
   frenteDe?: number;
+  /** Desenha o efeito junto do inimigo `uid` (logo depois do sprite dele, antes da barra e dos status): só aparece em `desenhar(..., { inimigo: uid })`. */
+  inimigo?: number;
+  /** O efeito entra crescendo do chão (a altura vai de 0 a 1) neste tempo (ms); 0 ou sem valor: aparece inteiro. */
+  entradaMs?: number;
 }
+
+/** Quanto o efeito em loop leva para sumir quando `sair()` é chamado (ms): os cristais do Congelado encolhem no chão e se desfazem. */
+export const SAIDA_DO_EFEITO_MS = 200;
 
 export interface EfeitoAtivo {
   readonly nome: string;
@@ -153,18 +164,29 @@ export interface EfeitoAtivo {
   readonly fator?: number;
   readonly atrasDe?: number;
   readonly frenteDe?: number;
+  readonly inimigo?: number;
+  readonly entradaMs?: number;
+  /** Quando `sair()` foi chamado: tempo (ms) que já passou na saída. */
+  saidaT?: number;
   /** O reflexo de luz (ver `reflexo.ts`) a somar por cima do efeito agora, ou null: os cristais da base do Congelado levam a mesma faixa do corpo. */
   banda?: () => Banda | null;
   /** O efeito acabou (sem loop, no último quadro) ou foi parado. */
   terminou: boolean;
   /** Pára agora (para efeitos em loop, como o redemoinho da vitória). */
   parar(): void;
+  /** Sai aos poucos (`SAIDA_DO_EFEITO_MS`): encolhe no chão e some, em vez de sumir de uma vez (os cristais ao descongelar). */
+  sair(): void;
 }
 
 interface Recursos {
   def: DefBibliotecaDeEfeitos;
   imagens: Record<string, Fonte>;
+  /** A versão `_hd` (2x) dos efeitos de `EFEITOS_COM_HD`, quando o arquivo existe; a tela a usa quando cada pixel da arte vale 2 ou mais pixels dela. */
+  hd: Record<string, Fonte>;
 }
+
+/** Efeitos que podem ter o par `_hd` (a mesma folha em 2x): os cristais do Congelado. Sem o arquivo, vale só o normal, sem erro. */
+export const EFEITOS_COM_HD: ReadonlySet<string> = new Set(["congelado_p", "congelado_m", "congelado_g"]);
 
 const cache = new Map<string, Promise<Recursos>>();
 
@@ -195,6 +217,7 @@ async function carregarRecursos(urlJson: string, deps: DepsDeCarregamento): Prom
   const def = validar(await deps.json(urlJson), urlJson);
   const pasta = urlJson.slice(0, urlJson.lastIndexOf("/") + 1);
   const imagens: Record<string, Fonte> = {};
+  const hd: Record<string, Fonte> = {};
   await Promise.all(Object.entries(def.efeitos).map(async ([nome, e]) => {
     const img = await deps.imagem(pasta + e.arquivo);
     const maior = Math.max(...e.quadros);
@@ -203,8 +226,11 @@ async function carregarRecursos(urlJson: string, deps: DepsDeCarregamento): Prom
       throw new Error(`Efeitos inválidos (${urlJson}): "${nome}" usa o quadro ${maior}, mas a folha tem ${Math.floor(img.width / larg)}`);
     }
     imagens[nome] = img;
+    if (EFEITOS_COM_HD.has(nome)) {
+      try { hd[nome] = await deps.imagem(pasta + e.arquivo.replace(/(\.\w+)$/, "_hd$1")); } catch { /* sem o _hd, fica o normal */ }
+    }
   }));
-  return { def, imagens };
+  return { def, imagens, hd };
 }
 
 /**
@@ -278,7 +304,7 @@ export class BibliotecaDeEfeitos {
     const efeito: EfeitoAtivo = {
       nome, x, y, tempo: 0, espelhar: opcoes.espelhar ?? false,
       duracaoMs: opcoes.voo && opcoes.ate ? duracaoTotal(opcoes.voo.perfil, { x, y }, opcoes.ate, opcoes.voo.reduzir ?? false) : opcoes.duracaoMs,
-      origem: opcoes.origem ?? (this.escalaPropria ? (apoioDoJsonManda(nome, def.apoio) ? (def.apoio === "pes" ? PES_288 : undefined) : ORIGEM_288_POR_EFEITO[nome] ?? (def.apoio === "pes" ? PES_288 : undefined)) : ORIGEM_POR_EFEITO[nome]) ?? { x: f.largura / 2, y: f.altura / 2 },
+      origem: opcoes.origem ?? (this.escalaPropria ? (apoioDoJsonManda(nome, def.apoio) ? (def.apoio === "pes" ? pesDoQuadro(f) : undefined) : ORIGEM_288_POR_EFEITO[nome] ?? (EFEITOS_NOS_PES_288.has(nome) || def.apoio === "pes" ? pesDoQuadro(f) : undefined)) : ORIGEM_POR_EFEITO[nome]) ?? { x: f.largura / 2, y: f.altura / 2 },
       ...(opcoes.ate ? { ate: opcoes.ate } : {}),
       ...(opcoes.voo && opcoes.ate ? { voo: { perfil: opcoes.voo.perfil, reduzir: opcoes.voo.reduzir ?? false } } : {}),
       ...(opcoes.aoTerminar ? { aoTerminar: opcoes.aoTerminar } : {}),
@@ -288,9 +314,14 @@ export class BibliotecaDeEfeitos {
       ...(opcoes.fator !== undefined && opcoes.fator !== 1 ? { fator: opcoes.fator } : {}),
       ...(opcoes.atrasDe !== undefined ? { atrasDe: opcoes.atrasDe } : {}),
       ...(opcoes.frenteDe !== undefined ? { frenteDe: opcoes.frenteDe } : {}),
+      ...(opcoes.inimigo !== undefined ? { inimigo: opcoes.inimigo } : {}),
+      ...(opcoes.entradaMs ? { entradaMs: opcoes.entradaMs } : {}),
       terminou: false,
       parar() {
         this.terminou = true;
+      },
+      sair() {
+        if (this.saidaT === undefined) this.saidaT = 0;
       },
     };
     void def;
@@ -301,7 +332,7 @@ export class BibliotecaDeEfeitos {
   private apoioDaFaixa: HTMLCanvasElement | null = null;
 
   /** Soma (por cima, em "lighter") a faixa de luz recortada pelo quadro do efeito: o contexto já está em coordenadas do efeito (translate e espelho feitos). */
-  private somarFaixa(ctx: CanvasRenderingContext2D, e: EfeitoAtivo, img: CanvasImageSource, largura: number, altura: number, k: number, xs: number, ys: number, banda: Banda): void {
+  private somarFaixa(ctx: CanvasRenderingContext2D, e: EfeitoAtivo, img: CanvasImageSource, largura: number, altura: number, k: number, xs: number, ys: number, banda: Banda, f = 1): void {
     if (typeof document === "undefined") return;
     const c = (this.apoioDaFaixa ??= document.createElement("canvas"));
     if (c.width !== largura || c.height !== altura) { c.width = largura; c.height = altura; }
@@ -309,7 +340,7 @@ export class BibliotecaDeEfeitos {
     if (!g) return;
     const sx = e.espelhar ? -1 : 1;
     const q = { wx0: xs + sx * (-e.origem.x * k), wy0: ys - e.origem.y * k, k, sx: sx as 1 | -1 };
-    faixaRecortadaPor(g, largura, altura, q, banda, (gg) => gg.drawImage(img, this.quadroDe(e) * largura, 0, largura, altura, 0, 0, largura, altura));
+    faixaRecortadaPor(g, largura, altura, q, banda, (gg) => gg.drawImage(img, this.quadroDe(e) * largura * f, 0, largura * f, altura * f, 0, 0, largura, altura));
     ctx.drawImage(c, 0, 0, largura, altura, -e.origem.x * k, -e.origem.y * k, largura * k, altura * k);
   }
 
@@ -320,6 +351,7 @@ export class BibliotecaDeEfeitos {
       for (const e of this.tocando) {
         if (e.terminou) continue;
         e.tempo += dtMs;
+        if (e.saidaT !== undefined) { e.saidaT += dtMs; if (e.saidaT >= SAIDA_DO_EFEITO_MS) e.terminou = true; }
         const def = this.recursos.def.efeitos[e.nome]!;
         if (e.duracaoMs !== undefined && e.tempo >= e.duracaoMs) e.terminou = true;
         else if (!e.voo && !def.loop && quadros(e.tempo, def.fps) >= def.quadros.length) e.terminou = true;
@@ -378,18 +410,24 @@ export class BibliotecaDeEfeitos {
    */
   desenhar(
     ctx: CanvasRenderingContext2D, escala = 1, pixelsPorUnidade = 1, camada: Camada = "frente",
-    opcoes: { /** aceita escala fracionada (a tela escolhe a que dá pixels de tela inteiros) */ livre?: boolean; /** pixels físicos por pixel interno */ pixelFisico?: number; /** só os efeitos que vão atrás do sprite deste aliado (os demais ficam de fora) */ atrasDe?: number; /** só os que vão na frente do sprite deste aliado */ frenteDe?: number } = {},
+    opcoes: { /** aceita escala fracionada (a tela escolhe a que dá pixels de tela inteiros) */ livre?: boolean; /** pixels físicos por pixel interno */ pixelFisico?: number; /** só os efeitos que vão atrás do sprite deste aliado (os demais ficam de fora) */ atrasDe?: number; /** só os que vão na frente do sprite deste aliado */ frenteDe?: number; /** só os que ficam junto deste inimigo (logo depois do sprite dele) */ inimigo?: number } = {},
   ): void {
     if (opcoes.livre ? !(escala > 0) : !Number.isInteger(escala) || escala < 1) throw new Error(`A escala dos efeitos deve ser um inteiro >= 1 (veio ${escala})`);
     const fis = opcoes.pixelFisico ?? 1;
     const snap = (v: number) => Math.round(v * pixelsPorUnidade * fis) / (pixelsPorUnidade * fis);
     for (const e of this.tocando) {
       const doAliado = e.atrasDe !== undefined || e.frenteDe !== undefined;
+      if (opcoes.inimigo !== undefined ? e.inimigo !== opcoes.inimigo : e.inimigo !== undefined) continue; // o efeito de um inimigo só sai na vez dele
       if (opcoes.atrasDe !== undefined || opcoes.frenteDe !== undefined ? e.atrasDe !== opcoes.atrasDe || e.frenteDe !== opcoes.frenteDe : doAliado) continue;
       if (!doAliado && camadaDoEfeito(e.nome) !== camada) continue;
       const k = ((e.escala ?? escala) * (e.fator ?? 1)) / pixelsPorUnidade;
-      const img = this.recursos.imagens[e.nome]!;
       const { largura, altura } = this.frameDe(e.nome);
+      const normal = this.recursos.imagens[e.nome]!;
+      const hdImg = this.recursos.hd[e.nome];
+      // A versão _hd (2x) quando a tela dá 2 ou mais pixels por pixel da arte; `f` é quantos pixels dela valem 1 da original.
+      const usaHd = hdImg !== undefined && k * pixelsPorUnidade * (opcoes.pixelFisico ?? 1) >= 1.5;
+      const img = usaHd ? hdImg : normal;
+      const f = usaHd ? Math.max(1, Math.round(hdImg.width / normal.width)) : 1;
       if (e.voo && e.ate) { this.desenharProjetil(ctx, e, k, snap, pixelsPorUnidade * fis); continue; }
       ctx.save();
       // Nítido (vizinho mais próximo) quando cada pixel do efeito cai em pixels de tela inteiros (a escala 1 continua 1:1); numa escala fracionária
@@ -403,12 +441,19 @@ export class BibliotecaDeEfeitos {
       ctx.translate(snap(e.ate ? e.x + (e.ate.x - e.x) * andou : e.x), snap(e.ate ? e.y + (e.ate.y - e.y) * andou : e.y));
       if (e.girar && e.ate) ctx.rotate(Math.atan2(e.ate.y - e.y, e.ate.x - e.x));
       if (e.espelhar) ctx.scale(-1, 1);
-      const ky = k * (e.escalaY ?? 1);
+      // Entrando (cresce do chão) ou saindo (encolhe e some): a altura anda de 0 a 1 em torno dos pés, e a saída também apaga.
+      const entrando = e.entradaMs ? Math.min(1, e.tempo / e.entradaMs) : 1;
+      const saindo = e.saidaT !== undefined ? 1 - Math.min(1, e.saidaT / SAIDA_DO_EFEITO_MS) : 1;
+      const crescimento = Math.max(0.001, (1 - (1 - entrando) ** 2) * saindo * saindo);
+      if (saindo < 1) ctx.globalAlpha = saindo;
+      const mexendo = crescimento < 0.999;
+      const ky = k * (e.escalaY ?? 1) * crescimento;
       const px = pixelsPorUnidade * fis; // pixels de tela por unidade: a altura esticada cai em pixels inteiros
       const topo = Math.round(-e.origem.y * ky * px) / px, alto = Math.max(1 / px, Math.round(altura * ky * px) / px);
-      ctx.drawImage(img, this.quadroDe(e) * largura, 0, largura, altura, -e.origem.x * k, e.escalaY ? topo : -e.origem.y * k, largura * k, e.escalaY ? alto : altura * k);
+      const esticado = !!e.escalaY || mexendo;
+      ctx.drawImage(img, this.quadroDe(e) * largura * f, 0, largura * f, altura * f, -e.origem.x * k, esticado ? topo : -e.origem.y * k, largura * k, esticado ? alto : altura * k);
       const banda = e.banda?.();
-      if (banda && !e.escalaY) this.somarFaixa(ctx, e, img, largura, altura, k, snap(e.x), snap(e.y), banda);
+      if (banda && !esticado) this.somarFaixa(ctx, e, img, largura, altura, k, snap(e.x), snap(e.y), banda, f);
       ctx.restore();
     }
   }

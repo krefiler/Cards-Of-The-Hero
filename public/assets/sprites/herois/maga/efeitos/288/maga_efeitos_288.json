@@ -246,6 +246,66 @@
         "altura": 288
       },
       "apoio": "centro"
+    },
+    "congelado_p": {
+      "arquivo": "congelado_p.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 8,
+      "loop": true,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      },
+      "apoio": "pes"
+    },
+    "congelado_m": {
+      "arquivo": "congelado_m.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 8,
+      "loop": true,
+      "frame": {
+        "largura": 288,
+        "altura": 288
+      },
+      "apoio": "pes"
+    },
+    "congelado_g": {
+      "arquivo": "congelado_g.png",
+      "quadros": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 8,
+      "loop": true,
+      "frame": {
+        "largura": 384,
+        "altura": 384
+      },
+      "apoio": "pes"
     }
   }
 }
