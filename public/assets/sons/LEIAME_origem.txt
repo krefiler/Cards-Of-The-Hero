@@ -60,3 +60,36 @@ ui.painel_fechar swoosh/out 0.35
 ui.pagina page/turn 0.5
 ui.talento checkpoint/chime 0.9
 ui.loja bell/shop 0.9
+
+congelar, gelo_quebra e lua: montados com gravacoes CC0 (credito nao obrigatorio):
+Ice Cube Tray Crack.wav | lmbubec | https://freesound.org/s/119452/ | CC0-1.0
+ice2.wav | jwb4 | https://freesound.org/s/135445/ | CC0-1.0
+ice1.wav | jwb4 | https://freesound.org/s/135446/ | CC0-1.0
+008.wav | gevaroy | https://freesound.org/s/173580/ | CC0-1.0
+011.wav | gevaroy | https://freesound.org/s/173605/ | CC0-1.0
+Wind Chimes 02.wav | blukotek | https://freesound.org/s/246055/ | CC0-1.0
+Wind Chimes 01.wav | blukotek | https://freesound.org/s/246056/ | CC0-1.0
+Ice Crack 2 | j_p_higgins | https://freesound.org/s/262634/ | CC0-1.0
+Glass Bottle Shatter.wav | qyxs | https://freesound.org/s/273647/ | CC0-1.0
+Ice break | humanoide7000 | https://freesound.org/s/329744/ | CC0-1.0
+Glas D9.wav | prodepha | https://freesound.org/s/339646/ | CC0-1.0
+Glas H4.wav | prodepha | https://freesound.org/s/339651/ | CC0-1.0
+breaking glass | hifijohn | https://freesound.org/s/341070/ | CC0-1.0
+water - ice - cooler - dropping a chunk of ice into cooler 03.wav | Anthousai | https://freesound.org/s/406071/ | CC0-1.0
+water - ice - cooler - dropping a chunk of ice into cooler 01.wav | Anthousai | https://freesound.org/s/406073/ | CC0-1.0
+water - ice - cooler - dropping a chunk of ice into cooler 06.wav | Anthousai | https://freesound.org/s/406076/ | CC0-1.0
+water - ice - glass cup - shaking ice (low cut at 196hz) 03.wav | Anthousai | https://freesound.org/s/406249/ | CC0-1.0
+singing bowl - single strike 4 | s-light | https://freesound.org/s/411481/ | CC0-1.0
+Steps on snow passing by | Aurelon | https://freesound.org/s/422630/ | CC0-1.0
+Break something (ice/glass/...) | Aurelon | https://freesound.org/s/422633/ | CC0-1.0
+
+runa, sombra: montados com gravacoes CC0 (credito nao obrigatorio):
+flamewind.wav | scarbelly25 | https://freesound.org/s/33943/ | CC0-1.0
+knife sharpen - slow 03.wav | Anthousai | https://freesound.org/s/336587/ | CC0-1.0
+Break something (ice/glass/...) | Aurelon | https://freesound.org/s/422633/ | CC0-1.0
+singing bowl - single strike 4 | s-light | https://freesound.org/s/411481/ | CC0-1.0
+Gong1.wav | pfeifferc | https://freesound.org/s/71507/ | CC0-1.0
+Glassding44-24b.wav | ahill86 | https://freesound.org/s/206150/ | CC0-1.0
+Fabric Flap.wav | akennedybrewer | https://freesound.org/s/389170/ | CC0-1.0
+Waving Torch.wav | spookymodem | https://freesound.org/s/249809/ | CC0-1.0
+Evil Exhale | Mafon2 | https://freesound.org/s/414693/ | CC0-1.0

@@ -37,7 +37,7 @@ export const EVENTOS_POR_TIPO: readonly string[] = TIPOS_DANO.flatMap((t) => [`l
 /** Eventos do combate (peso e estrondo por faixa de dano, status, reações, cura, escudos, esquiva). */
 export const EVENTOS_DE_COMBATE = [
   ...EVENTOS_POR_TIPO, "peso", "estrondo", "explosao.alquimia",
-  "brasa", "gelo", "choque", "sublimacao", "reacao", "cura", "esquiva",
+  "brasa", "gelo", "choque", "sublimacao", "reacao", "cura", "esquiva", "congelar", "gelo_quebra", "lua", "runa", "sombra",
   "bloqueio.metal", "bloqueio.folhas", "bloqueio.arcano", "tique.brasa", "tique.sangramento", "tique.veneno",
 ];
 /** Eventos da interface. */
@@ -70,7 +70,7 @@ export function camadasDoGolpe(peso: PesoDoGolpe, tipo: TipoDano): string[] {
 
 /** O que o som precisa saber da tela agora. */
 export interface ContextoDoSom {
-  view?: { enemies: { defId: string }[]; allies: { uid: number; defId: string }[] };
+  view?: { enemies: { defId: string; statuses?: Record<string, number> }[]; allies: { uid: number; defId: string }[] };
   personagem?: string;
 }
 
@@ -97,11 +97,21 @@ export function sonsDoEvento(ev: CombatEvent, content: Content, ctx: ContextoDoS
     case "heal": return ev.amount > 0 ? ["cura"] : [];
     case "dodge": return ["esquiva"];
     case "status":
-      if (ev.amount <= 0) return [];
-      return ev.status === "burn" ? ["brasa"] : ev.status === "chill" || ev.status === "frozen" ? ["gelo"] : ev.status === "shock" ? ["choque"] : [];
+      // O gelo se desfez (perdeu o último ponto): estala. Vem antes do descarte de quem perde ou gasta pontos.
+      if (ev.status === "frozen" && ev.amount < 0 && ev.total === 0) return ["gelo_quebra"];
+      if (ev.amount <= 0) return []; // perder ou gastar pontos (Carga, Sombra...) não toca nada
+      if (ev.status === "frozen") return ["congelar"];
+      if (ev.status === "arcaneCharge" && ev.target === "player") return ["runa"];
+      if (ev.status === "umbra" && ev.target === "player") return ["sombra"];
+      return ev.status === "burn" ? ["brasa"] : ev.status === "chill" ? ["gelo"] : ev.status === "shock" ? ["choque"] : [];
+    case "moon": return ev.from !== ev.phase ? ["lua"] : [];
     case "reaction": return ["reacao"];
     case "detonation": return ["explosao.alquimia"];
-    case "death": return ev.sublimacao ? ["sublimacao"] : [];
+    case "death": {
+      // Inimigo que morre ainda congelado: o gelo estala junto (uma vez; se já tinha descongelado, o estalo veio do status).
+      const congelado = ev.target !== "player" && (ctx.view?.enemies[ev.target]?.statuses?.["frozen"] ?? 0) > 0;
+      return [...(congelado ? ["gelo_quebra"] : []), ...(ev.sublimacao ? ["sublimacao"] : [])];
+    }
     case "gold": return ev.amount > 0 ? ["ui.ouro"] : [];
     case "combatEnd": return [ev.result === "won" ? "ui.vitoria" : "ui.derrota"]; // sem música no fim da luta: só o efeito
     default: return [];

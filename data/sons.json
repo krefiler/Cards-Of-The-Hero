@@ -2,7 +2,11 @@
   "_ajuda": "Cada evento é uma lista de camadas tocadas juntas. Os sons agora são arquivos gerados com o earshot (github.com/Leonxlnx/earshot, MIT; som gerado é nosso) em /assets/sons/. Camada de arquivo: {\"arquivo\": \"/assets/sons/x.mp3\", \"vol\": 0-1}. A síntese antiga (onda, freq, dur, filtro...) continua aceita; a versão sintetizada completa ficou em data/sons_sintese.json.",
   "intervalos": {
     "ui.hover": 0.1,
-    "ui.hover_botao": 0.1
+    "ui.hover_botao": 0.1,
+    "runa": 0.4,
+    "sombra": 0.4,
+    "congelar": 0.15,
+    "gelo_quebra": 0.15
   },
   "eventos": {
     "peso": [
@@ -375,6 +379,36 @@
       {
         "arquivo": "/assets/sons/ui.loja.mp3",
         "vol": 0.45
+      }
+    ],
+    "congelar": [
+      {
+        "arquivo": "/assets/sons/congelar.mp3",
+        "vol": 0.5
+      }
+    ],
+    "gelo_quebra": [
+      {
+        "arquivo": "/assets/sons/gelo_quebra.mp3",
+        "vol": 0.5
+      }
+    ],
+    "lua": [
+      {
+        "arquivo": "/assets/sons/lua.mp3",
+        "vol": 0.45
+      }
+    ],
+    "runa": [
+      {
+        "arquivo": "/assets/sons/runa.mp3",
+        "vol": 0.32
+      }
+    ],
+    "sombra": [
+      {
+        "arquivo": "/assets/sons/sombra.mp3",
+        "vol": 0.36
       }
     ]
   }

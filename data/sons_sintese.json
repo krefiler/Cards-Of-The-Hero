@@ -2,7 +2,11 @@
   "_ajuda": "Cada evento é uma lista de camadas curtas tocadas juntas. Síntese estilo sfxr: onda (square, sawtooth, triangle, sine ou ruido), freq (número, ou [de, ate] para deslizar), dur e atraso em segundos, vol 0-1, ataque em segundos, filtro {tipo, de, ate, q}. Para trocar uma camada por um arquivo, use {\"arquivo\": \"/assets/sons/x.ogg\", \"vol\": 0.8} no lugar dos campos de síntese.",
   "intervalos": {
     "ui.hover": 0.1,
-    "ui.hover_botao": 0.1
+    "ui.hover_botao": 0.1,
+    "runa": 0.4,
+    "sombra": 0.4,
+    "congelar": 0.15,
+    "gelo_quebra": 0.15
   },
   "eventos": {
     "peso": [
@@ -1316,6 +1320,113 @@
         },
         "dur": 0.04,
         "vol": 0.1
+      }
+    ],
+    "congelar": [
+      {
+        "onda": "triangle",
+        "freq": [
+          2400,
+          1200
+        ],
+        "dur": 0.3,
+        "vol": 0.14
+      },
+      {
+        "onda": "ruido",
+        "dur": 0.18,
+        "vol": 0.1,
+        "filtro": {
+          "tipo": "highpass",
+          "de": 5000
+        }
+      }
+    ],
+    "gelo_quebra": [
+      {
+        "onda": "ruido",
+        "dur": 0.22,
+        "vol": 0.2,
+        "filtro": {
+          "tipo": "highpass",
+          "de": 3500
+        }
+      },
+      {
+        "onda": "triangle",
+        "freq": [
+          3200,
+          1400
+        ],
+        "dur": 0.2,
+        "vol": 0.12,
+        "atraso": 0.02
+      }
+    ],
+    "lua": [
+      {
+        "onda": "sine",
+        "freq": [
+          520,
+          780
+        ],
+        "dur": 0.6,
+        "vol": 0.14,
+        "ataque": 0.08
+      },
+      {
+        "onda": "sine",
+        "freq": [
+          780,
+          1170
+        ],
+        "dur": 0.5,
+        "vol": 0.08,
+        "ataque": 0.08,
+        "atraso": 0.1
+      }
+    ],
+    "runa": [
+      {
+        "onda": "sine",
+        "freq": [
+          880,
+          1320
+        ],
+        "dur": 0.3,
+        "vol": 0.12
+      },
+      {
+        "onda": "triangle",
+        "freq": 1760,
+        "dur": 0.2,
+        "vol": 0.08,
+        "atraso": 0.05
+      }
+    ],
+    "sombra": [
+      {
+        "onda": "sawtooth",
+        "freq": [
+          180,
+          70
+        ],
+        "dur": 0.4,
+        "vol": 0.12,
+        "filtro": {
+          "tipo": "lowpass",
+          "de": 700,
+          "ate": 200
+        }
+      },
+      {
+        "onda": "ruido",
+        "dur": 0.3,
+        "vol": 0.07,
+        "filtro": {
+          "tipo": "lowpass",
+          "de": 500
+        }
       }
     ]
   }

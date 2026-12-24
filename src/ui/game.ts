@@ -226,6 +226,8 @@ export class Game {
       const r = this.areaDoInimigo(ev.enemy);
       return this.panDoX(r.x + r.w / 2);
     }
+    // Gelo e morte num inimigo: o som sai do lado dele (em golpe que acerta todos, centro).
+    if ((ev.type === "status" || ev.type === "death") && typeof ev.target === "number") return this.panDoAlvo(ev.target);
     return undefined;
   }
 
