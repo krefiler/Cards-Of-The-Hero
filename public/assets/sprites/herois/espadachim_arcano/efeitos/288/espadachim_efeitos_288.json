@@ -173,7 +173,7 @@
         "largura": 288,
         "altura": 288
       },
-      "apoio": "centro"
+      "apoio": "pes"
     },
     "aura_atras": {
       "arquivo": "espadachim_aura_atras.png",
@@ -193,7 +193,7 @@
         "largura": 288,
         "altura": 288
       },
-      "apoio": "centro"
+      "apoio": "pes"
     },
     "aura_frente": {
       "arquivo": "espadachim_aura_frente.png",
@@ -213,7 +213,7 @@
         "largura": 288,
         "altura": 288
       },
-      "apoio": "centro"
+      "apoio": "pes"
     }
   }
 }

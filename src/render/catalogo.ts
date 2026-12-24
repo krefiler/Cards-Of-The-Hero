@@ -120,10 +120,10 @@ export const SPRITES: Record<string, CaminhosDoSprite> = {
     retratos: `${PASTA_GUARDIAO}retratos/guardiao_silvestre_retratos.json`,
     rostoCombate: `${PASTA_GUARDIAO}retratos/guardiao_silvestre_rosto_expressoes_pixel_48.png`,
   },
-  espadachim_arcano: { corpoPx: [120, 93, 240], // corpo visível (esquerda, direita e altura a partir da âncora, em pixels da folha)
+  espadachim_arcano: { corpoPx: [140, 48, 240], // corpo visível (esquerda, direita e altura a partir da âncora, em pixels da folha)
     folha: `${PASTA_ESPADACHIM}espadachim_arcano_288_v12.json`,
     escalaDesenho: 1,
-    pontosPorPixel: 2.37, // medidas da v11: remedir na v12 quando a arte chegar
+    pontosPorPixel: 2.37, // corpo de 240 px sem a espada (cabelo incluído; a lâmina e a guarda não entram na largura nem na altura)
     efeitos: `${PASTA_ESPADACHIM}efeitos/288/espadachim_efeitos_288.json`,
     retratos: `${PASTA_ESPADACHIM}retratos/espadachim_arcano_retratos.json`,
     rostoCombate: `${PASTA_ESPADACHIM}retratos/espadachim_arcano_rosto_expressoes_pixel_48.png`,

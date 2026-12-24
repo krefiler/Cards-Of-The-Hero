@@ -84,7 +84,11 @@ describe("arquivos dos retratos", () => {
   it("só ficaram os arquivos que o JSON cita (mais o próprio JSON)", () => {
     const d = json();
     const citados = [d.card_selecao.arquivo, d.expressoes.arquivo, ...Object.values(d.icone) as string[], "espadachim_arcano_retratos.json", "espadachim_arcano_rosto_expressoes_pixel_48.png"].sort();
-    expect(readdirSync(PASTA).sort()).toEqual(citados);
+    // Cada PNG citado pode ter o par `_hd` (a arte em alta, que o jogo usa quando existe); fora isso, nada sobra.
+    const comHd = citados.flatMap((a) => (a.endsWith(".png") ? [a, a.replace(/\.png$/, "_hd.png")] : [a]));
+    const achados = readdirSync(PASTA).sort();
+    expect(achados.filter((a) => !comHd.includes(a))).toEqual([]);
+    expect(citados.filter((a) => !achados.includes(a))).toEqual([]);
     for (const velho of ["espadachim_arcano_card_original_953x1650.png", "espadachim_arcano_card_selecao.png", "espadachim_arcano_icone_32.png",
       "espadachim_arcano_rosto_48.png", "espadachim_arcano_rosto_96.png", "espadachim_arcano_rosto_expressoes.png", "espadachim_arcano_rosto_pixel_48.png"]) {
       expect(existsSync(new URL(velho, PASTA)), velho).toBe(false);

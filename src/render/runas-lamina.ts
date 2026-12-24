@@ -22,8 +22,8 @@ export const ENTRADA_DA_RUNA_MS = 250;
 /** Sem Carga nenhuma: as runas entram na lâmina e disparam até o alvo (ms); a fração do tempo gasta entrando na lâmina. */
 export const DISPARO_MS = 300;
 export const DISPARO_ENTRADA = 0.4;
-/** Semieixo menor da elipse (pixels da arte), perpendicular à lâmina; o maior é metade do comprimento da lâmina. */
-export const ORBITA_LARGURA_PX = 7;
+/** Semieixo menor da elipse (pixels da arte), perpendicular à lâmina; o maior é metade do comprimento da lâmina. Aberto (20): a runa de 24 px passa ao lado da lâmina em vez de cobri-la. */
+export const ORBITA_LARGURA_PX = 20;
 /** A transição suave quando a espada muda de pose (constante de tempo, ms) e o fade de quando a lâmina some do quadro (ms). */
 export const SUAVIZA_MS = 60;
 export const FADE_DA_LAMINA_MS = 150;

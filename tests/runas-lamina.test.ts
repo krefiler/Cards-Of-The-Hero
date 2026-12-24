@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  DISPARO_MS, ENTRADA_DA_RUNA_MS, RUNA_PX, VOLTA_DAS_RUNAS_MS, atualizarLamina, brilhoDaRuna, calcularRunas, carregarRunasDaLamina, desenharRunas, estadoNovoDaLamina,
+  DISPARO_MS, ENTRADA_DA_RUNA_MS, ORBITA_LARGURA_PX, RUNA_PX, VOLTA_DAS_RUNAS_MS, atualizarLamina, brilhoDaRuna, calcularRunas, carregarRunasDaLamina, desenharRunas, estadoNovoDaLamina,
   pontoDaLamina, posicaoNaOrbita, posicaoParada, quadroDaRuna, quantidadeDeRunas, sobrecarregada, type OpcoesDasRunas, type PontoDaLamina, type RunasDaLamina,
 } from "../src/render/runas-lamina";
 import type { DepsDeCarregamento } from "../src/render/sprites";
@@ -31,7 +31,9 @@ describe("a órbita", () => {
     expect([a.x, a.y]).toEqual([200, 150]); // na ponta
     expect(c.x).toBeCloseTo(100, 5); // na guarda
     expect(b.x).toBeCloseTo(150, 5); expect(d.x).toBeCloseTo(150, 5); // no meio
-    expect(Math.abs(b.y - 150)).toBeLessThan(10); // estreita
+    expect(Math.abs(b.y - 150)).toBeCloseTo(ORBITA_LARGURA_PX, 5); // o semieixo menor
+    expect(ORBITA_LARGURA_PX).toBeGreaterThanOrEqual(18); // aberta: a runa de 24 px passa ao lado da lâmina (7 de meia largura + 11 da runa), sem cobri-la
+    expect(ORBITA_LARGURA_PX).toBeLessThan(30); // ainda é uma órbita estreita ao longo da lâmina
     expect(b.frente).toBe(true); expect(d.frente).toBe(false);
     expect(b.y - 150).toBeCloseTo(-(d.y - 150), 5);
   });
